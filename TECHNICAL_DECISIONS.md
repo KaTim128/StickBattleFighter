@@ -3232,3 +3232,15 @@ Addition (owner, later on 25/12/2026): Mimic's old man has no muscles and no fac
 **Alternatives:** motion-captured clips (would replace each fighter's own character and the procedural blending).
 
 **Trade-offs:** the fixed sums that pinned four fighters' old gaits are replaced by checks of what makes a gait right (no sliding, extension, fold, both legs alike). Drawing only: protocol stays 132.
+
+## TD-425: The 2D stickmen keep the textures and shading of the solid ones (25/12/2026) — ACCEPTED
+
+**Context:** the owner compared the old simple drawings with the detailed bodies: the old man needs a thinner outline and a bigger head, Necro's (and Shroud's) hood the shape it has on the detailed body, skeletons real ribs, and "keep the details and textures from the 3D version to the 2D version with the shadings".
+
+**Decision:**
+- The detailed bodies are drawn at every lighting level, Low included, so the old drawings with the big hoods and the plain skeleton are no longer seen in a normal fight. They remain only while a body loads, and for customised Builder fighters.
+- `flatColours` is gone: bodies keep their baked colours (mottled skin, cracks, worn cloth).
+- `DRAWN` paints four firm-edged tones (core shadow, shadow, own colour, light) with brushwork fixed to the surface: threads on cloth, brushing on metal, dabs on skin and stone, and a thin cool edge on the side away from the lamp. Still no reflections or soft 3D light.
+- The old man's head is 18% bigger on its model (the skeleton, reach and hits do not change). He and all bones get a pen line of 13 mm instead of 24 mm.
+
+**Trade-offs:** replaces the flat fills of TD-424. Low lighting now draws the light bodies of TD-423. Drawing only: protocol stays 133.

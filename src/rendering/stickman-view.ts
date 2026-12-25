@@ -65,6 +65,8 @@ const TORN_FLOOR_CLEARANCE_M = 0.02;
 const ANKLE_CLEARANCE_M = 0.06;
 /** The pen line round a stickman, and the dark line round a solid animal, metres. */
 const PEN_M = 0.024;
+/** A finer pen for the old man and for bare bones, so that his beard and their ribs stay open. */
+const FINE_PEN_M = 0.013;
 const ANIMAL_OUTLINE_M = 0.013;
 
 function customised(base: PremiumSkin, look: StickmanLook): PremiumSkin {
@@ -514,7 +516,7 @@ export class StickmanView {
   /** Shows an animal as a solid body, `off` metres down from the floor line (up is negative); false when it has to be drawn flat. */
   private solidBeast(d: BeastDrawing, flash: number, off: number): boolean {
     const { shadow, lighting } = graphicsDetail();
-    const model = lighting === 'low' ? null : figureModel(beastModel(d.kind));
+    const model = figureModel(beastModel(d.kind));
     if (!model) return false;
     let a = this.animals.get(d.kind);
     if (!a) {
@@ -770,7 +772,7 @@ export class StickmanView {
     }
     // The pose itself falls on the floor (2.5D): fainter the higher the figure is.
     const { shadow: shadowLevel, lighting } = graphicsDetail();
-    const cast3d = this.solid !== null && lighting !== 'low' && this.batForm < 0.5;
+    const cast3d = this.solid !== null && this.batForm < 0.5;
     if (!blob && shadowLevel !== 'low' && !cast3d && !this.premium?.animal)
       castPoseShadow(
         this.shadow,
@@ -963,9 +965,9 @@ export class StickmanView {
       else if (this.head === 'mask') this.maskHead(g, s, limb, toward(limb, outline, 0.68), o);
       else this.plainHead(g, s, limb, toward(limb, outline, 0.68), o);
     };
-    if (lighting !== 'low') this.attachModel();
+    this.attachModel();
     // As a bat he is another creature altogether, still drawn flat.
-    const solid = lighting !== 'low' && this.batForm < 0.5 ? this.solid : null;
+    const solid = this.batForm < 0.5 ? this.solid : null;
     this.in3d = solid !== null;
     if (this.solid) this.solid.visible = this.in3d;
     this.under.clear();
@@ -1004,7 +1006,7 @@ export class StickmanView {
         stoop: this.premium?.bent ? ELDER_STOOP_RAD : 0,
         jaw: Math.max(this.shout?.k ?? 0, this.premium?.jawRest ?? 0),
         blue: this.blueFire,
-        outlineM: PEN_M,
+        outlineM: this.premium?.bent || this.bodyStyle.startsWith('bones') ? FINE_PEN_M : PEN_M,
         handSize: this.held === 'needle-fingers' && !this.castItem ? 0.4 : undefined,
         tint: this.bodyTint(muscled),
         wings: { spread: this.wingSpread, flap: this.wingFlap },

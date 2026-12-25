@@ -19,7 +19,8 @@ export const UPDATES: readonly UpdateNote[] = [
     date: '25/12/2026',
     title: 'The stickmen are 2D again',
     items: [
-      'Every stickman is drawn as flat 2D art again, with clean colours, one shadow and a bold outline.',
+      'Every stickman is drawn as 2D ink art again, with a bold outline, brushed textures and painted shadows.',
+      'The old man has a bigger head and a finer outline, and skeletons show every rib.',
       'Nothing was taken away: outfits, muscles, weapons, poses, animations and auras are all still there.',
     ],
   },

@@ -4,6 +4,7 @@ Changes to fighter statistics, abilities, combat mechanics, status effects and f
 
 | Date | Change | Files | Why | Tests |
 |---|---|---|---|---|
+| 25/12/2026 | 2D stickmen keep the textures and shading of the solid bodies, at every lighting level; the old man has a bigger head, he and the skeletons a finer outline (TD-425). |
 | 25/12/2026 | Every stickman is flat 2D art again (one fill for each colour, one hard shadow, a bold outline) on the same detailed bodies, poses and held items (TD-424). |
 | 25/12/2026 | Gorilla and bear taps, heavies, idle, walk and run redone from the real animals; Fatal Stitch no longer fails with a wall or pillar behind the target, its line is drawn taut and the knife bites the floor (TD-422). No numbers changed | `heavy-beasts.ts`, `beast-pose.ts`, `beast-frame.ts`, `ability-world.ts`, `ability-vfx.ts`, `ability-poses.ts` | Owner | `beasts.test.ts`, `magix.test.ts` |
 | 25/12/2026 | New run, sprint and symmetric walk for every fighter on foot; Aerion and Psion hover; weapon grips; `swordsman` stance; skeletons in 3D; Titan bulkier with his emblem; Rawa's locks; carved abs; no eyes (TD-421). No numbers changed | `greybox-motion.ts`, `skeleton.ts`, `foot-frame.ts`, `held-items.ts`, `scripts/models/skeleton.mjs`, `roster.mjs`, `person.mjs` | Owner | `natural-walk.test.ts`, `weapon-grip.test.ts`, `figure3d.test.ts` |

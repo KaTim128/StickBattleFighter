@@ -1,6 +1,5 @@
 import { Buffer, BufferUsage, Geometry } from 'pixi.js';
 import type { BoneLengths } from '../../animation/skeleton';
-import { flatColours } from './flat-colours';
 import { thinned } from './thin-body';
 
 /** Bytes per vertex: place (4 × int16), direction (4 × int8), colour (4 × uint8), material (4 × uint8), bones (4 × uint8). See `scripts/models/solid.mjs`. */
@@ -58,10 +57,8 @@ export function readModelFile(file: ArrayBuffer): {
   return { header, vertices, index };
 }
 
-/** `painted` bodies are recoloured in flat fills, for the ones drawn as 2D art. */
-export function parseModel(file: ArrayBuffer, painted = false): FigureModel {
+export function parseModel(file: ArrayBuffer): FigureModel {
   const { header, vertices, index } = readModelFile(file);
-  if (painted) flatColours(vertices, index.subarray(header.solid + header.trim));
   const light = thinned(vertices, index, header);
   const buffer = new Buffer({ data: vertices, usage: BufferUsage.VERTEX, label: 'figure3d' });
   const at = (format: 'snorm16x4' | 'snorm8x4' | 'unorm8x4', offset: number) => ({

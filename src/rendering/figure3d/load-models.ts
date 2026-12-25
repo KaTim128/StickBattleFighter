@@ -1,4 +1,3 @@
-import { isAnimal } from './cast-models';
 import { parseModel, setFigureFetcher } from './figure-model';
 
 /** Every baked body, by body style: `assets/models/<style>.bin`. */
@@ -28,7 +27,7 @@ export function enableFigureModels(): void {
     try {
       const res = await fetch(url);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return parseModel(await unpack(res), !isAnimal(style));
+      return parseModel(await unpack(res));
     } catch (e) {
       console.warn(`[models] ${style} stays simple: ${e instanceof Error ? e.message : String(e)}`);
       return null;

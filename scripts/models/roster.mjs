@@ -842,7 +842,8 @@ const lockWidth = (t) =>
 
 function head(m, j, bones, skin, { paintOf, own, c, S, flesh, armour, seam, style }) {
   const h = j.head;
-  const R = bones.headRadius * 0.97;
+  // The old man is small and bent: at the size of his other bones his head looks shrunken.
+  const R = bones.headRadius * (skin.elder ? 1.14 : 0.97);
   const at = (x, y, z) => [h[0] + x * R, h[1] + y * R, h[2] + z * R];
   const around = (yaw, pitch, r = 1) =>
     at(Math.cos(yaw) * Math.cos(pitch) * r, Math.sin(pitch) * r, Math.sin(yaw) * Math.cos(pitch) * r);

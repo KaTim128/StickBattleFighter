@@ -26,10 +26,10 @@ export class BisonRack {
     for (const s of this.stalls) s.used = false;
   }
 
-  /** Stands this bison in the scene; false when it has to be drawn flat (low lighting, or its body is not here yet). */
+  /** Stands this bison in the scene; false when it has to be drawn flat (its body is not here yet). */
   stand(b: Bull, t: number, actors: Container | null): boolean {
     const { lighting, shadow } = graphicsDetail();
-    const model = actors && lighting !== 'low' ? figureModel(BISON_MODEL) : null;
+    const model = actors ? figureModel(BISON_MODEL) : null;
     if (!actors || !model) return false;
     let stall = this.stalls.find((s) => !s.used);
     if (!stall) {

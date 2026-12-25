@@ -1510,6 +1510,11 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [x] Colosseum, House, Tokyo Streets, Ruined City, Chain Cage and Tutorial Zone look the same painted and drawn live (side by side in the browser).
 - [ ] Owner, on the phone: play several fights in a row; the phone stays cooler and the fight smooth.
 
+## Textures on the 2D stickmen (TD-425, 25/12/2026)
+
+- [x] Side by side at High and Low lighting: Mimic, both skeletons, Shroud, Kahrok, Necro, Sorcerer, Inferno. Same hoods, ribs and textures in both.
+- [x] The old man's outline is thinner and his head bigger; his beard still hangs from it.
+
 ## Stickmen as flat 2D art (TD-424, 25/12/2026)
 
 - [x] Flat fills keep every detail in another colour; fire keeps its fade; animals are left alone. Automated: `flat-colours`.

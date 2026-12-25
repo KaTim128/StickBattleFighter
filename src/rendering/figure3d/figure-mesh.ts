@@ -138,15 +138,26 @@ const DRAWN: Style = {
   contour: `// A pen line of one width.
     w += n * uShape.z;`,
   shading: `
-  // Drawn, not modelled: its own flat colour, one hard-edged shadow and one lit shape toward the light.
+  // Drawn, not modelled: ink-art tones with firm edges, over the texture of what it is made of.
   if (n.z < 0.0) n = -n;
-  float zone = vMaterial.a, metal = vMaterial.g, glow = vMaterial.b;
+  float zone = vMaterial.a, rough = max(vColour.a, 0.05), metal = vMaterial.g, glow = vMaterial.b;
   vec3 m = vec3(n.x * uFlip, n.y, n.z);
   vec3 base = mix(vColour.rgb, uSkin.rgb * dot(vColour.rgb, vec3(0.6, 0.3, 0.1)) * 3.0, zone * uSkin.a);
-  base = max(mix(vec3(dot(base, vec3(0.3, 0.55, 0.15))), base, 1.15), 0.0);
-  float turn = dot(m, vec3(-0.516, 0.654, 0.555));
-  vec3 c = mix(base * vec3(0.63, 0.57, 0.69), base, smoothstep(0.04, 0.1, turn));
-  c = mix(c, mix(base * 1.12, vec3(1.0, 0.96, 0.86), 0.05 + 0.4 * metal), smoothstep(0.9, 0.93, turn));
+  base = max(mix(vec3(dot(base, vec3(0.3, 0.55, 0.15))), base, 1.2), 0.0);
+  // Brushwork fixed to its own surface: threads of cloth, pebbled leather, brushed metal, and broad dabs on skin and stone.
+  float woven = smoothstep(0.62, 0.86, rough) * (1.0 - metal);
+  float thread = inkNoise(vRest * mix(vec3(60.0), mix(vec3(120.0, 26.0, 120.0), vec3(24.0, 170.0, 24.0), step(0.5, metal)), max(woven, step(0.5, metal)))) - 0.5;
+  float dab = inkNoise(vRest * vec3(17.0, 9.0, 17.0)) - 0.5;
+  base *= 1.0 + thread * (0.16 + 0.16 * woven) + dab * 0.16;
+  float turn = dot(m, vec3(-0.516, 0.654, 0.555)) + dab * 0.1 + thread * 0.05;
+  // Core shadow, shadow, its own colour, light: each a painted shape, with a soft wash under them.
+  vec3 c = base * mix(vec3(0.42, 0.36, 0.52), vec3(0.64, 0.57, 0.7), smoothstep(-0.42, -0.3, turn));
+  c = mix(c, base * 0.94, smoothstep(0.02, 0.12, turn));
+  c = mix(c, base * 1.13 + 0.015, smoothstep(0.5, 0.6, turn));
+  c = mix(c, mix(base * 1.22, vec3(1.0, 0.96, 0.86), 0.1 + 0.5 * metal), smoothstep(0.88, 0.94, turn));
+  c *= mix(0.86, 1.05, smoothstep(-0.8, 0.9, m.y)) * mix(0.84, 1.0, smoothstep(0.0, 0.5, vHeight));
+  // A thin cool edge of light on the side away from the lamp, so dark cloth keeps its shape.
+  c += (base * 0.5 + vec3(0.05, 0.06, 0.1)) * smoothstep(0.58, 0.72, 1.0 - n.z) * step(0.35, m.x);
 `,
 };
 

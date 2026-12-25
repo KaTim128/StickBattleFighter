@@ -2,6 +2,10 @@
 
 Persistent record of project state. Update after every meaningful piece of work (`/session-checkpoint`). **Never mark unverified work complete.**
 
+## Batch 25/12/2026: textures and shading on the 2D stickmen (TD-425)
+
+Done: `DRAWN` in `figure-mesh.ts` (four tones and brushwork), `flat-colours.ts` removed, detailed bodies at Low lighting too, old man rebaked with a bigger head, finer outline for him and for bones. Next: ability effects by material (`src/vfx/element-fx.ts`).
+
 ## Batch 25/12/2026: stickmen in 2D again (TD-424)
 
 - Done: every stickman, summon and held item is drawn as flat 2D art with all its details. Mimic's animals and the Ancient Bison stay solid.
