@@ -1,6 +1,6 @@
 /**
- * Mimic as himself (owner, 25/12/2026, from his reference picture, drawn as a stickman): a bent, bald old man with a plain round head, long drooping brows
- * and a white beard, in a loose white robe with wide sleeves, a dark sash, very wide purple trousers gathered at the ankle, white socks and sandals.
+ * Mimic as himself (owner, 25/12/2026, from his reference picture, drawn as a stickman): a bent, bald old man with a plain round head
+ * and a full white beard, in a loose white robe with wide sleeves, a dark sash, very wide purple trousers gathered at the ankle, white socks and sandals.
  */
 import type { Graphics } from 'pixi.js';
 import type { Point } from '../animation/skeleton';
@@ -250,7 +250,7 @@ export function drawElderSleeve(g: Graphics, arm: readonly Point[], far: boolean
   );
 }
 
-/** The head: a high bald skull, a lined brow, dark sunken eyes, long brows hanging past the chin, a thin beard, and gold at the ear and nose. */
+/** The head: a plain bald round one with a full white beard. */
 export function drawElderHead(g: Graphics, s: Skel, d: ElderDraw): void {
   const r = d.headRadius;
   const { wear, outline } = d;
@@ -258,41 +258,41 @@ export function drawElderHead(g: Graphics, s: Skel, d: ElderDraw): void {
   const line = (a: Point, c: Point, b: Point, width: number, colour: number, alpha = 1) =>
     fold(g, a, c, b, width * r, colour, alpha);
   const blow = -d.motion * 0.7 + Math.sin(d.t * 1.9) * 0.05;
-  // Beard first, from under the chin down the front of the robe.
-  const tip = at(0.62 + blow, 2.75);
-  cloth(
-    g,
-    [at(0.08, 0.72), at(0.98, 0.72), at(0.95 + blow * 0.4, 1.7), tip, tip, at(0.35 + blow * 0.5, 1.75)],
-    wear.hair,
-    outline,
-    d.ow * 0.7,
-  );
-  for (const x of [0.32, 0.55, 0.76])
-    line(at(x, 1.0), at(x + 0.05 + blow * 0.4, 1.7), at(0.58 + blow * 0.85, 2.4), 0.06, wear.hairShade, 0.9);
-
-  // A plain round stickman's head (owner, 25/12/2026): no face, only the brows and the beard.
+  // A plain round stickman's head (owner, 25/12/2026): no face, only the beard.
   g.circle(s.head.x, s.head.y, r).fill(d.skin).stroke({ width: d.ow, color: outline });
   line(at(-0.5, -0.6), at(-0.85, 0.05), at(-0.4, 0.62), 0.28, d.skinShade, 0.5);
   g.ellipse(at(0.12, -0.55).x, at(0.12, -0.55).y, r * 0.36, r * 0.16).fill({ color: 0xfff2dc, alpha: 0.4 });
 
-  // The brows, out from the middle of the forehead and hanging down each side.
-  for (const [x0, x1, end] of [
-    [0.44, -0.12, 1.5],
-    [0.64, 1.12, 1.35],
-  ] as const) {
-    const from = at(x0, -0.24);
-    const over = at(x1, -0.52);
-    const down = at(x1 + blow * 0.5, end);
-    for (const [width, colour] of [
-      [0.29, outline],
-      [0.19, wear.hair],
-    ] as const)
-      g.moveTo(from.x, from.y)
-        .quadraticCurveTo(at((x0 + x1) / 2, -0.46).x, over.y, at(x1, -0.02).x, at(x1, -0.02).y)
-        .quadraticCurveTo(at(x1, 0.7).x, at(x1, 0.7).y, down.x, down.y)
-        .stroke({ width: width * r, color: colour, cap: 'round', join: 'round' });
-    line(at(x1, 0.1), at(x1, 0.7), at(x1 + blow * 0.4, end - 0.25), 0.05, wear.hairShade, 0.9);
-  }
+  // The beard, from the ear round the jaw and down to a point on his chest, in locks.
+  const tip = at(0.62 + blow, 2.5);
+  cloth(
+    g,
+    [
+      at(-0.28, 0.16),
+      at(0.2, 0.42),
+      at(0.62, 0.2),
+      at(1.04, 0.28),
+      at(1.12, 0.95),
+      at(1.0 + blow * 0.4, 1.7),
+      tip,
+      tip,
+      at(0.34 + blow * 0.5, 1.75),
+      at(-0.04, 1.05),
+    ],
+    wear.hair,
+    outline,
+    d.ow * 0.7,
+  );
+  for (const [x, top] of [
+    [0.1, 0.62],
+    [0.34, 0.72],
+    [0.6, 0.78],
+    [0.86, 0.72],
+  ] as const)
+    line(at(x, top), at(x + 0.05 + blow * 0.4, 1.5), at(0.6 + blow * 0.85, 2.15), 0.06, wear.hairShade, 0.9);
+  // The moustache over it.
+  for (const side of [-1, 1])
+    line(at(0.68, 0.36), at(0.68 + side * 0.3, 0.42), at(0.68 + side * 0.36, 0.86), 0.17, wear.hairShade, 0.75);
 }
 
 /** His staff: a gnarled length of dark wood with a great knot at the top, planted before him or swung. */

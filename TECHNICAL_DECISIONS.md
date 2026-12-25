@@ -3146,3 +3146,34 @@ Addition (owner, later on 25/12/2026): Mimic's old man has no muscles and no fac
 **Alternatives:** real 3D models for the crowd (about 200 skinned figures for scenery nobody looks at closely; too dear on phones).
 
 **Trade-offs:** at Low lighting the tint of the view is left out; floor light and textures stay. Drawing only: protocol stays 132.
+
+## TD-419: Mimic's animals and the Ancient Bison are solid 3D models (25/12/2026) — ACCEPTED
+
+**Context:** phase D of the 3D conversion (owner: "Continue with the 3D animals and bison"); fighters and held items were already solid.
+
+**Decision:**
+- Six baked models (`scripts/models/beast.mjs`, `bison.mjs`), drawn by `BeastMesh`, which shares the fighters' program, painted light, outline and floor shadow.
+- The movement has one source. The animals' existing 3D joints (`beast-skeleton.ts`) drive the mesh directly. The bison's motion is taken out of its drawing into `bison-motion.ts`, and `BisonRig` turns it into joints; the flat drawing reads the same numbers.
+- `cast-models.ts` reads a kit for the animals it can bring, so they load with the fight; no fighter is named.
+- `BisonRack` stands bison among the fighters by depth. Dust and snorts stay as effects.
+- The flat drawing remains at Low lighting and until a model has loaded.
+
+**Alternatives:** pictures drawn beforehand from fixed angles (cannot turn smoothly in the Death Roll or the curved charge).
+
+**Trade-offs:** 36,000 to 74,000 triangles each, more than a fighter; measured only in a desktop browser. Drawing only: protocol stays 132.
+
+## TD-420: A select-screen routine and aura for every fighter; Mimic's beard (25/12/2026) — ACCEPTED
+
+**Context:** the owner found the fighters on the select screen stiff and alike and asked for animation, some with an aura, by personality; and for Mimic's beard to be remade and his eyebrows removed.
+
+**Decision:**
+- `select-acts.ts`: each fighter's routine as data: poses at points of a 4.8 s loop (`beats`) and effects round them (`fx`: glow, motes, arcs, rings, dial, sigil, ribbon). Every effect turns a whole number of times, so the loop has no seam. `actPose` moves between poses; feet are placed by reach, so a planted foot does not slide.
+- The stored strip is now 60 frames in rows (48 smaller ones on phones), played by two CSS step animations; one long row would pass the texture limit.
+- Frames are read back with their alpha undone. Before, every glow and soft edge came out darker than it was drawn.
+- Goliath has a stance of his own on this screen. In a fight he still stands like the Training Dummy (03/12/2026).
+- Mimic: three layers of locks and a moustache, white, hanging from a bowed head; no brows, in 3D or flat.
+- Riftwalker's portal at the hand, lost when he became solid, is drawn again, here and in fights.
+
+**Alternatives:** drawing the chosen fighter live (a second renderer open on a menu, too dear on phones).
+
+**Trade-offs:** each strip takes about twice as long to draw the first time, then it is kept. Drawing only.

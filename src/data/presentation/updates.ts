@@ -15,6 +15,17 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-25-animals-3d-routines',
+    date: '25/12/2026',
+    title: 'Solid 3D animals, and fighters that show off',
+    items: [
+      "Mimic's gorilla, bear, panther, crocodile and eagle, and Kahrok's Ancient Bison, are real 3D bodies with fur, scales and feathers.",
+      'On the fighter screen every fighter has a routine of their own, with an aura to match: kicks, cards, lightning, bats, clockwork and more.',
+      'Mimic has a new long white beard, and no eyebrows.',
+      "Riftwalker's portals at his hands are back.",
+    ],
+  },
+  {
     id: '2026-12-25-arena-light',
     date: '25/12/2026',
     title: 'Every arena has its own light',

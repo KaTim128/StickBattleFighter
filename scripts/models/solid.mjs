@@ -91,17 +91,49 @@ export const cracks = (p, f) => {
 // ---- the soft body
 export const cap = (bone, a, b, ra, rb, k = 0.04, paint = 0) => ({ bone, a, b, ra, rb, k, paint });
 export const ell = (bone, p, r, k = 0.04, paint = 0) => ({ bone, p, r, k, paint });
+/** A stretch of a limb or trunk whose cross-section is an oval: `ra` and `rb` are [half its height, half its width] at either end. */
+export const oval = (bone, a, b, ra, rb, k = 0.04, paint = 0) => {
+  const d = sub(b, a);
+  const e = norm(d);
+  // Width is across the body, or fore and aft on something that reaches out sideways (a wing).
+  const across = Math.abs(e[2]) > 0.8 ? [1, 0, 0] : [0, 0, 1];
+  const side = norm(addv(across, e, -(across[0] * e[0] + across[1] * e[1] + across[2] * e[2])));
+  return {
+    bone,
+    a,
+    b,
+    oval: [ra, rb],
+    ra: Math.max(...ra),
+    rb: Math.max(...rb),
+    k,
+    paint,
+    e,
+    side,
+    up: cross(side, e),
+  };
+};
 export const cut = (p, r, k = 0.02) => ({ p, r, k, cut: true });
-const dist = (q, x, y, z) => {
+export const dist = (q, x, y, z) => {
   if (q.a) {
     const d = sub(q.b, q.a);
     const h = clamp(
       ((x - q.a[0]) * d[0] + (y - q.a[1]) * d[1] + (z - q.a[2]) * d[2]) / (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]),
     );
+    if (q.oval) {
+      const o = [x - q.a[0] - d[0] * h, y - q.a[1] - d[1] * h, z - q.a[2] - d[2] * h];
+      const [high, wide] = [mix(q.oval[0][0], q.oval[1][0], h), mix(q.oval[0][1], q.oval[1][1], h)];
+      return egg(
+        o[0] * q.e[0] + o[1] * q.e[1] + o[2] * q.e[2],
+        o[0] * q.up[0] + o[1] * q.up[1] + o[2] * q.up[2],
+        o[0] * q.side[0] + o[1] * q.side[1] + o[2] * q.side[2],
+        [Math.min(high, wide), high, wide],
+      );
+    }
     return hyp(x - q.a[0] - d[0] * h, y - q.a[1] - d[1] * h, z - q.a[2] - d[2] * h) - (q.ra + (q.rb - q.ra) * h);
   }
-  const [X, Y, Z] = [x - q.p[0], y - q.p[1], z - q.p[2]];
-  const [a, b, c] = q.r;
+  return egg(x - q.p[0], y - q.p[1], z - q.p[2], q.r);
+};
+const egg = (X, Y, Z, [a, b, c]) => {
   const k0 = hyp(X / a, Y / b, Z / c);
   const k1 = hyp(X / (a * a), Y / (b * b), Z / (c * c));
   return k1 < 1e-9 ? -Math.min(a, b, c) : (k0 * (k0 - 1)) / k1;

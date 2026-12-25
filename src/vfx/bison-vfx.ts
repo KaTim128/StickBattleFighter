@@ -2,6 +2,7 @@ import type { Graphics } from 'pixi.js';
 import type { Bull } from '../abilities/ink-world';
 import { smoothPath } from '../rendering/ink-parts';
 import { SHADOW, SOFT_CAST } from '../rendering/painted-light';
+import { bisonLeg, bisonMotion, clamp01, legPhase } from './bison-motion';
 
 type Point = { x: number; y: number };
 type Project = (x: number, y: number, z?: number) => Point;
@@ -83,8 +84,6 @@ const ROUND: readonly number[] = Array.from({ length: 16 }, (_, k) => [
   Math.cos((k / 16) * Math.PI * 2),
   Math.sin((k / 16) * Math.PI * 2),
 ]).flat();
-const clamp01 = (k: number): number => Math.max(0, Math.min(1, k));
-const ease = (k: number): number => k * k * (3 - 2 * k);
 
 function strip(g: Graphics, pts: readonly Point[], widths: readonly number[], colour: number, alpha: number): void {
   if (pts.length < 2 || alpha <= 0.01) return;
@@ -150,34 +149,11 @@ function warnPath(f: Graphics, b: Bull, alpha: number): void {
   }
 }
 
-export function drawBison(f: Graphics, g: Graphics, P: Project, b: Bull, t: number): void {
-  const spec = b.spec;
-  const Z = spec.scale ?? 1;
-  const hx = Math.cos(b.heading);
-  const hy = Math.sin(b.heading);
-  // It fades into view at the floor's edge and runs in; it is never drawn coming up through the floor.
-  const fade = b.phase === 'fade' ? clamp01(b.phaseS / 0.8) : 0;
-  const alpha = b.shown * (1 - fade);
+/** `solid`: its body and shadow are a 3D model this frame, so only the dust, its breath and the marks on the floor are drawn. */
+export function drawBison(f: Graphics, g: Graphics, P: Project, b: Bull, t: number, solid3d = false): void {
+  const m = bisonMotion(b, t);
+  const { Z, hx, hy, alpha, pawing, running, prep, coil, recoil, stride, lift, tip, bob, roll, dip, settle } = m;
   if (alpha <= 0.02) return;
-  const pawing = b.phase === 'paw';
-  const running = b.phase === 'charge' || b.phase === 'slow' || b.phase === 'form' || b.phase === 'turn';
-  const sp = running ? clamp01(b.speed / spec.speedMps) : 0;
-  const prep = pawing ? clamp01(b.phaseS / spec.pawS) : b.phase === 'turn' ? 0.2 : running ? 1 : 0; // head up as it walks round
-  // Coil: in the last third of the paw it sinks back onto its haunches, ready to drive off.
-  const coil = pawing ? ease(clamp01((prep - 0.62) / 0.38)) : 0;
-  // Head and front end go down as it prepares; after a heavy blow in the charge (speed dipping) the head tosses up.
-  const recoil =
-    running && b.phase !== 'turn' && sp < 0.8 && b.ageS > spec.formS + spec.pawS + 1 ? (0.8 - sp) * 1.2 : 0;
-  const stride = running ? b.gait * 0.9 : 0;
-  // Over something small: the whole animal arcs up and down, nose first up then down, with its legs gathered under it.
-  const air = spec.leap && b.leapM > 0 ? clamp01(1 - b.leapM / b.leapSpanM) : 0;
-  const tuck = Math.sin(air * Math.PI);
-  const lift = tuck * (spec.leap?.heightM ?? 0);
-  const tip = Math.sin(air * Math.PI * 2) * 0.22;
-  const bob = running ? Math.sin(stride * 2) * 0.07 * sp : pawing ? Math.sin(t * 5) * 0.02 : Math.sin(t * 2) * 0.015;
-  const roll = running ? Math.sin(stride * 2 + 0.6) * 0.06 * sp : 0; // the hump rolls over the shoulders
-  const dip = ease(clamp01(prep * 2)) * 0.22 * (1 - coil * 0.8); // front end drops as the head lowers
-  const settle = coil * 0.2; // sinks onto the haunches
   /** A point of the bison's own frame as a place in the world (with the front-end dip and the lean into a corner). */
   const W = (fw0: number, z0: number, side0 = 0): Solid => {
     const fw = fw0 * Z * 0.8 + (pawing ? -coil * 0.18 : 0);
@@ -230,6 +206,19 @@ export function drawBison(f: Graphics, g: Graphics, P: Project, b: Bull, t: numb
     }
   }
   if (pawing && b.arc.locked) warnPath(f, b, alpha);
+  const snort = (nose: Point): void => {
+    for (let i = 0; i < 4 && pawing; i++) {
+      const s = (t * 1.6 + i / 4) % 1;
+      g.circle(nose.x + s * 0.5, nose.y - s * 0.35, (0.05 + s * 0.16) * Z).fill({
+        color: 0xffffff,
+        alpha: 0.4 * (1 - s) * alpha,
+      });
+    }
+  };
+  if (solid3d) {
+    snort(L(1.95, 0.75));
+    return;
+  }
   // Its shadow lies under it, stretched the way it faces (the floor layer is drawn in map metres, not screen places).
   for (const [wide, dark] of SOFT_CAST)
     f.poly(floorOval(b.x, b.y, hx, hy, 1.75 * wide * Z, 0.85 * wide * Z)).fill({
@@ -289,40 +278,7 @@ export function drawBison(f: Graphics, g: Graphics, P: Project, b: Bull, t: numb
   const bodyDepth = depth(0, 1.1);
 
   const leg = (fw: number, side: number, front: boolean, offs: number, paws: boolean): void => {
-    const hipZ = front ? 1.05 : 1.0;
-    let fx = fw;
-    let fz = 0;
-    let kneeFw = fw + (front ? 0.06 : -0.1);
-    let kneeZ = hipZ * 0.5;
-    if (pawing && front) {
-      if (paws) {
-        // One front hoof dragged back across the ground, again and again; the other knee is bent under the weight.
-        const s = (t * 2.6) % 1;
-        const back = s < 0.5 ? -0.6 * (s / 0.5) : -0.6 * (1 - (s - 0.5) / 0.5);
-        fx = fw + 0.35 + back;
-        fz = s < 0.5 ? 0.02 : 0.32 * Math.sin(((s - 0.5) / 0.5) * Math.PI);
-        kneeFw = fw + 0.35;
-        kneeZ = 0.62;
-      } else {
-        kneeFw = fw + 0.28;
-        kneeZ = 0.5;
-        fx = fw + 0.1;
-      }
-    } else if (running && b.speed > 0.6) {
-      const c = ((((stride + offs) / (Math.PI * 2)) % 1) + 1) % 1;
-      const reach = c < 0.55 ? 0.5 - (c / 0.55) * 1.0 : -0.5 + ease((c - 0.55) / 0.45) * 1.0;
-      fx = fw + reach * (0.5 + 0.5 * sp);
-      fz = c < 0.55 ? 0 : Math.sin(((c - 0.55) / 0.45) * Math.PI) * 0.42 * sp;
-      kneeFw = (fw + fx) / 2 + (front ? 0.14 : -0.16);
-      kneeZ = hipZ * 0.5 + fz * 0.5;
-    }
-    if (tuck > 0) {
-      // In the air the forelegs fold under the chest and the hind legs trail, then reach down again to land.
-      fx += ((front ? fw + 0.45 : fw - 0.45) - fx) * tuck;
-      fz += (0.55 - fz) * tuck;
-      kneeFw += ((front ? fw + 0.5 : fw - 0.12) - kneeFw) * tuck;
-      kneeZ += ((front ? 0.72 : 0.68) - kneeZ) * tuck;
-    }
+    const { hipZ, fx, fz, kneeFw, kneeZ } = bisonLeg(m, b.speed, t, fw, front, offs, paws);
     // Joints down the limb: (forward, height, half thickness across the picture). Foreleg: shoulder, elbow, knee, cannon, fetlock. Hind leg: haunch, stifle,
     // hock (pointing back), cannon, fetlock. The meat is all above the knee and hock; below them it is bone and sinew.
     const hoofZ = fz + 0.16;
@@ -441,8 +397,8 @@ export function drawBison(f: Graphics, g: Graphics, P: Project, b: Bull, t: numb
   const pawSide = hx - hy >= 0 ? 1 : -1;
   for (const side of [-0.4, 0.4]) {
     const near = side * pawSide > 0;
-    leg(0.9, side, true, near ? 0 : 0.35, near);
-    leg(-1.0, side, false, Math.PI * 0.7 + (near ? 0 : 0.35), false);
+    leg(0.9, side, true, legPhase(true, near), near);
+    leg(-1.0, side, false, legPhase(false, near), false);
   }
 
   // The trunk: a small rump, a deep barrel, the huge hump over the shoulders and a deep chest dropping in front of the forelegs.
@@ -600,10 +556,10 @@ export function drawBison(f: Graphics, g: Graphics, P: Project, b: Bull, t: numb
 
   // The head, carried low and forward: a thick neck sunk into the chest, a broad forehead, a deep blunt muzzle, beard, ears, eyes and short horns.
   const toss = recoil * 0.6;
-  const headLow = 0.28 + (1 - ease(clamp01(prep * 1.4))) * 0.4 - toss; // lowered while it prepares and charges
+  const headLow = 0.28 + m.headUp * 0.4 - toss; // lowered while it prepares and charges
   const hz = 1.0 + headLow * 0.1 + toss * 0.7;
   const hf = 1.45 + (pawing ? coil * -0.1 : 0);
-  const sway = running ? Math.sin(stride * 2 + 0.3) * 0.05 : pawing ? Math.sin(t * 7) * 0.03 : 0;
+  const { sway } = m;
   const HEAD: readonly (readonly [number, number, number, number])[] = [
     [1.25, 1.25, 0.48, 0.42],
     [hf - 0.05, hz + 0.2 + sway, 0.38, 0.38],
@@ -817,14 +773,5 @@ export function drawBison(f: Graphics, g: Graphics, P: Project, b: Bull, t: numb
   });
   parts.sort((p, q) => p.at - q.at);
   for (const part of parts) part.draw();
-
-  if (pawing) {
-    for (let i = 0; i < 4; i++) {
-      const s = (t * 1.6 + i / 4) % 1;
-      g.circle(nose.x + s * 0.5, nose.y - s * 0.35, (0.05 + s * 0.16) * Z).fill({
-        color: 0xffffff,
-        alpha: 0.4 * (1 - s) * alpha,
-      });
-    }
-  }
+  snort(nose);
 }

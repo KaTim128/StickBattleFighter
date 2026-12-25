@@ -4,11 +4,13 @@ import type { BoneLengths, Point, Pose } from '../animation/skeleton';
 import { solveSkeleton } from '../animation/skeleton';
 import type { BodyStyle, HeadStyle, HeldItem } from '../characters/schema';
 import { bodyPalette, type SkinParts, skinFromParts } from '../data/skins/part-library';
-import { type BeastDrawing, drawBeast } from './beast-view';
+import { type BeastDrawing, drawBeast, standBeast } from './beast-view';
 import { BLOB_SHADOW, blobShadowSize } from './blob-shadow';
 import { drawBodyNet } from './body-net';
 import { castPoseShadow, drawPartVolume, type VolumePart } from './body-volume';
 import { drawGnarledStaff } from './elder-parts';
+import { BeastMesh } from './figure3d/beast-mesh';
+import { beastModel } from './figure3d/cast-models';
 import { FigureCast, FigureFists, FigureMesh, type PropMesh } from './figure3d/figure-mesh';
 import { figureModel } from './figure3d/figure-model';
 import { depthBeside } from './figure3d/figure-pose';
@@ -504,6 +506,41 @@ export class StickmanView {
     figureModel(PROPS);
   }
 
+  /** The solid bodies of the animals this fighter has turned into, by kind. */
+  private readonly animals = new Map<string, { readonly mesh: BeastMesh; readonly cast: FigureCast }>();
+
+  /** Shows an animal as a solid body, `off` metres down from the floor line (up is negative); false when it has to be drawn flat. */
+  private solidBeast(d: BeastDrawing, flash: number, off: number): boolean {
+    const { shadow, lighting } = graphicsDetail();
+    const model = lighting === 'low' ? null : figureModel(beastModel(d.kind));
+    if (!model) return false;
+    let a = this.animals.get(d.kind);
+    if (!a) {
+      const mesh = new BeastMesh(model);
+      a = { mesh, cast: new FigureCast(mesh) };
+      this.animals.set(d.kind, a);
+      this.scaled.addChildAt(a.cast, this.scaled.getChildIndex(this.shadow) + 1);
+      this.scaled.addChild(mesh);
+    }
+    const { mesh, cast } = a;
+    mesh.stand({
+      ...standBeast(d),
+      heading: d.heading,
+      lead: d.lead,
+      t: this.clockS,
+      flash: Math.min(1, flash) * 0.75,
+      outlineM: SOLID_OUTLINE_M,
+    });
+    mesh.visible = true;
+    mesh.alpha = d.alpha;
+    mesh.y = off;
+    cast.visible = shadow !== 'low';
+    cast.placed.identity().translate(0, off);
+    cast.layers = shadow === 'high' ? 3 : 2;
+    cast.dark = 0.8 * d.alpha;
+    return true;
+  }
+
   /** The aura: three soft additive ellipses around the torso, breathing slowly. */
   private drawAura(): void {
     const g = this.auraGlow;
@@ -716,6 +753,7 @@ export class StickmanView {
     this.beastLayer.clear();
     this.shadow.scale.set(this.beast?.shadow ?? 1);
     this.animalLayer.clear();
+    for (const a of this.animals.values()) a.mesh.visible = a.cast.visible = false;
     this.figure.visible = !this.beast;
     if (this.beast) {
       this.trail.clear();
@@ -725,7 +763,7 @@ export class StickmanView {
       if (person)
         drawPerson(this.beastLayer, person.shape, person.heading, person.colour, flash, person.alpha, person.tints);
       this.animalLayer.y = off;
-      if (animal) drawBeast(this.animalLayer, animal, flash);
+      if (animal && !this.solidBeast(animal, flash, off)) drawBeast(this.animalLayer, animal, flash);
       return;
     }
     // The pose itself falls on the floor (2.5D): fainter the higher the figure is.

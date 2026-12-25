@@ -151,6 +151,13 @@ export function drawRiftArm(
   g.circle(ring.x, ring.y, w * 0.33).stroke({ width: w * 0.15, color: cyan });
   g.circle(hand.x, hand.y, w * 0.54).fill(c(shade(GLOVE, far)));
   g.circle(hand.x, hand.y, w * 0.54).stroke({ width: w * 0.12, color: c(EDGE) });
+  drawRiftHand(fire, pts, far, st);
+}
+
+/** The energy at a wrist, and the portal he is opening there or idly keeping by his hand. */
+export function drawRiftHand(fire: Graphics, pts: readonly Point[], far: boolean, st: RiftPartsState): void {
+  const [el, hand] = [pts[1]!, pts[2]!];
+  const { w } = st;
   // A little energy always turning at the wrist.
   const wrist = lerp(el, hand, 0.86);
   const spin = st.t * 4 + (far ? Math.PI : 0);

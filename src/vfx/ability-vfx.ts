@@ -23,6 +23,7 @@ import { drawKama } from '../rendering/kama-blade';
 import { shade } from '../rendering/painted-light';
 import { ISO_T, iso, isoAngle } from '../rendering/projection';
 import { drawBoomerang, drawNet, drawSpear, drawTomahawk } from '../rendering/thrown-weapons';
+import { BisonRack } from './bison-rack';
 import { cheerProjectile, drawHearts, type HeartView } from './cheer-vfx';
 import { CreatureFx, drawBatBolt, drawBatSwarm, drawRootsWarning, drawSporeBolt } from './creature-vfx';
 import { drawCrystalWalls } from './crystal-wall-vfx';
@@ -649,6 +650,9 @@ export class AbilityVfx {
     layer.zIndex = iso(c.x, c.y, 0).y + bias;
     return layer;
   }
+
+  /** The Ancient Bison's solid body, among the fighters. */
+  private readonly bison = new BisonRack();
 
   /** The serpent's coils behind and in front of the fighter it holds (in the fighters' depth sort). */
   private readonly inkBack = new Graphics();
@@ -2482,7 +2486,12 @@ export class AbilityVfx {
         input.water.at,
         input.water.wards,
       );
-    if (input.ink) drawInk(f, g, P, input.ink.world, t, input.ink.at, { back: this.inkBack, front: this.inkFront });
+    this.bison.start();
+    if (input.ink)
+      drawInk(f, g, P, input.ink.world, t, input.ink.at, { back: this.inkBack, front: this.inkFront }, (b) =>
+        this.bison.stand(b, t, this.actorsLayer),
+      );
+    this.bison.end();
 
     // Grenades: a shadow on the floor, then the olive body tumbling through its arc (or sitting, or stuck to someone),
     // with a light that blinks faster as the fuse runs down.

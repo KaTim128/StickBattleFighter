@@ -2,6 +2,14 @@
 
 Persistent record of project state. Update after every meaningful piece of work (`/session-checkpoint`). **Never mark unverified work complete.**
 
+## Batch 25/12/2026: solid animals and bison, select-screen routines, Mimic's beard (TD-419, TD-420)
+
+- Mimic's five animals and Kahrok's Ancient Bison are 3D models. Seen in real fights: basic attacks, Death Roll, the bison's arrival. The eagle and the Ground Pound were seen only on contact sheets.
+- All 29 fighters have a looping routine and aura on the select screen (seen as strips; Mimic, Riftwalker and Necro on the real screen, desktop and phone size).
+- Mimic's beard is remade and his brows are gone. Riftwalker's hand portals are drawn again.
+- 4 vs 4 script time in this container: 17.3 ms a frame. Not checked: a real phone, two real players online.
+- Next: phase D, ability effects as 3D, then furniture, arenas and menus.
+
 ## Batch 25/12/2026: arena light (TD-418)
 
 - Each arena has its own glow, pools of light, floor grain and view tint; Tokyo Streets is much lighter; the Chain Cage's crowd is solid and dressed; wall corners in the House are joined.

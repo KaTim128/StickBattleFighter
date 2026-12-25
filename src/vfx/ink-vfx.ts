@@ -1168,6 +1168,8 @@ export function drawInk(
   t: number,
   preyAt: (id: string | null) => Prey | null,
   layers: InkLayers | null = null,
+  /** Puts a bison's solid body in the scene; false while it has none. */
+  solidBison: (b: Bull) => boolean = () => false,
 ): void {
   for (const sl of ink.slashes) inkSlash(g, P, sl);
   for (const fig of ink.figures) drawnFigure(f, g, P, fig, t);
@@ -1185,7 +1187,7 @@ export function drawInk(
   for (const b of ink.bulls) {
     if (b.spec.style === 'bison') {
       // The Ancient Bison is its own animal (bison-vfx.ts), and stays on the field the whole time, fading only when its time is up.
-      drawBison(f, g, P, b, t);
+      drawBison(f, g, P, b, t, solidBison(b));
       continue;
     }
     if (b.phase === 'form' || b.phase === 'paw' || b.phase === 'charge') bull(f, g, P, b, t);

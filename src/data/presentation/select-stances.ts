@@ -1,3 +1,5 @@
+import { SELECT_ACTS, type SelectAct } from './select-acts';
+
 /**
  * Fighter select presentation (owner, 13/11/2026: "Stickman Selection Screen and Unique 2.5D
  * Fighter Stances"): each fighter's title, fighting style and its own selection stance, struck
@@ -9,13 +11,11 @@
  * as a fraction of arm length (upper arm + forearm) from the shoulders, forward and down
  * positive; angles in degrees (lean: negative leans forward).
  */
-export interface SelectStance {
+export interface SelectStance extends SelectAct {
   /** Shown under the fighter's name, e.g. "The Living Flame". */
   readonly title: string;
   /** How it fights, in one line. */
   readonly style: string;
-  /** Shown in the fighter's own idle pose (the Training Dummy's guard for Goliath) instead of the pose described by the numbers below. */
-  readonly ownIdle?: boolean;
   readonly pelvis: number;
   readonly leadFoot: number;
   readonly rearFoot: number;
@@ -66,7 +66,7 @@ export interface SelectStance {
   };
 }
 
-export const SELECT_STANCES: Readonly<Record<string, SelectStance>> = {
+const STANCES: Readonly<Record<string, SelectStance>> = {
   // Aggressive and ready, like the owner's reference: a wide, coiled kicker's base, weight forward,
   // lead fist up and out, rear fist chambered at the ribs for the next strike.
   inferno: {
@@ -177,13 +177,13 @@ export const SELECT_STANCES: Readonly<Record<string, SelectStance>> = {
     title: 'Every Skin but His Own',
     style: 'Shapeshifter: a frail old man, until he is not',
     pelvis: 0.82,
-    leadFoot: 0.22,
-    rearFoot: -0.18,
-    lean: -11,
-    head: 11,
-    // Both hands, one over the other, on the head of his staff.
-    front: { x: 0.33, y: -0.38 },
-    back: { x: 0.36, y: -0.35 },
+    leadFoot: 0.2,
+    rearFoot: -0.2,
+    lean: -7,
+    head: -14,
+    // The near hand on his staff, out in front of him and clear of his face; the far one at his beard.
+    front: { x: 0.86, y: 0.42 },
+    back: { x: 0.3, y: 0.42 },
     turn: 0.55,
     scale: 1,
     breath: { lean: 1, pelvis: 0.006, hands: 0.008 },
@@ -238,19 +238,18 @@ export const SELECT_STANCES: Readonly<Record<string, SelectStance>> = {
     scale: 1.05,
     breath: { lean: 0.6, pelvis: 0.008, hands: 0.006 },
   },
-  // Goliath (owner, 03/12/2026): exactly the Training Dummy's idle stance, shown from the same side-on view (the pose numbers are unused).
+  // Goliath (owner, 25/12/2026: every fighter with a routine of its own, which replaces the Training Dummy's idle he borrowed): square, chest up, arms loose.
   goliath: {
     title: 'The Dummy That Hits Back',
     style: 'Counter fighter: catches punches, soaks blows, sweeps the floor and refuses to fall',
-    ownIdle: true,
-    pelvis: 0.9,
-    leadFoot: 0.3,
-    rearFoot: -0.3,
-    lean: 0,
-    head: 0,
-    front: { x: 0.3, y: 0.4 },
-    back: { x: 0.3, y: 0.4 },
-    turn: 0,
+    pelvis: 0.95,
+    leadFoot: 0.22,
+    rearFoot: -0.22,
+    lean: 3,
+    head: -3,
+    front: { x: -0.04, y: 0.92 },
+    back: { x: -0.3, y: 0.86 },
+    turn: 0.5,
     shoulderSpread: 1,
     scale: 1.4, // a tad taller than Titan (1.28 here at a smaller character scale)
     breath: { lean: 1, pelvis: 0.006, hands: 0.015 },
@@ -549,3 +548,7 @@ export const SELECT_STANCES: Readonly<Record<string, SelectStance>> = {
     breath: { lean: 2.5, pelvis: 0.014, hands: 0.03 },
   },
 };
+
+export const SELECT_STANCES: Readonly<Record<string, SelectStance>> = Object.fromEntries(
+  Object.entries(STANCES).map(([id, stance]) => [id, { ...stance, ...SELECT_ACTS[id] }]),
+);

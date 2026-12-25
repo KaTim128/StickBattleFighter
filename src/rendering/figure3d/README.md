@@ -10,6 +10,10 @@
 
 **The flat drawing still shows** when lighting is Low, while a body is loading or fails to load, for custom looks (Builder parts, changed colours), and for the styles in `FLAT` (`scripts/models/bake.mjs`): only the Bohemeth skeleton.
 
+## Animals (TD-419)
+
+`beast-mesh.ts` draws Mimic's animals and the Ancient Bison from ready-made joints: `../beast-skeleton.ts` for the animals, `bison-rig.ts` for the bison. `cast-models.ts` names the models a kit needs. Bodies: `scripts/models/beast.mjs`, `bison.mjs`.
+
 The painted light and the outline come from `../painted-light.ts` (TD-416).
 
 ## Changing or adding a body

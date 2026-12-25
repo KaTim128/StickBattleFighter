@@ -6,10 +6,10 @@ import type { BeastPose } from './beast-pose';
 /** Three rows of a turn and a shift: `out[r] = m[r*4] * fw + m[r*4+1] * z + m[r*4+2] * side + m[r*4+3]`. */
 export type Affine = Float64Array;
 
-const affine = (): Affine => Float64Array.of(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0);
+export const affine = (): Affine => Float64Array.of(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0);
 
 /** `out = a then b` applied to points as a(b(p)); `out` must not be `a` or `b`. */
-function compose(a: Affine, b: Affine, out: Affine): void {
+export function compose(a: Affine, b: Affine, out: Affine): void {
   for (let r = 0; r < 3; r++) {
     const o = r * 4;
     for (let c = 0; c < 4; c++)
@@ -18,7 +18,7 @@ function compose(a: Affine, b: Affine, out: Affine): void {
 }
 
 /** Turned about a point: `pitch` tips the nose down, `yaw` swings it to its leading side, `roll` lifts that side. */
-function turn(m: Affine, at: V3, pitch: number, yaw: number, roll: number): void {
+export function turn(m: Affine, at: V3, pitch: number, yaw: number, roll: number): void {
   const [cp, sp, cy, sy, cr, sr] = [
     Math.cos(pitch),
     Math.sin(pitch),

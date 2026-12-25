@@ -1481,3 +1481,10 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [x] Strokes and scuffs come from the piece's own measurements, so they are the same every time (`painted-light.test.ts`)
 - [x] Mimic's neck, Vesper's collar, the Ink Monster's eyes, tail and stance (browser, 25/12/2026)
 - [ ] Frame rate with the paper pass on a real phone (owner check)
+
+## Solid animals, select-screen routines (TD-419, TD-420)
+- [x] Every fighter's animals have a model; the bison's joints stay sound at every speed and heading (`animal-models.test.ts`)
+- [x] Every routine loops without a jump and is its own (`select-stances.test.ts`)
+- [x] Gorilla, bear, panther, Death Roll and bison in a real fight (browser, 25/12/2026)
+- [x] Select screen, desktop and phone size (browser, 25/12/2026)
+- [ ] Frame rate and first drawing of the strips on a real phone (owner check)

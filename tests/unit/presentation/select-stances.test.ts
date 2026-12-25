@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { solveSkeleton } from '../../../src/animation/skeleton';
-import { stancePose } from '../../../src/animation/stance';
+import { actPose, stancePose } from '../../../src/animation/stance';
 import { BUILT_IN_LIBRARY } from '../../../src/characters/library';
 import { resolveCharacter } from '../../../src/characters/resolve';
 import { SELECT_STANCES } from '../../../src/data/presentation/select-stances';
@@ -55,7 +55,6 @@ describe('select stances', () => {
 
   it('every fighter turns 30-45 degrees towards the camera; Titan is larger with his hands on his hips', () => {
     for (const c of playable) {
-      if (SELECT_STANCES[c.id]!.ownIdle) continue; // Goliath is shown in the Training Dummy's own idle pose, side-on (owner, 03/12/2026)
       const t = SELECT_STANCES[c.id]!.turn;
       expect(Math.asin(t) * (180 / Math.PI), c.id).toBeGreaterThanOrEqual(29.9);
       expect(Math.asin(t) * (180 / Math.PI), c.id).toBeLessThanOrEqual(45.1);
@@ -74,5 +73,38 @@ describe('select stances', () => {
     }
     // Elbows thrown out to both sides of the body (owner preferred this look, 13/11/2026).
     expect(Math.sign(sk.armFront[1]!.x - sk.chest.x)).not.toBe(Math.sign(sk.armBack[1]!.x - sk.chest.x));
+  });
+
+  /** Owner, 25/12/2026: "they all look stiff ... some could have aura, some look cool, based on their character personality". */
+  it('every playable fighter has a routine and an aura of its own, and it loops without a jump', () => {
+    const routines = new Set<string>();
+    for (const c of playable) {
+      const def = resolveCharacter(c.id, BUILT_IN_LIBRARY);
+      const s = SELECT_STANCES[c.id]!;
+      expect(s.beats?.length ?? 0, c.id).toBeGreaterThanOrEqual(2);
+      expect(s.fx?.length ?? 0, c.id).toBeGreaterThanOrEqual(1);
+      routines.add(JSON.stringify([s.beats, s.fx]));
+      const at = s.beats!.map((b) => b.at);
+      expect(at, c.id).toEqual([...at].sort((a, b) => a - b));
+      expect(Math.min(...at), c.id).toBeGreaterThan(0);
+      expect(Math.max(...at), c.id).toBeLessThan(1);
+
+      const flat = (phase: number): number[] => {
+        const k = solveSkeleton(actPose(s, def.bones, 0, phase), def.bones);
+        return [k.head, ...k.armFront, ...k.armBack, ...k.legFront, ...k.legBack].flatMap((q) => [q.x, q.y]);
+      };
+      let last = flat(0);
+      for (let i = 1; i <= 120; i++) {
+        const now = flat(i / 120);
+        for (const [n, v] of now.entries()) {
+          expect(Number.isFinite(v), c.id).toBe(true);
+          // 40 ms of a loop: quicker than this is a jump, not a move.
+          expect(Math.abs(v - last[n]!), `${c.id} jumps at ${i / 120}`).toBeLessThan(0.3);
+        }
+        last = now;
+      }
+      for (const [n, v] of flat(0).entries()) expect(v, `${c.id} ends where it began`).toBeCloseTo(last[n]!, 5);
+    }
+    expect(routines.size).toBe(playable.length);
   });
 });

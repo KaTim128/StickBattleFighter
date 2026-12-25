@@ -3,7 +3,7 @@
 An elderly shapeshifter. Id `mimic`, kit in `src/data/abilities/mimic.ts`. Original art; the owner's picture sets the old man's look.
 
 ## Original form
-A hunched, bearded old man with a staff: 700 health, very slow and weak on purpose. He has no animal abilities as himself; his four buttons only turn him into an animal.
+A hunched old man with a round, featureless head (no eyebrows), a long white beard and a staff: 700 health, very slow and weak on purpose. He has no animal abilities as himself; his four buttons only turn him into an animal.
 
 ## Forms
 Each form lasts exactly 15 s (knockdowns included), with its own health, speed, attacks and three abilities. When its health runs out, or the time does, he is the old man again with the health he had.

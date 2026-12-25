@@ -3,6 +3,8 @@ import { readdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { createServer } from 'vite';
+import { beast } from './beast.mjs';
+import { bison } from './bison.mjs';
 import { inferno } from './inferno.mjs';
 import { props } from './props.mjs';
 import { rabbit } from './rabbit.mjs';
@@ -17,6 +19,8 @@ const vite = await createServer({
 });
 const { PREMIUM_SKINS } = await vite.ssrLoadModule('/src/rendering/premium-model.ts');
 const { RABBIT_JOINTS } = await vite.ssrLoadModule('/src/rendering/figure3d/rabbit-pose.ts');
+const { BEAST_BODIES } = await vite.ssrLoadModule('/src/data/presentation/beast-bodies.ts');
+const { BISON_BONES, BISON_REST } = await vite.ssrLoadModule('/src/rendering/figure3d/bison-rig.ts');
 const { loadCharacter } = await vite.ssrLoadModule('/src/characters/load.ts');
 console.info = console.warn = () => {};
 
@@ -52,4 +56,7 @@ for (const [style, def] of wearers)
       OWN[style]?.(def) ?? fighter(style, PREMIUM_SKINS[style], { ...def.look, head: def.effects.head }, def.bones),
     );
 if (wanted('props')) bake('props', props());
+for (const [kind, body] of Object.entries(BEAST_BODIES))
+  if (wanted(`beast-${kind}`)) bake(`beast-${kind}`, beast(kind, body).file());
+if (wanted('bison')) bake('bison', bison(BISON_REST, BISON_BONES).file());
 await vite.close();

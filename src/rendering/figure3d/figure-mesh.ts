@@ -274,6 +274,11 @@ export class FigureMesh extends RenderContainer {
     this.light(look);
   }
 
+  /** Seen from another side: turned `rad` from a pure side view toward the viewer, `down` metres down the screen for each metre nearer (the floor's own slope). */
+  protected seenFrom(rad: number, down: number): void {
+    (this.uniforms.uniforms.uView as Float32Array).set([Math.cos(rad), Math.sin(rad), 1, down]);
+  }
+
   /** This frame's colours, flash, outline and clock. */
   light(look: FigureState): void {
     const u = this.uniforms.uniforms;

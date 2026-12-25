@@ -15,6 +15,8 @@ import type { ArenaProp } from '../../environment/arena-props';
 import { type HopState, isAirborne } from '../../physics/movement';
 import type { PhysicsWorld } from '../../physics/physics-world';
 import { FighterBars } from '../../rendering/fighter-bars';
+import { animalModels } from '../../rendering/figure3d/cast-models';
+import { figureModel } from '../../rendering/figure3d/figure-model';
 import { StickmanView } from '../../rendering/stickman-view';
 import type { YSortLayer } from '../../rendering/y-sort-layer';
 
@@ -419,6 +421,8 @@ export class FighterEntity {
       massKg: this.def.body.massKg,
     });
     this.view = this.createView();
+    // Its animals are sent for now, so the first time it changes shape or calls one up the body is already here.
+    for (const m of animalModels(this.def.abilities)) figureModel(m);
     actors.add(this.view.root, 0);
     this.bars = new FighterBars(this.showStamina);
     overlay.addChild(this.bars.node);

@@ -1,8 +1,8 @@
 import { type Application, Container, Graphics, Rectangle } from 'pixi.js';
-import { idlePose, idleStyleFor, relaxedPose } from '../animation/greybox-motion';
+import { idlePose, idleStyleFor } from '../animation/greybox-motion';
 import type { Pose } from '../animation/skeleton';
 import { solveSkeleton } from '../animation/skeleton';
-import { stancePose } from '../animation/stance';
+import { actPose } from '../animation/stance';
 import type { BodyStyle } from '../characters/schema';
 import type { FighterDef } from '../data/fighters/fighter-def';
 import type { SelectStance } from '../data/presentation/select-stances';
@@ -11,6 +11,7 @@ import { PROPS } from './figure3d/prop-rack';
 import { seeded } from './painted-light';
 import { drawPortraitProps } from './portrait-props';
 import { PREMIUM_SKINS } from './premium-model';
+import { drawSelectFx } from './select-fx';
 import { StickmanView } from './stickman-view';
 
 /**
@@ -451,28 +452,39 @@ export async function renderPortrait(app: Application, def: FighterDef): Promise
 /** The select screen's window, metres: tall enough for the giant and a planted staff, feet on a floor line. */
 const SELECT_WINDOW = { heightM: 2.75, widthM: 2.1, floorM: 0.14 } as const;
 
+/** How long a select-screen routine takes, seconds. */
+const ACT_S = 4.8;
+
 /** A fighter's idle animation as a strip of frames (the title screen and fighter select). */
 export interface IdleStrip {
-  /** PNG of `frames` frames side by side, each `cellW` × `cellH` px (an object URL, or a data URL where blobs are unavailable). */
+  /** PNG of `frames` frames, `cols` to a row, each `cellW` × `cellH` px (an object URL, or a data URL where blobs are unavailable). */
   readonly url: string;
   /** The PNG itself, when it was encoded as a blob: what the strip cache keeps (an object URL lives only as long as the page). */
   readonly blob?: Blob;
   readonly frames: number;
+  readonly cols: number;
   readonly cellW: number;
   readonly cellH: number;
-  /** Seconds the strip spans: play it forwards then backwards (ping-pong) and it loops seamlessly. */
+  /** Seconds the strip spans: played forwards on a loop, its last frame leads back into its first. */
   readonly spanS: number;
 }
 
-/**
- * The fighters' idle animations, full body, drawn by the game's own rig and view (owner,
- * 13/11/2026: the title screen shows "the existing Stickman fighters, animated with idle/breathing
- * poses"). Each fighter's idle has its own rhythm, so the strip covers one half-cycle of it (from
- * the lowest to the highest point of the head, measured from the rig); played back and forth it
- * loops with no jump. A few short GPU read-backs per fighter, PNG-encoded off the main thread.
- */
 /** The widest read-back of a select strip at once, px (well inside every GPU's texture limit). */
 const MAX_READ_PX = 4096;
+
+/** The GPU's colours are already multiplied by their alpha; a canvas wants them plain, or every glow and soft edge comes out dark. */
+function straightAlpha(px: Uint8ClampedArray): Uint8ClampedArray<ArrayBuffer> {
+  const out = new Uint8ClampedArray(px);
+  for (let i = 0; i < out.length; i += 4) {
+    const a = out[i + 3]!;
+    if (a === 0 || a === 255) continue;
+    const k = 255 / a;
+    out[i] = out[i]! * k;
+    out[i + 1] = out[i + 1]! * k;
+    out[i + 2] = out[i + 2]! * k;
+  }
+  return out;
+}
 
 /** The canvas as a PNG blob, encoded asynchronously; null where `toBlob` is missing or fails (the caller falls back to a data URL). */
 function encodePng(canvas: HTMLCanvasElement): Promise<Blob | null> {
@@ -486,6 +498,10 @@ function encodePng(canvas: HTMLCanvasElement): Promise<Blob | null> {
   });
 }
 
+/**
+ * Each fighter's select-screen loop, full body, drawn by the game's own rig and view: its routine and the air round it (`select-acts.ts`), or its own
+ * idle breathing. A few GPU read-backs per fighter, PNG-encoded off the main thread.
+ */
 export async function renderIdleStrips(
   app: Application,
   defs: readonly FighterDef[],
@@ -502,16 +518,15 @@ export async function renderIdleStrips(
     const stance = stanceFor(def);
     let poseAt: (k: number, phase: number) => Pose;
     let spanS: number;
-    if (stance && !stance.ownIdle) {
-      // One full breath, in and out (played forward on a loop).
-      poseAt = (k, phase) => stancePose(stance, def.bones, k, phase);
-      spanS = 3.4;
+    let breathsOf = 1;
+    if (stance) {
+      // Its routine, with one full breath in and out (played forward on a loop).
+      poseAt = (k, phase) => actPose(stance, def.bones, k, phase);
+      spanS = ACT_S;
     } else {
       const clip = def.animation.clips.Idle[0];
       const style = idleStyleFor(clip?.kind === 'procedural' ? clip.id : undefined);
-      // `ownIdle` (Goliath): shown in the relaxed idle stand, exactly the Training Dummy's, not a posed stance.
-      const standPose = stance?.ownIdle ? relaxedPose : idlePose;
-      const headY = (t: number) => solveSkeleton(standPose(t, def.bones, style), def.bones).head.y;
+      const headY = (t: number) => solveSkeleton(idlePose(t, def.bones, style), def.bones).head.y;
       // The half-cycle: the head's lowest point in the first 3 s, then its next highest point.
       const step = 1 / 60;
       let t0 = 0;
@@ -519,8 +534,11 @@ export async function renderIdleStrips(
       let t1 = t0 + step;
       while (t1 < t0 + 3 && headY(t1 + step) <= headY(t1)) t1 += step;
       const half = Math.max(0.4, t1 - t0);
-      spanS = half * 2;
-      poseAt = (k) => standPose(t0 + half * k, def.bones, style);
+      // As many whole breaths as fit the loop best.
+      const breaths = Math.max(1, Math.round(ACT_S / (half * 2)));
+      spanS = half * 2 * breaths;
+      breathsOf = breaths;
+      poseAt = (k) => idlePose(t0 + half * k, def.bones, style);
     }
     // Every fighter in the same window at the same scale (so sizes compare), the giant larger by
     // its stance's `scale`, all facing the same diagonal: towards the screen's left, turned towards
@@ -530,60 +548,77 @@ export async function renderIdleStrips(
     const cellW = Math.round((SELECT_WINDOW.widthM * cellH) / SELECT_WINDOW.heightM);
     const floorY = cellH - SELECT_WINDOW.floorM * (cellH / SELECT_WINDOW.heightM);
     const pitch = cellW * 2; // a gap so a staff or knife never reaches into the next frame
-    const sheet = new Container();
-    for (let i = 0; i < frames; i++) {
+    const frameAt = (i: number): Container => {
+      const phase = i / frames;
       const view = makeView(def);
       view.turn = stance?.turn ?? 0;
       view.shoulderSpread = stance?.shoulderSpread ?? 1;
-      view.riftCharge = (stance?.portal ?? 0) * (0.92 + 0.08 * Math.sin((4 * Math.PI * i) / frames));
-      view.riftShowcase = stance?.showcase ? i / frames : null;
-      // The strip plays forward on a loop (owner, 13/11/2026: "the flame animated like fire"): the
-      // body breathes in and out over the loop (it ends where it starts), while each frame is its
-      // own moment at real speed, so the flames and glows keep burning forward, never in reverse.
-      view.clockOverrideS = (i * spanS) / frames;
-      view.draw(poseAt(0.5 - 0.5 * Math.cos((2 * Math.PI * i) / frames), i / frames), -1, 0);
+      view.riftCharge = (stance?.portal ?? 0) * (0.92 + 0.08 * Math.sin(4 * Math.PI * phase));
+      view.riftShowcase = stance?.showcase ? phase : null;
+      // Each frame is its own moment at real speed, so flames and glows keep burning forward, never in reverse (owner, 13/11/2026).
+      view.clockOverrideS = phase * spanS;
+      view.draw(poseAt(0.5 - 0.5 * Math.cos(2 * Math.PI * phase * breathsOf), phase), -1, 0);
       view.root.scale.set(px);
       // A floating fighter hangs above the floor and bobs a little with the breath.
-      const lift = (stance?.floatM ?? 0) * (1 + 0.14 * Math.sin((2 * Math.PI * i) / frames)) * px;
-      view.root.position.set(i * pitch + cellW / 2 + (stance?.backM ?? 0) * px, floorY - lift);
-      sheet.addChild(view.root);
-    }
-    // A turn for the page between building the frames and reading them back.
+      const lift = (stance?.floatM ?? 0) * (1 + 0.14 * Math.sin(2 * Math.PI * phase)) * px;
+      view.root.position.set(cellW / 2 + (stance?.backM ?? 0) * px, floorY - lift);
+      const cell = new Container();
+      if (stance?.fx) {
+        const [behind, before] = [new Graphics(), new Graphics()];
+        drawSelectFx(behind, before, stance.fx, phase, (cellW / 2 - Math.abs(view.root.x - cellW / 2)) / px);
+        for (const g of [behind, before]) {
+          g.scale.set(px);
+          g.position.set(view.root.x, floorY);
+        }
+        cell.addChild(behind, view.root, before);
+      } else cell.addChild(view.root);
+      return cell;
+    };
+    // A turn for the page before the drawing starts.
     if (onStrip) await new Promise<void>((r) => setTimeout(r, 0));
-    try {
-      const strip = document.createElement('canvas');
-      strip.width = cellW * frames;
-      strip.height = cellH;
-      const ctx = strip.getContext('2d');
-      // Read back a few frames at a time: one read of the whole sheet would exceed the GPU's
-      // largest texture (a blank strip on phones and in some browsers).
-      const perRead = Math.max(1, Math.floor(MAX_READ_PX / pitch));
-      for (let f0 = 0; f0 < frames; f0 += perRead) {
-        const n = Math.min(perRead, frames - f0);
-        // Only this read's frames are drawn: the others are hidden, so each read-back renders a sixth of the sheet, not all of it.
-        sheet.children.forEach((c, i) => {
-          c.visible = i >= f0 && i < f0 + n;
-        });
-        const canvas = app.renderer.extract.canvas({
-          target: sheet,
-          frame: new Rectangle(f0 * pitch, 0, pitch * n, cellH),
-          resolution: 1,
-        }) as HTMLCanvasElement;
-        for (let i = 0; i < n; i++)
-          ctx?.drawImage(canvas, i * pitch, 0, cellW, cellH, (f0 + i) * cellW, 0, cellW, cellH);
-        // The page gets a turn between read-backs, so one fighter's strip is several short tasks, not one long freeze.
-        if (onStrip && f0 + perRead < frames) await new Promise<void>((r) => setTimeout(r, 0));
+    const strip = document.createElement('canvas');
+    // Several rows: one long row would be wider than a phone's largest texture. Every row is full, so playing them never shows a gap.
+    let cols = Math.min(frames, Math.floor(MAX_READ_PX / cellW));
+    while (frames % cols !== 0) cols--;
+    strip.width = cellW * cols;
+    strip.height = cellH * (frames / cols);
+    const ctx = strip.getContext('2d');
+    // A few frames at a time, for the same reason.
+    const perRead = Math.max(1, Math.floor(MAX_READ_PX / pitch));
+    for (let f0 = 0; f0 < frames; f0 += perRead) {
+      const n = Math.min(perRead, frames - f0);
+      const sheet = new Container();
+      for (let i = 0; i < n; i++) {
+        const cell = frameAt(f0 + i);
+        cell.x = i * pitch;
+        sheet.addChild(cell);
       }
-      // Encoded off the main thread: a synchronous toDataURL of a 10 080 px strip was a 130 ms+ freeze per fighter (plan 1C).
-      const blob = await encodePng(strip);
-      const made: IdleStrip = blob
-        ? { url: URL.createObjectURL(blob), blob, frames, cellW, cellH, spanS }
-        : { url: strip.toDataURL('image/png'), frames, cellW, cellH, spanS };
-      out.push(made);
-      onStrip?.(defIndex, made);
-    } finally {
-      sheet.destroy({ children: true });
+      try {
+        const read = app.renderer.extract.pixels({
+          target: sheet,
+          frame: new Rectangle(0, 0, pitch * n, cellH),
+          resolution: 1,
+        });
+        const image = new ImageData(straightAlpha(read.pixels), read.width, read.height);
+        for (let i = 0; i < n; i++) {
+          const f = f0 + i;
+          const [x, y] = [(f % cols) * cellW, Math.floor(f / cols) * cellH];
+          ctx?.putImageData(image, x - i * pitch, y, i * pitch, 0, cellW, cellH);
+        }
+      } finally {
+        sheet.destroy({ children: true });
+      }
+      // The page gets a turn between read-backs, so one fighter's strip is several short tasks, not one long freeze.
+      if (onStrip && f0 + perRead < frames) await new Promise<void>((r) => setTimeout(r, 0));
     }
+    // Encoded off the main thread: a synchronous toDataURL was a 130 ms+ freeze per fighter (plan 1C).
+    const blob = await encodePng(strip);
+    const shape = { frames, cols, cellW, cellH, spanS };
+    const made: IdleStrip = blob
+      ? { url: URL.createObjectURL(blob), blob, ...shape }
+      : { url: strip.toDataURL('image/png'), ...shape };
+    out.push(made);
+    onStrip?.(defIndex, made);
     if (onStrip) await new Promise<void>((r) => setTimeout(r, 0));
   }
   return out;

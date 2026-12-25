@@ -8,7 +8,7 @@ import type { IdleStrip } from './portraits';
  */
 
 /** Bump when the strip drawing itself changes in a way the fighter's data does not show. */
-export const STRIP_RENDERER_VERSION = 25; // 25: painted light, new hoods, Prismor without his hammer (25/12/2026). 23: held items are solid models (25/12/2026). 22: the light in both of the Sorcerer's hands (25/12/2026). 21: the inked graphic-novel look (25/12/2026). 20: solid 3D bodies (25/12/2026). 19: Riftwalker's relaxed showcase pose with an idle portal (24/12/2026). 18: Kenshiro's scabbard stays on his hip with the sword drawn (23/12/2026). 16: Kahrok without the pale chest feathers, tomahawk gripped upright, coloured backdrops for Kahrok and Dr. Puncture (22/12/2026). 15: Kahrok fitted leather shoulder guard, no shoulder rings (21/12/2026). 14: Kahrok layered feather mantle, wraps, rope belt and brown skin (21/12/2026). 13: Vesper upright collar and suit, Stacey's flared skirt, Puncture finger shading (21/12/2026). 12: Kahrok tribal look, Puncture hand, Stacey bust (21/12/2026). 11: Gutrot's belly sticks out a little less (20/12/2026). 10: Necro rebuilt (pointed hood, purple death cloak, flaming skull staff) (20/12/2026). 9: Kenshiro lamellar tassets, Gutrot shaded, textured fist (no knuckles) and no shoulder ball (20/12/2026). 8: boots keep their shape on a swung shin (20/12/2026). 7: Inferno slimmer athletic build and a designed flame crown (20/12/2026). 6: Gutrot rebuilt as one bulky silhouette (20/12/2026). 5: 5: per-part shading, no ghosted limbs; Gutrot and Necro redrawn (20/12/2026). 4: feet planted on the soles and deeper Inferno shading (20/12/2026). 3: strips stored as PNG blobs, not data URLs (plan 1C). 2 was bumped for: Magix moustache face, slimmer Titan, no abs, Bohemeth arms (a drawing change does not change the fighter data hash)
+export const STRIP_RENDERER_VERSION = 26; // 26: select-screen routines and auras, frames in rows (25/12/2026). 25: painted light, new hoods, Prismor without his hammer (25/12/2026). 23: held items are solid models (25/12/2026). 22: the light in both of the Sorcerer's hands (25/12/2026). 21: the inked graphic-novel look (25/12/2026). 20: solid 3D bodies (25/12/2026). 19: Riftwalker's relaxed showcase pose with an idle portal (24/12/2026). 18: Kenshiro's scabbard stays on his hip with the sword drawn (23/12/2026). 16: Kahrok without the pale chest feathers, tomahawk gripped upright, coloured backdrops for Kahrok and Dr. Puncture (22/12/2026). 15: Kahrok fitted leather shoulder guard, no shoulder rings (21/12/2026). 14: Kahrok layered feather mantle, wraps, rope belt and brown skin (21/12/2026). 13: Vesper upright collar and suit, Stacey's flared skirt, Puncture finger shading (21/12/2026). 12: Kahrok tribal look, Puncture hand, Stacey bust (21/12/2026). 11: Gutrot's belly sticks out a little less (20/12/2026). 10: Necro rebuilt (pointed hood, purple death cloak, flaming skull staff) (20/12/2026). 9: Kenshiro lamellar tassets, Gutrot shaded, textured fist (no knuckles) and no shoulder ball (20/12/2026). 8: boots keep their shape on a swung shin (20/12/2026). 7: Inferno slimmer athletic build and a designed flame crown (20/12/2026). 6: Gutrot rebuilt as one bulky silhouette (20/12/2026). 5: 5: per-part shading, no ghosted limbs; Gutrot and Necro redrawn (20/12/2026). 4: feet planted on the soles and deeper Inferno shading (20/12/2026). 3: strips stored as PNG blobs, not data URLs (plan 1C). 2 was bumped for: Magix moustache face, slimmer Titan, no abs, Bohemeth arms (a drawing change does not change the fighter data hash)
 
 const DB_NAME = 'stickman-arena-strips';
 const STORE = 'strips';
@@ -48,25 +48,26 @@ interface StoredStrip {
   readonly blob?: Blob;
   readonly url?: string;
   readonly frames: number;
+  readonly cols: number;
   readonly cellW: number;
   readonly cellH: number;
   readonly spanS: number;
 }
 
 export function toStored(strip: IdleStrip): StoredStrip {
-  const { frames, cellW, cellH, spanS } = strip;
+  const { frames, cols, cellW, cellH, spanS } = strip;
   return strip.blob
-    ? { blob: strip.blob, frames, cellW, cellH, spanS }
-    : { url: strip.url, frames, cellW, cellH, spanS };
+    ? { blob: strip.blob, frames, cols, cellW, cellH, spanS }
+    : { url: strip.url, frames, cols, cellW, cellH, spanS };
 }
 
 export function fromStored(value: unknown): IdleStrip | null {
   const s = value as StoredStrip | undefined;
   if (!s || typeof s.frames !== 'number') return null;
-  const { frames, cellW, cellH, spanS } = s;
+  const { frames, cols, cellW, cellH, spanS } = s;
   if (s.blob instanceof Blob && typeof URL.createObjectURL === 'function')
-    return { url: URL.createObjectURL(s.blob), blob: s.blob, frames, cellW, cellH, spanS };
-  return typeof s.url === 'string' && s.url !== '' ? { url: s.url, frames, cellW, cellH, spanS } : null;
+    return { url: URL.createObjectURL(s.blob), blob: s.blob, frames, cols, cellW, cellH, spanS };
+  return typeof s.url === 'string' && s.url !== '' ? { url: s.url, frames, cols, cellW, cellH, spanS } : null;
 }
 
 /** The cached strips for these keys (null where there is none), read in one transaction. */

@@ -62,10 +62,11 @@ export interface FighterPresentation {
   readonly style: string;
 }
 
-/** A fighter's animated select stance (frames side by side, played back and forth). */
+/** A fighter's animated select stance: `frames` pictures, `cols` to a row, played forward on a loop. */
 export interface StanceStrip {
   readonly url: string;
   readonly frames: number;
+  readonly cols: number;
   readonly cellW: number;
   readonly cellH: number;
   readonly spanS: number;
@@ -1851,24 +1852,30 @@ export class FrontEnd {
   }
 }
 
-/** Show a stance strip on a model box: frames stepped forwards then back, so it breathes. */
+/** Play a stance strip on a model box. */
 function playStrip(m: HTMLElement, s: StanceStrip): void {
   m.style.aspectRatio = `${s.cellW} / ${s.cellH}`;
-  // The strip is slid sideways with a transform inside a clipping box, not by animating `background-position`: a transform animation runs on the
-  // compositor with the strip's texture already on the GPU, so no frame step repaints the page's main thread (owner, 06/12/2026: still laggy on a phone).
+  // The sheet is slid with transforms inside a clipping box, not by animating `background-position`: a transform animation runs on the compositor with
+  // the sheet's texture already on the GPU, so no frame step repaints the page's main thread (owner, 06/12/2026: still laggy on a phone).
   let clip = m.querySelector<HTMLElement>(':scope > .fe-clip');
   if (!clip) {
     clip = el('div', 'fe-clip');
-    clip.append(el('div', 'fe-strip'));
+    const rows = el('div', 'fe-rows');
+    rows.append(el('div', 'fe-strip'));
+    clip.append(rows);
     m.append(clip);
   }
-  const strip = clip.firstElementChild as HTMLElement;
+  const rowsBox = clip.firstElementChild as HTMLElement;
+  const strip = rowsBox.firstElementChild as HTMLElement;
+  const rows = s.frames / s.cols;
   strip.style.backgroundImage = `url(${s.url})`;
-  strip.style.width = `${s.frames * 100}%`;
-  // From the first frame to the last: the strip is `frames` boxes wide, so the last frame is (frames - 1) / frames of its own width away.
-  strip.style.setProperty('--fe-end', `${-((s.frames - 1) / s.frames) * 100}%`);
-  // Forward on a loop: the strip's last frame leads back into its first (see renderIdleStrips).
-  strip.style.animation = `fe-frames ${s.spanS}s steps(${s.frames}, jump-none) infinite`;
+  strip.style.width = `${s.cols * 100}%`;
+  rowsBox.style.height = `${rows * 100}%`;
+  // One box steps down a row at a time while the one inside it runs along the row.
+  strip.style.setProperty('--fe-end', `${-100 + 100 / s.cols}%`);
+  rowsBox.style.setProperty('--fe-end', `${-100 + 100 / rows}%`);
+  strip.style.animation = `fe-frames ${s.spanS / rows}s steps(${s.cols}, jump-none) infinite`;
+  rowsBox.style.animation = rows > 1 ? `fe-rows ${s.spanS}s steps(${rows}, jump-none) infinite` : 'none';
   m.classList.add('ready');
 }
 

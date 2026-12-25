@@ -33,6 +33,7 @@ import { drawMagixHead } from './magix-parts';
 import {
   drawRiftArm,
   drawRiftAura,
+  drawRiftHand,
   drawRiftHead,
   drawRiftJacket,
   drawRiftLeg,
@@ -184,7 +185,7 @@ export interface PremiumSkin {
     readonly lining: number;
     readonly glow: number;
   };
-  /** Mimic as himself: an old man's robe, trousers, sandals, brows and beard (elder-parts.ts). */
+  /** Mimic as himself: an old man's robe, trousers, sandals and beard (elder-parts.ts). */
   readonly elder?: ElderClothes;
   /** The Sorcerer's flowing cloak, gilt fronts and hood (mage-parts.ts). */
   readonly mageRobe?: MageRobe;
@@ -743,8 +744,8 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
       trousersShade: 0x241730,
       trousersLit: 0x6a4f84,
       sash: 0x271a36,
-      hair: 0xf6f4ee,
-      hairShade: 0xcfccc6,
+      hair: 0xffffff,
+      hairShade: 0xd3dae6,
       gold: 0xd2a537,
       sock: 0xdcdcd2,
       sandal: 0x6d5f2c,
@@ -1744,7 +1745,10 @@ export class PremiumModel {
         drawInkSurface(g, fire, s, this.inkState(), false);
       }
     }
-    if (this.skin.riftSuit) drawRiftAura(fire, s, this.riftState());
+    if (this.skin.riftSuit) {
+      drawRiftAura(fire, s, this.riftState());
+      drawRiftHand(fire, s.armFront, false, this.riftState());
+    }
     if (st.shout && this.skin.ink !== 'beast') this.shoutMouth(g, fire, s);
     this.powers(g, fire, s);
     if (this.skin.handGlow !== undefined) this.handGlow(fire, s);

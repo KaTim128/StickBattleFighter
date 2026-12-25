@@ -508,6 +508,13 @@ export function heldInJaws(d: BeastDrawing): { x: number; y: number; angle: numb
   };
 }
 
+/** How this animal's bones lie, and how far it must be raised so no foot sinks into the floor. */
+export function standBeast(d: BeastDrawing): { bones: Readonly<Record<string, Affine>>; upM: number } {
+  const { skeleton } = animal(d.kind);
+  skeleton.bend(d.pose, d.wide, d.tall);
+  return { bones: skeleton.bones, upM: sunk(d.kind, skeleton) };
+}
+
 export function drawBeast(g: Graphics, d: BeastDrawing, flash: number): void {
   const { pieces, skeleton } = animal(d.kind);
   const { hide } = BEAST_BODIES[d.kind];

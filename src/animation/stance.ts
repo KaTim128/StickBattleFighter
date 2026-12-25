@@ -1,5 +1,6 @@
+import type { StanceBeat } from '../data/presentation/select-acts';
 import type { SelectStance } from '../data/presentation/select-stances';
-import { armIk, type BoneLengths, legIk, type Pose } from './skeleton';
+import { armIk, type BoneLengths, type Limb, legIk, type Pose } from './skeleton';
 
 const rad = (d: number): number => (d * Math.PI) / 180;
 
@@ -44,5 +45,51 @@ export function stancePose(s: SelectStance, bones: BoneLengths, breath: number, 
     ...(s.back2 ? { armBack2: hand(s.back2) } : {}),
     legFront: legIk((s.leadFoot + shift) * leg, pelvisM, bones.thigh, bones.shin),
     legBack: legIk((s.rearFoot + shift) * leg, pelvisM, bones.thigh, bones.shin),
+  };
+}
+
+const smooth = (k: number): number => k * k * (3 - 2 * k);
+/** From one angle to another by the shorter way round. */
+const turnTo = (a: number, b: number, k: number): number => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
+const limb = (a: Limb, b: Limb, k: number): Limb => ({
+  root: turnTo(a.root, b.root, k),
+  bend: a.bend + (b.bend - a.bend) * k,
+});
+
+/** The fighter `phase` (0..1) of the way through its select-screen routine: from its stance through each beat and back into the stance. */
+export function actPose(s: SelectStance, bones: BoneLengths, breath: number, phase: number): Pose {
+  const beats = s.beats ?? [];
+  if (beats.length === 0) return stancePose(s, bones, breath, phase);
+  const i = beats.findIndex((b) => b.at > phase);
+  const from: StanceBeat = i === 0 ? { at: 0 } : beats[i < 0 ? beats.length - 1 : i - 1]!;
+  const to: StanceBeat = i < 0 ? { at: 1 } : beats[i]!;
+  const k = smooth((phase - from.at) / (to.at - from.at));
+  // Hands swing on their arcs; the feet are placed afresh, so a planted one never slides.
+  const [p, q] = [from, to].map((b) =>
+    stancePose({ ...s, ...b, idle: b.at > 0 && b.at < 1 ? undefined : s.idle }, bones, breath, phase),
+  ) as [Pose, Pose];
+  const at = (read: (b: StanceBeat) => number | undefined, rest: number): number => {
+    const [a, b] = [read(from) ?? rest, read(to) ?? rest];
+    return a + (b - a) * k;
+  };
+  const leg = bones.thigh + bones.shin;
+  const pelvis = at((b) => b.pelvis, s.pelvis) + s.breath.pelvis * breath;
+  const foot = (x: number, up: number) => legIk(x * leg, (pelvis - up) * leg, bones.thigh, bones.shin);
+  return {
+    lean: p.lean + (q.lean - p.lean) * k,
+    head: p.head + (q.head - p.head) * k,
+    armFront: limb(p.armFront, q.armFront, k),
+    armBack: limb(p.armBack, q.armBack, k),
+    ...(p.armFront2 && q.armFront2 ? { armFront2: limb(p.armFront2, q.armFront2, k) } : {}),
+    ...(p.armBack2 && q.armBack2 ? { armBack2: limb(p.armBack2, q.armBack2, k) } : {}),
+    legFront: foot(
+      at((b) => b.leadFoot, s.leadFoot),
+      at((b) => b.leadLift, 0),
+    ),
+    legBack: foot(
+      at((b) => b.rearFoot, s.rearFoot),
+      at((b) => b.rearLift, 0),
+    ),
+    liftM: at((b) => b.hopM, 0),
   };
 }

@@ -4,6 +4,7 @@ Changes to fighter statistics, abilities, combat mechanics, status effects and f
 
 | Date | Change | Files | Why | Tests |
 |---|---|---|---|---|
+| 25/12/2026 | Mimic's animals and the Ancient Bison are 3D models (TD-419). Select-screen routine and aura for every fighter; Mimic's beard remade, brows removed; Riftwalker's hand portals back (TD-420). No numbers changed | `scripts/models/beast.mjs`, `bison.mjs`, `figure3d/`, `select-acts.ts`, `select-fx.ts` | Owner | `animal-models.test.ts`, `select-stances.test.ts` |
 | 25/12/2026 | Mimic: gorilla punches and smashes on two feet, bear and panther swipe, no Punch Clash as an animal, Death Roll spins four times with the opponent in its jaws (grip 1.15 to 1.6 s, same damage). Bison legs and jaw. Stacey: lower pompom behind her in Sweet Kiss (TD-417) | `beast-pose.ts`, `beast-moves.ts`, `beast-view.ts`, `bison-vfx.ts`, `stickman-view.ts` |
 | 25/12/2026 | Painted light, darker outline, richer dyes; three different low hoods; Shroud without his mask; Prismor and Stacey portraits (TD-416). No numbers changed | `painted-light.ts`, `scripts/models/parts.mjs`, `roster.mjs`, `premium-model.ts`, `portraits.ts`, `ability-icons.ts` | Owner | `painted-light.test.ts`, `shroud.test.ts` |
 | 25/12/2026 | Held items as solid models on the same lines as before; portraits reframed and relit; Dr. Pulse's two sharp fingers (TD-415). No numbers changed | `scripts/models/props.mjs`, `figure3d/held-items.ts`, `prop-rack.ts`, `stickman-view.ts`, `portraits.ts`, `portrait-props.ts` | Owner | `held-items.test.ts` |

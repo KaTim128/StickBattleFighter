@@ -1123,29 +1123,48 @@ function head(m, j, bones, skin, { paintOf, own, c, S, flesh, armour, seam, styl
       'solid',
       16,
     );
-    // A plain round head with long brows hanging past the cheeks and a white beard: no other features.
-    for (const z of [-1, 1])
-      tube(
-        m,
-        () => B.head,
-        [
-          ...arc(around(0.1 * z, 0.26, 1.05), around(0.42 * z, 0.62, 1.12), around(0.8 * z, 0.1, 1.17), 9),
-          around(0.86 * z, -0.35, 1.22),
-          around(0.84 * z, -0.75, 1.36),
-          around(0.8 * z, -1.0, 1.62),
-        ],
-        (t) => 0.027 * (1 - t * 0.7),
-        hair,
-      );
-    tube(
-      m,
-      (t) => (t > 0.6 ? [B.head, B.chest, 0.85] : B.head),
-      arc(around(0, -0.5, 0.92), around(0, -0.85, 1.35), addv(around(0, -1.1, 1.15), [0.06, -0.29, 0]), 16),
-      (t) => 0.082 * (1 - t) ** 0.65 + 0.003,
-      hair,
-      'solid',
-      12,
+    // A plain round head with nothing on it but a full white beard: locks that grow from ear to ear, fall over one another and gather to a point on his chest.
+    // He carries his head bowed, so the beard sits that much further round under his chin.
+    const chin = (yaw, pitch, r) => around(yaw, pitch - 0.32, r);
+    const tip = addv(chin(0, -0.8, 1.3), [0.06, -0.2, 0]);
+    const falls = (t) => (t > 0.6 ? [B.head, B.chest, 1 - (t - 0.6) * 0.6] : B.head);
+    m.body(
+      [
+        cap(B.head, chin(0, -0.8, 0.84), addv(tip, [-0.02, 0.1, 0]), 0.085, 0.02, 0.05),
+        cap(B.head, chin(-1.0, -0.55, 0.88), chin(0, -0.72, 0.9), 0.05, 0.075, 0.06),
+        cap(B.head, chin(1.0, -0.55, 0.88), chin(0, -0.72, 0.9), 0.05, 0.075, 0.06),
+      ],
+      0.012,
+      S.cloth(tone(e.hair)),
     );
+    const lock = (from, over, to, r, k) => {
+      const paint = (p) => S.cloth(tone(fbm([p[0] * 3, p[1] * 0.5, p[2] * 3], 22 + k) > 0.4 ? e.hair : e.hairShade))(p);
+      const thick = (t) => r * Math.sin(Math.PI * Math.min(1, 0.3 + t * 0.7)) ** 0.8 + 0.002;
+      tube(m, falls, arc(from, over, to, 12), thick, paint, 'solid', 10);
+    };
+    // Three rows, the longest underneath; at the sides they climb to the ears.
+    for (const [row, n, spread, root, long] of [
+      [0, 9, 0.75, -0.8, 1.2],
+      [1, 9, 0.95, -0.72, 0.86],
+      [2, 11, 1.35, -0.55, 0.62],
+    ])
+      for (let i = 0; i < n; i++) {
+        const w = (i / (n - 1)) * 2 - 1;
+        const from = chin(w * spread, root + Math.abs(w) ** 2 * 0.55, 0.95);
+        const reach = long * (1 - Math.abs(w) * 0.3);
+        const end = lerp3(chin(w * spread * 0.8, -0.95, 1.12), addv(tip, [0, 0, w * 0.06]), reach);
+        const out = chin(w * spread, -0.72, 1.4 + row * 0.03);
+        lock(
+          from,
+          lerp3(lerp3(from, end, 0.45), out, 0.55),
+          addv(end, [0.012 * Math.sin(i * 2.4), -0.02 * ((i * 5) % 3), 0]),
+          0.042,
+          i + row * 13,
+        );
+      }
+    // The moustache, parted in the middle and sweeping down over it.
+    for (const z of [-1, 1])
+      lock(chin(0.02 * z, -0.42, 1.0), chin(0.42 * z, -0.4, 1.3), chin(0.62 * z, -1.0, 1.42), 0.04, 40);
   }
   if (armour && skin.wear && style === 'weathered')
     tube(

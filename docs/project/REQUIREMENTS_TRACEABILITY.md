@@ -80,6 +80,8 @@ Both Word documents are kept in `docs/references/` (`Stickman_Arena_Additional_R
 | ADD-15 | Top 16 draw readable on phones; Skip includes the player's fight | owner 09/12/2026 | gameplay-verified (e2e, screenshot) |
 | ADD-16 | Persistent records, ranking with shared tied ranks, Participants on the draw, first-round recurring rivalries | owner 09/12/2026 | gameplay-verified (e2e); later-round rivalries not forced |
 | ADD-17 | Asset and audio manager: Assets workspace, per-sound replacement with reset, local drafts | B7 | gameplay-verified (e2e) for local drafts; Public Save of assets, clash/miss/charge slots and more image slots not done |
+| TD-420 | Select-screen routine and aura per fighter; Mimic's beard, no brows | owner 25/12/2026 | gameplay-verified in a desktop browser; real phone not checked |
+| TD-419 | Animals and Ancient Bison as 3D models | owner 25/12/2026 | gameplay-verified in a desktop browser; real phone not checked |
 | TD-418 | Arena light and texture, brighter Tokyo, solid cage crowd, joined wall corners | owner 25/12/2026 | gameplay-verified in a desktop browser; real phone not checked |
 | TD-417 | Animal basic attacks, no clashes, death roll, bison legs and jaw, pompom behind the waist | owner 25/12/2026 | gameplay-verified in a desktop browser; online with two people and real phone not checked |
 | TD-416 | Painted light: contrast, colour, shadows and depth; hoods; Shroud without a mask; portraits | owner 25/12/2026 | gameplay-verified in a desktop browser; real phone not checked |
