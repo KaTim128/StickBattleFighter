@@ -239,7 +239,7 @@ const PROPS: Partial<Record<BodyStyle, Draw>> = {
   },
   // Dr. Pulse: the point his two fingers are about to press, and needles ready in the other hand.
   doctor: (_, g, { near, far }) => {
-    const p = off(near, 0.44, -0.15);
+    const p = off(near, 0.31, -0.1);
     for (const [r, w] of [
       [0.055, 0.014],
       [0.105, 0.01],

@@ -159,7 +159,7 @@ function placeFighter(def: FighterDef): Slot {
   // framed wider so the head, its crest and the shoulders all fit (head in the upper third).
   const pose = premium ? heroPose(def) : idlePose(0.2, def.bones);
   const style = bodyStyleOf(def);
-  if (style === 'doctor') view.fingerSize = 1.75;
+  if (style === 'doctor') view.fingerSize = 1.05;
   if (style === 'winged') view.wingSpread = 1;
   if (style === 'crystal') view.weapon = { kind: 'longsword', form: 1 };
   view.draw(pose, 1, 0);

@@ -414,8 +414,8 @@ export class StickmanView {
   private readonly under = new Graphics();
   /** Its fists again, drawn over the weapon they hold. */
   private fists: FigureFists | null = null;
-  /** How large Dr. Pulse's striking fingers are drawn: a portrait thrusts them at the viewer. */
-  fingerSize = 1.2;
+  /** How large Dr. Pulse's striking fingers are drawn, against his limbs. */
+  fingerSize = 0.86;
   /** What he holds as solid models, over the body and under the fists. */
   private readonly rack = new PropRack();
   private readonly modelled: boolean;
@@ -936,7 +936,7 @@ export class StickmanView {
         jaw: Math.max(this.shout?.k ?? 0, this.premium?.jawRest ?? 0),
         blue: this.blueFire,
         outlineM: SOLID_OUTLINE_M,
-        handSize: this.held === 'needle-fingers' && !this.castItem ? 0.5 : undefined,
+        handSize: this.held === 'needle-fingers' && !this.castItem ? 0.4 : undefined,
         tint: this.bodyTint(muscled),
         wings: { spread: this.wingSpread, flap: this.wingFlap },
       });
