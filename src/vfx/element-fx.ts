@@ -23,7 +23,7 @@ const share = (): number => (graphicsDetail().particles === 'low' ? 0.5 : 1);
 const leanOf = (dx: number, dy: number): number => Math.atan2(dx, -dy);
 
 /** One boiling body of fire: a head `r` in size at (x, y) and its flames streaming off along (bx, by), a unit vector, `long` times as far. */
-function comet(
+export function comet(
   v: VolumeLayer,
   x: number,
   y: number,

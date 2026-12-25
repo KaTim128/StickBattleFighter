@@ -1514,7 +1514,8 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 
 - [x] Every material draws its own shapes; a wall of fire stays inside its blast radius. Automated: `element-fx`.
 - [x] Aquaris: orb is clear water, the beam has no orb and no black outline, wave, pillar, vortex and ride read as water.
-- [ ] Every other fighter's six abilities seen one by one in a fight.
+- [x] Every other fighter's four main abilities and ultimate seen in a fight (stills).
+- [ ] Every fifth ability seen in a fight.
 - [ ] Real phone: heat and frame rate with the new effects.
 
 ## Textures on the 2D stickmen (TD-425, 25/12/2026)

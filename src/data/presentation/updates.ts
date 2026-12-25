@@ -15,6 +15,16 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-25-clockwork-and-roots',
+    date: '25/12/2026',
+    title: 'More abilities redrawn',
+    items: [
+      'Chronos bends time with real clockwork: a clock on the floor, an hourglass over an aging enemy and a stopped clock under a frozen one.',
+      "Rawa's ultimate sends thick thorny roots across the floor.",
+      "Kahrok's net, Shroud's slashes and Geargrind's cannon shots have a new look, and so do smoke, poison and crystals.",
+    ],
+  },
+  {
     id: '2026-12-25-drawn-effects',
     date: '25/12/2026',
     title: 'Abilities drawn like the stickmen',

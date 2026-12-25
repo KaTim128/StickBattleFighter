@@ -126,9 +126,28 @@ function drawCrystal(g: Graphics, P: Project, c: Crystal, alpha: number, t: numb
   g.moveTo(c0.x, c0.y)
     .lineTo(c1.x, c1.y)
     .stroke({ width: 0.035, color: CORE, alpha: alpha * 0.5 });
-  // A small twinkle at the tip.
-  const tw = 0.5 + 0.5 * Math.sin(t * 3 + c.x * 5 + c.y * 3);
-  g.circle(tip.x, tip.y, 0.05 + 0.04 * tw).fill({ color: 0xffffff, alpha: alpha * (0.4 + 0.5 * tw) });
+  // Now and then a sharp glint crosses the tip.
+  const glint = Math.max(0, Math.sin(t * 2.2 + c.x * 5 + c.y * 3) - 0.6) / 0.4;
+  const [far, thin] = [0.16 * glint, 0.022 * glint];
+  if (glint > 0)
+    g.poly([
+      tip.x - far,
+      tip.y,
+      tip.x - thin,
+      tip.y - thin,
+      tip.x,
+      tip.y - far,
+      tip.x + thin,
+      tip.y - thin,
+      tip.x + far,
+      tip.y,
+      tip.x + thin,
+      tip.y + thin,
+      tip.x,
+      tip.y + far,
+      tip.x - thin,
+      tip.y + thin,
+    ]).fill({ color: 0xffffff, alpha });
 }
 
 function drawPiece(g: Graphics, P: Project, p: CrystalPiece, h: number, alpha: number, t: number): void {

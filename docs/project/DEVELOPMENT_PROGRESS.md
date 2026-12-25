@@ -5,9 +5,11 @@ Persistent record of project state. Update after every meaningful piece of work 
 ## Batch 25/12/2026: effects, fighters and portraits in the drawn 2.5D style (TD-426)
 
 - Done: effects by material (`volume-layer.ts`, `element-fx.ts`, `water-vfx.ts`, `water-sheet.ts`); fighters and portraits in flat paint with hatching and pen lines.
-- Seen in fights: Aquaris (all six), Inferno, Voltar, Necro, Shroud, Vesper, Kahrok, Geargrind, DX07, Stacey; Goliath and Bohemeth in part.
-- Not checked: a real phone; the remaining fighters one by one.
-- Next: the remaining fighters' own effects (Chronos field and ghosts, Aerion shield, Kahrok net, Riftwalker, Magix, Rawa, Prismor and others), then the other animations.
+- Second step: Chronos (`time-vfx.ts`), Rawa's roots, Kahrok's net, Shroud's slash ribbon, Geargrind's shots, smoke and poison puffs, crystal tips.
+- Seen in fights: every fighter's four main abilities and ultimate, as still pictures; the fifth ability for some only.
+- Measured: 4 vs 4 script time 18.2 ms a frame here (17.3 ms before the effects work).
+- Not checked: a real phone. `phase2:71`, `phase6:54` and `vesper-bat-buttons` (phone project) run out of time in this container and in CI, where the game runs in slow motion without a graphics chip.
+- Next: the other fighter animations (falls, get-ups, strikes, casts), then furniture and arenas in the same drawn look.
 
 ## Batch 25/12/2026: textures and shading on the 2D stickmen (TD-425)
 

@@ -49,6 +49,7 @@ import { drawRifts, type RiftLimbLook } from './rift-vfx';
 import { drawRiftCircle, drawSkyOrb, type RiftCircle, type SkyOrb } from './sorcerer-vfx';
 import { SpellFx } from './spell-vfx';
 import { drawStone } from './stone-vfx';
+import { drawAging, drawEcho, drawHeld, drawTimeField } from './time-vfx';
 import { tonesOf, VOLUME, VolumeLayer, type VolumeTones } from './volume-layer';
 import { WaterSheets } from './water-sheet';
 import { drawWater, spawnWaterJet, spawnWaterSplash } from './water-vfx';
@@ -1035,7 +1036,7 @@ export class AbilityVfx {
   /** Gas rolling off a cloud: soft puffs across its disc that drift up and fade, thicker while it is fresh. */
   private cloudPuffs(c: Cloud, dtS: number): void {
     const pal = c.def.look?.palette ?? FIRE;
-    if (c.mine) return; // a mine lying dormant gives off nothing
+    if (c.mine || c.def.look?.field === 'clock') return; // a sleeping mine and a clock give off nothing
     const fresh = 1 - c.ageS / c.lifeS;
     const fog = c.fog !== undefined;
     const n = this.count((fog ? 5 + c.radiusM * 5 : 10 + c.radiusM * 8) * (0.4 + 0.6 * fresh) * dtS);
@@ -1988,26 +1989,7 @@ export class AbilityVfx {
         const rise = Math.min(1, c.ageS / 0.8);
         const rad = c.radiusM * rise;
         if (c.def.look?.field === 'clock') {
-          // Temporal Collapse / End of Time: a pale pool with a clock face turning slowly in it, ticks round the rim and two hands.
-          f.circle(c.x, c.y, rad).fill({ color: pal.deep, alpha: 0.22 * life });
-          f.circle(c.x, c.y, rad).stroke({ width: 0.06, color: pal.bright, alpha: 0.7 * life });
-          f.circle(c.x, c.y, rad * 0.86).stroke({ width: 0.03, color: pal.hot, alpha: 0.5 * life });
-          for (let i = 0; i < 12; i++) {
-            const a0 = (i * Math.PI) / 6;
-            f.moveTo(c.x + Math.cos(a0) * rad * 0.9, c.y + Math.sin(a0) * rad * 0.9)
-              .lineTo(
-                c.x + Math.cos(a0) * rad * (i % 3 === 0 ? 0.74 : 0.82),
-                c.y + Math.sin(a0) * rad * (i % 3 === 0 ? 0.74 : 0.82),
-              )
-              .stroke({ width: i % 3 === 0 ? 0.06 : 0.035, color: pal.core, alpha: 0.8 * life });
-          }
-          const ha = t * 0.5;
-          f.moveTo(c.x, c.y)
-            .lineTo(c.x + Math.cos(ha) * rad * 0.7, c.y + Math.sin(ha) * rad * 0.7)
-            .stroke({ width: 0.06, color: pal.bright, alpha: 0.8 * life, cap: 'round' });
-          f.moveTo(c.x, c.y)
-            .lineTo(c.x + Math.cos(ha * 12) * rad * 0.5, c.y + Math.sin(ha * 12) * rad * 0.5)
-            .stroke({ width: 0.04, color: pal.core, alpha: 0.7 * life, cap: 'round' });
+          drawTimeField(f, g, P, c, rad, pal, life, t);
           continue;
         }
         this.billows(c.x, c.y, rad, pal, 0.8 * life, 1.5, t);
@@ -2291,33 +2273,15 @@ export class AbilityVfx {
         }
       }
     }
-    // Chronos's time: afterimages and decoys, all as cyan silhouettes with clock marks.
-    const silhouette = (x: number, y: number, facing: number, alpha: number, colour: number, glow: number): void => {
-      const head = iso(x, y, 1.62);
-      const chest = iso(x, y, 1.25);
-      const hip = iso(x, y, 0.85);
-      const foot = iso(x, y, 0);
-      g.circle(head.x, head.y, 0.13).fill({ color: colour, alpha });
-      g.moveTo(chest.x, chest.y).lineTo(hip.x, hip.y).stroke({ width: 0.12, color: colour, alpha, cap: 'round' });
-      g.moveTo(hip.x, hip.y)
-        .lineTo(foot.x + 0.14 * facing, foot.y)
-        .stroke({ width: 0.09, color: colour, alpha, cap: 'round' });
-      g.moveTo(hip.x, hip.y)
-        .lineTo(foot.x - 0.16 * facing, foot.y)
-        .stroke({ width: 0.09, color: colour, alpha, cap: 'round' });
-      g.moveTo(chest.x, chest.y)
-        .lineTo(chest.x + 0.34 * facing, chest.y + 0.1)
-        .stroke({ width: 0.08, color: colour, alpha, cap: 'round' });
-      f.circle(x, y, 0.4).fill({ color: glow, alpha: alpha * 0.25 });
-    };
+    // Chronos's time (`time-vfx.ts`): afterimages, decoys and the walk back of a rewind are bodies cut into slices.
     for (const gh of input.ghosts ?? []) {
       const k = 1 - gh.ageS / gh.lifeS;
-      silhouette(gh.x, gh.y, gh.facing, 0.42 * k, 0x7ae8ff, 0x19c4e0);
+      drawEcho(g, P, gh.x, gh.y, gh.facing, k, 0.75 * Math.min(1, k * 2), 0x14506e, 0x7ae8ff, t);
     }
     for (const dc of input.decoys ?? []) {
       const pal = dc.palette ?? FIRE;
       const fade = Math.min(1, (dc.lifeS - dc.ageS) / 0.5);
-      silhouette(dc.x, dc.y, dc.dirX >= 0 ? 1 : -1, (0.4 + 0.1 * Math.sin(t * 14)) * fade, pal.bright, pal.hot);
+      drawEcho(g, P, dc.x, dc.y, dc.dirX, 0.75 + 0.25 * fade, 0.85 * fade, pal.deep, pal.bright, t);
       // Now and then it repeats the last blow, a pale arc and no more.
       const beat = dc.ageS % 0.9;
       if (beat > 0.45 && beat < 0.6) {
@@ -2336,43 +2300,9 @@ export class AbilityVfx {
     for (const af of input.afflicted ?? []) {
       if (af.ageS > 0) {
         const fade = Math.min(1, af.ageS / 0.8);
-        for (let i = 0; i < 6; i++) {
-          const ph = (t * 0.9 + i / 6) % 1;
-          const c = P(af.x + Math.sin(i * 2.1) * 0.35, af.y + Math.cos(i * 1.7) * 0.2, af.heightM * (1 - ph));
-          g.circle(c.x, c.y, 0.03).fill({ color: 0xffd36a, alpha: 0.85 * fade * (1 - ph * 0.4) });
-        }
-        f.circle(af.x, af.y, 0.55).stroke({ width: 0.04, color: 0xffd36a, alpha: 0.5 * fade });
-        const h0 = P(af.x, af.y, af.heightM + 0.2);
-        g.poly([
-          h0.x - 0.07,
-          h0.y - 0.1,
-          h0.x + 0.07,
-          h0.y - 0.1,
-          h0.x,
-          h0.y,
-          h0.x + 0.07,
-          h0.y + 0.1,
-          h0.x - 0.07,
-          h0.y + 0.1,
-          h0.x,
-          h0.y,
-        ]).fill({ color: 0xffd36a, alpha: 0.8 * fade });
+        drawAging(f, g, P, af, fade, t);
       }
-      if (af.frozen) {
-        const pulse = 0.6 + 0.2 * Math.sin(t * 3);
-        f.circle(af.x, af.y, 0.7).stroke({ width: 0.05, color: 0xffd36a, alpha: pulse });
-        f.circle(af.x, af.y, 0.7).fill({ color: 0x2f7bff, alpha: 0.12 });
-        for (let i = 0; i < 12; i++) {
-          const a0 = (i * Math.PI) / 6;
-          f.moveTo(af.x + Math.cos(a0) * 0.62, af.y + Math.sin(a0) * 0.62)
-            .lineTo(af.x + Math.cos(a0) * 0.7, af.y + Math.sin(a0) * 0.7)
-            .stroke({ width: 0.03, color: 0xfff4cf, alpha: 0.9 });
-        }
-        for (let i = 0; i < Math.min(12, af.heldHits); i++) {
-          const c = P(af.x + (i - Math.min(12, af.heldHits) / 2) * 0.09, af.y, af.heightM + 0.35);
-          g.circle(c.x, c.y, 0.035).fill({ color: 0xffd36a, alpha: 0.95 });
-        }
-      }
+      if (af.frozen) drawHeld(f, g, P, af, t);
     }
     // Rewind Time: while it runs, a pulsing home mark where he started; when it fires, ghosts of him run back along the path he walked.
     for (const m of input.rewindMarks ?? []) {
@@ -2395,7 +2325,7 @@ export class AbilityVfx {
         if (u < reached - 0.0001) continue;
         const near = Math.max(0, 1 - Math.abs(u - reached) * 4);
         const p = rt.path[i]!;
-        silhouette(p.x, p.y, 1, 0.1 + 0.32 * near, pal.bright, pal.hot);
+        drawEcho(g, P, p.x, p.y, 1, 0.4 + 0.6 * near, 0.12 + 0.7 * near, pal.deep, pal.bright, t);
         f.circle(p.x, p.y, 0.12 + 0.2 * near).stroke({ width: 0.03, color: pal.core, alpha: 0.5 * near });
       }
     }
@@ -2870,7 +2800,7 @@ export class AbilityVfx {
     // Fireballs: glow, body, white-hot core and a fading trail; a shadow on the floor.
     for (const p of input.projectiles) {
       const look = p.def.look;
-      if (cheerProjectile(g, P, p, t) || gearProjectile(g, P, p, t) || gustProjectile(g, P, p, t)) continue;
+      if (cheerProjectile(g, P, p, t) || gearProjectile(this.vol, P, p, t) || gustProjectile(g, P, p, t)) continue;
       if (look?.flight) {
         this.magicProjectile(f, g, p, look, t);
         continue;
@@ -3005,14 +2935,14 @@ export class AbilityVfx {
       const size = rad * (i === 0 ? 0.98 : 0.56);
       this.pool.add(VOLUME.gas, x + Math.cos(a) * off, y + Math.sin(a) * off, size, size, tones, alpha * 0.8, i * 0.21);
     }
-    const n = Math.min(26, Math.round(6 + rad * rad * 1.6));
+    const n = Math.min(18, Math.round(5 + rad * rad * 1.1));
     for (let i = 0; i < n; i++) {
       const a = i * 2.399 + Math.sin(t * 0.25 + i) * 0.35;
       const out = rad * 0.88 * Math.sqrt((i + 0.5) / n);
       const up = highM * (0.12 + 0.6 * ((i * 0.618) % 1)) + 0.1 * Math.sin(t * 0.8 + i * 1.7);
       const c = iso(x + Math.cos(a) * out, y + Math.sin(a) * out, Math.max(0.08, up));
       const size = 0.34 + 0.3 * ((i * 0.37) % 1) + highM * 0.12;
-      this.vol.add(VOLUME.gas, c.x, c.y, size * 1.25, size, tones, alpha * 0.5, i * 0.173);
+      this.vol.add(VOLUME.gas, c.x, c.y, size * 1.25, size, tones, alpha * 0.72, i * 0.173);
     }
   }
 

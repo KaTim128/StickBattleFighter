@@ -181,6 +181,8 @@ export function drawSporeBolt(g: Graphics, p: Projectile, pal: Pal, bz: number, 
   });
 }
 
+const ROOT_INK = 0x0b120a;
+
 /**
  * Raja Paya's warning: dark green mist hanging over the area while poisonous roots grow out of the middle across the floor, reaching further as the
  * blast nears, with spores drifting up from them. The roots hold the legs of whoever is inside (the game rule is in the nova, this is the picture).
@@ -210,19 +212,59 @@ export function drawRootsWarning(f: Graphics, g: Graphics, tg: Telegraph, pal: P
       const wob = Math.sin(u * 2.4 + r * 1.7 + t * 2) * 0.35 * (u / R + 0.1);
       pts.push({ x: tg.x + Math.cos(base + wob) * u, y: tg.y + Math.sin(base + wob) * u });
     }
-    for (let i = 1; i < pts.length; i++) {
-      const w = 0.2 * (1 - i / 16);
-      f.moveTo(pts[i - 1]!.x, pts[i - 1]!.y)
-        .lineTo(pts[i]!.x, pts[i]!.y)
-        .stroke({ width: w, color: pal.deep, alpha: 0.95, cap: 'round' });
-      f.moveTo(pts[i - 1]!.x, pts[i - 1]!.y)
-        .lineTo(pts[i]!.x, pts[i]!.y)
-        .stroke({ width: w * 0.3, color: pal.bright, alpha: 0.75, cap: 'round' });
+    // One tapering root: ink, dark bark, a lit upper side, and thorns standing off it.
+    const wide = 0.15 + 0.05 * ((r * 0.61) % 1);
+    const body = (grow: number, shift: number, keep: number): number[] => {
+      const left: number[] = [];
+      const right: number[] = [];
+      pts.forEach((q, i) => {
+        const [a, b] = [pts[Math.max(0, i - 1)]!, pts[Math.min(pts.length - 1, i + 1)]!];
+        const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+        const [nx, ny] = [(b.y - a.y) / len, -(b.x - a.x) / len];
+        const w = wide * (1 - i / 14.5) ** 0.8;
+        left.push(q.x + nx * (w + grow), q.y + ny * (w + grow));
+        const inner = w * keep - shift;
+        right.unshift(q.y - ny * (inner + grow), q.x - nx * (inner + grow));
+      });
+      for (let i = 0; i < right.length; i += 2) [right[i], right[i + 1]] = [right[i + 1]!, right[i]!];
+      return [...left, ...right];
+    };
+    for (let i = 2; i < pts.length - 1; i += 2) {
+      const [a, b] = [pts[i]!, pts[i + 1]!];
+      const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+      const side = i % 4 ? 1 : -1;
+      const [ux, uy] = [(b.x - a.x) / len, (b.y - a.y) / len];
+      const [nx, ny] = [uy * side, -ux * side];
+      const w = wide * (1 - i / 14.5);
+      for (const [out, half, colour] of [
+        [0.26, 0.1, ROOT_INK],
+        [0.2, 0.06, pal.bright],
+      ] as const)
+        f.poly([
+          a.x + nx * w * 0.6 - ux * half,
+          a.y + ny * w * 0.6 - uy * half,
+          a.x + nx * (w + out) + ux * 0.1,
+          a.y + ny * (w + out) + uy * 0.1,
+          a.x + nx * w * 0.6 + ux * half,
+          a.y + ny * w * 0.6 + uy * half,
+        ]).fill(colour);
     }
+    f.poly(body(0.045, 0, 1)).fill(ROOT_INK);
+    f.poly(body(0, 0, 1)).fill(pal.deep);
+    f.poly(body(-0.01, 0, 0.1)).fill(pal.hot);
     const tip = pts[pts.length - 1]!;
-    // The root's tip rears up out of the ground and sheds a spore or two.
-    const up = iso(tip.x, tip.y, 0.25 + 0.2 * Math.sin(t * 6 + r));
-    g.circle(up.x, up.y, 0.06).fill({ color: pal.core, alpha: 0.9 * clamp01(k * 3) });
+    // The root's end rears up out of the ground as a hooked claw.
+    const foot = iso(tip.x, tip.y, 0);
+    const rise = (0.42 + 0.14 * Math.sin(t * 6 + r)) * clamp01(k * 3);
+    const lean = Math.cos(base) - Math.sin(base) >= 0 ? 1 : -1;
+    for (const [grow, colour] of [
+      [0.035, ROOT_INK],
+      [0, pal.hot],
+    ] as const)
+      g.moveTo(foot.x - 0.09 - grow, foot.y + grow)
+        .quadraticCurveTo(foot.x - 0.08 * lean - grow, foot.y - rise * 0.8, foot.x + 0.22 * lean, foot.y - rise - grow)
+        .quadraticCurveTo(foot.x + 0.08 * lean + grow, foot.y - rise * 0.5, foot.x + 0.09 + grow, foot.y + grow)
+        .fill(colour);
     const sp = iso(
       tip.x + Math.sin(t + r) * 0.2,
       tip.y + Math.cos(t + r) * 0.2,

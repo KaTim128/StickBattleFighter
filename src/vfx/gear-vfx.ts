@@ -1,6 +1,8 @@
 import type { Graphics } from 'pixi.js';
 import type { Beam, Projectile } from '../abilities/ability-world';
 import { iso, isoAngle } from '../rendering/projection';
+import { comet } from './element-fx';
+import { VOLUME, type VolumeLayer } from './volume-layer';
 
 type Point = { x: number; y: number };
 type Project = (x: number, y: number, z?: number) => Point;
@@ -407,66 +409,52 @@ function drawPylonLine(f: Graphics, g: Graphics, v: PylonView, t: number): void 
 /**
  * Shots: the Repulsion Blaster's blast (the third, the knockdown, bigger and ringed). True when the shot was drawn here.
  */
-export function gearProjectile(g: Graphics, P: Project, p: Projectile, t: number): boolean {
+export function gearProjectile(v: VolumeLayer, P: Project, p: Projectile, t: number): boolean {
   const id = p.def.vfx;
+  if (id !== 'repulse-blaster' && id !== 'siege-protocol') return false;
   const c = P(p.x, p.y, p.z ?? 1.05);
   const dir = isoAngle(p.dir);
+  const [ux, uy] = [Math.cos(dir), Math.sin(dir)];
+  const radius = p.def.delivery.type === 'projectile' ? p.def.delivery.radiusM : 0.45;
   if (id === 'repulse-blaster') {
+    // A slug of pressed energy: a blunt bright head on a short tail, pushing bowed walls of air ahead of it (one, or two on the knockdown).
     const big = p.heavy === true;
-    const r = (p.def.delivery.type === 'projectile' ? p.def.delivery.radiusM : 0.45) * (big ? 1.25 : 0.9);
-    p.trail.forEach((q, i) => {
-      const k = (i + 1) / (p.trail.length + 1);
-      const tc = P(q.x, q.y, p.z ?? 1.05);
-      g.circle(tc.x, tc.y, r * 0.8 * k).fill({ color: 0x3aa0ff, alpha: 0.3 * k });
-    });
-    g.circle(c.x, c.y, r * 1.5).fill({ color: 0x3aa0ff, alpha: 0.2 });
-    g.circle(c.x, c.y, r).fill({ color: 0x9fd8ff, alpha: 0.85 });
-    g.circle(c.x, c.y, r * 0.5).fill({ color: 0xeaf8ff, alpha: 1 });
-    // Pressure rings thrown off the front: one on the light blasts, two on the knockdown.
-    const rings = big ? 2 : 1;
-    for (let i = 0; i < rings; i++) {
-      const ph = (t * 5 + i * 0.5) % 1;
-      const rr = r * (0.8 + ph * 0.9);
-      g.ellipse(c.x + Math.cos(dir) * r * 0.6, c.y + Math.sin(dir) * r * 0.35, rr * 0.45, rr).stroke({
-        width: 0.04,
-        color: 0xeaf8ff,
-        alpha: (1 - ph) * 0.8,
-      });
+    const r = radius * (big ? 0.85 : 0.6);
+    v.light(c.x, c.y, r * 3.2, PULSE, 0.4);
+    comet(v, c.x, c.y, r * 1.35, -ux, -uy, 3.6, PULSE, 1, 0.3);
+    v.add(VOLUME.orb, c.x, c.y, r * 0.8, r * 0.8, PULSE, 1, 0.3);
+    for (let i = 0; i < (big ? 2 : 1); i++) {
+      const k = (t * 5 + i * 0.5) % 1;
+      const far = r * (1 + k * 1.1);
+      const wide = r * (0.9 + k * 0.9);
+      const [mx, my] = [c.x + ux * far, c.y + uy * far];
+      for (const side of [-1, 1])
+        v.tube(
+          mx,
+          my,
+          mx - uy * side * wide - ux * wide * 0.5,
+          my + ux * side * wide - uy * wide * 0.5,
+          r * 0.12 * (1 - k),
+          PULSE,
+          1 - k,
+          i * 0.4,
+          VOLUME.spark,
+        );
     }
     return true;
   }
-  if (id === 'siege-protocol') {
-    // The Siege Protocol shell: a long white-hot streak with a hard core and a blue-white shock front, trailing an orange wake.
-    const r = p.def.delivery.type === 'projectile' ? p.def.delivery.radiusM : 0.5;
-    const ux = Math.cos(dir);
-    const uy = Math.sin(dir);
-    p.trail.forEach((q, i) => {
-      const k = (i + 1) / (p.trail.length + 1);
-      const tc = P(q.x, q.y, p.z ?? 1.05);
-      g.circle(tc.x, tc.y, r * 1.1 * k).fill({ color: 0xff7a1a, alpha: 0.35 * k });
-    });
-    const tail = P(p.x - ux * 2.4, p.y - uy * 2.4, p.z ?? 1.05);
-    g.moveTo(tail.x, tail.y)
-      .lineTo(c.x, c.y)
-      .stroke({ width: r * 1.6, color: 0xff7a1a, alpha: 0.4, cap: 'round' });
-    g.moveTo(tail.x, tail.y)
-      .lineTo(c.x, c.y)
-      .stroke({ width: r * 0.9, color: 0xffb455, alpha: 0.8, cap: 'round' });
-    g.moveTo(tail.x, tail.y)
-      .lineTo(c.x, c.y)
-      .stroke({ width: r * 0.4, color: 0xffffff, alpha: 1, cap: 'round' });
-    g.circle(c.x, c.y, r * 1.5).fill({ color: 0xeaf8ff, alpha: 0.35 });
-    g.circle(c.x, c.y, r * 0.8).fill({ color: 0xffffff, alpha: 1 });
-    const ph = (t * 6) % 1;
-    g.ellipse(c.x + ux * r * 0.6, c.y + uy * r * 0.35, r * (0.5 + ph) * 0.5, r * (0.5 + ph)).stroke({
-      width: 0.05,
-      color: 0xeaf8ff,
-      alpha: (1 - ph) * 0.9,
-    });
-    return true;
-  }
-  return false;
+  // The Siege Protocol shell: a steel slug wrapped in fire, on a long burning wake.
+  const r = radius;
+  v.light(c.x, c.y, r * 4, SHELL_FIRE, 0.6);
+  v.tube(c.x - ux * r * 5.5, c.y - uy * r * 5.5, c.x, c.y, r * 0.9, SHELL_FIRE, 1, 0.2, VOLUME.jet);
+  comet(v, c.x, c.y, r * 1.2, -ux, -uy, 4, SHELL_FIRE, 1, 0.61);
+  v.add(VOLUME.orb, c.x, c.y, r * 0.62, r * 0.62, SHELL_STEEL, 1, 0.3);
+  return true;
 }
+
+const PULSE = { deep: 0x0d3f86, hot: 0x3aa0ff, core: 0xdff4ff } as const;
+const SHELL_FIRE = { deep: 0x8a2a06, hot: 0xff7a1a, core: 0xffe9b0 } as const;
+const SHELL_STEEL = { deep: 0x2a2c33, hot: 0x7d838f, core: 0xf2f5fa } as const;
 
 /** The line Siege Protocol is about to fire along, brightening and narrowing onto the target as the charge builds. */
 export function drawSiegeCharge(f: Graphics, g: Graphics, c: SiegeCharge, t: number): void {

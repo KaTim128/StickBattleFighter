@@ -180,13 +180,15 @@ void main() {
     c = mix(c, mix(vCore, vec3(1.0), 0.3 * k), glow);
     a = 1.0; line = inside(edge - r);
   } else if (kind == 1) {
-    vec2 q = s * 1.5 + vec2(t * 0.12, -t * 0.22);
-    float n = noise(q) * 0.75 + noise(q * 2.3 + 5.0) * 0.25, m = noise(q + vec2(0.35, 0.0)), o = noise(q + vec2(0.0, 0.35)), body = 0.9 - r - 0.55 * k + (n - 0.5) * 0.8;
-    a = cut(0.0, body) * smoothstep(1.0, 0.92, r) * 0.82;
-    if (a < 0.01) discard;
-    float l = dot(normalize(vec3(p * 0.95 - (vec2(m, o) - noise(q)) * 2.4, 0.75)), L);
-    c = mix(mix(vDeep, vHot, 0.35), vHot, cut(0.35, l));
-    c = mix(c, mix(vHot, vCore, 0.45), cut(0.82, l));
+    // A drawn puff: a rim of round lobes, lit on top, with a curl or two of shadow inside.
+    float ang = atan(p.y, p.x) + 0.12 * sin(t * 0.9 + seed * 20.0), n = noise(s * 1.4 + vec2(t * 0.1, -t * 0.2));
+    float lobes = abs(sin(ang * 2.5 + seed * 6.0)), body = 0.66 + 0.2 * sqrt(lobes) + (n - 0.5) * 0.24 - 0.5 * k - r;
+    if (body < 0.0) discard;
+    float fold = length(p - vec2(0.18, 0.1) * (1.0 + sin(seed * 40.0))) - 0.3 - 0.18 * abs(sin(ang * 1.5 + seed * 9.0));
+    float l = 0.55 - p.y * 0.75 - p.x * 0.35 + (n - 0.5) * 0.7 - 0.35 * smoothstep(0.1, 0.0, abs(fold)) * step(0.0, p.y + p.x + 0.3);
+    c = mix(mix(vDeep, vHot, 0.4), vHot, cut(0.32, l));
+    c = mix(c, mix(vHot, vCore, 0.4), cut(0.95, l));
+    a = 0.92; line = inside(body); pen *= 0.55;
   } else if (kind == 2) {
     if (r > 1.0) discard;
     float z = sqrt(1.0 - r * r);

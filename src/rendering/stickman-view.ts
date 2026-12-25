@@ -1187,27 +1187,46 @@ export class StickmanView {
       if (!prev || Math.hypot(prev.x - tip.x, prev.y - tip.y) > 0.01 || prev.k !== sl.index)
         this.slashTrail.push({ x: tip.x, y: tip.y, ix: inner.x, iy: inner.y, t, k: sl.index, last: sl.last });
     }
-    // Drop what has faded, and draw the rest as a ribbon of quads between consecutive samples of one slash.
+    // Drop what has faded, and draw each slash that is left.
     const life = (p: { last: boolean }) => (p.last ? 0.45 : 0.3);
     while (this.slashTrail.length > 0 && t - this.slashTrail[0]!.t > life(this.slashTrail[0]!)) this.slashTrail.shift();
     const { colour, edge } = this.slashColours;
-    for (let i = 1; i < this.slashTrail.length; i++) {
-      const a = this.slashTrail[i - 1]!;
-      const b = this.slashTrail[i]!;
-      if (a.k !== b.k) continue;
-      const fade = Math.max(0, 1 - (t - b.t) / life(b));
-      const widen = b.last ? 1.6 : 1;
-      // The ribbon is widest at the tip and thinnest at the fist, so it reads as the blade's sweep.
-      const quad = [a.ix, a.iy, a.x, a.y, b.x, b.y, b.ix, b.iy];
-      g.poly(quad).fill({ color: colour, alpha: 0.78 * fade });
-      g.poly(quad).stroke({ width: 0.012 * widen, color: edge, alpha: 0.9 * fade });
-      g.moveTo(a.x, a.y)
-        .lineTo(b.x, b.y)
-        .stroke({ width: 0.05 * widen * fade + 0.01, color: edge, alpha: fade, cap: 'round' });
-      if (b.last)
-        g.moveTo(a.x, a.y)
-          .lineTo(b.x, b.y)
-          .stroke({ width: 0.13 * fade, color: colour, alpha: 0.35 * fade, cap: 'round' });
+    for (let from = 0; from < this.slashTrail.length; ) {
+      let to = from + 1;
+      while (to < this.slashTrail.length && this.slashTrail[to]!.k === this.slashTrail[from]!.k) to++;
+      const cut = this.slashTrail.slice(from, to);
+      from = to;
+      if (cut.length < 2) continue;
+      const newest = cut[cut.length - 1]!;
+      const fade = Math.max(0, 1 - (t - newest.t) / life(newest));
+      // One brush stroke along the blade's path: nothing where the cut began, full behind the blade, closing up as it fades.
+      const at = (u: number, x: 'x' | 'ix', y: 'y' | 'iy') => {
+        const n = Math.min(cut.length - 2, Math.floor(u));
+        const [a, b, c, d] = [cut[Math.max(0, n - 1)]!, cut[n]!, cut[n + 1]!, cut[Math.min(cut.length - 1, n + 2)]!];
+        const k = u - n;
+        const on = (h: number, i: number, j: number, l: number) =>
+          0.5 * (2 * i + (j - h) * k + (2 * h - 5 * i + 4 * j - l) * k * k + (3 * i - h - 3 * j + l) * k * k * k);
+        return { x: on(a[x], b[x], c[x], d[x]), y: on(a[y], b[y], c[y], d[y]) };
+      };
+      const STEPS = 14;
+      const stroke = (outer: number, inner: number) => {
+        const out: number[] = [];
+        const back: number[] = [];
+        for (let q = 0; q <= STEPS; q++) {
+          const u = (q / STEPS) * (cut.length - 1);
+          const tip = at(u, 'x', 'y');
+          const root = at(u, 'ix', 'iy');
+          const wide = (q / STEPS) ** 0.8 * (0.25 + 0.75 * fade) * (newest.last ? 1 : 0.8);
+          const [dx, dy] = [root.x - tip.x, root.y - tip.y];
+          out.push(tip.x - dx * outer * wide, tip.y - dy * outer * wide);
+          back.unshift(tip.x + dx * inner * wide, tip.y + dy * inner * wide);
+        }
+        return [...out, ...back];
+      };
+      g.poly(stroke(0.1, 0.9)).fill({ color: 0x140406, alpha: Math.min(1, fade * 2) });
+      g.poly(stroke(0.04, 0.8)).fill({ color: colour, alpha: Math.min(1, fade * 2) });
+      g.poly(stroke(0.02, 0.38)).fill({ color: edge, alpha: Math.min(1, fade * 2) });
+      g.poly(stroke(0, 0.14)).fill({ color: 0xffffff, alpha: Math.min(1, fade * 2) });
     }
   }
 

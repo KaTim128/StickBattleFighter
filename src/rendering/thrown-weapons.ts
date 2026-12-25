@@ -289,28 +289,42 @@ export function drawNet(
 ): void {
   const rr = rBundle + (r - rBundle) * open;
   const n = 4;
-  const pt = (u: number, v: number): [number, number] => rot(cx, cy, spin, u * rr, v * rr * (0.55 + 0.45 * open));
-  g.ellipse(cx, cy, rr * 1.04 + o, rr * (0.55 + 0.45 * open) * 1.04 + o).fill({ color: OUT, alpha: 0.35 });
-  for (let i = -n; i <= n; i++) {
-    const t = i / n;
-    const len = Math.sqrt(Math.max(0, 1 - t * t));
-    g.moveTo(...pt(t, -len))
-      .lineTo(...pt(t, len))
-      .stroke({ width: 0.016 + o, color: ROPE, alpha: 0.95, cap: 'round' });
-    g.moveTo(...pt(-len, t))
-      .lineTo(...pt(len, t))
-      .stroke({ width: 0.016 + o, color: ROPE, alpha: 0.95, cap: 'round' });
+  // Thrown open it bellies: the middle hangs back and every cord bows with it.
+  const sag = 0.22 * open;
+  const pt = (u: number, v: number): [number, number] => {
+    const deep = 1 - sag * (1 - Math.min(1, u * u + v * v));
+    return rot(cx, cy, spin, u * rr * deep + 0.18 * sag * rr, v * rr * (0.55 + 0.45 * open) * deep);
+  };
+  // Every cord twice: an ink line, then the rope inside it, so the ground shows through the mesh.
+  for (const [width, color] of [
+    [0.03 + o, OUT],
+    [0.015, ROPE_LIT],
+  ] as const) {
+    for (let i = -n + 1; i < n; i++) {
+      const c = i / n;
+      const len = Math.sqrt(1 - c * c);
+      for (const across of [false, true]) {
+        for (let k = 0; k <= 6; k++) {
+          const q = len * (k / 3 - 1);
+          const [x, y] = across ? pt(q, c) : pt(c, q);
+          if (k === 0) g.moveTo(x, y);
+          else g.lineTo(x, y);
+        }
+        g.stroke({ width, color, cap: 'round', join: 'round' });
+      }
+    }
   }
   for (let i = -n + 1; i < n; i++)
     for (let j = -n + 1; j < n; j++) {
       const u = i / n;
       const v = j / n;
-      if (u * u + v * v <= 1) g.circle(...pt(u, v), 0.014).fill(ROPE_LIT);
+      if (u * u + v * v <= 0.9) g.circle(...pt(u, v), 0.017).fill(ROPE);
     }
   // The rim cord and the four stone weights.
   const rim: number[] = [];
   for (let i = 0; i < 20; i++) rim.push(...pt(Math.cos((i / 20) * Math.PI * 2), Math.sin((i / 20) * Math.PI * 2)));
-  g.poly(rim).stroke({ width: 0.022, color: ROPE, join: 'round' });
+  g.poly(rim).stroke({ width: 0.042 + o, color: OUT, join: 'round' });
+  g.poly(rim).stroke({ width: 0.024, color: ROPE_LIT, join: 'round' });
   for (let i = 0; i < 4; i++) {
     const ang = (i / 4) * Math.PI * 2 + Math.PI / 4;
     const [wx, wy] = pt(Math.cos(ang), Math.sin(ang));
