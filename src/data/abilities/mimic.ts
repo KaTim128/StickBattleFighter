@@ -92,6 +92,7 @@ const gorilla = form(
     heavyDamage: 74,
     tapName: 'Ape punch',
     heavyName: 'Two-arm smash',
+    hands: true,
     reachFactor: 1.35,
     knockbackFactor: 1.3,
     attackSpeedFactor: 1,

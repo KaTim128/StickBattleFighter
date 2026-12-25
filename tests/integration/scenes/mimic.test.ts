@@ -11,10 +11,10 @@ import { initPhysics } from '../../../src/physics/physics-world';
 const STEP = 1 / 60;
 type Slot = 'a1' | 'a2' | 'a3' | 'a4' | 'ult';
 
-async function setup(opponent = 'training-dummy', gap = 4) {
+async function setup(opponent = 'training-dummy', gap = 4, props: readonly unknown[] = TRAINING_YARD.props) {
   const intents = new PlayerIntents();
   const scene = new FightArenaScene(
-    { ...TRAINING_YARD, playerStart: { x: 13, y: 13 }, dummyStart: { x: 13 + gap, y: 13 } },
+    { ...TRAINING_YARD, props, playerStart: { x: 13, y: 13 }, dummyStart: { x: 13 + gap, y: 13 } } as never,
     new Container(),
     intents,
     () => ({ width: 1280, height: 720 }),
@@ -69,7 +69,7 @@ async function setup(opponent = 'training-dummy', gap = 4) {
     (foe() as unknown as { brain: unknown }).brain = { think: () => idle };
     me().combatant.stamina = me().combatant.stats.maxStamina;
   };
-  return { scene, scenes, run, me, foe, cast, become, hit, place, still, beast };
+  return { intents, scene, scenes, run, me, foe, cast, become, hit, place, still, beast };
 }
 
 describe('Mimic', () => {
@@ -425,4 +425,32 @@ describe('Mimic', () => {
     expect(foe.persona).toBeNull();
     t.scenes.clear();
   }, 60_000);
+});
+
+describe('only the gorilla has hands (owner, 25/12/2026)', () => {
+  beforeAll(initPhysics);
+  it.each(['gorilla', 'panther', 'crocodile', 'eagle', 'bear'] as const)(
+    '%s and a chair',
+    async (animal) => {
+      const t = await setup('training-dummy', 7, [{ kind: 'office-chair', x: 13.6, y: 13 }]);
+      const hands = animal === 'gorilla';
+      t.run(0.3);
+      const press = () => {
+        t.intents.interactPress();
+        t.run(STEP * 2);
+        t.intents.interactRelease();
+        t.run(1);
+      };
+      press();
+      expect(t.me().carrying).not.toBeNull();
+      t.become(animal);
+      t.run(STEP * 2);
+      // What he held as a man falls from an animal without hands, and it can pick nothing up again.
+      if (!hands) expect(t.me().carrying).toBeNull();
+      if (!t.me().carrying) press();
+      expect(t.me().carrying !== null).toBe(hands);
+      t.scenes.clear();
+    },
+    60_000,
+  );
 });

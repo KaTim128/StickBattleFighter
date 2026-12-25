@@ -1941,6 +1941,8 @@ export interface ShiftDelivery {
   readonly heavyDamage: number;
   readonly tapName: string;
   readonly heavyName: string;
+  /** It has hands: it can lift, carry and throw things. */
+  readonly hands?: boolean;
   readonly reachFactor: number;
   readonly knockbackFactor: number;
   readonly attackSpeedFactor: number;

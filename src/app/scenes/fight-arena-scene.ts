@@ -2765,6 +2765,14 @@ export class FightArenaScene implements ArenaScene {
   private readonly moveCalls = new Map<FighterEntity, { key: string; untilS: number; move: HudMove }>();
 
   /**
+   * Wearing a shape without hands: a bat (owner, 08/12/2026) or any animal but the gorilla (owner, 25/12/2026). It drops what it held and can neither lift nor
+   * throw.
+   */
+  private handless(f: FighterEntity): boolean {
+    return !!f.buff?.batForm || (!!f.buff?.beast && !this.abilities?.world.beast.of(f.name)?.d.hands);
+  }
+
+  /**
    * Pick up / throw / put down (Phase 7, REQ-PHY-8, TD-016). Press near an object to lift it;
    * while carrying, a short press throws it at the locked target and holding puts it down.
    * The touch utility button jumps when there is nothing to grab or carry: returns true then.
@@ -2776,12 +2784,12 @@ export class FightArenaScene implements ArenaScene {
     if (f.spinHold && !this.abilities?.world.spinOf(f.name)) f.spinHold = false; // the swing ended without a throw (interrupted)
     if (f.spinHold) return false; // swinging it: no throwing or putting down till the swing is done
     // Kurojin's Serpent (spec 5.5, owner D7): the wrapped fighter cannot pick up or throw (nor queue a throw) until the wrap ends or breaks.
-    // A bat (Vesper's Umbral Flight) has no hands either: it drops what it held when it transformed and cannot lift or throw (owner, 08/12/2026).
-    if (f.combatant.bound || f.buff?.batForm) {
+    if (f.combatant.bound || this.handless(f)) {
       if (f.carrying) this.dropCarried(f, 0);
       f.interactTracking = false;
       f.interactHoldS = 0;
-      return false;
+      // With nothing it could pick up, the touch button still makes an animal jump.
+      return !!f.buff?.beast && !f.combatant.bound && !!edge?.down && !!edge.orJump;
     }
     if (f.carrying && (f.carrying.broken || !f.combatant.canAct)) this.dropCarried(f, 0); // hit while carrying: it falls
     if (edge?.down) {
@@ -2987,9 +2995,9 @@ export class FightArenaScene implements ArenaScene {
     const c = f.combatant;
     f.aiPropCooldownS = Math.max(0, f.aiPropCooldownS - stepS);
     f.aiPropApproachS = Math.max(0, f.aiPropApproachS - stepS);
-    if (f.carrying && (f.carrying.broken || !c.canAct || c.bound || f.buff?.batForm || f.buff?.beast))
-      this.dropCarried(f, 0); // hit, wrapped or turned into a bat: it falls
-    if (f.buff?.batForm || f.buff?.beast) return { approach: null, carrying: false }; // a bat neither fetches nor throws furniture
+    const handless = this.handless(f);
+    if (f.carrying && (f.carrying.broken || !c.canAct || c.bound || handless)) this.dropCarried(f, 0); // hit, wrapped or without hands: it falls
+    if (handless) return { approach: null, carrying: false };
     if (f.carrying) {
       f.aiHeldS += stepS;
       if (!f.spinHold) props.carry(f.carrying, this.holdPoint(f));
@@ -3078,6 +3086,7 @@ export class FightArenaScene implements ArenaScene {
   }
 
   private pickupFor(f: FighterEntity): ArenaProp | null {
+    if (this.handless(f)) return null;
     return (
       this.props?.pickupCandidate(
         f.x,
