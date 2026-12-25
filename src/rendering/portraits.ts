@@ -177,6 +177,9 @@ function placeFighter(def: FighterDef): Slot {
  * matters on slow phones and in CI): the fighters stand side by side in one sheet, which is cut into
  * squares on a 2D canvas.
  */
+/** Start fetching the bodies these fighters' portraits need, all at once. */
+export const preparePortraits = (defs: readonly FighterDef[]): Promise<void> => figuresReady(defs.map(bodyStyleOf));
+
 export async function renderPortraits(app: Application, defs: readonly FighterDef[]): Promise<string[]> {
   if (defs.length === 0) return [];
   await figuresReady(defs.map(bodyStyleOf));
@@ -198,6 +201,10 @@ export async function renderPortraits(app: Application, defs: readonly FighterDe
     const urls: string[] = [];
     for (let f0 = 0; f0 < defs.length; f0 += perRead) {
       const n = Math.min(perRead, defs.length - f0);
+      // Only the fighters of this read are drawn for it.
+      sheet.children.forEach((c, i) => {
+        c.visible = i >= f0 && i < f0 + n;
+      });
       const canvas = app.renderer.extract.canvas({
         target: sheet,
         frame: new Rectangle(f0 * pitch, 0, pitch * n, cell),

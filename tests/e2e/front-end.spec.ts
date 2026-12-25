@@ -418,6 +418,8 @@ test('every fighter has a real portrait on the select screen and in the fight to
   await front.locator('[data-practice="open-zone"]').click();
   const select = front.locator('[data-screen="select"]');
   await expect(select.locator('.fe-tile').first()).toBeVisible();
+  // The cards fill a few at a time as their pictures are drawn.
+  await expect(select.locator('.fe-tile-face:not([src])')).toHaveCount(0, { timeout: slow(15_000) });
   const inkedPixels = await select.locator('.fe-tile-face').evaluateAll(async (imgs) => {
     const counts: Record<string, number> = {};
     for (const img of imgs as HTMLImageElement[]) {

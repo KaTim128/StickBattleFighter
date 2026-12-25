@@ -132,7 +132,7 @@ import {
   TEXTURE_SCALE,
 } from '../rendering/graphics-quality';
 import { createTextureLoader } from '../rendering/pixi-assets';
-import { renderIdleStrips, renderPortraits } from '../rendering/portraits';
+import { preparePortraits, renderIdleStrips, renderPortraits } from '../rendering/portraits';
 import { screenDirToWorld } from '../rendering/projection';
 import { clampPixelRatio, createRenderSurface } from '../rendering/renderer';
 import { getPicture, getStrips, putPicture, putStrip, stripKey } from '../rendering/strip-cache';
@@ -2448,18 +2448,20 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
         defs.push(scene.playerFighter.def, scene.dummyFighter.def, ...scene.squad.map((m) => m.def));
       performance.mark('portraits-start');
       // A few at a time with a frame between: every card at once froze the page just as the fight began (owner, 23/12/2026).
+      void preparePortraits(defs);
       const urls: string[] = [];
       for (let i = 0; i < defs.length; i += PORTRAIT_SLICE) {
         if (i > 0) await new Promise((done) => requestAnimationFrame(() => setTimeout(done, 0)));
         urls.push(...(await renderPortraits(app, defs.slice(i, i + PORTRAIT_SLICE))));
+        // Each card fills as soon as its picture is drawn, so nobody looks at a page of empty ones on a slow device.
+        fighters.slice(i, i + PORTRAIT_SLICE).forEach((f, k) => {
+          menu.setPortrait(f.id, urls[i + k]!);
+          front.setPortrait(f.id, urls[i + k]!);
+          portraitById.set(f.id, urls[i + k]!);
+        });
       }
       performance.mark('portraits-end');
       debug.timings.portraitsMs = performance.measure('portraits', 'portraits-start', 'portraits-end').duration;
-      fighters.forEach((f, i) => {
-        menu.setPortrait(f.id, urls[i]!);
-        front.setPortrait(f.id, urls[i]!);
-        portraitById.set(f.id, urls[i]!);
-      });
       onPortraits?.(portraitById);
       tournamentScreen?.setPortraits(new Map(fighters.map((f, i) => [f.id, urls[i]!])));
       if (scene instanceof FightArenaScene) {
