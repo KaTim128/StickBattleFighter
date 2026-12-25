@@ -756,6 +756,7 @@ When a phase is implemented, its requirements will be added to the sections abov
 | 25/12/2026 | Owner: held items become 3D with the original animation; portraits redrawn to look better; Dr. Pulse shows two sharp fingers in an acupuncture stance (TD-415). | Master Developer |
 | 25/12/2026 | Owner: fighters, furniture, props and arena surfaces take a hand-painted, inked graphic-novel look inside the current renderer (muted palette, two-tone light, selective brush strokes, hard ink shadows, paper grain); every fighter gets a portrait pose of its own; Mimic's old man is a plain round stickman with a white beard and long eyebrows. Gameplay unchanged. TD-413. |
 | 25/12/2026 | Owner: a phone must not heat up or lag in a fight. Still scenery is painted once, bodies are lighter on phones, sharpness adapts by itself (TD-423). |
+| 25/12/2026 | Owner: select-screen back arms move naturally and without lag (TD-429). |
 | 25/12/2026 | Owner: Reson's ultimate is three big sound waves with big damage (supersedes the three lines of fractures, TD-259; TD-428). | Master Developer |
 | 25/12/2026 | Owner: abilities, fighters and portraits in one drawn 2.5D style, not 3D and not realistic; thinner flames, clear water without a thick outline (TD-426). | Master Developer |
 | 25/12/2026 | Owner: the 2D stickmen keep the textures and shading of the 3D version; bigger head and thinner outline for the old man, the 3D hoods, visible ribs (TD-425). | Master Developer |

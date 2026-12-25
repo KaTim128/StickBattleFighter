@@ -2,6 +2,11 @@
 
 Persistent record of project state. Update after every meaningful piece of work (`/session-checkpoint`). **Never mark unverified work complete.**
 
+## Batch 25/12/2026: select-screen arms and smoothness (TD-429)
+- `src/animation/stance.ts`, `src/data/presentation/select-acts.ts`, `select-stances.ts`, strips of 120 / 96 pictures (`device-tier.ts`), strip version 31.
+- Seen as 15 stills of the loop for the six fighters named by the owner and for Stacey, Sorcerer, Aerion, Vesper, Kurojin, Bohemeth and Shroud.
+- Not checked: playback on a real phone.
+
 ## Batch 25/12/2026: Reson's three sound waves, reactions by style (TD-427, TD-428)
 - Reson's ultimate: `src/abilities/sound-world.ts`, `src/vfx/sound-vfx.ts`, `src/animation/sound-poses.ts`, new icon, settings and text. Protocol 134.
 - Block, hurt, back-step and getting up by movement style: `src/animation/reaction-styles.ts`, used by the fight and the admin preview.

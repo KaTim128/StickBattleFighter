@@ -82,6 +82,7 @@ Both Word documents are kept in `docs/references/` (`Stickman_Arena_Additional_R
 | ADD-17 | Asset and audio manager: Assets workspace, per-sound replacement with reset, local drafts | B7 | gameplay-verified (e2e) for local drafts; Public Save of assets, clash/miss/charge slots and more image slots not done |
 | TD-422 | Gorilla and bear by the real animal; Fatal Stitch near walls; picker portraits | owner 25/12/2026 | gameplay-verified in a desktop browser; real phone not checked |
 | TD-423 | Phones do not heat up or lag in a fight | owner 25/12/2026 | build-verified; compared in a phone-sized browser; real phone not checked |
+| TD-429 | Select screen: back arms natural, motion smooth | owner 25/12/2026 | build-verified; loops seen as stills in a browser, real phone not checked |
 | TD-428 | Reson's ultimate: three big sound waves, big damage | owner 25/12/2026 | gameplay-verified in a browser (single player) |
 | TD-427 | Block, hurt, dodge and get-up by movement style | owner animation brief | implemented; daze, fall and rise gameplay-verified for six fighters |
 | TD-426 | Effects by material, fighters and portraits in the drawn 2.5D style | owner 25/12/2026 | gameplay-verified in a browser (fifth abilities in part) |

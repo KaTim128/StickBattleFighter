@@ -3278,3 +3278,13 @@ Addition (owner, later on 25/12/2026): Mimic's old man has no muscles and no fac
 **Alternatives:** three wide projectiles (they stop at the first body and cannot widen).
 
 **Trade-offs:** he is rooted for about 2.4 s. The fight simulation changes: protocol 134.
+
+## TD-429: Select-screen arms follow smooth curves, at twice the frame rate (25/12/2026) — ACCEPTED
+
+**Context:** the owner saw the back hand of Magix, Psion, Titan, Chronos, Geargrind and Goliath spinning wrongly on the select screen, and lag. A hand placed high behind the shoulder used the elbow that folds back down, so the forearm swept right round. Every move also stopped dead at each key pose, and the loops played at 12.5 pictures a second (10 on phones).
+
+**Decision:** `actPose` runs one monotone cubic curve through all the key poses of the loop. A hand raised behind has `elbowOut`; otherwise it stays in front or hangs low. A unit test holds every playable fighter to this and limits how fast a forearm may turn. Strips have 120 pictures (96 on phones and tablets): 25 and 20 a second.
+
+**Alternatives:** drawing the fighter live on the select screen (costs the phone work every frame; the strips cost none).
+
+**Trade-offs:** the first drawing of each fighter takes about 1.6 times as long on the test machine, which has no graphics chip, and each saved strip is about twice as large. It is drawn once, then kept on the device.

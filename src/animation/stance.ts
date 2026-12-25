@@ -48,48 +48,70 @@ export function stancePose(s: SelectStance, bones: BoneLengths, breath: number, 
   };
 }
 
-const smooth = (k: number): number => k * k * (3 - 2 * k);
-/** From one angle to another by the shorter way round. */
-const turnTo = (a: number, b: number, k: number): number => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
-const limb = (a: Limb, b: Limb, k: number): Limb => ({
-  root: turnTo(a.root, b.root, k),
-  bend: a.bend + (b.bend - a.bend) * k,
-});
+/**
+ * A smooth curve through a loop of moments: it never stops between two of them on the way, and never overshoots one it turns back at (monotone cubic).
+ */
+function through(at: readonly number[], v: readonly number[], phase: number): number {
+  const n = at.length;
+  let i = n - 1;
+  while (i > 0 && at[i]! > phase) i--;
+  const j = (i + 1) % n;
+  const gap = (k: number): number => (k + 1 < n ? at[k + 1]! : 1 + at[0]!) - at[k]!;
+  const slope = (k: number): number => (v[(k + 1) % n]! - v[k]!) / gap(k);
+  const tangent = (k: number): number => {
+    const [a, b] = [slope((k + n - 1) % n), slope(k)];
+    if (a * b <= 0) return 0;
+    const [g, h] = [gap((k + n - 1) % n), gap(k)];
+    const [w1, w2] = [2 * h + g, h + 2 * g];
+    return (w1 + w2) / (w1 / a + w2 / b);
+  };
+  const h = gap(i);
+  const k = (phase - at[i]!) / h;
+  const [k2, k3] = [k * k, k * k * k];
+  return (
+    (2 * k3 - 3 * k2 + 1) * v[i]! +
+    (k3 - 2 * k2 + k) * h * tangent(i) +
+    (3 * k2 - 2 * k3) * v[j]! +
+    (k3 - k2) * h * tangent(j)
+  );
+}
 
 /** The fighter `phase` (0..1) of the way through its select-screen routine: from its stance through each beat and back into the stance. */
 export function actPose(s: SelectStance, bones: BoneLengths, breath: number, phase: number): Pose {
-  const beats = s.beats ?? [];
-  if (beats.length === 0) return stancePose(s, bones, breath, phase);
-  const i = beats.findIndex((b) => b.at > phase);
-  const from: StanceBeat = i === 0 ? { at: 0 } : beats[i < 0 ? beats.length - 1 : i - 1]!;
-  const to: StanceBeat = i < 0 ? { at: 1 } : beats[i]!;
-  const k = smooth((phase - from.at) / (to.at - from.at));
-  // Hands swing on their arcs; the feet are placed afresh, so a planted one never slides.
-  const [p, q] = [from, to].map((b) =>
-    stancePose({ ...s, ...b, idle: b.at > 0 && b.at < 1 ? undefined : s.idle }, bones, breath, phase),
-  ) as [Pose, Pose];
-  const at = (read: (b: StanceBeat) => number | undefined, rest: number): number => {
-    const [a, b] = [read(from) ?? rest, read(to) ?? rest];
-    return a + (b - a) * k;
-  };
+  if (!s.beats?.length) return stancePose(s, bones, breath, phase);
+  const beats: readonly StanceBeat[] = [{ at: 0 }, ...s.beats];
+  const at = beats.map((b) => b.at);
+  const poses = beats.map((b) => stancePose({ ...s, ...b, idle: b.at > 0 ? undefined : s.idle }, bones, breath, phase));
+  const now = phase % 1;
+  const along = (read: (i: number) => number): number =>
+    through(
+      at,
+      beats.map((_, i) => read(i)),
+      now,
+    );
+  // The arms swing on their joints, always round the front of the shoulder and never over it; the feet are placed afresh, so a planted one never slides.
+  const arm = (read: (p: Pose) => Limb): Limb => ({
+    root: along((i) => read(poses[i]!).root),
+    bend: along((i) => read(poses[i]!).bend),
+  });
   const leg = bones.thigh + bones.shin;
-  const pelvis = at((b) => b.pelvis, s.pelvis) + s.breath.pelvis * breath;
+  const pelvis = along((i) => beats[i]!.pelvis ?? s.pelvis) + s.breath.pelvis * breath;
   const foot = (x: number, up: number) => legIk(x * leg, (pelvis - up) * leg, bones.thigh, bones.shin);
   return {
-    lean: p.lean + (q.lean - p.lean) * k,
-    head: p.head + (q.head - p.head) * k,
-    armFront: limb(p.armFront, q.armFront, k),
-    armBack: limb(p.armBack, q.armBack, k),
-    ...(p.armFront2 && q.armFront2 ? { armFront2: limb(p.armFront2, q.armFront2, k) } : {}),
-    ...(p.armBack2 && q.armBack2 ? { armBack2: limb(p.armBack2, q.armBack2, k) } : {}),
+    lean: along((i) => poses[i]!.lean),
+    head: along((i) => poses[i]!.head),
+    armFront: arm((p) => p.armFront),
+    armBack: arm((p) => p.armBack),
+    ...(s.front2 ? { armFront2: arm((p) => p.armFront2!) } : {}),
+    ...(s.back2 ? { armBack2: arm((p) => p.armBack2!) } : {}),
     legFront: foot(
-      at((b) => b.leadFoot, s.leadFoot),
-      at((b) => b.leadLift, 0),
+      along((i) => beats[i]!.leadFoot ?? s.leadFoot),
+      along((i) => beats[i]!.leadLift ?? 0),
     ),
     legBack: foot(
-      at((b) => b.rearFoot, s.rearFoot),
-      at((b) => b.rearLift, 0),
+      along((i) => beats[i]!.rearFoot ?? s.rearFoot),
+      along((i) => beats[i]!.rearLift ?? 0),
     ),
-    liftM: at((b) => b.hopM, 0),
+    liftM: along((i) => beats[i]!.hopM ?? 0),
   };
 }

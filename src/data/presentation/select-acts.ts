@@ -133,14 +133,15 @@ export const SELECT_ACTS: Readonly<Record<string, SelectAct>> = {
       },
     ],
   },
-  // Cracks his knuckles, then throws both arms up and roars.
+  // One hand on his hip, he raises the other arm and flexes it, twice.
   rampage: {
     beats: [
-      { at: 0.16, front: { x: 0.36, y: 0.32 }, back: { x: 0.34, y: 0.3 }, head: 9, lean: -4 },
-      { at: 0.24, front: { x: 0.3, y: 0.28 }, back: { x: 0.28, y: 0.26 }, head: 11, lean: -6 },
-      { at: 0.32, front: { x: 0.36, y: 0.32 }, back: { x: 0.34, y: 0.3 }, head: 9, lean: -4 },
-      { at: 0.46, front: { x: 0.52, y: -0.42 }, back: { x: -0.42, y: -0.42 }, head: -13, lean: 7, pelvis: 0.93 },
-      { at: 0.66, front: { x: 0.5, y: -0.48 }, back: { x: -0.4, y: -0.48 }, head: -15, lean: 8, pelvis: 0.94 },
+      { at: 0.16, front: { x: 0.34, y: 0.3 }, head: 4, lean: 0 },
+      { at: 0.32, front: { x: 0.46, y: -0.34 }, head: -6, lean: 5, pelvis: 0.92 },
+      { at: 0.42, front: { x: 0.34, y: -0.38 }, head: -10, lean: 7, pelvis: 0.93 },
+      { at: 0.52, front: { x: 0.46, y: -0.34 }, head: -8, lean: 6, pelvis: 0.92 },
+      { at: 0.62, front: { x: 0.34, y: -0.38 }, head: -10, lean: 7, pelvis: 0.93 },
+      { at: 0.8, front: { x: 0.34, y: 0.34 }, head: 0, lean: 2 },
     ],
     fx: [
       { kind: 'glow', colour: 0xc9502a, strength: 0.28, beats: 2 },
@@ -182,13 +183,13 @@ export const SELECT_ACTS: Readonly<Record<string, SelectAct>> = {
   // A cheer: pompoms up in a V, down to the hips, one up with a kick of the heel, and a jump.
   crazella: {
     beats: [
-      { at: 0.1, front: { x: 0.5, y: -0.8 }, back: { x: -0.45, y: -0.78 }, lean: 1, head: -4 },
-      { at: 0.2, front: { x: 0.5, y: -0.86 }, back: { x: -0.45, y: -0.84 }, lean: 1, head: -4 },
-      { at: 0.32, front: { x: 0.24, y: 0.62 }, back: { x: -0.16, y: 0.6 }, pelvis: 0.86 },
+      { at: 0.13, front: { x: 0.5, y: -0.8 }, back: { x: -0.42, y: -0.8, elbowOut: true }, lean: 1, head: -4 },
+      { at: 0.21, front: { x: 0.5, y: -0.86 }, back: { x: -0.42, y: -0.85, elbowOut: true }, lean: 1, head: -4 },
+      { at: 0.32, front: { x: 0.24, y: 0.62 }, back: { x: -0.1, y: 0.8, elbowOut: true }, pelvis: 0.86 },
       {
         at: 0.44,
         front: { x: 0.22, y: -0.94 },
-        back: { x: -0.16, y: 0.6 },
+        back: { x: -0.1, y: 0.8, elbowOut: true },
         rearFoot: -0.42,
         rearLift: 0.34,
         pelvis: 0.92,
@@ -197,23 +198,23 @@ export const SELECT_ACTS: Readonly<Record<string, SelectAct>> = {
       {
         at: 0.54,
         front: { x: 0.22, y: -0.94 },
-        back: { x: -0.16, y: 0.6 },
+        back: { x: -0.1, y: 0.8, elbowOut: true },
         rearFoot: -0.42,
         rearLift: 0.34,
         pelvis: 0.92,
         head: -5,
       },
-      { at: 0.64, front: { x: 0.24, y: 0.62 }, back: { x: -0.1, y: 0.62 }, pelvis: 0.78, lean: -8 },
+      { at: 0.64, front: { x: 0.24, y: 0.62 }, back: { x: -0.1, y: 0.8, elbowOut: true }, pelvis: 0.78, lean: -8 },
       {
-        at: 0.73,
+        at: 0.75,
         front: { x: 0.56, y: -0.78 },
-        back: { x: -0.5, y: -0.76 },
+        back: { x: -0.44, y: -0.8, elbowOut: true },
         hopM: 0.17,
         pelvis: 0.92,
         lean: 0,
         head: -4,
       },
-      { at: 0.82, front: { x: 0.5, y: -0.4 }, back: { x: -0.4, y: -0.4 }, pelvis: 0.8 },
+      { at: 0.85, front: { x: 0.5, y: -0.4 }, back: { x: -0.5, y: -0.36, elbowOut: true }, pelvis: 0.8 },
     ],
     fx: [
       { kind: 'glow', colour: 0xff5fa2, strength: 0.32, beats: 4 },
@@ -261,9 +262,9 @@ export const SELECT_ACTS: Readonly<Record<string, SelectAct>> = {
   sorcerer: {
     beats: [
       { at: 0.22, front: { x: 0.52, y: -0.12 }, back: { x: 0.42, y: 0.0 }, head: 3 },
-      { at: 0.42, front: { x: 0.6, y: -0.62 }, back: { x: -0.5, y: -0.3 }, head: -12, lean: 4, pelvis: 0.96 },
-      { at: 0.62, front: { x: 0.64, y: -0.66 }, back: { x: -0.54, y: -0.34 }, head: -13, lean: 5, pelvis: 0.96 },
-      { at: 0.8, front: { x: 0.8, y: 0.0 }, back: { x: -0.4, y: 0.4 }, head: 2 },
+      { at: 0.42, front: { x: 0.6, y: -0.62 }, back: { x: 0.34, y: -0.46 }, head: -12, lean: 4, pelvis: 0.96 },
+      { at: 0.62, front: { x: 0.64, y: -0.66 }, back: { x: 0.36, y: -0.5 }, head: -13, lean: 5, pelvis: 0.96 },
+      { at: 0.8, front: { x: 0.8, y: 0.0 }, back: { x: 0.1, y: 0.56 }, head: 2 },
     ],
     fx: [
       { kind: 'glow', colour: 0x4f6cff, strength: 0.42, beats: 2 },
@@ -304,15 +305,14 @@ export const SELECT_ACTS: Readonly<Record<string, SelectAct>> = {
   // Thumps his chest twice, then holds an arm out and beckons: hit me.
   goliath: {
     beats: [
-      { at: 0.1, front: { x: 0.42, y: 0.1 }, head: 0 },
-      { at: 0.16, front: { x: 0.2, y: 0.16 }, head: 3 },
-      { at: 0.22, front: { x: 0.44, y: 0.1 }, head: 0 },
-      { at: 0.28, front: { x: 0.2, y: 0.16 }, head: 3 },
-      { at: 0.46, front: { x: 0.9, y: 0.06 }, back: { x: -0.3, y: 0.66 }, head: -7, lean: 5 },
-      { at: 0.54, front: { x: 0.66, y: -0.06 }, back: { x: -0.3, y: 0.66 }, head: -9, lean: 6 },
-      { at: 0.61, front: { x: 0.9, y: 0.06 }, back: { x: -0.3, y: 0.66 }, head: -7, lean: 5 },
-      { at: 0.69, front: { x: 0.66, y: -0.06 }, back: { x: -0.3, y: 0.66 }, head: -9, lean: 6 },
-      { at: 0.76, front: { x: 0.88, y: 0.08 }, back: { x: -0.3, y: 0.66 }, head: -7, lean: 5 },
+      { at: 0.12, front: { x: 0.24, y: 0.3 }, back: { x: 0.44, y: 0.34 }, head: 1 },
+      { at: 0.2, front: { x: 0.44, y: 0.22 }, back: { x: 0.44, y: 0.32 }, head: 4 },
+      { at: 0.28, front: { x: 0.24, y: 0.3 }, back: { x: 0.44, y: 0.34 }, head: 1 },
+      { at: 0.36, front: { x: 0.44, y: 0.22 }, back: { x: 0.44, y: 0.32 }, head: 4 },
+      { at: 0.52, front: { x: 0.86, y: 0.06 }, back: { x: 0.06, y: 0.84 }, head: -6, lean: 5 },
+      { at: 0.6, front: { x: 0.68, y: -0.04 }, back: { x: -0.1, y: 0.86 }, head: -8, lean: 6 },
+      { at: 0.68, front: { x: 0.86, y: 0.06 }, back: { x: -0.2, y: 0.86 }, head: -6, lean: 5 },
+      { at: 0.76, front: { x: 0.68, y: -0.04 }, back: { x: -0.26, y: 0.86 }, head: -8, lean: 6 },
     ],
     fx: [
       { kind: 'glow', colour: 0xe03a2a, strength: 0.34, beats: 2 },
@@ -362,7 +362,7 @@ export const SELECT_ACTS: Readonly<Record<string, SelectAct>> = {
         leadFoot: 0.12,
         rearFoot: -0.2,
         front: { x: 0.74, y: 0.2 },
-        back: { x: -0.66, y: 0.1 },
+        back: { x: -0.56, y: 0.6 },
         lean: 3,
         head: -9,
       },
@@ -373,7 +373,7 @@ export const SELECT_ACTS: Readonly<Record<string, SelectAct>> = {
         leadFoot: 0.12,
         rearFoot: -0.2,
         front: { x: 0.76, y: 0.06 },
-        back: { x: -0.68, y: -0.04 },
+        back: { x: -0.6, y: 0.54 },
         lean: 4,
         head: -10,
       },
@@ -414,12 +414,12 @@ export const SELECT_ACTS: Readonly<Record<string, SelectAct>> = {
       { kind: 'motes', mote: 'petal', path: 'fall', count: 18, sizeM: 0.038, colours: [0xffc1d2, 0xff9ab6, 0xffe2ea] },
     ],
   },
-  // Hangs in the air and turns the room round him with a hand.
+  // Hangs in the air and raises the room round him on both hands.
   psion: {
     beats: [
-      { at: 0.28, front: { x: 0.8, y: -0.22 }, back: { x: 0.5, y: -0.1 }, head: 2, lean: 2, hopM: 0.05 },
-      { at: 0.5, front: { x: 0.62, y: -0.4 }, back: { x: -0.46, y: -0.2 }, head: -7, lean: 5, hopM: 0.09 },
-      { at: 0.74, front: { x: 0.84, y: 0.2 }, back: { x: -0.4, y: 0.3 }, head: 3, lean: 1, hopM: 0.04 },
+      { at: 0.26, front: { x: 0.74, y: -0.1 }, back: { x: 0.46, y: 0.08 }, head: 4, lean: 1, hopM: 0.04 },
+      { at: 0.48, front: { x: 0.62, y: -0.36 }, back: { x: 0.5, y: -0.2 }, head: -5, lean: 4, hopM: 0.09 },
+      { at: 0.72, front: { x: 0.82, y: 0.12 }, back: { x: 0.4, y: 0.26 }, head: 3, lean: 1, hopM: 0.04 },
     ],
     fx: [
       { kind: 'glow', colour: 0xb04cff, strength: 0.4, beats: 2 },
@@ -430,13 +430,13 @@ export const SELECT_ACTS: Readonly<Record<string, SelectAct>> = {
   // Test-fires the machine arm, takes the kick, then checks it over.
   geargrind: {
     beats: [
-      { at: 0.12, front: { x: 0.96, y: 0.0 }, lean: -5 },
-      { at: 0.16, front: { x: 0.68, y: -0.1 }, lean: 6, head: -3 },
-      { at: 0.27, front: { x: 0.92, y: 0.02 }, lean: -3 },
-      { at: 0.31, front: { x: 0.66, y: -0.1 }, lean: 7, head: -3 },
-      { at: 0.5, front: { x: 0.56, y: 0.12 }, back: { x: 0.5, y: 0.2 }, head: 13, lean: -5 },
-      { at: 0.6, front: { x: 0.56, y: 0.12 }, back: { x: 0.56, y: 0.1 }, head: 13, lean: -5 },
-      { at: 0.7, front: { x: 0.56, y: 0.12 }, back: { x: 0.5, y: 0.2 }, head: 12, lean: -5 },
+      { at: 0.1, front: { x: 0.95, y: 0.02 }, lean: -5 },
+      { at: 0.15, front: { x: 0.72, y: -0.06 }, lean: 5, head: -3 },
+      { at: 0.27, front: { x: 0.93, y: 0.03 }, lean: -4 },
+      { at: 0.32, front: { x: 0.7, y: -0.06 }, lean: 6, head: -3 },
+      { at: 0.52, front: { x: 0.52, y: -0.12 }, head: 9, lean: -3 },
+      { at: 0.62, front: { x: 0.58, y: -0.2 }, head: 6, lean: -2 },
+      { at: 0.74, front: { x: 0.52, y: -0.1 }, head: 10, lean: -3 },
     ],
     fx: [
       { kind: 'glow', colour: 0xff9a3a, strength: 0.28, beats: 4 },
@@ -504,8 +504,8 @@ export const SELECT_ACTS: Readonly<Record<string, SelectAct>> = {
     beats: [
       { at: 0.2, front: { x: 0.36, y: 0.22 }, back: { x: 0.5, y: 0.02 }, head: 14, lean: -8 },
       { at: 0.34, front: { x: 0.36, y: 0.22 }, back: { x: 0.5, y: 0.02 }, head: 15, lean: -9 },
-      { at: 0.46, front: { x: 0.8, y: -0.42 }, back: { x: -0.72, y: -0.3 }, head: -8, lean: 5, pelvis: 0.95 },
-      { at: 0.7, front: { x: 0.8, y: -0.46 }, back: { x: -0.72, y: -0.34 }, head: -9, lean: 6, pelvis: 0.95 },
+      { at: 0.46, front: { x: 0.8, y: -0.42 }, back: { x: -0.6, y: 0.62 }, head: -8, lean: 5, pelvis: 0.95 },
+      { at: 0.7, front: { x: 0.8, y: -0.46 }, back: { x: -0.62, y: 0.58 }, head: -9, lean: 6, pelvis: 0.95 },
     ],
     fx: [
       { kind: 'glow', colour: 0xc4122e, strength: 0.4, beats: 2 },
@@ -548,10 +548,10 @@ export const SELECT_ACTS: Readonly<Record<string, SelectAct>> = {
   // Checks the time, then holds up a palm and stops it.
   chronos: {
     beats: [
-      { at: 0.16, front: { x: 0.42, y: -0.02 }, head: 13, lean: -3 },
-      { at: 0.38, front: { x: 0.42, y: -0.04 }, head: 14, lean: -3 },
-      { at: 0.52, front: { x: 0.95, y: -0.16 }, head: -3, lean: 1 },
-      { at: 0.76, front: { x: 0.95, y: -0.18 }, head: -4, lean: 2 },
+      { at: 0.2, front: { x: 0.46, y: 0.02 }, head: 12, lean: -3 },
+      { at: 0.4, front: { x: 0.46, y: 0.0 }, head: 13, lean: -3 },
+      { at: 0.58, front: { x: 0.86, y: -0.1 }, head: -2, lean: 1 },
+      { at: 0.76, front: { x: 0.88, y: -0.12 }, head: -3, lean: 2 },
     ],
     fx: [
       { kind: 'glow', colour: 0xe8b84a, strength: 0.32, beats: 1 },
@@ -579,8 +579,8 @@ export const SELECT_ACTS: Readonly<Record<string, SelectAct>> = {
       { at: 0.16, front: { x: 0.72, y: -0.44 }, back: { x: 0.2, y: 0.3 }, pelvis: 0.8, lean: -2 },
       { at: 0.32, front: { x: 0.56, y: 0.46 }, back: { x: 0.24, y: 0.1 }, pelvis: 0.72, lean: -13 },
       { at: 0.46, front: { x: 0.36, y: 0.3 }, back: { x: 0.3, y: -0.1 }, lean: -4 },
-      { at: 0.6, front: { x: 0.97, y: -0.14 }, back: { x: -0.4, y: 0.16 }, lean: -14, pelvis: 0.7 },
-      { at: 0.76, front: { x: 0.97, y: -0.16 }, back: { x: -0.42, y: 0.14 }, lean: -14, pelvis: 0.7 },
+      { at: 0.6, front: { x: 0.97, y: -0.14 }, back: { x: 0.12, y: 0.42 }, lean: -14, pelvis: 0.7 },
+      { at: 0.76, front: { x: 0.97, y: -0.16 }, back: { x: 0.1, y: 0.42 }, lean: -14, pelvis: 0.7 },
     ],
     fx: [
       { kind: 'glow', colour: 0x8a92a4, strength: 0.3, beats: 1 },
@@ -591,11 +591,12 @@ export const SELECT_ACTS: Readonly<Record<string, SelectAct>> = {
   // Tips his hat, bows, and sends the deck round him with a turn of the wand.
   magix: {
     beats: [
-      { at: 0.16, back: { x: 0.24, y: -0.5 }, head: 4, lean: -6 },
-      { at: 0.28, back: { x: 0.3, y: -0.42 }, front: { x: 0.5, y: 0.5 }, head: 13, lean: -20, pelvis: 0.76 },
-      { at: 0.42, back: { x: 0.24, y: -0.5 }, head: 0, lean: -3 },
-      { at: 0.56, front: { x: 0.74, y: -0.52 }, back: { x: -0.56, y: 0.1 }, head: -9, lean: 5, pelvis: 0.86 },
-      { at: 0.74, front: { x: 0.92, y: -0.2 }, back: { x: -0.58, y: 0.06 }, head: -7, lean: 3, pelvis: 0.86 },
+      { at: 0.12, back: { x: 0.42, y: 0.06 }, head: 0, lean: -5 },
+      { at: 0.24, back: { x: 0.28, y: -0.46 }, head: 4, lean: -7 },
+      { at: 0.36, back: { x: 0.34, y: -0.4 }, front: { x: 0.56, y: 0.42 }, head: 12, lean: -18, pelvis: 0.77 },
+      { at: 0.48, back: { x: 0.28, y: -0.46 }, front: { x: 0.68, y: 0.1 }, head: 2, lean: -5 },
+      { at: 0.6, back: { x: 0.36, y: 0.2 }, front: { x: 0.76, y: -0.36 }, head: -6, lean: 2, pelvis: 0.84 },
+      { at: 0.76, back: { x: 0.12, y: 0.52 }, front: { x: 0.86, y: -0.24 }, head: -6, lean: 2, pelvis: 0.84 },
     ],
     fx: [
       { kind: 'glow', colour: 0xb04ad0, strength: 0.32, beats: 2 },
@@ -611,13 +612,13 @@ export const SELECT_ACTS: Readonly<Record<string, SelectAct>> = {
       },
     ],
   },
-  // Four fists come together and burst apart.
+  // Three fists come together under the raised fourth, and burst apart.
   bohemeth: {
     beats: [
       {
         at: 0.2,
         front: { x: 0.4, y: 0.12 },
-        back: { x: 0.34, y: 0.1 },
+        back: { x: -0.36, y: -0.5, elbowOut: true },
         front2: { x: 0.44, y: 0.3 },
         back2: { x: 0.4, y: 0.32 },
         head: 12,
@@ -627,7 +628,7 @@ export const SELECT_ACTS: Readonly<Record<string, SelectAct>> = {
       {
         at: 0.32,
         front: { x: 0.38, y: 0.1 },
-        back: { x: 0.32, y: 0.08 },
+        back: { x: -0.34, y: -0.48, elbowOut: true },
         front2: { x: 0.42, y: 0.3 },
         back2: { x: 0.38, y: 0.32 },
         head: 13,
@@ -637,7 +638,7 @@ export const SELECT_ACTS: Readonly<Record<string, SelectAct>> = {
       {
         at: 0.44,
         front: { x: 0.74, y: -0.56 },
-        back: { x: -0.62, y: -0.6 },
+        back: { x: -0.62, y: -0.6, elbowOut: true },
         front2: { x: 0.86, y: 0.12 },
         back2: { x: -0.8, y: 0.14 },
         head: -12,
@@ -647,7 +648,7 @@ export const SELECT_ACTS: Readonly<Record<string, SelectAct>> = {
       {
         at: 0.7,
         front: { x: 0.72, y: -0.6 },
-        back: { x: -0.6, y: -0.64 },
+        back: { x: -0.6, y: -0.64, elbowOut: true },
         front2: { x: 0.86, y: 0.08 },
         back2: { x: -0.8, y: 0.1 },
         head: -14,
@@ -676,10 +677,10 @@ export const SELECT_ACTS: Readonly<Record<string, SelectAct>> = {
   // Sinks into the smoke, looks up, and one cut answers.
   shroud: {
     beats: [
-      { at: 0.22, pelvis: 0.62, lean: -42, head: 4, front: { x: 0.5, y: 0.6 }, back: { x: -0.4, y: 0.4 } },
+      { at: 0.22, pelvis: 0.62, lean: -42, head: 4, front: { x: 0.5, y: 0.6 }, back: { x: -0.34, y: 0.6 } },
       { at: 0.4, pelvis: 0.62, lean: -40, head: -4, front: { x: 0.2, y: 0.36 }, back: { x: -0.2, y: 0.5 } },
-      { at: 0.47, pelvis: 0.68, lean: -30, head: 2, front: { x: 0.95, y: 0.08 }, back: { x: -0.6, y: 0.2 } },
-      { at: 0.62, pelvis: 0.68, lean: -30, head: 2, front: { x: 0.95, y: 0.12 }, back: { x: -0.6, y: 0.22 } },
+      { at: 0.47, pelvis: 0.68, lean: -30, head: 2, front: { x: 0.95, y: 0.08 }, back: { x: -0.54, y: 0.62 } },
+      { at: 0.62, pelvis: 0.68, lean: -30, head: 2, front: { x: 0.95, y: 0.12 }, back: { x: -0.54, y: 0.62 } },
     ],
     fx: [
       { kind: 'glow', colour: 0xa81020, strength: 0.3, beats: 1 },

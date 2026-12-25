@@ -15,6 +15,15 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-25-select-arms',
+    date: '25/12/2026',
+    title: 'Smoother fighters on the select screen',
+    items: [
+      'Magix, Psion, Titan, Chronos, Geargrind and Goliath move their back arm naturally on the select screen. The same fault is fixed on seven other fighters.',
+      'Every select-screen animation shows twice as many pictures a second.',
+    ],
+  },
+  {
     id: '2026-12-25-sound-waves-and-reactions',
     date: '25/12/2026',
     title: 'Three great sound waves, and fighters who react their own way',

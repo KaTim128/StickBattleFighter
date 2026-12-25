@@ -35,5 +35,5 @@ export function readTierSignals(params: URLSearchParams): TierSignals {
 }
 
 /** Select-screen strip size by tier: frames in one loop and the height of each frame in pixels. */
-export const STRIP_FULL = { frames: 60, cellH: 440 } as const;
-export const STRIP_LITE = { frames: 48, cellH: 290 } as const;
+export const STRIP_FULL = { frames: 120, cellH: 440 } as const;
+export const STRIP_LITE = { frames: 96, cellH: 290 } as const;

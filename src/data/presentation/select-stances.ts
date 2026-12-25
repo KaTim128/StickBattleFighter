@@ -507,7 +507,7 @@ const STANCES: Readonly<Record<string, SelectStance>> = {
     lean: 0,
     head: 0,
     front: { x: 0.82, y: -0.24 },
-    back: { x: -0.52, y: -0.52 },
+    back: { x: -0.52, y: -0.52, elbowOut: true },
     front2: { x: 0.7, y: 0.4 },
     back2: { x: -0.62, y: 0.44 },
     turn: 0.5,

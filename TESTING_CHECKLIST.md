@@ -1534,3 +1534,9 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 
 - [x] Flat fills keep every detail in another colour; fire keeps its fade; animals are left alone. Automated: `flat-colours`.
 - [x] 24 fighters seen side by side with the old drawings; seen in a fight at phone size, on the selection screen and in the portraits.
+
+## Select-screen arms (TD-429, 25/12/2026)
+
+- [x] No fighter folds a raised back arm the wrong way or whips a forearm round (unit test over every playable fighter).
+- [x] Loops of the thirteen changed fighters seen as stills in a browser.
+- [ ] Playback smooth on a real phone.

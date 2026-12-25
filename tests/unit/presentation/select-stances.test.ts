@@ -107,4 +107,30 @@ describe('select stances', () => {
     }
     expect(routines.size).toBe(playable.length);
   });
+
+  /** Owner, 25/12/2026: "the back arm ... hands are spinning wrongly, make sure they are naturally positioned and moved". */
+  it('no arm swings round behind the body or whips about: a hand raised behind has its elbow out', () => {
+    const wrong: string[] = [];
+    for (const c of playable) {
+      const def = resolveCharacter(c.id, BUILT_IN_LIBRARY);
+      const s = SELECT_STANCES[c.id]!;
+      const arm = def.bones.upperArm + def.bones.foreArm;
+      let last = actPose(s, def.bones, 0, 0);
+      for (let i = 1; i <= 240; i++) {
+        const pose = actPose(s, def.bones, 0, i / 240);
+        const sk = solveSkeleton(pose, def.bones);
+        const [shoulder, , hand] = sk.armBack;
+        const raisedBehind = (hand.x - shoulder.x) / arm < -0.2 && (hand.y - shoulder.y) / arm < 0.4;
+        // Raised behind him is right only with the elbow out and the forearm going up, never folded back down.
+        if (raisedBehind && pose.armBack.bend > 0) wrong.push(`${c.id} behind ${i}`);
+        for (const side of ['armFront', 'armBack'] as const) {
+          // 20 ms of the loop: a forearm turning faster than 700 degrees a second is a spin, not a move.
+          const turned = pose[side].root + pose[side].bend - last[side].root - last[side].bend;
+          if (Math.abs(turned) > (14 * Math.PI) / 180) wrong.push(`${c.id} ${side} whips ${i}`);
+        }
+        last = pose;
+      }
+    }
+    expect(wrong).toEqual([]);
+  });
 });
