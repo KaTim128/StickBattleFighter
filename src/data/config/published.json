@@ -129,7 +129,8 @@
           "payload.damage": 90
         },
         "ult": {
-          "delivery.abilityDamageFactor": 1.8
+          "delivery.abilityDamageFactor": 1.15,
+          "description": "His flames turn blue in a burst of fire that burns and throws back everyone within 3.2 metres. For 10 seconds his abilities hit 15% harder and reach 10% wider, and his other abilities come back 30% sooner. He takes no less damage."
         }
       },
       "stats": {
