@@ -132,12 +132,13 @@ import {
   TEXTURE_SCALE,
 } from '../rendering/graphics-quality';
 import { HeatGovernor } from '../rendering/heat-governor';
+import { preloadPictures } from '../rendering/held-pictures';
 import { createTextureLoader } from '../rendering/pixi-assets';
 import { preparePortraits, renderIdleStrips, renderPortraits } from '../rendering/portraits';
 import { screenDirToWorld } from '../rendering/projection';
 import { PICTURED_ARENAS, readyArenaPicture } from '../rendering/ready-arena-pictures';
 import { clampPixelRatio, createRenderSurface } from '../rendering/renderer';
-import { preloadPictures, rosterPictures } from '../rendering/roster-pictures';
+import { rosterPictures } from '../rendering/roster-pictures';
 import { getPicture, getStrips, pruneStrips, putPicture, putStrip, stripKey } from '../rendering/strip-cache';
 import { TUTORIAL_NUMBERS, TutorialRun } from '../tutorial/tutorial';
 import { ArenaPictures } from './arena-pictures';

@@ -45,18 +45,3 @@ export function rosterPictures(def: FighterDef): RosterPictures | null {
   if (!face) return null;
   return { face, film: still && loop ? { still, loop, cellW: ready.cellW, cellH: ready.cellH } : null };
 }
-
-/** Pictures already asked for. Holding them keeps the browser from dropping what it has fetched and decoded. */
-const held = new Map<string, HTMLImageElement>();
-
-/** Fetch and decode pictures before they are needed; each one only once. */
-export function preloadPictures(urls: readonly string[]): void {
-  if (typeof Image === 'undefined') return;
-  for (const url of urls) {
-    if (held.has(url)) continue;
-    const img = new Image();
-    img.src = url;
-    held.set(url, img);
-    void img.decode?.().catch(() => held.delete(url)); // a lost connection: asked for again next time
-  }
-}

@@ -8,6 +8,8 @@ test('every fighter shows at once on fighter select, and picking one never leave
   await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   await page.locator('[data-nav="modes"]').click();
   await page.waitForLoadState('networkidle');
+  // Some seconds on the menu first: by then the browser has let go of what it fetched, and only pictures kept by the game are still there at once.
+  await page.waitForTimeout(4000);
 
   /** Click something, then look at the screen in the same breath: how many cards and big figures hold no picture. */
   const clickAndLook = (selector: string) =>

@@ -3325,7 +3325,7 @@ Addition (owner, later on 25/12/2026): Mimic's old man has no muscles and no fac
 
 **Context:** owner: the fighter selection screen must open at once, with no blank fighters, lag or stutter. It was drawing every portrait, animation and arena card on the player's device while the screen was open.
 
-**Decision:** portraits, poses, animations (`assets/roster/`) and arena cards (`assets/arena-cards/`) are drawn once by `scripts/roster/bake.mjs` and `bake-arenas.mjs` and shipped as pictures. Each carries a key of the look it was drawn from; a fighter or arena edited in the admin no longer matches and is drawn on the device as before. Tests fail when a shipped picture is out of date.
+**Decision:** portraits, poses, animations (`assets/roster/`) and arena cards (`assets/arena-cards/`) are drawn once by `scripts/roster/bake.mjs` and `bake-arenas.mjs` and shipped as pictures. Each carries a key of the look it was drawn from; a fighter or arena edited in the admin no longer matches and is drawn on the device as before. Tests fail when a shipped picture is out of date. Preloaded pictures are kept as the very elements that go on screen (`held-pictures.ts`), because the browser forgets a fetched picture after a few seconds and a new element would start empty.
 
 **Trade-offs:** the pictures must be baked again after changing a fighter's or arena's look.
 

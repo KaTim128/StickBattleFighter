@@ -25,6 +25,7 @@ import { loadTournament } from '../modes/tournament/tournament-store';
 import type { OnlineFightInfo } from '../online/online-client';
 import type { NameCheck } from '../progression/player-name';
 import { nameLength, PLAYER_NAME_MAX } from '../progression/player-name';
+import { pictureElement } from '../rendering/held-pictures';
 import { abilityIcon } from './ability-icons';
 import { accentColour } from './accent-colour';
 import { BossScreen, type BossSetup } from './boss-setup';
@@ -1006,13 +1007,9 @@ export class FrontEnd {
   private partnerFoes: [string, string] = ['', ''];
 
   private face(id: string): HTMLElement {
-    const img = document.createElement('img');
-    img.className = 'fe-team-face';
-    img.decoding = 'sync';
+    const img = pictureElement(this.portraits.get(id), 'fe-team-face');
     img.alt = this.names.get(id) ?? id;
     img.dataset.face = id;
-    const url = this.portraits.get(id);
-    if (url) img.src = url;
     return img;
   }
 
@@ -1048,13 +1045,8 @@ export class FrontEnd {
         tile.classList.add('selected');
         tile.append(el('span', 'fe-pick', String(order + 1)));
       }
-      const img = document.createElement('img');
-      img.className = 'fe-tile-face';
-      img.decoding = 'sync';
-      img.alt = '';
+      const img = pictureElement(this.portraits.get(f.id), 'fe-tile-face');
       img.dataset.face = f.id;
-      const url = this.portraits.get(f.id);
-      if (url) img.src = url;
       tile.append(img, el('span', 'fe-tile-name', this.names.get(f.id) ?? f.name));
       pool.append(tile);
     }
@@ -1392,13 +1384,8 @@ export class FrontEnd {
         tile.classList.add('taken');
         tile.setAttribute('aria-disabled', 'true');
       }
-      const img = document.createElement('img');
-      img.className = 'fe-tile-face';
-      img.decoding = 'sync';
-      img.alt = '';
+      const img = pictureElement(this.portraits.get(r.id), 'fe-tile-face');
       img.dataset.face = r.id;
-      const url = this.portraits.get(r.id);
-      if (url) img.src = url;
       tile.append(img, el('span', 'fe-tile-name', this.names.get(r.id) ?? r.name));
       roster.append(tile);
     }
@@ -1732,15 +1719,11 @@ export class FrontEnd {
       card.setAttribute('role', 'option');
       card.setAttribute('aria-label', a.name);
       const frame = el('span', 'fe-arena-frame');
-      const img = el('img', 'fe-arena-img');
-      img.dataset.arenaPicture = a.id;
-      img.alt = '';
-      img.draggable = false;
       const url = this.arenaPictures.get(a.id);
-      if (url) {
-        img.src = url;
-        card.classList.add('has-picture');
-      }
+      const img = pictureElement(url, 'fe-arena-img');
+      img.dataset.arenaPicture = a.id;
+      img.draggable = false;
+      if (url) card.classList.add('has-picture');
       frame.append(img);
       card.append(frame, el('span', 'fe-arena-name', a.name));
       // Clicking an arena only highlights it; the Select button confirms (owner, 20/12/2026), so a stray tap never starts a fight.
@@ -1813,12 +1796,7 @@ export class FrontEnd {
   private scoreboardFace(id: string): HTMLElement {
     const box = el('span', 'tn-face');
     const url = this.portraits.get(id);
-    if (url) {
-      const img = el('img', '');
-      img.src = url;
-      img.alt = '';
-      box.appendChild(img);
-    }
+    if (url) box.appendChild(pictureElement(url, ''));
     return box;
   }
 
@@ -1832,12 +1810,8 @@ export class FrontEnd {
     box.setAttribute('aria-label', `${this.names.get(id) ?? f.name} lore`);
     const card = el('div', 'fe-lore-card');
     card.style.setProperty('--fighter', accentColour(f.colour));
-    const img = document.createElement('img');
-    img.className = 'fe-lore-portrait';
-    img.alt = '';
+    const img = pictureElement(this.portraits.get(id), 'fe-lore-portrait');
     img.dataset.face = id;
-    const url = this.portraits.get(id);
-    if (url) img.src = url;
     const text = el('div', 'fe-lore-text');
     text.append(el('h3', 'fe-lore-name', this.names.get(id) ?? f.name));
     if (title) text.append(el('div', 'fe-lore-title', title));
@@ -1875,17 +1849,12 @@ export class FrontEnd {
 /** Show a ready-made routine on a model box: the still now, the moving picture the moment it can be drawn, so the box is never empty. */
 function playFilm(m: HTMLElement, s: StanceFilm, failed: () => void): void {
   m.style.aspectRatio = `${s.cellW} / ${s.cellH}`;
-  const img = el('img', 'fe-film');
-  img.alt = '';
-  img.decoding = 'sync';
-  img.src = s.still;
-  m.replaceChildren(img);
+  m.replaceChildren(pictureElement(s.still, 'fe-film'));
   m.classList.add('ready');
-  const loop = new Image();
-  loop.src = s.loop;
+  const loop = pictureElement(s.loop, 'fe-film');
   loop.decode().then(
     () => {
-      img.src = s.loop;
+      m.replaceChildren(loop);
       m.classList.add('moving');
     },
     () => {
