@@ -123,7 +123,13 @@ function sunBall(g: Graphics, c: { x: number; y: number }, r: number, t: number,
  * The annihilation sphere: it swells high above him inside two turning rings of symbols while motes spiral in, then is drawn down between his hands,
  * shrinking and whitening as it is crushed. A circle of symbols on the floor under him warns of it from the first moment.
  */
-export function drawSkyOrb(floor: Graphics, g: Graphics, P: Project, s: SkyOrb, t: number): void {
+export function drawSkyOrb(
+  floor: Graphics,
+  g: Graphics,
+  P: Project,
+  s: SkyOrb,
+  t: number,
+): { x: number; y: number; r: number } {
   const form = Math.min(1, s.progress / FORM_UNTIL);
   const pull = Math.max(0, (s.progress - FORM_UNTIL) / (1 - FORM_UNTIL));
   const ease = pull * pull * (3 - 2 * pull);
@@ -179,4 +185,5 @@ export function drawSkyOrb(floor: Graphics, g: Graphics, P: Project, s: SkyOrb, 
       glyph(g, q.x, q.y, 0.05 + radius * 0.06, i, pal.core, 0.95);
     }
   }
+  return { ...c, r: radius };
 }

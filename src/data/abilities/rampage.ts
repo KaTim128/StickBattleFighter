@@ -8,8 +8,8 @@ import { chargeFor } from '../../abilities/ultimate-charge';
  * throw (G) with a far heavier lift and harder throws (Stats Profile `objects`), so the kit keeps
  * three abilities and an ultimate (owner's choice). All numbers PROVISIONAL (OQ-05).
  */
-const DUST = { deep: 0x4a3a2a, hot: 0x7d6448, bright: 0xb89a74, core: 0xeadcc2 } as const;
-const RAGE = { deep: 0x5a0a0a, hot: 0xb3201a, bright: 0xff5a3a, core: 0xffd2c0 } as const;
+const DUST = { deep: 0x4a3a2a, hot: 0x7d6448, bright: 0xb89a74, core: 0xeadcc2, matter: 'stone' } as const;
+const RAGE = { deep: 0x5a0a0a, hot: 0xb3201a, bright: 0xff5a3a, core: 0xffd2c0, matter: 'stone' } as const;
 
 export const RAMPAGE_KIT: AbilityKit = {
   comboIcon: 'heavy-fist',

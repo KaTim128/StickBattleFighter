@@ -5,7 +5,7 @@ import { chargeFor } from '../../abilities/ultimate-charge';
  * Geargrind's kit (master plan section 4, fighter 5): a combat engineer who fights with gadgets from a backpack. Every
  * ability is a `gadget`, so Mechanical Efficiency can sharpen the next one. Values are PROVISIONAL (OQ-05).
  */
-const GEAR = { deep: 0x3a3f48, hot: 0xff7a1a, bright: 0xffb455, core: 0xfff1d6 } as const;
+const GEAR = { deep: 0x3a3f48, hot: 0xff7a1a, bright: 0xffb455, core: 0xfff1d6, matter: 'steel' } as const;
 
 /** The Repulsion Blaster's cooler, blue-white energy. */
 const REPULSE = { deep: 0x143a5c, hot: 0x3aa0ff, bright: 0x9fd8ff, core: 0xeaf8ff } as const;

@@ -10,8 +10,8 @@ import { chargeFor } from '../../abilities/ultimate-charge';
  * knockback, 5% more size, stronger than Titan with heavy objects, and a Ground Smash that crosses almost the whole arena.
  * Values are PROVISIONAL (OQ-05).
  */
-const IRON = { deep: 0x3a2018, hot: 0x8a4a30, bright: 0xc8855a, core: 0xf2dcc4 } as const;
-const FIRE = { deep: 0x5a1004, hot: 0xe8540f, bright: 0xffa233, core: 0xfff0b0 } as const;
+const IRON = { deep: 0x3a2018, hot: 0x8a4a30, bright: 0xc8855a, core: 0xf2dcc4, matter: 'stone' } as const;
+const FIRE = { deep: 0x5a1004, hot: 0xe8540f, bright: 0xffa233, core: 0xfff0b0, matter: 'fire' } as const;
 const dust = (ringM: number, shake: number) => ({
   flashM: ringM * 0.45,
   sparks: 24,

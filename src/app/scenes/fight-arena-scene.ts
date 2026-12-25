@@ -522,7 +522,6 @@ export class FightArenaScene implements ArenaScene {
   private climbing: SceneClimbing | null = null;
   private readonly parkourCamera = new ParkourCamera();
   private debrisView: DebrisView | null = null;
-  private fireLight: Graphics | null = null;
   /** Breakable interior wall sections (owner, 11/11/2026). */
   walls: BreakableWalls | null = null;
   /** Cracks already drawn per wall section (0, 1 or 2 levels). */
@@ -6236,7 +6235,6 @@ export class FightArenaScene implements ArenaScene {
     this.renderProps();
     this.renderWalls();
     this.view.update?.(frameDtS, this.shake.trauma);
-    this.renderFireLight();
     this.renderAbilityFx(frameDtS);
     // Walls behind a fighter never fade and stay behind them in depth; only walls in front fade (shared rules).
     this.backWalls.apply(
@@ -6456,30 +6454,6 @@ export class FightArenaScene implements ArenaScene {
             });
         }
         if (e.fire) this.frameFlames.push({ points: [{ x: e.x, y: e.y, z: 1.1 }], strength: 0.6 });
-      }
-    }
-  }
-
-  /**
-   * Firelight (TD-045, owner-approved mockup): a flame-headed fighter casts a warm, flickering
-   * pool of light on the floor around it, drawn additively in the floor layer.
-   */
-  private renderFireLight(): void {
-    const view = this.view;
-    if (!view) return;
-    if (!this.fireLight) {
-      this.fireLight = new Graphics();
-      this.fireLight.blendMode = 'add';
-      view.floor.addChild(this.fireLight);
-    }
-    const g = this.fireLight.clear();
-    const t = this.simTimeS;
-    for (const f of this.fighters) {
-      if (!f.view || f.combatant.isKo || !f.def.capabilities.usesFireEffects || f.def.effects.head !== 'flame')
-        continue;
-      const flick = 0.9 + Math.sin(t * 11) * 0.05 + Math.sin(t * 17.7) * 0.05;
-      for (let i = 0; i < 7; i++) {
-        g.circle(f.x, f.y, (0.5 + i * 0.42) * flick).fill({ color: 0xff8a2a, alpha: 0.045 });
       }
     }
   }
@@ -7327,6 +7301,9 @@ export class FightArenaScene implements ArenaScene {
       burning,
       charges,
       auras,
+      hearths: this.fighters.filter(
+        (f) => f.view && !f.combatant.isKo && f.def.capabilities.usesFireEffects && f.def.effects.head === 'flame',
+      ),
       trails,
       beams: world.beams,
       beyblades: this.fighters.flatMap((f) => {
@@ -8509,7 +8486,6 @@ export class FightArenaScene implements ArenaScene {
     this.occlusion = null;
     this.vfx = null; // destroyed with the arena view
     this.illusionImages.clear();
-    this.fireLight = null; // destroyed with the arena view
     this.debrisView?.destroy();
     this.debrisView = null;
     this.grounded.clear();

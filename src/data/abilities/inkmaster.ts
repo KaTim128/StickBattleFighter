@@ -6,7 +6,7 @@ import { chargeFor } from '../../abilities/ultimate-charge';
  * a wide slash, a hunting serpent that briefly holds, a charging bull, a sword or bow clone, a vortex that ends in a collapse, and one
  * ultimate, The Masterpiece. His own stats are modest; the summons are help, not a second fighter. Values are PROVISIONAL (OQ-05).
  */
-const INK = { deep: 0x050505, hot: 0x24242b, bright: 0x6d6d78, core: 0xf2eee3 } as const;
+const INK = { deep: 0x050505, hot: 0x24242b, bright: 0x6d6d78, core: 0xf2eee3, matter: 'water' } as const;
 const inkImpact = (ringM: number, extra: { shake?: number } = {}) => ({
   flashM: ringM * 0.5,
   sparks: 8,

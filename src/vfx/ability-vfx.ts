@@ -27,6 +27,20 @@ import { BisonRack } from './bison-rack';
 import { cheerProjectile, drawHearts, type HeartView } from './cheer-vfx';
 import { CreatureFx, drawBatBolt, drawBatSwarm, drawRootsWarning, drawSporeBolt } from './creature-vfx';
 import { drawCrystalWalls } from './crystal-wall-vfx';
+import {
+  burns,
+  drawBroken,
+  drawBurst,
+  drawCore,
+  drawCrescent,
+  drawFleck,
+  drawJet,
+  drawShock,
+  drawStrike,
+  drawSun,
+  drawWall,
+  matterOf,
+} from './element-fx';
 import { drawPylons, drawSiegeCharge, gearProjectile, type PylonView, type SiegeCharge } from './gear-vfx';
 import { drawGustCocoons, GUST_COCOON_LIFE_S, type GustCocoon, gustProjectile } from './gust-vfx';
 import { drawInk } from './ink-vfx';
@@ -35,6 +49,8 @@ import { drawRifts, type RiftLimbLook } from './rift-vfx';
 import { drawRiftCircle, drawSkyOrb, type RiftCircle, type SkyOrb } from './sorcerer-vfx';
 import { SpellFx } from './spell-vfx';
 import { drawStone } from './stone-vfx';
+import { tonesOf, VOLUME, VolumeLayer, type VolumeTones } from './volume-layer';
+import { WaterSheets } from './water-sheet';
 import { drawWater, spawnWaterJet, spawnWaterSplash } from './water-vfx';
 
 /**
@@ -377,6 +393,8 @@ export interface AbilityVfxInput {
   readonly burning: readonly BurningThing[];
   /** Flames on attacking limbs and auras (Effects Profiles, TD-039). */
   readonly limbFlames?: readonly LimbFlames[];
+  /** Fighters who burn: their fire lights the floor round them. */
+  readonly hearths?: readonly { readonly x: number; readonly y: number }[];
   /** Casts charging this frame. */
   readonly charges?: readonly ChargeFx[];
   readonly auras?: readonly AuraFx[];
@@ -444,7 +462,7 @@ export interface AbilityVfxInput {
   readonly smoke?: readonly { readonly x: number; readonly y: number; readonly z: number; readonly count: number }[];
 }
 
-type ParticleKind = 'ember' | 'spark' | 'dust' | 'gather' | 'smoke';
+type ParticleKind = 'ember' | 'spark' | 'dust' | 'gather' | 'smoke' | 'rock';
 
 type Palette = MagicLook['palette'];
 
@@ -466,6 +484,8 @@ interface Particle {
 }
 
 interface Ring {
+  /** What the shock is made of; without it, a plain ring of `colour`. */
+  pal?: Palette;
   colour: number;
   x: number;
   y: number;
@@ -484,12 +504,14 @@ interface Scorch {
   ageS: number;
   /** Stain colour (default scorch black). */
   colour?: number;
+  /** Ground broken by something hot or heavy: cracked, and glowing in these colours while it cools. */
+  pal?: Palette;
 }
 
 const MAX_PARTICLES = 480;
 const CONTACT_FLASH_S = 0.09;
 const SCORCH_LIFE_S = 6;
-const FIRE: Palette = { deep: 0xd8320c, hot: 0xff6a00, bright: 0xffa53a, core: 0xfff1a8 };
+const FIRE: Palette = { deep: 0xd8320c, hot: 0xff6a00, bright: 0xffa53a, core: 0xfff1a8, matter: 'fire' };
 /** Curse of Decay flaking away (dry rot green). */
 const DECAY_FLAKES: Palette = { deep: 0x1c2410, hot: 0x5d8a1e, bright: 0xa8d84c, core: 0xd8eaa0 };
 /** A beam pours at chest height. */
@@ -555,23 +577,14 @@ function stretches(beams: readonly Beam[] | undefined): readonly Beam[] {
 /** How high the sky it falls from is, metres. */
 const HAIL_SKY_M = 7;
 
-/** The rings of a soft light, widest first: share of its reach, strength. */
-const SHINE = [
-  [1, 0.018],
-  [0.89, 0.024],
-  [0.78, 0.03],
-  [0.67, 0.038],
-  [0.56, 0.046],
-  [0.45, 0.054],
-  [0.34, 0.062],
-  [0.23, 0.07],
-] as const;
-
 export class AbilityVfx {
   readonly floor = new Graphics();
   readonly air = new Graphics();
-  /** Light the energy gives off, added to whatever is behind it. */
-  private readonly glow = new Graphics();
+  /** Everything with a body of its own in the air (fire, gas, energy, stone, light), and what lies on the floor. */
+  private readonly vol = new VolumeLayer();
+  private readonly pool = new VolumeLayer();
+  /** What stands behind the fighters: the far half of a wall of flames. */
+  private readonly rear = new VolumeLayer();
   private readonly particles: Particle[] = [];
   private readonly rings: Ring[] = [];
   /** Gust Impact's wind cocoons where shots have landed. */
@@ -585,6 +598,8 @@ export class AbilityVfx {
     ageS: number;
     colour: number;
     lifeS: number;
+    /** A burst of an element, not just a flash of light. */
+    pal?: Palette;
   }[] = [];
   private readonly flameRings: FlameRing[] = [];
   /** Fractional particle counts carried between frames (rate-based emitters). */
@@ -598,8 +613,6 @@ export class AbilityVfx {
   constructor() {
     this.floor.label = 'vfx-floor';
     this.air.label = 'vfx-air';
-    this.glow.label = 'vfx-glow';
-    this.glow.blendMode = 'add';
     for (let i = 0; i < MAX_PARTICLES; i++) {
       this.particles.push({
         live: false,
@@ -624,9 +637,10 @@ export class AbilityVfx {
    * projection); the air layer sits above the y-sorted actors (drawn at projected points, TD-045).
    */
   attach(floor: Container, world: Container, actors: Container): void {
-    floor.addChild(this.floor);
+    floor.addChild(this.floor, this.pool.root);
+    world.addChildAt(this.rear.root, world.getChildIndex(actors));
     world.addChildAt(this.air, world.getChildIndex(actors) + 1);
-    world.addChildAt(this.glow, world.getChildIndex(this.air) + 1);
+    world.addChildAt(this.vol.root, world.getChildIndex(this.air) + 1);
     // The coils of the Ink Serpent round a fighter are drawn among the fighters themselves, so some pass behind and some in front.
     actors.addChild(this.inkBack, this.inkFront);
     this.actorsLayer = actors;
@@ -650,6 +664,8 @@ export class AbilityVfx {
     layer.zIndex = iso(c.x, c.y, 0).y + bias;
     return layer;
   }
+
+  private readonly sheets = new WaterSheets();
 
   /** The Ancient Bison's solid body, among the fighters. */
   private readonly bison = new BisonRack();
@@ -813,7 +829,9 @@ export class AbilityVfx {
   destroy(): void {
     this.floor.destroy();
     this.air.destroy();
-    this.glow.destroy();
+    this.vol.destroy();
+    this.pool.destroy();
+    this.rear.destroy();
   }
 
   /**
@@ -1094,6 +1112,8 @@ export class AbilityVfx {
       this.scorches.push({ x: hit.x, y: hit.y, r: 0.55, ageS: 0, colour: hit.splash.colour });
       if (this.scorches.length > 12) this.scorches.shift();
     }
+    // Only what splashes leaves poison hanging; any other blow raises a haze in its own colour.
+    const poison = hit.splash !== undefined;
     for (let n = 0; n < (hit.mist ?? 0); n++) {
       const p = this.free();
       if (!p) break;
@@ -1102,7 +1122,7 @@ export class AbilityVfx {
       Object.assign(p, {
         live: true,
         kind: 'smoke',
-        colour: this.rand() < 0.5 ? 0x4fd81c : 0x8bd44a,
+        colour: poison ? (this.rand() < 0.5 ? 0x4fd81c : 0x8bd44a) : shade(hit.colour, this.rand() < 0.5 ? 0.6 : 0.8),
         x: hit.x + Math.cos(a) * r,
         y: hit.y + Math.sin(a) * r,
         z: 0.4 + this.rand() * 0.8,
@@ -1112,7 +1132,6 @@ export class AbilityVfx {
         ageS: 0,
         lifeS: 1.4 + this.rand() * 1.2,
         size: 0.18 + this.rand() * 0.16,
-        pal: { deep: 0x153a08, hot: 0x3fae14, bright: 0x7dff3a, core: 0xe8ffc8 },
       });
     }
   }
@@ -1206,7 +1225,7 @@ export class AbilityVfx {
     const pal = look.palette;
     const big = im.ringM >= 2;
     const z = big ? 0.4 : BOLT_HEIGHT_M;
-    this.flashes.push({ x: fx.x, y: fx.y, z, r: im.flashM, ageS: 0, colour: pal.core, lifeS: big ? 0.16 : 0.12 });
+    this.flashes.push({ x: fx.x, y: fx.y, z, r: im.flashM, ageS: 0, colour: pal.core, lifeS: big ? 0.34 : 0.26, pal });
     for (let n = 0; n < im.sparks; n++) {
       const p = this.free();
       if (!p) break;
@@ -1245,6 +1264,7 @@ export class AbilityVfx {
       });
     this.rings.push({
       colour: pal.bright,
+      pal,
       x: fx.x,
       y: fx.y,
       z: big ? 0 : 1.05,
@@ -1256,6 +1276,7 @@ export class AbilityVfx {
     if (big) {
       this.rings.push({
         colour: pal.core,
+        pal,
         x: fx.x,
         y: fx.y,
         z: 0,
@@ -1269,6 +1290,7 @@ export class AbilityVfx {
     for (let n = 1; n < (im.rings ?? 1); n++)
       this.rings.push({
         colour: n % 2 === 0 ? pal.core : pal.bright,
+        pal,
         x: fx.x,
         y: fx.y,
         z: 0,
@@ -1278,7 +1300,13 @@ export class AbilityVfx {
         lifeS: 0.5,
       });
     if (im.scorchM) {
-      this.scorches.push({ x: fx.x, y: fx.y, r: im.scorchM, ageS: 0 });
+      const m = matterOf(pal);
+      const broken = burns(m) || m === 'stone' || m === 'lightning';
+      this.scorches.push({ x: fx.x, y: fx.y, r: im.scorchM, ageS: 0, ...(broken ? { pal } : {}) });
+    }
+    if (big && (matterOf(pal) === 'fire' || matterOf(pal) === 'stone' || matterOf(pal) === 'crystal'))
+      this.hurlRocks(fx, im.ringM, pal);
+    if (im.scorchM) {
       if (this.scorches.length > 12) this.scorches.shift();
     }
     for (let n = 0; n < (im.smoke ?? 0); n++) {
@@ -1299,6 +1327,32 @@ export class AbilityVfx {
         ageS: -0.08 - this.rand() * 0.12, // smoke follows the flash, it does not come before it
         lifeS: 1 + this.rand() * 0.8,
         size: (big ? 0.28 : 0.16) * (0.7 + this.rand() * 0.6),
+        pal,
+      });
+    }
+  }
+
+  /** Lumps of the broken ground (or of crystal) thrown up by a big blast; they fall back down. */
+  private hurlRocks(fx: AbilityFx, reachM: number, pal: Palette): void {
+    for (let n = 0; n < 16; n++) {
+      const p = this.free();
+      if (!p) return;
+      const a = this.rand() * Math.PI * 2;
+      const from = reachM * (0.3 + 0.4 * this.rand());
+      const sp = 0.8 + this.rand() * 1.6;
+      Object.assign(p, {
+        live: true,
+        kind: 'rock',
+        colour: 0,
+        x: fx.x + Math.cos(a) * from,
+        y: fx.y + Math.sin(a) * from,
+        z: 0.1,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp,
+        vz: 3 + this.rand() * 3,
+        ageS: 0,
+        lifeS: 0.8 + this.rand() * 0.4,
+        size: 0.07 + this.rand() * 0.1,
         pal,
       });
     }
@@ -1612,7 +1666,8 @@ export class AbilityVfx {
       p.x += p.vx * dtS;
       p.y += p.vy * dtS;
       p.z = Math.max(0, p.z + p.vz * dtS);
-      if (p.kind === 'spark') {
+      if (p.kind === 'rock') p.vz -= 9 * dtS;
+      else if (p.kind === 'spark') {
         p.vz -= 9 * dtS; // sparks arc down
         p.vx *= 0.88;
         p.vy *= 0.88;
@@ -1656,11 +1711,18 @@ export class AbilityVfx {
     // `g` draws in the air at projected points (P), heights straight up the screen.
     const f = this.floor.clear();
     const g = this.air.clear();
-    wipe(this.glow);
     const t = this.timeS;
+    const { vol, pool, rear } = this;
+    vol.begin(t);
+    pool.begin(t);
+    rear.begin(t);
     const P = iso;
 
     for (const s of this.scorches) {
+      if (s.pal) {
+        drawBroken(pool, s.x, s.y, s.r, s.pal, s.ageS, SCORCH_LIFE_S);
+        continue;
+      }
       const a = 0.32 * (1 - s.ageS / SCORCH_LIFE_S);
       f.circle(s.x, s.y, s.r).fill({ color: s.colour ?? 0x15100c, alpha: s.colour === undefined ? a : a * 1.3 });
     }
@@ -1680,42 +1742,21 @@ export class AbilityVfx {
       const h = s.h * rise;
       if (h < 0.02) continue;
       if (s.crystal) {
-        // A faceted crystal spike: a dark edge, a purple body, a lit facet and a pale glint, wide at the root and sharp at the tip.
-        const w = 0.07 + 0.05 * s.h;
-        const tip = { x: base.x + s.lean * h, y: base.y - h };
-        const mid = { x: base.x + s.lean * h * 0.45, y: base.y - h * 0.5 };
-        g.poly([
-          base.x - w * 1.15,
-          base.y,
-          mid.x - w * 1.1,
-          mid.y,
-          tip.x,
-          tip.y,
-          mid.x + w * 0.9,
-          mid.y,
-          base.x + w * 1.15,
-          base.y,
-        ]).fill(0x1b1450);
-        g.poly([
-          base.x - w,
-          base.y,
-          mid.x - w * 0.9,
-          mid.y,
-          tip.x,
-          tip.y + 0.02,
-          mid.x + w * 0.7,
-          mid.y,
-          base.x + w,
-          base.y,
-        ]).fill({ color: 0x6f64ff, alpha: 0.95 });
-        g.poly([base.x - w, base.y, mid.x - w * 0.9, mid.y, tip.x, tip.y + 0.02, mid.x, mid.y + 0.02]).fill({
-          color: 0xe9e2ff,
-          alpha: 0.4,
-        });
-        g.moveTo(base.x, base.y)
-          .lineTo(tip.x, tip.y + 0.03)
-          .stroke({ width: 0.012, color: 0xe9e2ff, alpha: 0.7 });
-        g.circle(tip.x, tip.y, 0.1).fill({ color: 0x4aa8ff, alpha: 0.25 * rise });
+        const tones = { deep: 0x2a1f86, hot: 0x6f64ff, core: 0xe9e2ff };
+        const [reach, wide] = [h * 0.6, 0.1 + 0.07 * s.h];
+        this.shine(base.x + s.lean * h, base.y - h * 0.7, 0.5 * s.h + 0.2, 0x4aa8ff, rise);
+        vol.add(
+          VOLUME.shard,
+          base.x + (s.lean * h) / 2,
+          base.y - h * 0.44,
+          wide,
+          reach,
+          tones,
+          1,
+          s.x * 3.1,
+          0,
+          Math.atan(s.lean),
+        );
         continue;
       }
       if (!s.hand) {
@@ -1763,7 +1804,18 @@ export class AbilityVfx {
       f.circle(m.x, m.y, 0.42).fill({ color: 0x4aa8ff, alpha: 0.2 * life * pulse });
       f.circle(m.x, m.y, 0.22).fill({ color: 0xe9e2ff, alpha: 0.28 * life });
       const q = P(m.x, m.y, 0.02);
-      g.poly([q.x - 0.09, q.y, q.x, q.y - 0.2 * life, q.x + 0.09, q.y]).fill({ color: 0x7b6cff, alpha: 0.85 * life });
+      vol.add(
+        VOLUME.shard,
+        q.x,
+        q.y - 0.08 * life,
+        0.06,
+        0.16 * life,
+        { deep: 0x2a1f86, hot: 0x7b6cff, core: 0xe9e2ff },
+        life,
+        m.x * 3,
+        0,
+        Math.sin(m.x * 9) * 0.5,
+      );
     }
 
     // Telegraphs (REQ-ABL-6): a clear ring where it will land, filling as the moment approaches.
@@ -1776,10 +1828,9 @@ export class AbilityVfx {
       const top = iso(b.x, b.y, HAIL_SKY_M * (1 - u * u));
       const tail = iso(b.x, b.y, HAIL_SKY_M * (1 - u * u) + 2.2);
       const foot = iso(b.x, b.y, 0);
-      g.moveTo(tail.x, tail.y).lineTo(top.x, top.y).stroke({ width: 0.12, color: pal.hot, alpha: 0.45, cap: 'round' });
-      g.moveTo(tail.x, tail.y).lineTo(top.x, top.y).stroke({ width: 0.05, color: pal.core, alpha: 0.95, cap: 'round' });
-      g.circle(top.x, top.y, 0.2 + 0.1 * u).fill({ color: pal.bright, alpha: 0.9 });
-      g.circle(top.x, top.y, 0.4).fill({ color: pal.hot, alpha: 0.25 });
+      pool.light(b.x, b.y, b.impactRadiusM * 1.6, pal, 0.5 * u);
+      vol.tube(tail.x, tail.y, top.x, top.y + 0.2, 0.17, pal, 0.95, b.x, VOLUME.spark);
+      this.core(top.x, top.y, 0.13 + 0.06 * u, pal, t);
       if (u > 0.6) g.moveTo(top.x, top.y).lineTo(foot.x, foot.y).stroke({ width: 0.03, color: pal.core, alpha: 0.4 });
     }
     for (const ln of input.lanes ?? []) {
@@ -1885,13 +1936,19 @@ export class AbilityVfx {
           const rad = tg.radiusM * (0.35 + 0.55 * ((i * 0.37) % 1));
           const rise = Math.min(1, k * 1.6) * (0.6 + 1.6 * ((i * 0.53) % 1));
           const c = iso(tg.x + Math.cos(ang) * rad, tg.y + Math.sin(ang) * rad, rise);
-          const sz = 0.1 + 0.07 * ((i * 0.29) % 1);
-          const sp = t * 3 + i;
-          const pts = [-1, -1, 1, -1, 1, 1, -1, 1].map((v, n) =>
-            n % 2 === 0 ? c.x + (v * Math.cos(sp) - (n % 2 === 0 ? -1 : 1) * 0) * sz : c.y + v * sz * ISO_T * 1.6,
+          const sz = 0.12 + 0.08 * ((i * 0.29) % 1);
+          vol.add(
+            VOLUME.rock,
+            c.x,
+            c.y,
+            sz,
+            sz,
+            { deep: 0x1d1a26, hot: 0x59516e, core: tp.bright },
+            1,
+            i * 0.17,
+            0,
+            t * 2 + i,
           );
-          g.poly(pts).fill({ color: i % 2 === 0 ? tp.deep : 0x3a3548, alpha: 0.95 });
-          g.poly(pts).stroke({ width: 0.012, color: tp.bright, alpha: 0.9 });
         }
       }
     }
@@ -1953,9 +2010,7 @@ export class AbilityVfx {
             .stroke({ width: 0.04, color: pal.core, alpha: 0.7 * life, cap: 'round' });
           continue;
         }
-        f.circle(c.x, c.y, rad).fill({ color: pal.deep, alpha: 0.4 * life });
-        f.circle(c.x, c.y, rad * 0.8).fill({ color: pal.hot, alpha: 0.3 * life });
-        f.circle(c.x, c.y, rad * 0.5).fill({ color: pal.bright, alpha: 0.16 * life });
+        this.billows(c.x, c.y, rad, pal, 0.8 * life, 1.5, t);
         f.circle(c.x, c.y, rad * (0.97 + 0.03 * Math.sin(t * 2.2))).stroke({
           width: 0.12,
           color: pal.bright,
@@ -1964,8 +2019,7 @@ export class AbilityVfx {
         continue;
       }
       const swell = Math.min(1, c.ageS / 0.35);
-      f.circle(c.x, c.y, c.radiusM * swell).fill({ color: pal.deep, alpha: 0.3 * life });
-      f.circle(c.x, c.y, c.radiusM * 0.7 * swell).fill({ color: pal.hot, alpha: 0.22 * life });
+      this.billows(c.x, c.y, c.radiusM * swell, pal, 0.75 * life, 0.35, t);
       if (c.ageS < c.armS) f.circle(c.x, c.y, c.radiusM).stroke({ width: 0.06, color: pal.bright, alpha: 0.6 });
     }
 
@@ -1974,9 +2028,8 @@ export class AbilityVfx {
       const pal = lv.palette;
       const pulse = 0.6 + 0.4 * Math.sin(t * 14);
       const r = lv.radiusM * (1.1 + 0.5 * lv.k);
-      f.circle(lv.x, lv.y, r * 1.5).fill({ color: pal.deep, alpha: 0.22 + 0.15 * lv.k });
-      f.circle(lv.x, lv.y, r).fill({ color: pal.hot, alpha: 0.3 * pulse + 0.1 });
-      f.circle(lv.x, lv.y, r * 0.55).fill({ color: pal.bright, alpha: 0.35 + 0.2 * pulse });
+      pool.light(lv.x, lv.y, r * 2, pal, 0.6 + 0.3 * pulse);
+      pool.add(VOLUME.gas, lv.x, lv.y, r * 1.2, r * 1.2, pal, 0.5 + 0.2 * lv.k, 0.3);
       for (let i = 0; i < 2; i++) {
         const ph = (t * 1.6 + i * 0.5) % 1;
         f.circle(lv.x, lv.y, r * (0.5 + ph)).stroke({ width: 0.04, color: pal.core, alpha: 0.7 * (1 - ph) });
@@ -1985,7 +2038,7 @@ export class AbilityVfx {
         const ang = i * 1.05 + t * 1.3;
         const rise = ((t * 0.9 + i / 6) % 1) * (lv.heightM + 0.4);
         const q = P(lv.x + Math.cos(ang) * r * 0.8, lv.y + Math.sin(ang) * r * 0.8, rise);
-        g.circle(q.x, q.y, 0.04).fill({ color: pal.core, alpha: 0.75 * (1 - rise / (lv.heightM + 0.5)) });
+        vol.add(VOLUME.orb, q.x, q.y, 0.06, 0.06, pal, 0.9 * (1 - rise / (lv.heightM + 0.5)), i * 0.2);
       }
     }
 
@@ -2020,9 +2073,8 @@ export class AbilityVfx {
         };
         const col = mixc(0xff2a2a, pal.bright, Math.min(1, e * 1.4));
         const core = mixc(0xff8a8a, pal.core, Math.min(1, e * 1.4));
-        g.circle(q.x, q.y, sz * 2.6).fill({ color: col, alpha: 0.22 * (1 - e * 0.5) });
-        g.circle(q.x, q.y, sz).fill({ color: col, alpha: 0.9 });
-        g.circle(q.x, q.y, sz * 0.5).fill({ color: core, alpha: 0.95 });
+        vol.light(q.x, q.y, sz * 4, tonesOf(col), 0.5 * (1 - e * 0.5));
+        vol.add(VOLUME.orb, q.x, q.y, sz * 1.25, sz * 1.25, { deep: tonesOf(col).deep, hot: col, core }, 1, i * 0.19);
         // A short fading tail behind it.
         const e2 = Math.max(0, e - 0.035);
         const t0 = P(
@@ -2036,7 +2088,7 @@ export class AbilityVfx {
         if (u > 0.9) {
           const p2 = P(dr.to.x, dr.to.y, dr.to.z);
           const k = (u - 0.9) / 0.1;
-          g.circle(p2.x, p2.y, 0.12 + 0.18 * k).fill({ color: pal.bright, alpha: 0.32 * (1 - k) });
+          vol.light(p2.x, p2.y, 0.25 + 0.35 * k, pal, 0.8 * (1 - k));
         }
       }
     }
@@ -2433,7 +2485,8 @@ export class AbilityVfx {
         const r = (0.18 + 0.62 * k) * grow;
         const c = iso(cy.x, cy.y, h);
         const turn = t * (9 - k * 3) + i * 0.8;
-        g.ellipse(c.x, c.y, r, r * ISO_T).stroke({ width: 0.03, color: pal.bright, alpha: 0.35 + 0.3 * (1 - k) });
+        vol.ring(c.x, c.y, r, ISO_T, 0.16 + 0.1 * k, pal, 0.55, (i * 0.13 + t * 0.7) % 1);
+        vol.add(VOLUME.gas, c.x + Math.sin(t * 7 + i) * r * 0.3, c.y, r * 1.05, r * 0.6, pal, 0.4, i * 0.19);
         for (const off of [0, 2.1, 4.2]) {
           const a0 = turn + off;
           const x0 = c.x + Math.cos(a0) * r;
@@ -2443,7 +2496,7 @@ export class AbilityVfx {
           g.moveTo(x0, y0).lineTo(x1, y1).stroke({ width: 0.06, color: pal.core, alpha: 0.8, cap: 'round' });
         }
       }
-      f.circle(cy.x, cy.y, 0.7 * grow).fill({ color: pal.hot, alpha: 0.18 });
+      pool.add(VOLUME.gas, cy.x, cy.y, 0.95 * grow, 0.95 * grow, pal, 0.6, 0.2, 0, -t * 3);
     }
 
     // Wind Blade: two wing-blades sweep round him on the spot, each a fan of long feathers with a pale trailing arc.
@@ -2507,16 +2560,23 @@ export class AbilityVfx {
     if (input.stone) drawStone(f, g, P, input.stone, t, (at, bias = 0) => this.mineLayer(at, g, bias));
     if (input.crystalWalls)
       drawCrystalWalls(f, P, input.crystalWalls, t, (at, bias = 0) => this.mineLayer(at, g, bias));
-    if (input.water)
+    this.sheets.begin();
+    const actors = this.actorsLayer;
+    if (input.water && actors)
       drawWater(
         f,
         P,
         input.water.world,
         t,
-        (at, bias = 0) => this.mineLayer(at, g, bias),
+        {
+          sheet: (cols, at, bias, rush, clear) => this.sheets.lay(actors, cols, at, bias, t, rush, clear),
+          air: vol,
+          pool,
+        },
         input.water.at,
         input.water.wards,
       );
+    this.sheets.end();
     this.bison.start();
     if (input.ink)
       drawInk(f, g, P, input.ink.world, t, input.ink.at, { back: this.inkBack, front: this.inkFront }, (b) =>
@@ -2532,10 +2592,10 @@ export class AbilityVfx {
     for (const z of input.zones) {
       const life = 1 - z.ageS / z.lifeS;
       const flick = 0.85 + 0.15 * Math.sin(t * 30 + z.x * 7);
-      f.circle(z.x, z.y, z.radiusM).fill({ color: FIRE.deep, alpha: 0.35 * life });
-      f.circle(z.x, z.y, z.radiusM * 0.6 * flick).fill({ color: FIRE.hot, alpha: 0.5 * life });
+      pool.add(VOLUME.cracks, z.x, z.y, z.radiusM * 1.35, z.radiusM * 1.35, FIRE, Math.min(1, life * 2), 0.3, life);
+      pool.light(z.x, z.y, z.radiusM * 2.2 * flick, FIRE, 0.6 * life);
       const base = P(z.x, z.y);
-      this.flame(g, base.x, base.y, z.radiusM * 0.9 * life * flick, 0.5 * life + 0.15, t + z.y);
+      this.flame(base.x, base.y, z.radiusM * 0.95, (0.75 * life + 0.1) * flick, t + z.y);
     }
 
     drawGustCocoons(g, P, this.cocoons, t);
@@ -2544,43 +2604,35 @@ export class AbilityVfx {
       if (r.ageS < 0) continue;
       const k = r.ageS / r.lifeS;
       const rad = r.r0 + (r.r1 - r.r0) * (1 - (1 - k) * (1 - k));
-      const stroke = { width: 0.12 * (1 - k) + 0.02, color: r.colour, alpha: 1 - k };
-      if (r.z <= 0) f.circle(r.x, r.y, rad).stroke(stroke);
+      const wide = (0.1 + 0.07 * Math.sqrt(r.r1)) * (1 - k) + 0.03;
+      const tones = tonesOf(r.colour);
+      const alpha = Math.min(1, (1 - k) * 1.5);
+      if (r.pal) {
+        const c = r.z <= 0 ? r : P(r.x, r.y, r.z);
+        drawShock(r.z <= 0 ? pool : vol, c.x, c.y, rad, r.z <= 0 ? 1 : ISO_T, wide, r.pal, alpha, r.x, t);
+      } else if (r.z <= 0) pool.ring(r.x, r.y, rad, 1, wide * 1.3, tones, alpha, r.x);
       else {
         const c = P(r.x, r.y, r.z);
-        g.ellipse(c.x, c.y, rad, rad * ISO_T).stroke(stroke);
+        vol.ring(c.x, c.y, rad, ISO_T, wide, tones, alpha, r.x);
       }
     }
 
-    // Fire spreading over the floor from a big landing: a ring of flame tongues racing outward.
+    // A big landing: a wall of the element racing out over the floor and standing at the edge of the blast.
     for (const fr of this.flameRings) {
-      const k = fr.ageS / fr.lifeS;
-      const rad = fr.r1 * (1 - (1 - k) * (1 - k));
-      const fade = 1 - k;
-      f.circle(fr.x, fr.y, rad).fill({ color: fr.pal.deep, alpha: 0.18 * fade });
-      const n = 18;
-      for (let i = 0; i < n; i++) {
-        const a = (i / n) * Math.PI * 2 + k;
-        const c = P(fr.x + Math.cos(a) * rad, fr.y + Math.sin(a) * rad);
-        this.flame(
-          g,
-          c.x,
-          c.y,
-          0.32 * fade + 0.08,
-          (0.9 * fade + 0.15) * (0.7 + 0.3 * Math.sin(t * 20 + i)),
-          t + i,
-          fr.pal,
-        );
-      }
+      pool.light(fr.x, fr.y, fr.r1 * 1.4, fr.pal, 0.6 * (1 - fr.ageS / fr.lifeS));
+      drawWall(vol, rear, fr, t, P);
     }
 
     for (const c of input.riftCircles ?? []) drawRiftCircle(g, iso, c, t);
-    for (const s of input.skyOrbs ?? []) drawSkyOrb(f, g, iso, s, t);
+    for (const s of input.skyOrbs ?? []) {
+      const sun = drawSkyOrb(f, g, iso, s, t);
+      drawSun(vol, sun.x, sun.y, sun.r, s.palette, t);
+    }
 
     // Fury auras: a pulsing glow on the floor under the fighter.
     for (const a of input.auras ?? []) {
       const pulse = 0.8 + 0.2 * Math.sin(t * 9);
-      f.circle(a.x, a.y, 0.75 * pulse).fill({ color: a.palette.hot, alpha: 0.22 * a.strength });
+      pool.light(a.x, a.y, 1.35 * pulse, a.palette, 0.7 * a.strength);
       f.circle(a.x, a.y, 0.95).stroke({ width: 0.05, color: a.palette.bright, alpha: 0.45 * a.strength * pulse });
     }
 
@@ -2595,15 +2647,14 @@ export class AbilityVfx {
       }
       if (c.body && !ch.crackle) {
         const pulse = 0.85 + 0.15 * Math.sin(t * 18);
-        f.circle(c.x, c.y, 0.5 + 0.6 * k).fill({ color: pal.deep, alpha: 0.18 * k * pulse });
-        f.circle(c.x, c.y, (0.5 + 0.6 * k) * 0.6).fill({ color: pal.hot, alpha: 0.22 * k * pulse });
+        pool.light(c.x, c.y, 0.9 + 1.1 * k, pal, 0.8 * k * pulse);
         const base = P(c.x, c.y);
-        this.flame(g, base.x, base.y, 0.55 * k + 0.1, 0.6 + 1.1 * k, t * 1.3 + c.x, pal);
+        this.flame(base.x, base.y, 0.45 * k + 0.1, 0.5 + 0.9 * k, t * 1.3 + c.x, pal, true);
       }
       if (ch.coreMaxM > 0) {
         const r = ch.coreMaxM * (0.25 + 0.75 * k) * (1 + 0.07 * Math.sin(t * 37));
         const h = P(c.hand.x, c.hand.y, c.hand.z);
-        this.core(g, h.x, h.y, r, pal, t, c.look.flight?.shimmer ?? false);
+        this.core(h.x, h.y, r, pal, t);
       }
       if (ch.crackle) {
         // Lightning drawn down from the sky to each raised hand, and short jagged arcs snapping about the hands, more and longer as the charge grows.
@@ -2722,53 +2773,17 @@ export class AbilityVfx {
       f.moveTo(b.from.x, b.from.y)
         .lineTo(b.to.x, b.to.y)
         .stroke({ width: w * 1.6, color: pal.deep, alpha: 0.25 * amount, cap: 'round' });
-      if (graphicsDetail().lighting !== 'low')
-        for (const [wide, alpha] of SHINE)
-          this.glow
-            .moveTo(a0.x, a0.y)
-            .lineTo(a1.x, a1.y)
-            .stroke({ width: w * 4 * wide, color: pal.hot, alpha: alpha * amount, cap: 'round' });
-      for (const [colour, k, alpha] of [
-        [shade(pal.deep, 0.45), 1.16, 0.85],
-        [pal.hot, 1.0, 0.95],
-        [pal.bright, 0.62, 0.9],
-        [pal.core, 0.28, 1],
-      ] as const) {
-        g.moveTo(a0.x, a0.y)
-          .lineTo(a1.x, a1.y)
-          .stroke({ width: w * k, color: colour, alpha: alpha * amount, cap: 'round' });
+      const reach = Math.hypot(a1.x - a0.x, a1.y - a0.y) || 1;
+      // Light thrown along its length, on the floor and in the air.
+      const lamps = Math.max(2, Math.ceil(reach / 1.1));
+      for (let i = 0; i <= lamps; i++) {
+        const u = i / lamps;
+        pool.light(b.from.x + (b.to.x - b.from.x) * u, b.from.y + (b.to.y - b.from.y) * u, w * 3, pal, 0.4 * amount);
+        this.shine(a0.x + (a1.x - a0.x) * u, a0.y + (a1.y - a0.y) * u, w * 2.6, pal.hot, 0.6 * amount);
       }
-      // Flowing flame edges: sinuous strands rolling along the beam.
-      const len = Math.hypot(a1.x - a0.x, a1.y - a0.y) || 1;
-      const nx = -(a1.y - a0.y) / len;
-      const ny = (a1.x - a0.x) / len;
-      for (let strand = 0; strand < 3; strand++) {
-        const side = strand === 1 ? 0 : strand === 0 ? 1 : -1;
-        const steps = 14;
-        g.moveTo(a0.x, a0.y);
-        for (let i = 1; i <= steps; i++) {
-          const u = i / steps;
-          const wave = Math.sin(u * 14 - t * 30 + strand * 2.1) * w * 0.32 + side * w * 0.38;
-          g.lineTo(a0.x + (a1.x - a0.x) * u + nx * wave, a0.y + (a1.y - a0.y) * u + ny * wave);
-        }
-        g.stroke({ width: w * 0.16, color: strand === 1 ? pal.core : pal.bright, alpha: 0.7 * amount, cap: 'round' });
-      }
-      // Heat shimmer: faint wavering lines above the beam.
-      for (let i = 0; i < 2; i++) {
-        g.moveTo(a0.x, a0.y - w * (0.9 + i * 0.35));
-        for (let j = 1; j <= 10; j++) {
-          const u = j / 10;
-          g.lineTo(
-            a0.x + (a1.x - a0.x) * u,
-            a0.y + (a1.y - a0.y) * u - w * (0.9 + i * 0.35) + Math.sin(u * 20 + t * 12 + i) * w * 0.12,
-          );
-        }
-        g.stroke({ width: 0.025, color: 0xffffff, alpha: 0.18 * amount });
-      }
-      // The hands' end and the far end burn brightest.
-      this.core(g, a0.x, a0.y, w * 0.55, pal, t, false);
-      g.circle(a1.x, a1.y, w * (0.8 + 0.15 * Math.sin(t * 40))).fill({ color: pal.bright, alpha: 0.7 * amount });
-      g.circle(a1.x, a1.y, w * 0.4).fill({ color: pal.core, alpha: amount });
+      drawJet(vol, a0.x, a0.y, a1.x, a1.y, w * 0.6, pal, amount, t);
+      if (matterOf(pal) === 'water') drawBurst(vol, a0.x, a0.y, w * 0.9, pal, (t * 3.3) % 1, 0.7);
+      else this.core(a0.x, a0.y, w * 0.45, pal, t);
     }
 
     // Human Sickle Beyblade: a pale ring on the floor marking the cutting radius, the sickle out at the end of its arm, and a few fading ghosts of it
@@ -2862,16 +2877,8 @@ export class AbilityVfx {
       }
       const radius = p.def.delivery.type === 'projectile' ? p.def.delivery.radiusM : 0.3;
       f.circle(p.x, p.y, radius * 0.8).fill({ color: 0x000000, alpha: 0.25 });
-      p.trail.forEach((q, i) => {
-        const k = (i + 1) / (p.trail.length + 1);
-        const c = P(q.x, q.y, BOLT_HEIGHT_M);
-        g.circle(c.x, c.y, radius * 0.8 * k).fill({ color: FIRE.hot, alpha: 0.35 * k });
-      });
       const c = P(p.x, p.y, BOLT_HEIGHT_M);
-      const wob = 1 + 0.08 * Math.sin(t * 40);
-      g.circle(c.x, c.y, radius * 1.7 * wob).fill({ color: FIRE.hot, alpha: 0.22 });
-      g.circle(c.x, c.y, radius * wob).fill({ color: FIRE.bright, alpha: 0.95 });
-      g.circle(c.x, c.y, radius * 0.5).fill({ color: FIRE.core, alpha: 1 });
+      this.core(c.x, c.y, radius, FIRE, t, p.dir);
     }
 
     // Contact flashes: a white-hot star that shrinks away in a few frames.
@@ -2879,106 +2886,148 @@ export class AbilityVfx {
       const k = fl.ageS / fl.lifeS;
       const r = fl.r * (1 - k * 0.5);
       const c = P(fl.x, fl.y, fl.z);
-      this.shine(c.x, c.y, r * 2.4, fl.colour, 1.4 * (1 - k));
-      g.circle(c.x, c.y, r).fill({ color: fl.colour, alpha: 0.55 * (1 - k) });
-      g.circle(c.x, c.y, r * 0.5).fill({ color: 0xffffff, alpha: 0.95 * (1 - k) });
-      g.moveTo(c.x - r * 1.6, c.y)
-        .lineTo(c.x + r * 1.6, c.y)
-        .stroke({ width: 0.04, color: 0xffffff, alpha: 1 - k });
-      g.moveTo(c.x, c.y - r * 1.2)
-        .lineTo(c.x, c.y + r * 1.2)
-        .stroke({ width: 0.035, color: 0xffffff, alpha: 1 - k });
+      this.shine(c.x, c.y, r * (fl.pal ? 1.8 : 2.4), fl.pal?.hot ?? fl.colour, (fl.pal ? 0.9 : 1.4) * (1 - k));
+      const tones = tonesOf(fl.colour);
+      if (fl.pal) {
+        drawBurst(vol, c.x, c.y, Math.min(1.5, fl.r * 0.95), fl.pal, k, fl.x);
+        continue;
+      }
+      for (let i = 0; i < 6; i++) {
+        const a = fl.x * 7 + (i / 6) * Math.PI * 2;
+        const [ux, uy] = [Math.cos(a), Math.sin(a)];
+        const [near, far] = [r * (0.15 + k * 0.6), r * (1.1 + (i % 2) * 0.55 + k * 0.5)];
+        vol.tube(
+          c.x + ux * near,
+          c.y + uy * near,
+          c.x + ux * far,
+          c.y + uy * far,
+          r * 0.13,
+          tones,
+          1 - k,
+          0,
+          VOLUME.spark,
+        );
+      }
     }
 
     // Flames on burning fighters and furniture.
     for (const b of input.burning) {
       const z0 = b.baseM ?? 0;
       const base = P(b.x, b.y, z0);
-      this.flame(g, base.x, base.y, b.widthM ?? 0.35, b.heightM - z0, t + b.x * 3);
+      this.flame(base.x, base.y, b.widthM ?? 0.35, (b.heightM - z0) * 0.8, t + b.x * 3, FIRE, true);
     }
+
+    for (const h of input.hearths ?? []) {
+      const flick = 1 + 0.05 * Math.sin(t * 11 + h.x) + 0.05 * Math.sin(t * 17.7);
+      pool.light(h.x, h.y, 3 * flick, FIRE, 0.34);
+    }
+    this.strikes(input.limbFlames ?? []);
 
     for (const p of this.particles) {
       if (!p.live) continue;
       const k = p.ageS / p.lifeS;
       const c = P(p.x, p.y, p.z);
+      const seed = p.size * 97 + p.lifeS * 13;
       if (p.kind === 'spark') {
-        // A short bright streak along its motion.
-        const e = P(p.x - p.vx * 0.045, p.y - p.vy * 0.045, p.z - p.vz * 0.045);
-        g.moveTo(c.x, c.y)
-          .lineTo(e.x, e.y)
-          .stroke({ width: p.size, color: p.colour, alpha: 1 - k * 0.7, cap: 'round' });
+        // A streak of light along its motion, hottest at its head.
+        const e = P(p.x - p.vx * 0.06, p.y - p.vy * 0.06, p.z - p.vz * 0.06);
+        vol.tube(e.x, e.y, c.x, c.y, p.size * 1.5, tonesOf(p.colour), 1 - k * 0.7, seed, VOLUME.spark);
       } else if (p.kind === 'dust') {
-        g.circle(c.x, c.y, p.size * (1 - k * 0.5)).fill({ color: p.colour, alpha: 0.85 * (1 - k) });
+        // Mostly lit puffs of dust, and among them real chips.
+        if (seed % 1 < 0.35)
+          vol.add(VOLUME.rock, c.x, c.y, p.size, p.size, tonesOf(p.colour), 1 - k * k, seed, 0, seed + k * 5);
+        else
+          vol.add(
+            VOLUME.gas,
+            c.x,
+            c.y,
+            p.size * (2 + k * 2),
+            p.size * (2 + k * 2),
+            tonesOf(p.colour),
+            0.75 * (1 - k),
+            seed,
+            k * 0.6,
+          );
       } else if (p.kind === 'smoke') {
-        if (p.ageS < 0) continue;
-        // Thin, soft smoke that swells a little and fades.
-        g.circle(c.x, c.y, p.size * (0.8 + k * 1.1)).fill({
-          color: p.colour,
-          alpha: 0.18 * (1 - k) * Math.min(1, k * 6),
-        });
+        // A billow that swells, thins out from its edges and drifts apart.
+        const r = p.size * (1.2 + k * 1.5);
+        vol.add(VOLUME.gas, c.x, c.y, r, r, tonesOf(p.colour), 0.62 * (1 - k) * Math.min(1, k * 6), seed, k * 0.7);
+      } else if (p.kind === 'rock') {
+        const m = matterOf(p.pal);
+        const kind = m === 'fire' ? VOLUME.magma : m === 'crystal' ? VOLUME.shard : VOLUME.rock;
+        vol.add(kind, c.x, c.y, p.size, p.size, p.pal, Math.min(1, (1 - k) * 4), seed, 0.35 * (1 - k), seed + k * 7);
       } else if (p.kind === 'gather') {
-        // Brightening as it nears the hand: a small hot spark with a soft glow.
-        const r = p.size * (0.45 + k * 0.45);
-        g.circle(c.x, c.y, r * 2).fill({ color: p.pal.hot, alpha: 0.18 * (0.4 + k) });
-        g.circle(c.x, c.y, r).fill({ color: k < 0.5 ? p.pal.bright : p.pal.core, alpha: 0.5 + 0.5 * k });
-      } else {
-        // An ember (owner: "look more like fire"): a small spark with a soft glow, cooling from
-        // yellow-white through orange to deep red as it rises and dies.
-        const r = p.size * 0.6 * (1 - k * 0.55);
-        const color = k < 0.15 ? p.pal.core : k < 0.45 ? p.pal.bright : k < 0.75 ? p.pal.hot : p.pal.deep;
-        g.circle(c.x, c.y, r * 2.2).fill({ color: p.pal.hot, alpha: 0.16 * (1 - k) });
-        g.circle(c.x, c.y, r).fill({ color, alpha: 1 - k * 0.8 });
+        // Brightening as it nears the hand.
+        vol.light(c.x, c.y, p.size * 2.4, p.pal, 0.4 * (0.4 + k));
+        drawFleck(vol, c.x, c.y, p.size * (0.7 + k * 0.6), p.pal, 0.5 - 0.5 * k, seed);
+      } else drawFleck(vol, c.x, c.y, p.size, p.pal, k, seed);
+    }
+    vol.end();
+    pool.end();
+    rear.end();
+  }
+
+  /** The element on a striking fist or foot, streaming back from the way it moves. */
+  private strikes(limbs: readonly LimbFlames[]): void {
+    const before = this.limbsWere;
+    this.limbsWere = [];
+    for (const lf of limbs) {
+      const pal = lf.palette ?? FIRE;
+      for (const p of lf.points) {
+        const c = iso(p.x, p.y, p.z);
+        this.limbsWere.push(c);
+        if (lf.strength < 0.15) continue;
+        // The nearest hand or foot of the last frame is this one a moment ago.
+        let [dx, dy, near] = [0, 0, 0.6];
+        for (const q of before) {
+          const d = Math.hypot(c.x - q.x, c.y - q.y);
+          if (d < near) [dx, dy, near] = [c.x - q.x, c.y - q.y, d];
+        }
+        drawStrike(this.vol, c.x, c.y, dx, dy, lf.palette ? lf.strength / 0.3 : lf.strength, pal, this.timeS);
       }
     }
   }
 
-  /**
-   * A white-hot core of the element (Magic Attack VFX Standard, stage 2): a wide soft glow,
-   * layered body, white centre, small flickering tongues and, if `shimmer`, wavering heat rings.
-   */
-  private core(g: Graphics, x: number, y: number, r: number, pal: Palette, t: number, shimmer: boolean): void {
-    this.shine(x, y, r * 3.2, pal.hot, 1);
-    g.circle(x, y, r * 1.7).fill({ color: pal.hot, alpha: 0.4 });
-    // Dark edges first, so the core stands out on a pale floor as well as a dark one.
-    const dark = shade(pal.deep, 0.45);
-    for (const [colour, wide, alpha] of [
-      [dark, 0.045, 0.85],
-      [pal.hot, 0, 1],
-    ] as const) {
-      for (let i = 0; i < 6; i++) {
-        const a = (i / 6) * Math.PI * 2 + t * 4;
-        const len = r * (0.9 + 0.5 * Math.abs(Math.sin(t * 17 + i * 1.7))) + wide * 1.4;
-        const open = 0.35 + (wide * 0.8) / r;
-        g.moveTo(x + Math.cos(a + open) * r * 0.8, y + Math.sin(a + open) * r * 0.8)
-          .quadraticCurveTo(
-            x + Math.cos(a) * (r + len),
-            y + Math.sin(a) * (r + len) - len * 0.4,
-            x + Math.cos(a - open) * r * 0.8,
-            y + Math.sin(a - open) * r * 0.8,
-          )
-          .fill({ color: colour, alpha });
-      }
-      g.circle(x, y, r + wide * 0.6).fill({ color: colour, alpha });
+  /** A bank of gas over a spot: a churning pool on the floor and lit billows rolling through it, up to `highM` tall. */
+  private billows(
+    x: number,
+    y: number,
+    rad: number,
+    tones: VolumeTones,
+    alpha: number,
+    highM: number,
+    t: number,
+  ): void {
+    if (rad < 0.05) return;
+    for (let i = 0; i < 5; i++) {
+      const a = i * 2.4 + t * 0.12;
+      const off = i === 0 ? 0 : rad * 0.42;
+      const size = rad * (i === 0 ? 0.98 : 0.56);
+      this.pool.add(VOLUME.gas, x + Math.cos(a) * off, y + Math.sin(a) * off, size, size, tones, alpha * 0.8, i * 0.21);
     }
-    g.circle(x - r * 0.06, y - r * 0.06, r * 0.84).fill({ color: pal.bright, alpha: 0.95 });
-    g.circle(x, y, r * 0.52).fill({ color: pal.core, alpha: 1 });
-    g.circle(x - r * 0.15, y - r * 0.15, r * 0.25).fill({ color: 0xffffff, alpha: 0.95 });
-    if (shimmer) {
-      for (let i = 0; i < 2; i++) {
-        const rr = r * (2 + i * 0.7 + 0.2 * Math.sin(t * 9 + i));
-        g.ellipse(x, y, rr, rr * (0.85 + 0.1 * Math.sin(t * 13 + i))).stroke({
-          width: 0.02,
-          color: 0xffffff,
-          alpha: 0.16,
-        });
-      }
+    const n = Math.min(26, Math.round(6 + rad * rad * 1.6));
+    for (let i = 0; i < n; i++) {
+      const a = i * 2.399 + Math.sin(t * 0.25 + i) * 0.35;
+      const out = rad * 0.88 * Math.sqrt((i + 0.5) / n);
+      const up = highM * (0.12 + 0.6 * ((i * 0.618) % 1)) + 0.1 * Math.sin(t * 0.8 + i * 1.7);
+      const c = iso(x + Math.cos(a) * out, y + Math.sin(a) * out, Math.max(0.08, up));
+      const size = 0.34 + 0.3 * ((i * 0.37) % 1) + highM * 0.12;
+      this.vol.add(VOLUME.gas, c.x, c.y, size * 1.25, size, tones, alpha * 0.5, i * 0.173);
     }
+  }
+
+  /** A ball of the element in a coat of its own light, flying along `dir` (on the floor) or held still. */
+  private core(x: number, y: number, r: number, pal: Palette, t: number, dir?: { x: number; y: number }): void {
+    this.shine(x, y, r * 3.4, pal.hot, 1);
+    const [o, to] = [iso(0, 0, 0), dir ? iso(dir.x, dir.y, 0) : undefined];
+    const len = to ? Math.hypot(to.x - o.x, to.y - o.y) || 1 : 1;
+    drawCore(this.vol, x, y, r, pal, t, to ? (to.x - o.x) / len : 0, to ? (to.y - o.y) / len : 0);
   }
 
   /** Light spreading softly from (x, y), `r` metres out. */
   private shine(x: number, y: number, r: number, colour: number, k: number): void {
     if (graphicsDetail().lighting === 'low') return;
-    for (const [wide, alpha] of SHINE) this.glow.circle(x, y, r * wide).fill({ color: colour, alpha: alpha * k });
+    this.vol.light(x, y, r, tonesOf(colour), 0.5 * k);
   }
 
   /** Geargrind's Auto Repair engine and its cable. */
@@ -3471,14 +3520,17 @@ export class AbilityVfx {
       pts.push({ x: a.x + (b.x - a.x) * u + nx * off, y: a.y + (b.y - a.y) * u + ny * off });
     }
     pts.push({ x: b.x, y: b.y });
-    const line = (w: number, colour: number, al: number): void => {
-      g.moveTo(pts[0]!.x, pts[0]!.y);
-      for (let i = 1; i < pts.length; i++) g.lineTo(pts[i]!.x, pts[i]!.y);
-      g.stroke({ width: w, color: colour, alpha: al, cap: 'round', join: 'round' });
-    };
-    line(0.16 * thickness, pal.hot, 0.22 * alpha);
-    line(0.06 * thickness, pal.bright, 0.9 * alpha);
-    line(0.022 * thickness, 0xffffff, alpha);
+    // The air round it lights up; the bolt itself is a string of round, white-hearted rods.
+    g.moveTo(pts[0]!.x, pts[0]!.y);
+    for (let i = 1; i < pts.length; i++) g.lineTo(pts[i]!.x, pts[i]!.y);
+    g.stroke({ width: 0.15 * thickness, color: pal.hot, alpha: 0.2 * alpha, cap: 'round', join: 'round' });
+    const wide = 0.045 * thickness;
+    for (let i = 1; i < pts.length; i++) {
+      const [q0, q1] = [pts[i - 1]!, pts[i]!];
+      const l = Math.hypot(q1.x - q0.x, q1.y - q0.y) || 1;
+      const [ox, oy] = [((q1.x - q0.x) / l) * wide * 0.6, ((q1.y - q0.y) / l) * wide * 0.6];
+      this.vol.tube(q0.x - ox, q0.y - oy, q1.x + ox, q1.y + oy, wide, pal, alpha, 0, VOLUME.rod);
+    }
     return pts;
   }
 
@@ -3529,8 +3581,8 @@ export class AbilityVfx {
       [a0, 0.34],
       [a1, 0.46],
     ] as const) {
-      g.circle(p.x, p.y, r * (0.7 + 0.5 * flash) * amount).fill({ color: pal.hot, alpha: 0.35 * amount });
-      g.circle(p.x, p.y, r * 0.38 * (0.7 + 0.5 * flash) * amount).fill({ color: 0xffffff, alpha: 0.9 * amount });
+      this.core(p.x, p.y, r * 0.42 * (0.7 + 0.5 * flash) * amount, pal, t);
+      this.pool.light(p === a0 ? b.from.x : b.to.x, p === a0 ? b.from.y : b.to.y, 1.8 * flash, pal, 0.7 * amount);
     }
     for (let i = 0; i < 4; i++) {
       const ang = hash01(flick * 13 + i * 23) * Math.PI * 2;
@@ -3714,7 +3766,7 @@ export class AbilityVfx {
     f.circle(p.x, p.y, radius * 0.9).fill({ color: 0x000000, alpha: 0.25 });
     // Energy lights the floor it passes over.
     if (!look.flight?.thrown && !look.flight?.bullet && !look.flight?.needle && !look.flight?.jar)
-      for (const [wide, alpha] of SHINE) f.circle(p.x, p.y, radius * 3 * wide).fill({ color: pal.hot, alpha });
+      this.pool.light(p.x, p.y, radius * 3.4, pal, 0.5);
     if (look.spell) {
       this.spells.shot(f, g, P, p, look, t);
       return;
@@ -3782,77 +3834,35 @@ export class AbilityVfx {
       p.trail.forEach((q, i) => {
         const k = (i + 1) / (p.trail.length + 1);
         const tc = P(q.x + Math.sin(t * 20 + i) * 0.05, q.y + Math.cos(t * 17 + i) * 0.05, BOLT_HEIGHT_M);
-        g.circle(tc.x, tc.y, 0.05 * k).fill({ color: i % 2 ? pal.bright : pal.core, alpha: 0.7 * k });
+        this.vol.add(VOLUME.orb, tc.x, tc.y, 0.06 * k, 0.06 * k, pal, 0.8 * k, i * 0.3);
       });
-      f.circle(c.x, c.y, 0.3).fill({ color: pal.hot, alpha: 0.3 });
-      g.circle(c.x, c.y, 0.11).fill({ color: pal.hot, alpha: 0.95 });
-      g.circle(c.x, c.y, 0.06).fill({ color: pal.core, alpha: 1 });
+      this.core(c.x, c.y, 0.11, pal, t, p.dir);
       return;
     }
     if (look.flight?.shard) {
       // A crystal shard: a long sharp diamond pointing the way it flies, a pale core streak, a glinting trail behind it.
       const ang = isoAngle(p.dir);
-      const L = 0.36;
-      const W = 0.09;
-      const spin = 0.85 + 0.15 * Math.sin(t * 30 + p.x * 7);
-      const ux = Math.cos(ang);
-      const uy = Math.sin(ang);
       p.trail.forEach((q, i) => {
         const k = (i + 1) / (p.trail.length + 1);
         const tc = P(q.x, q.y, BOLT_HEIGHT_M);
-        g.circle(tc.x, tc.y, 0.05 * k).fill({ color: pal.bright, alpha: 0.5 * k });
+        this.vol.add(VOLUME.shard, tc.x, tc.y, 0.03 * k, 0.11 * k, pal, 0.6 * k, i * 0.3, 0, ang + Math.PI / 2 + i);
       });
-      g.poly([
-        c.x - ux * L * 0.5,
-        c.y - uy * L * 0.5,
-        c.x - uy * W * spin,
-        c.y + ux * W * spin,
-        c.x + ux * L,
-        c.y + uy * L,
-        c.x + uy * W * spin,
-        c.y - ux * W * spin,
-      ]).fill({ color: pal.hot, alpha: 0.95 });
-      g.poly([
-        c.x - ux * L * 0.4,
-        c.y - uy * L * 0.4,
-        c.x - uy * W * 0.5,
-        c.y + ux * W * 0.5,
-        c.x + ux * L * 0.9,
-        c.y + uy * L * 0.9,
-      ]).fill({ color: pal.core, alpha: 0.9 });
-      g.circle(c.x + ux * L, c.y + uy * L, 0.06).fill({ color: pal.bright, alpha: 0.5 });
+      this.shine(c.x, c.y, 0.6, pal.hot, 0.8);
+      const turn = 0.8 + 0.2 * Math.sin(t * 30 + p.x * 7);
+      this.vol.add(VOLUME.shard, c.x, c.y, 0.11 * turn, 0.32, pal, 1, p.def.id.length * 0.13, 0, ang + Math.PI / 2);
       return;
     }
-    if (look.flight?.wave) {
+    if (look.flight?.wave || look.flight?.crescent) {
       // A sonic boom: three nested crescents of sound opening toward where it is going, with a bright leading edge.
       const ang = isoAngle(p.dir);
       if (look.flight.crescent) {
         // Chrono Slash: one wide, thin crescent of time cutting across the way it travels, gold on its edge and blue behind it,
         // with a second fainter one trailing and a bright point at each tip.
-        for (let i = 0; i < 2; i++) {
-          const back = 0.25 + i * 0.5;
-          const cx = c.x - Math.cos(ang) * back;
-          const cy = c.y - Math.sin(ang) * back * ISO_T;
-          const r = 1.0 - i * 0.1;
-          arcPath(g, cx, cy, r, ang - 1.2, ang + 1.2).stroke({
-            width: 0.14 - i * 0.05,
-            color: pal.hot,
-            alpha: 0.6 - i * 0.25,
-            cap: 'round',
-          });
-          arcPath(g, cx, cy, r, ang - 1.2, ang + 1.2).stroke({
-            width: 0.06 - i * 0.02,
-            color: i === 0 ? pal.bright : pal.core,
-            alpha: 0.95 - i * 0.3,
-            cap: 'round',
-          });
+        for (let i = 2; i >= 0; i--) {
+          const back = 0.25 + i * 0.32;
+          const [cx, cy] = [c.x - Math.cos(ang) * back, c.y - Math.sin(ang) * back * ISO_T];
+          drawCrescent(g, cx, cy, 1.05 - i * 0.12, ang, 1.25 - i * 0.15, 0.13 - i * 0.03, pal, 1 - i * 0.28);
         }
-        for (const sgn of [-1, 1])
-          g.circle(
-            c.x - Math.cos(ang) * 0.25 + Math.cos(ang + sgn * 1.2) * 1.0,
-            c.y - Math.sin(ang) * 0.25 * ISO_T + Math.sin(ang + sgn * 1.2) * 1.0,
-            0.07,
-          ).fill({ color: pal.core, alpha: 0.95 });
         return;
       }
       if (look.flight.screech) {
@@ -3860,12 +3870,7 @@ export class AbilityVfx {
         for (let i = 0; i < 5; i++) {
           const cx = c.x - Math.cos(ang) * i * 0.16;
           const cy = c.y - Math.sin(ang) * i * 0.16 * ISO_T;
-          arcPath(g, cx, cy, 0.28 + i * 0.06 + 0.03 * Math.sin(t * 50 + i), ang - 0.8, ang + 0.8).stroke({
-            width: 0.035,
-            color: i === 0 ? pal.core : pal.bright,
-            alpha: 0.95 - i * 0.15,
-            cap: 'round',
-          });
+          drawCrescent(g, cx, cy, 0.28 + i * 0.06 + 0.03 * Math.sin(t * 50 + i), ang, 0.8, 0.035, pal, 0.95 - i * 0.15);
         }
         g.moveTo(c.x - Math.cos(ang) * 0.3, c.y - Math.sin(ang) * 0.3 * ISO_T)
           .lineTo(c.x + Math.cos(ang) * 0.35, c.y + Math.sin(ang) * 0.35 * ISO_T)
@@ -3877,101 +3882,62 @@ export class AbilityVfx {
         const w = (0.55 + i * 0.22) * (1 + 0.06 * Math.sin(t * 26 + i));
         const cx = c.x - Math.cos(ang) * back;
         const cy = c.y - Math.sin(ang) * back * ISO_T;
-        arcPath(g, cx, cy, w, ang - 1.0, ang + 1.0).stroke({
-          width: 0.09 - i * 0.02,
-          color: i === 0 ? pal.core : pal.bright,
-          alpha: 0.95 - i * 0.25,
-          cap: 'round',
-        });
+        drawCrescent(g, cx, cy, w, ang, 1, 0.085 - i * 0.018, pal, 0.95 - i * 0.22);
       }
-      g.circle(c.x, c.y, 0.16).fill({ color: pal.core, alpha: 0.9 });
+      this.vol.add(VOLUME.orb, c.x, c.y, 0.17, 0.17, pal, 1, 0.3);
       return;
     }
     if (look.flight?.debris) {
       // A flung object: a dark chunk with a violet edge, tumbling.
-      const sp = t * 12 + p.x * 3;
-      const sz = 0.17;
-      const pts = [-1, -1, 1, -1, 1, 1, -1, 1].map((v, n) =>
-        n % 2 === 0 ? c.x + v * sz * Math.cos(sp) : c.y + v * sz * 0.8,
+      this.shine(c.x, c.y, 0.55, pal.hot, 0.9);
+      this.vol.add(
+        VOLUME.rock,
+        c.x,
+        c.y,
+        0.21,
+        0.21,
+        { deep: 0x1d1a26, hot: 0x59516e, core: pal.bright },
+        1,
+        0.41,
+        0,
+        t * 9,
       );
-      g.circle(c.x, c.y, sz * 2.2).fill({ color: pal.hot, alpha: 0.18 });
-      g.poly(pts).fill(0x2c2838);
-      g.poly(pts).stroke({ width: 0.02, color: pal.bright, alpha: 0.9 });
       return;
     }
-    const tail = P(p.x - p.dir.x * 1.3, p.y - p.dir.y * 1.3, BOLT_HEIGHT_M + 0.1);
-    const len = Math.hypot(tail.x - c.x, tail.y - c.y) || 1;
-    const nx = -(tail.y - c.y) / len;
-    const ny = (tail.x - c.x) / len;
-    for (const [colour, k, alpha] of [
-      [pal.deep, 1.5, 0.5],
-      [pal.hot, 1.15, 0.75],
-      [pal.bright, 0.7, 0.9],
-    ] as const) {
-      const w = radius * k;
-      const wob = Math.sin(t * 30 + k * 4) * w * 0.25;
-      g.moveTo(c.x + nx * w, c.y + ny * w)
-        .quadraticCurveTo(
-          (c.x + tail.x) / 2 + nx * (w * 0.6 + wob),
-          (c.y + tail.y) / 2 + ny * (w * 0.6 + wob),
-          tail.x + nx * wob,
-          tail.y + ny * wob,
-        )
-        .quadraticCurveTo(
-          (c.x + tail.x) / 2 - nx * (w * 0.6 - wob),
-          (c.y + tail.y) / 2 - ny * (w * 0.6 - wob),
-          c.x - nx * w,
-          c.y - ny * w,
-        )
-        .closePath()
-        .fill({ color: colour, alpha });
-    }
-    this.core(g, c.x, c.y, radius * (1.05 + 0.08 * Math.sin(t * 40)), pal, t, look.flight?.shimmer ?? false);
+    this.core(c.x, c.y, radius * (1.05 + 0.08 * Math.sin(t * 40)), pal, t, p.dir);
   }
 
-  /**
-   * Three flickering flame tongues standing on (x, y), up to `heightM` tall (owner, 11/11/2026:
-   * "look more like fire"): each a teardrop with a rounded base, sides that bulge and curl, and a
-   * tip that sways, built from four layers (deep red, orange, amber, a yellow-white heart), with a
-   * soft glow at the base.
-   */
+  /** Clean tongues of fire standing on (x, y), up to `heightM` tall, lighting what is round their foot. */
   private flame(
-    g: Graphics,
     x: number,
     y: number,
     width: number,
     heightM: number,
     phase: number,
     pal: Palette = FIRE,
+    /** Round someone standing there: only the outer tongues in front of them. */
+    round = false,
   ): void {
     if (heightM <= 0.01 || width <= 0.005) return;
-    g.ellipse(x, y - heightM * 0.15, width * 0.9, width * 0.45).fill({ color: pal.hot, alpha: 0.18 });
-    const layers = [
-      { colour: pal.deep, k: 1, h: 1, alpha: 0.6 },
-      { colour: pal.hot, k: 0.78, h: 0.86, alpha: 0.75 },
-      { colour: pal.bright, k: 0.55, h: 0.66, alpha: 0.85 },
-      { colour: pal.core, k: 0.3, h: 0.42, alpha: 0.9 },
-    ];
-    for (let i = 0; i < 3; i++) {
-      const off = (i - 1) * width * 0.42;
-      const tall = heightM * (i === 1 ? 1 : 0.72) * (0.75 + 0.25 * Math.abs(Math.sin(phase * 9 + i * 2.1)));
-      const sway = Math.sin(phase * 7 + i * 1.7) * width * 0.35;
-      for (const L of layers) {
-        const w = width * 0.36 * L.k;
-        const h = tall * L.h;
-        const bx = x + off;
-        const tipX = bx + sway * (0.6 + L.h * 0.4);
-        const tipY = y - h;
-        const curl = Math.sin(phase * 11 + i) * w * 0.4;
-        g.moveTo(bx - w, y)
-          .bezierCurveTo(bx - w * 1.35, y - h * 0.32, bx - w * 0.35 + curl, y - h * 0.62, tipX, tipY)
-          .bezierCurveTo(bx + w * 0.4 + curl, y - h * 0.58, bx + w * 1.35, y - h * 0.3, bx + w, y)
-          .quadraticCurveTo(bx, y + w * 0.55, bx - w, y)
-          .closePath()
-          .fill({ color: L.colour, alpha: L.alpha });
-      }
-    }
+    this.shine(x, y - heightM * 0.3, Math.max(width, heightM * 0.6) * 1.7, pal.hot, 0.5);
+    // One tall fire behind and two lower ones in front of it, each on its own beat.
+    const beat = 0.92 + 0.08 * Math.sin(phase * 9);
+    const seed = x * 0.17;
+    (round ? this.rear : this.vol).flame(x, y + 0.02, width * 1.1, heightM * 1.35 * beat, pal, 1, seed);
+    for (const side of [-1, 1])
+      this.vol.flame(
+        x + side * width * 0.6,
+        y + 0.05,
+        width * 0.55,
+        heightM * (round ? 0.6 : 0.75) * (1.9 - beat),
+        pal,
+        1,
+        seed + side * 0.31,
+        side * 0.16,
+      );
   }
+
+  private limbsWere: { x: number; y: number }[] = [];
 
   private rand(): number {
     // Small LCG: visuals only (gameplay randomness is seeded separately).

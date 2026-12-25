@@ -8,9 +8,9 @@ import { chargeFor } from '../../abilities/ultimate-charge';
  * All numbers are PROVISIONAL pending OQ-05 (TD-032).
  */
 /** Inferno's element colours (Magic Attack VFX Standard). */
-const FIRE_PALETTE = { deep: 0xd8320c, hot: 0xff6a00, bright: 0xffa53a, core: 0xfff1a8 } as const;
+const FIRE_PALETTE = { deep: 0xd8320c, hot: 0xff6a00, bright: 0xffa53a, core: 0xfff1a8, matter: 'fire' } as const;
 /** Blue Inferno's flames: the same shape as the fire palette, swapped red for blue. */
-const BLUE_PALETTE = { deep: 0x0c32d8, hot: 0x006aff, bright: 0x3aa5ff, core: 0xa8f1ff } as const;
+const BLUE_PALETTE = { deep: 0x0c32d8, hot: 0x006aff, bright: 0x3aa5ff, core: 0xa8f1ff, matter: 'fire' } as const;
 
 export const INFERNO_KIT: AbilityKit = {
   comboIcon: 'flaming-fist',
@@ -271,7 +271,7 @@ export const INFERNO_KIT: AbilityKit = {
     look: {
       palette: BLUE_PALETTE,
       charge: { gatherRadiusM: 1.6, motesPerS: 150, coreMaxM: 0 },
-      impact: { flashM: 2, sparks: 60, motes: 90, ringM: 3.2, smoke: 10, groundFire: false, smokeColour: 0x101a30 },
+      impact: { flashM: 2, sparks: 60, motes: 90, ringM: 3.2, scorchM: 1.6, smoke: 10, smokeColour: 0x101a30 },
     },
   },
   // OQ-04 (owner): a charge meter. A full combo (240) fills about 60%; you also gain from being hit.

@@ -9,8 +9,8 @@ import { chargeFor } from '../../abilities/ultimate-charge';
  * numbers PROVISIONAL (OQ-05).
  */
 /** The rot green of acid and the grey-green of dead skin, all in one family (never Rawa's swamp). */
-const ROT = { deep: 0x1a2113, hot: 0x5f7a2c, bright: 0xa9cf4a, core: 0xeeffb0 } as const;
-const GREY_GREEN = { deep: 0x161a14, hot: 0x59634f, bright: 0x9eab92, core: 0xe2eadb } as const;
+const ROT = { deep: 0x1a2113, hot: 0x5f7a2c, bright: 0xa9cf4a, core: 0xeeffb0, matter: 'gas' } as const;
+const GREY_GREEN = { deep: 0x161a14, hot: 0x59634f, bright: 0x9eab92, core: 0xe2eadb, matter: 'gas' } as const;
 
 /** What Vomit Spill's acid and the pounce's bites look like when they land. */
 export const ACID_LOOK: MagicLook = {

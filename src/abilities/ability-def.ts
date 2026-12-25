@@ -2110,6 +2110,19 @@ export type SpellStyle = 'bolt' | 'triad' | 'cataclysm' | 'barrage' | 'rift' | '
  * Every stage is optional: an ability uses the stages that fit its delivery, in its own
  * element's colours. Purely presentation: none of it changes damage or timing.
  */
+/** What an ability's effects are made of. */
+export type Matter =
+  | 'fire'
+  | 'stone'
+  | 'water'
+  | 'crystal'
+  | 'gas'
+  | 'lightning'
+  | 'wind'
+  | 'steel'
+  | 'spirit'
+  | 'energy';
+
 export interface MagicLook {
   /** One of the Sorcerer's spells, drawn whole (gathering, flight, trail, burst) by `spell-vfx.ts` instead of the shared bolt. Presentation only. */
   readonly spell?: SpellStyle;
@@ -2118,7 +2131,14 @@ export interface MagicLook {
   /** A line of tied scarves from the sleeve with a knife on its far end (Magix's Reaper Hook): fabric sections with knots, not a metal chain. */
   readonly scarfChain?: boolean;
   /** The element's colours, darkest to hottest (fire: red, orange, amber, white-yellow). */
-  readonly palette: { readonly deep: number; readonly hot: number; readonly bright: number; readonly core: number };
+  readonly palette: {
+    readonly deep: number;
+    readonly hot: number;
+    readonly bright: number;
+    readonly core: number;
+    /** What the element is made of: how its core, trail, sparks and impact are shaped (default: pure energy). */
+    readonly matter?: Matter;
+  };
   /** A circle of light held open in front of the caster through the wind-up and the beam (Arcane Rift). */
   readonly portal?: { readonly radiusM: number };
   /** A sphere that grows above the caster and is drawn down into his hands while he floats (Celestial Annihilation). Presentation only. */

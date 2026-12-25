@@ -6,7 +6,7 @@ import { chargeFor } from '../../abilities/ultimate-charge';
  * ability framework like any fighter; their kits fill the slots they do not use with a dormant ability that never becomes ready.
  * Values are PROVISIONAL (OQ-05).
  */
-const INK = { deep: 0x050505, hot: 0x24242b, bright: 0x6d6d78, core: 0xf2eee3 } as const;
+const INK = { deep: 0x050505, hot: 0x24242b, bright: 0x6d6d78, core: 0xf2eee3, matter: 'water' } as const;
 const impact = (ringM: number, shake = 0) => ({
   flashM: ringM * 0.5,
   sparks: 6,

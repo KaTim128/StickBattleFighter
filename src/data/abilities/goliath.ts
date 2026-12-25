@@ -7,8 +7,8 @@ import { chargeFor } from '../../abilities/ultimate-charge';
  * a1 catches a punch, a2 soaks damage and returns it, a3 refuses to fall, a4 is the overhand smash, a5 (alternate) is the haymaker, ult an eight-second barrage of punches and uppercuts.
  * Bronze, rust and sparks of struck metal, never fire. All numbers PROVISIONAL (OQ-05).
  */
-const BRONZE = { deep: 0x2f1d0e, hot: 0x8a5a2b, bright: 0xc89a5c, core: 0xf4e2bd } as const;
-const RUST = { deep: 0x3a1c0c, hot: 0x8b3f1c, bright: 0xc2703a, core: 0xf2c79a } as const;
+const BRONZE = { deep: 0x2f1d0e, hot: 0x8a5a2b, bright: 0xc89a5c, core: 0xf4e2bd, matter: 'stone' } as const;
+const RUST = { deep: 0x3a1c0c, hot: 0x8b3f1c, bright: 0xc2703a, core: 0xf2c79a, matter: 'stone' } as const;
 
 /** His walking speed (m/s): the Barrage moves him 40% faster than this, and tests compare it with Titan's 3.9 and the roster's average. */
 export const GOLIATH_WALK_MPS = 4.6;

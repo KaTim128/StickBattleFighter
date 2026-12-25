@@ -7,7 +7,7 @@ import { chargeFor } from '../../abilities/ultimate-charge';
  * Frostweld (crystal, never ice). No passive. Unarmed taps are standard combat controls, never an ability. Values are
  * PROVISIONAL (OQ-05).
  */
-const CRYSTAL = { deep: 0x1b1450, hot: 0x7b5cff, bright: 0x4aa8ff, core: 0xe9e2ff } as const;
+const CRYSTAL = { deep: 0x1b1450, hot: 0x7b5cff, bright: 0x4aa8ff, core: 0xe9e2ff, matter: 'crystal' } as const;
 /** How long Shard Blade's swords last. */
 const ARSENAL_S = 10;
 const shards = (n: number, ring: number, shake = 0.3) => ({

@@ -9,7 +9,7 @@ import { chargeFor } from '../../abilities/ultimate-charge';
  * ultimate, Overdrive, is a controlled burst of mobility; pressing it again while it lasts triggers the finisher, Lightning Execution.
  * Values are PROVISIONAL (OQ-05).
  */
-const VOLT = { deep: 0x0b2f4a, hot: 0x19c4e0, bright: 0x8ff8ff, core: 0xfffbd0 } as const;
+const VOLT = { deep: 0x0b2f4a, hot: 0x19c4e0, bright: 0x8ff8ff, core: 0xfffbd0, matter: 'lightning' } as const;
 const spark = (ringM: number, shake: number) => ({
   flashM: ringM * 0.5,
   sparks: 30,

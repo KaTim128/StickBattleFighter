@@ -8,7 +8,7 @@ import { chargeFor } from '../../abilities/ultimate-charge';
  */
 /** Pale gold light: Blinding Light and Hailing Light. */
 const LIGHT = { deep: 0xfff3b0, hot: 0xffe680, bright: 0xffffff, core: 0xffffff } as const;
-const WIND = { deep: 0x4a6f9a, hot: 0x8fc4f4, bright: 0xd4eeff, core: 0xffffff } as const;
+const WIND = { deep: 0x4a6f9a, hot: 0x8fc4f4, bright: 0xd4eeff, core: 0xffffff, matter: 'wind' } as const;
 
 export const AERION_KIT: AbilityKit = {
   comboIcon: 'wing-combo',

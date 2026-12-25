@@ -1,0 +1,580 @@
+import {
+  Buffer,
+  BufferUsage,
+  Container,
+  Geometry,
+  GlProgram,
+  Mesh,
+  type MeshGeometry,
+  Shader,
+  UniformGroup,
+} from 'pixi.js';
+
+/**
+ * Ability effects with volume (owner brief 25/12/2026: the same solid feel as the fighters, no flat circles). Every puff of fire, gas, energy, rock, water or
+ * light is one square whose pixels are shaded as a lit, textured body: rounded by its own normals, broken up by moving noise and lit from the upper left like
+ * the fighters. All of them go out in one draw call, in the order they were added.
+ */
+export const VOLUME = {
+  /** A lump of burning rock: charred crust split by glowing cracks. `k` is how much of it is alight. */
+  magma: 0,
+  /** Smoke, poison gas, dust and mist: a lit billow. `k` thins it out from the edge inward. */
+  gas: 1,
+  /** A ball of energy: churning inside a bright rim. */
+  orb: 2,
+  /** A body of fire standing on the bottom of the square: many tongues that split, curl and break away. `k` is how far it has burnt out. */
+  flame: 3,
+  /** A round beam or jet along the square. */
+  tube: 4,
+  /** A lump of stone. */
+  rock: 5,
+  /** A streak of light, hottest at its head. */
+  spark: 6,
+  /** Light thrown on what is behind it. */
+  light: 7,
+  /** A faceted splinter of ice, glass or crystal, point up. */
+  shard: 8,
+  /** A shock wave: a round-bodied ring at 0.8 of the square. `k` is how thin it has worn. */
+  ring: 9,
+  /** Water, blood, venom or ink: a glossy drop, its thin end at the top. */
+  liquid: 10,
+  /** A round-ended glowing rod: a stretch of lightning, a taut line of energy. */
+  rod: 11,
+  /** Broken, charred floor seen flat, its cracks aglow. `k` is how hot they still are. */
+  cracks: 12,
+  /** A cut spark: a tiny bright diamond. */
+  mote: 13,
+  /** An explosion: a roiling ball of fire torn open into smoke as `k` goes from 0 to 1. */
+  blast: 14,
+  /** A fireball: a boiling head at the right end of the square, its flames streaming off to the left. */
+  comet: 15,
+  /** A roaring jet of fire along the square, ragged all the way down its sides. */
+  jet: 16,
+  /** A stroke of lightning from one end of the square to the other, with a side branch. `k` is how thick it is, as a part of the half height. */
+  bolt: 17,
+  /** Water thrown out of a point: one sheet at first, torn into fingers and drops as `k` goes from 0 to 1. */
+  splash: 18,
+  /** Rushing water along the square. `k` 0 is a steady spout, 1 a gout with its head at the right end and a ragged tail. */
+  spout: 19,
+  /** A held ball of water: clear, wobbling, currents and bubbles turning inside it, light gathered at the bottom. */
+  waterball: 20,
+} as const;
+export type VolumeKind = (typeof VOLUME)[keyof typeof VOLUME];
+
+/** Shadowed, body and hottest colours. */
+export interface VolumeTones {
+  readonly deep: number;
+  readonly hot: number;
+  readonly core: number;
+}
+
+const VERTEX = `#version 300 es
+in vec2 aCorner; in vec4 aSpot; in vec4 aTurn; in vec2 aLook; in vec4 aDeep; in vec4 aHot; in vec4 aCore;
+uniform mat3 uProjectionMatrix; uniform mat3 uWorldTransformMatrix; uniform mat3 uTransformMatrix;
+out vec2 vAt; flat out vec4 vTurn; flat out vec4 vLook; flat out vec3 vDeep; flat out vec3 vHot; flat out vec3 vCore;
+void main() {
+  vec2 s = aCorner * aSpot.zw;
+  vec2 p = aSpot.xy + vec2(s.x * aTurn.x - s.y * aTurn.y, s.x * aTurn.y + s.y * aTurn.x);
+  gl_Position = vec4((uProjectionMatrix * uWorldTransformMatrix * uTransformMatrix * vec3(p, 1.0)).xy, 0.0, 1.0);
+  vAt = vec2(aCorner.x, -aCorner.y);
+  vTurn = aTurn;
+  vLook = vec4(aLook, aSpot.z / max(aSpot.w, 1e-4), aSpot.z);
+  vDeep = aDeep.rgb; vHot = aHot.rgb; vCore = aCore.rgb;
+}`;
+
+const FRAGMENT = `#version 300 es
+in vec2 vAt; flat in vec4 vTurn; flat in vec4 vLook; flat in vec3 vDeep; flat in vec3 vHot; flat in vec3 vCore;
+uniform float uTime;
+out vec4 finalColor;
+float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+float noise(vec2 p) {
+  vec2 i = floor(p), f = fract(p); f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+}
+const mat2 TURN = mat2(1.6, 1.2, -1.2, 1.6);
+float fbm(vec2 p) { vec2 q = TURN * p + 17.0; return noise(p) * 0.52 + noise(q) * 0.3 + noise(TURN * q + 5.0) * 0.18; }
+/** How far a point is from the nearest crack, the cracks running between scattered cells. */
+float cracks(vec2 p) {
+  vec2 i = floor(p), f = fract(p), near; float d = 9.0;
+  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+    vec2 o = vec2(x, y), q = o + vec2(hash(i + o), hash(i + o + 31.7)) * 0.86 - f; float e = dot(q, q); if (e < d) { d = e; near = q; }
+  }
+  float edge = 9.0;
+  for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++) {
+    vec2 o = vec2(x, y), q = o + vec2(hash(i + o), hash(i + o + 31.7)) * 0.86 - f, w = q - near;
+    if (dot(w, w) > 1e-4) edge = min(edge, dot(0.5 * (q + near), normalize(w)));
+  }
+  return edge;
+}
+/** A jagged line, -1 to 1: sharp corners at three sizes. */
+float bend(float x, float s) { float i = floor(x); return mix(hash(vec2(i, s)), hash(vec2(i + 1.0, s)), x - i) - 0.5; }
+float jag(float x, float s) { return bend(x * 5.0, s) * 1.05 + bend(x * 13.0, s + 3.0) * 0.42 + bend(x * 31.0, s + 7.0) * 0.16; }
+/** Dark, body, hot, white: 0 to 1. */
+vec3 ramp(float h) {
+  vec3 c = mix(vDeep * 0.45, vDeep, smoothstep(0.0, 0.22, h));
+  c = mix(c, vHot, smoothstep(0.18, 0.45, h));
+  c = mix(c, mix(vHot, vCore, 0.6), smoothstep(0.45, 0.68, h));
+  return mix(c, mix(vCore, vec3(1.0), 0.35), smoothstep(0.68, 0.95, h));
+}
+/** Fire by how hot it is: dark red where it dies, its own colour, then nearly white. */
+vec3 burn(float h) {
+  vec3 c = mix(vDeep * vec3(0.5), vDeep, smoothstep(0.0, 0.14, h));
+  c = mix(c, vHot, smoothstep(0.1, 0.34, h));
+  c = mix(c, mix(vHot, vCore, 0.62), smoothstep(0.32, 0.6, h));
+  return mix(c, mix(vCore, vec3(1.0), 0.45), smoothstep(0.6, 0.95, h));
+}
+/** How deep water thrown out of a point is at p. */
+float splashAt(vec2 p, float seed, float k) {
+  float r = length(p); vec2 q = p * (3.0 - 1.2 * k) + seed * 29.0 - p * k * 1.6;
+  float fingers = mix(0.5, noise(p / max(r, 1e-3) * 4.4 + p * 3.0 + seed * 50.0), smoothstep(0.05, 0.45, r));
+  float n = noise(q * 1.5) * 0.6 + noise(q * 3.6 + 4.0) * 0.4;
+  return ((0.28 + (0.4 + 0.5 * k) * fingers * 1.25 - r) * 1.25 + (n - 0.5) * (0.6 + 1.9 * k) - 0.4 * k * k) * smoothstep(1.0, 0.86, r);
+}
+/** How deep rushing water is at p: a is its length in half heights, k how much of a head and tail it has. */
+float spoutAt(vec2 p, float a, float seed, float k, float t) {
+  float x = (1.0 - p.x) * a - 1.0, back = k * clamp(x / max(0.5, 2.0 * a - 2.0), 0.0, 1.0);
+  float y = p.y + (noise(vec2(x * 0.7 - t * 5.0, seed * 30.0)) - 0.5) * (0.35 + 0.7 * back);
+  float wide = (0.55 + 0.3 * noise(vec2(x * 0.9 + t * 9.0, seed * 17.0))) * (1.0 - 0.55 * back);
+  float n = noise(vec2(x * 0.8 + t * 9.0, y * 3.4 + seed * 9.0)), d = mix(abs(y), length(vec2(min(x, 0.0), y)), k);
+  return (1.0 - d * d / (wide * wide) + (n - 0.5) * (0.6 + 2.4 * back) - back * 0.5) * smoothstep(1.0, 0.85, abs(p.y)) * smoothstep(1.0, 0.86, back)
+    * smoothstep(0.0, 0.5, (1.0 + p.x) * a) * mix(smoothstep(0.0, 0.4, (1.0 - p.x) * a), 1.0, k);
+}
+/** Wet, by the slope of its face: rounded, dark where it turns away, highlights, foam where it is thin or churned. */
+vec3 wet(vec2 slope, vec3 L, float foam) {
+  vec3 N = normalize(vec3(-slope, 1.0));
+  float l = dot(N, L);
+  vec3 c = mix(vDeep, vHot, smoothstep(0.0, 0.6, l));
+  c = mix(c, mix(vHot, vCore, 0.6), smoothstep(0.55, 0.95, l) * 0.8);
+  c = mix(c, mix(vCore, vec3(1.0), 0.5), clamp(foam, 0.0, 1.0) * 0.8);
+  return c + vec3(0.8) * pow(max(0.0, dot(N, normalize(L + vec3(0.0, 0.0, 1.0)))), 50.0);
+}
+/** Fire streaming along -y through \`q\`: long, pointed and curling. x is the tongues, y the folds inside them. */
+vec2 streams(vec2 q, float speed) {
+  vec2 w = vec2(noise(q * vec2(0.9, 0.7) - vec2(0.0, speed * 0.7)), noise(q * vec2(0.9, 0.7) + vec2(19.0, -speed * 0.8))) - 0.5;
+  vec2 u = q * vec2(1.25, 0.42) - vec2(0.0, speed) + w * vec2(1.5, 0.8);
+  float a = noise(u), b = noise(u * 2.2 + vec2(7.0, -speed * 0.6));
+  return vec2(a * 0.68 + b * 0.32, 1.0 - abs(2.0 * noise(u * vec2(2.4, 1.7) + w * 2.0 + 3.0) - 1.0));
+}
+void main() {
+  int kind = int(vTurn.z + 0.5);
+  float seed = vTurn.w, alpha = vLook.x, k = vLook.y, t = uTime;
+  vec2 p = vAt; float r = length(p);
+  // The light comes from the upper left of the screen however the piece is turned.
+  vec2 lit = vec2(-0.55 * vTurn.x - 0.62 * vTurn.y, -0.55 * vTurn.y + 0.62 * vTurn.x);
+  vec3 L = normalize(vec3(lit, 0.62));
+  vec2 s = p + seed * 13.7;
+  vec3 c = vHot; float a = 0.0, solid = 1.0;
+  if (kind == 0) {
+    float ang = atan(p.y, p.x), edge = 0.93 + 0.07 * cos(ang * 7.0 + seed * 30.0) * (0.6 + 0.4 * sin(ang * 3.0 + seed * 9.0));
+    if (r > edge) discard;
+    float z = sqrt(max(0.0, 1.0 - (r * r) / (edge * edge)));
+    vec2 q = p / (0.6 + z) * 2.5 + seed * 40.0;
+    float gap = cracks(q + (fbm(q * 1.4) - 0.5) * 0.8), glow = (1.0 - smoothstep(0.02, 0.04 + 0.12 * k, gap)) * smoothstep(0.3, 0.6, noise(q * 0.9 + t * 0.6) + k * 0.35);
+    vec3 N = normalize(vec3(p + (vec2(noise(floor(q)), noise(floor(q) + 9.0)) - 0.5) * 0.7, z));
+    float l = clamp(dot(N, L) * 0.7 + 0.35, 0.0, 1.0);
+    vec3 crust = mix(vDeep * 0.16, vDeep * 0.5, l) + vec3(0.07, 0.06, 0.055) * l;
+    c = mix(crust, mix(vHot, vCore, 0.35) * (0.75 + 0.4 * z), smoothstep(0.1, 1.0, k) * 0.9);
+    c = mix(c, vHot, (1.0 - smoothstep(0.0, 0.3, gap)) * (0.25 + 0.45 * k));
+    c = mix(c, mix(vCore, vec3(1.0), 0.3 * k), glow);
+    a = smoothstep(0.0, 0.07, edge - r);
+  } else if (kind == 1) {
+    vec2 q = s * 1.35 + vec2(t * 0.12, -t * 0.22);
+    float n = fbm(q), m = fbm(q + vec2(0.3, 0.0)), o = fbm(q + vec2(0.0, 0.3));
+    float body = 0.96 - r - 0.55 * k + (n - 0.5) * 0.95;
+    a = smoothstep(0.0, 0.5, body) * smoothstep(1.0, 0.65, r);
+    if (a < 0.01) discard;
+    vec3 N = normalize(vec3(p * 0.95 - vec2(m - n, o - n) * 2.9, 0.75));
+    float l = clamp(dot(N, L) * 0.62 + 0.42, 0.0, 1.0);
+    c = mix(vDeep * 0.75, vHot, smoothstep(0.12, 0.62, l));
+    c = mix(c, vCore, smoothstep(0.66, 1.0, l) * 0.7);
+  } else if (kind == 2) {
+    if (r > 1.0) discard;
+    float z = sqrt(1.0 - r * r);
+    vec3 N = vec3(p, z);
+    float turn = t * 1.8 + seed * 6.0;
+    vec2 q = mat2(cos(turn), -sin(turn), sin(turn), cos(turn)) * p / (0.55 + z) * 1.7;
+    float n = fbm(q + s * 0.3), v = 1.0 - abs(2.0 * fbm(q * 1.5 + n * 2.2 - t * 0.7) - 1.0);
+    float rim = pow(1.0 - z, 2.0);
+    float heat = 0.1 + 0.3 * dot(N, L) + 0.5 * pow(v, 4.0) + 0.5 * pow(z, 7.0) + 0.4 * rim;
+    c = ramp(clamp(heat, 0.0, 1.0));
+    c += vCore * pow(max(0.0, dot(N, normalize(L + vec3(0, 0, 1)))), 40.0) * 0.8;
+    c = mix(c, vDeep * 0.35, smoothstep(0.9, 0.99, r));
+    a = smoothstep(1.0, 0.93, r);
+  } else if (kind == 3) {
+    float y = p.y * 0.5 + 0.5, up = y * 2.0 / vLook.z, off = seed * 37.0;
+    float x = p.x - (noise(vec2(off, up * 0.45 - t * 1.7)) - 0.5) * 1.2 * y;
+    vec2 f = streams(vec2(x * 3.4 + off, up * 1.25), t * 3.0);
+    float tongue = noise(vec2(x * 4.4 + off * 3.0 + (f.x - 0.5) * 0.9, t * 1.3)), top = mix(0.2, 1.1, tongue * 1.35 - 0.15) * (1.0 - 0.7 * p.x * p.x);
+    float e = 1.0 - abs(x) / (0.88 - 0.5 * y), v = 1.0 - y / top;
+    float h = min(e * 1.2, v * 0.95) + (f.x - 0.5) * (0.6 + 1.7 * y) - 0.06 - k * 0.85;
+    h *= smoothstep(1.0, 0.85, y) * smoothstep(1.0, 0.8, abs(p.x));
+    float foot = smoothstep(0.0, 0.2, y - p.x * p.x * 0.08 + (f.x - 0.5) * 0.15);
+    a = smoothstep(0.0, 0.24, h) * foot * (0.72 + 0.28 * smoothstep(0.1, 0.5, h));
+    if (a < 0.01) discard;
+    c = burn(h * (1.05 - 0.45 * y) + 0.16 * (1.0 - y) * smoothstep(0.0, 0.25, h) - f.y * f.y * 0.2);
+    solid = 0.78;
+  } else if (kind == 4) {
+    float along = (p.x * 0.5 + 0.5) * vLook.z;
+    float n = fbm(vec2(along * 0.8 - t * 5.0, p.y * 2.4 + seed * 7.0)), y = p.y + (n - 0.5) * 0.2, d = abs(y);
+    float edge = 0.9 * smoothstep(0.0, 0.4, along) * smoothstep(0.0, 0.25, (1.0 - p.x) * 0.5 * vLook.z);
+    if (d > edge) discard;
+    float z = sqrt(max(0.0, 1.0 - (d * d) / max(edge * edge, 1e-3)));
+    float grain = smoothstep(0.35, 0.65, n);
+    c = mix(vDeep, vHot, smoothstep(0.05, 0.45, z + grain * 0.25));
+    c = mix(c, vCore, smoothstep(0.55, 0.98, z) * (0.7 + 0.3 * grain));
+    c += vHot * grain * 0.12;
+    a = smoothstep(0.0, 0.3, z);
+    solid = 0.88;
+  } else if (kind == 5) {
+    float ang = atan(p.y, p.x), sides = 6.0 + floor(hash(vec2(seed, 3.0)) * 3.0);
+    float cell = floor(ang / 6.2832 * sides + seed * 5.0), mid = (cell + 0.5 - seed * 5.0) / sides * 6.2832;
+    float half1 = 3.1416 / sides, lean = (hash(vec2(cell, seed * 9.0)) - 0.5) * 0.12;
+    float d = r * (cos(ang - mid) + sin(ang - mid) * lean * cos((ang - mid) / half1 * 1.5708)) / (0.9 * cos(half1));
+    d *= 1.0 + 0.16 * (noise(p * 2.2 + seed * 31.0) - 0.5);
+    if (d > 1.0) discard;
+    float top = step(d, 0.5 + 0.12 * hash(vec2(cell, 2.0)));
+    vec3 N = normalize(mix(vec3(cos(mid), sin(mid), 0.55), vec3((hash(vec2(seed, 1.0)) - 0.5) * 0.6, 0.35, 1.0), top));
+    float l = clamp(dot(N, L) * 0.75 + 0.3, 0.0, 1.0) * (0.82 + 0.36 * fbm(s * 5.0));
+    c = mix(vDeep * 0.6, vHot, smoothstep(0.08, 0.6, l));
+    c = mix(c, vCore, smoothstep(0.7, 1.05, l) * 0.8);
+    c = mix(c, vDeep * 0.25, smoothstep(0.86, 0.93, d));
+    a = smoothstep(1.0, 0.95, d);
+  } else if (kind == 6) {
+    float x = p.x * 0.5 + 0.5, w = 0.9 * pow(x, 1.4) * smoothstep(1.0, 0.86, x), d = abs(p.y) / max(w, 1e-3);
+    float halo = exp(-dot(p * vec2(1.2, 1.8), p * vec2(1.2, 1.8)) * 2.4);
+    float body = smoothstep(1.0, 0.25, d) * step(0.001, w);
+    c = mix(vHot, mix(vCore, vec3(1.0), 0.5), body * x);
+    a = max(body, halo * 0.22);
+    solid = body * 0.7;
+  } else if (kind == 7) {
+    float g = max(0.0, 1.0 - r);
+    a = g * g * (0.55 + 0.45 * g);
+    c = mix(vHot, vCore, g * g * 0.5);
+    solid = 0.0;
+  } else if (kind == 8) {
+    float y = p.y, w = y > -0.35 ? (1.0 - y) / 1.35 * 0.8 : (y + 1.0) / 0.65 * 0.8;
+    float d = abs(p.x) / max(w, 1e-3);
+    if (d > 1.0) discard;
+    float ridge = (hash(vec2(seed, 7.0)) - 0.5) * 0.5 * w;
+    vec3 N = normalize(vec3(p.x < ridge ? -0.75 : 0.75, y > -0.35 ? 0.3 : -0.5, 0.6));
+    float l = clamp(dot(N, L) * 0.6 + 0.42, 0.0, 1.0) + (fbm(s * vec2(5.0, 1.6)) - 0.5) * 0.35;
+    c = mix(vDeep, vHot, smoothstep(0.1, 0.55, l));
+    c = mix(c, vCore, smoothstep(0.55, 0.95, l));
+    c = mix(c, vec3(1.0), smoothstep(0.05, 0.0, abs(p.x - ridge)) * 0.55);
+    c = mix(c, vDeep * 0.3, smoothstep(0.84, 0.95, d));
+    a = 0.96;
+  } else if (kind == 9) {
+    float ang = atan(p.y, p.x), n = fbm(vec2(cos(ang), sin(ang)) * 3.2 + vec2(seed * 9.0, r * 3.0 - t * 2.2));
+    float thick = 0.2 * (1.0 - 0.94 * k) * (0.7 + 0.6 * n), d = (r - 0.8) / thick;
+    if (abs(d) > 1.0) discard;
+    float z = sqrt(1.0 - d * d);
+    vec3 N = normalize(vec3(p / max(r, 1e-3) * d, z));
+    c = ramp(clamp(0.02 + 0.4 * z + 0.4 * dot(N, L) + (n - 0.5) * 0.9, 0.0, 1.0));
+    a = smoothstep(0.0, 0.45, z);
+    solid = 0.72;
+  } else if (kind == 11) {
+    float d = length(vec2(max(abs(p.x) * vLook.z - max(vLook.z - 1.0, 0.0), 0.0), p.y));
+    if (d > 1.0) discard;
+    float z = sqrt(1.0 - d * d);
+    c = ramp(clamp(0.12 + 1.1 * z * z * z + 0.12 * p.y, 0.0, 1.0));
+    a = smoothstep(1.0, 0.7, d);
+    solid = 0.7;
+  } else if (kind == 12) {
+    vec2 q = s + p * vLook.w * 2.1;
+    float body = 1.0 - r - (fbm(q * 1.3) - 0.45) * 0.55;
+    a = smoothstep(0.0, 0.28, body) * 0.9;
+    if (a < 0.01) discard;
+    float gap = cracks(q + (fbm(q * 2.0) - 0.5) * 0.35), hot = k * smoothstep(0.02, 0.4, body);
+    float lip = clamp(cracks(q + vec2(-0.05, 0.05)) - gap, -0.05, 0.05) * 8.0;
+    c = vDeep * 0.12 + vec3(0.075, 0.066, 0.062) * (0.8 + lip + fbm(q * 6.0) * 0.5);
+    c = mix(c, vDeep, (1.0 - smoothstep(0.0, 0.24, gap)) * hot * 0.75);
+    c = mix(c, mix(vHot, vCore, hot), (1.0 - smoothstep(0.02, 0.075, gap)) * min(1.0, hot * 1.4));
+    c = mix(c, vec3(0.02), (1.0 - smoothstep(0.015, 0.05, gap)) * (1.0 - min(1.0, hot * 2.0)) * 0.8);
+  } else if (kind == 13) {
+    float d = abs(p.x) + abs(p.y);
+    if (d > 1.0) discard;
+    c = mix(vHot, vCore, 0.45 + 0.45 * step(p.x * 0.6, p.y)) * 1.1;
+    a = smoothstep(1.0, 0.8, d);
+    solid = 0.9;
+  } else if (kind == 14) {
+    float ang = atan(p.y, p.x);
+    vec2 q = p * (2.6 - k * 1.1) + seed * 23.0;
+    vec2 w = vec2(fbm(q + vec2(0.0, -t * 0.7)), fbm(q + vec2(11.0, t * 0.5))) - 0.5;
+    float n = fbm(q * 1.2 + w * 2.6 - p * k * 2.0), rays = noise(vec2(cos(ang), sin(ang)) * 3.2 + seed * 50.0);
+    float edge = 0.62 + 0.3 * rays + (n - 0.5) * 0.5, d = r / edge;
+    if (d > 1.0) discard;
+    float z = sqrt(1.0 - d * d), hole = smoothstep(0.35, 1.0, k) * 1.15;
+    vec3 N = normalize(vec3(p + w * 1.5, z + 0.25));
+    float h = z * 0.8 + (n - 0.5) * 1.9 + dot(N, L) * 0.22 - k * 1.25 + 0.12;
+    float left = smoothstep(0.0, 0.16, z + (n - 0.5) * 1.4 + 0.5 - hole);
+    vec3 smoke = mix(vec3(0.07, 0.06, 0.06), vec3(0.34, 0.3, 0.28), clamp(dot(N, L) * 0.8 + 0.2, 0.0, 1.0));
+    c = mix(smoke, burn(h), smoothstep(-0.12, 0.1, h));
+    a = smoothstep(0.0, 0.22, 1.0 - d) * left;
+    solid = 0.94;
+  } else if (kind == 15) {
+    float x = (1.0 - p.x) * vLook.z - 1.0, back = max(0.0, x) / max(0.5, 2.0 * vLook.z - 2.0);
+    float y = p.y + (noise(vec2(x * 0.5 - t * 4.0, seed * 30.0)) - 0.5) * 1.1 * back;
+    vec2 f = streams(vec2(y * 3.6 + seed * 37.0, x * 1.1), t * 6.5);
+    float head = length(vec2(min(x, 0.0), y)), e = 1.0 - head / mix(0.74, 0.5, sqrt(back));
+    float h = e * 1.05 + (f.x - 0.5) * (0.6 + 3.0 * back) - back * 0.55 + 0.08;
+    h *= smoothstep(1.0, 0.86, back) * smoothstep(1.0, 0.8, abs(p.y));
+    a = smoothstep(0.02, 0.12, h);
+    if (a < 0.01) discard;
+    c = burn(h * (1.12 - 0.7 * back) - f.y * f.y * 0.22);
+    solid = 0.9;
+  } else if (kind == 16) {
+    float along = (p.x * 0.5 + 0.5) * 2.0 * vLook.z, ends = smoothstep(0.0, 0.8, along);
+    vec2 f = streams(vec2(p.y * 3.6 + seed * 37.0, along * 0.8), t * 7.5);
+    float y = p.y + (noise(vec2(along * 0.6 - t * 6.0, seed * 9.0)) - 0.5) * 0.3, e = 1.0 - abs(y) / (0.4 + 0.45 * ends);
+    float h = e * 1.1 + (f.x - 0.5) * 1.9 - 0.04;
+    h *= smoothstep(1.0, 0.8, abs(p.y)) * smoothstep(0.0, 0.5, (1.0 - p.x) * vLook.z + f.x * 0.3 - 0.1);
+    a = smoothstep(0.02, 0.14, h);
+    if (a < 0.01) discard;
+    c = burn(h * 0.9 - f.y * f.y * 0.24);
+    solid = 0.9;
+  } else if (kind == 17) {
+    float x = p.x * 0.5 + 0.5, beat = floor(t * 20.0 + seed * 7.0) * 3.7 + seed * 91.0;
+    float path = jag(x, beat) * min(1.0, 9.0 * x * (1.0 - x)), from = 0.2 + 0.45 * hash(vec2(beat, 1.0));
+    float way = hash(vec2(beat, 2.0)) < 0.5 ? -1.0 : 1.0, u = (x - from) / 0.34;
+    float d = abs(p.y - path) / (1.0 + 1.2 * k), side = 9.0;
+    if (u > 0.0 && u < 1.0) side = abs(p.y - path - way * u * (0.5 + 0.3 * jag(x + 0.3, beat + 5.0))) + k * (0.6 * u + 6.0 * smoothstep(0.7, 1.0, u));
+    float w = k * (0.75 + 0.5 * noise(vec2(x * 9.0, beat))), core = max(smoothstep(w, w * 0.35, d), smoothstep(w * 0.7, w * 0.2, side) * 0.9);
+    float halo = exp(-min(d, side * 1.3) / (k * 2.6)) * smoothstep(1.0, 0.6, abs(p.y)) * smoothstep(0.0, 0.06, x) * smoothstep(1.0, 0.94, x);
+    c = mix(mix(vDeep, vHot, smoothstep(0.05, 0.4, halo)), mix(vCore, vec3(1.0), 0.6), core);
+    a = max(core, halo * 0.75);
+    solid = 0.72 + 0.26 * core;
+  } else if (kind == 18) {
+    float h = splashAt(p, seed, k), e = 0.05;
+    if (h < 0.004) discard;
+    vec2 slope = vec2(splashAt(p + vec2(e, 0.0), seed, k) - h, splashAt(p + vec2(0.0, e), seed, k) - h) / e;
+    c = wet(slope * 0.5 * smoothstep(0.55, 0.1, h), L, smoothstep(0.14, 0.0, h) * 0.7 + smoothstep(0.6, 0.78, noise(p * 3.2 + vec2(noise(p * 6.0), seed * 11.0 - t))) * (1.0 - k) * 0.7);
+    a = smoothstep(0.0, 0.08, h) * 0.94;
+  } else if (kind == 19) {
+    float h = spoutAt(p, vLook.z, seed, k, t), e = 0.07;
+    if (h < 0.004) discard;
+    vec2 slope = vec2(spoutAt(p + vec2(e / vLook.z, 0.0), vLook.z, seed, k, t) - h, spoutAt(p + vec2(0.0, e), vLook.z, seed, k, t) - h) / e;
+    c = wet(slope * 0.5, L, smoothstep(0.6, 0.8, noise(vec2((1.0 - p.x) * vLook.z * 0.9 + t * 11.0, p.y * 6.0 + seed * 3.0))) * 0.75 + smoothstep(0.22, 0.0, h) * 0.6);
+    a = smoothstep(0.0, 0.12, h) * 0.94;
+  } else if (kind == 20) {
+    float ang = atan(p.y, p.x), edge = 0.86 + 0.035 * sin(ang * 3.0 + t * 7.0 + seed * 20.0) + 0.025 * sin(ang * 5.0 - t * 9.0) + 0.09 * (noise(vec2(cos(ang), sin(ang)) * 2.4 + vec2(t * 1.6, seed * 9.0)) - 0.5);
+    float d = r / edge;
+    if (d > 1.0) discard;
+    float z = sqrt(1.0 - d * d), turn = t * 2.2 + seed * 6.0;
+    // Currents seen through the near face, wound round a turning core.
+    vec2 q = mat2(cos(turn), -sin(turn), sin(turn), cos(turn)) * p * (1.5 - 0.55 * z);
+    float spin = atan(q.y, q.x) * 1.5 + length(q) * 6.0 - t * 5.0;
+    float flow = noise(vec2(spin, length(q) * 5.0)) * 0.6 + noise(q * 5.0 + t) * 0.4;
+    vec2 ripple = vec2(noise(p * 4.5 + vec2(t * 2.0, 0.0)), noise(p * 4.5 + vec2(9.0, t * 2.3))) - 0.5;
+    vec3 N = normalize(vec3(p + ripple * 0.5, z + 0.15));
+    float back = clamp(-dot(N.xy, L.xy) * 1.3 + 0.1, 0.0, 1.0), rim = pow(1.0 - z, 2.4);
+    c = mix(vDeep, vHot, 0.35 + 0.55 * smoothstep(0.3, 0.7, flow));
+    c = mix(c, vCore, back * back * 0.75 * (0.6 + 0.6 * flow));
+    c = mix(c, mix(vHot, vCore, 0.75), smoothstep(0.66, 0.78, flow) * 0.65);
+    c = mix(c, mix(vCore, vec3(1.0), 0.4), rim * 0.75);
+    vec2 cell = q * 2.7 + vec2(noise(q * 2.0 + t) * 0.8, -t * 1.1); float b = hash(floor(cell));
+    float bub = length(fract(cell) - 0.5 - (vec2(b, fract(b * 7.3)) - 0.5) * 0.6) / (0.05 + 0.13 * fract(b * 3.7));
+    c = mix(c, vec3(1.0), (smoothstep(1.0, 0.8, bub) - smoothstep(0.75, 0.5, bub) * 0.75) * step(0.45, b) * z * 0.6);
+    c += vec3(1.0) * smoothstep(0.972, 0.988, dot(normalize(vec3(p + ripple * 0.12, z)), normalize(L + vec3(0.0, 0.0, 0.5))));
+    a = smoothstep(1.0, 0.94, d) * mix(0.38, 0.92, clamp(max(rim * 1.3, smoothstep(0.55, 0.8, flow) * 0.8) + back * 0.25, 0.0, 1.0));
+  } else {
+    p = vec2(p.x / (0.62 - 0.34 * p.y), p.y); r = length(p);
+    if (r > 1.0) discard;
+    float z = sqrt(1.0 - r * r);
+    vec3 N = normalize(vec3(p + (vec2(noise(s * 3.0 + t), noise(s * 3.0 - t)) - 0.5) * 0.35, z));
+    float l = dot(N, L);
+    c = mix(vDeep * 0.55, vHot, smoothstep(-0.25, 0.7, l));
+    c = mix(c, vCore, smoothstep(0.35, 0.95, -dot(N.xy, L.xy) * 1.1) * 0.5);
+    c += vec3(0.9) * smoothstep(0.965, 0.992, dot(N, normalize(L + vec3(0, 0, 1))));
+    c = mix(c, vDeep * 0.6, smoothstep(0.86, 0.97, r) * 0.7);
+    a = smoothstep(1.0, 0.93, r) * 0.94;
+  }
+  a *= alpha;
+  if (a < 0.004) discard;
+  // Hot things add their light to what is behind them; solid ones cover it.
+  finalColor = vec4(min(c, vec3(1.0)) * a, a * solid);
+}`;
+
+const FLOATS = 13;
+/** Never more than this in one frame: past it the last ones are left out rather than slowing the fight. */
+const MOST = 1400;
+
+const abgr = (c: number): number => (((c & 255) << 16) | (c & 0xff00) | ((c >> 16) & 255) | 0xff000000) >>> 0;
+
+let program: GlProgram | null = null;
+
+export class VolumeLayer {
+  /** Goes wherever the effects are drawn. */
+  readonly root = new Container({ label: 'vfx-volume' });
+  private readonly floats = new Float32Array(MOST * FLOATS);
+  private readonly words = new Uint32Array(this.floats.buffer);
+  private readonly buffer = new Buffer({
+    data: this.floats,
+    label: 'vfx-volume',
+    usage: BufferUsage.VERTEX | BufferUsage.COPY_DST,
+  });
+  private readonly geometry: Geometry;
+  private readonly uniforms = new UniformGroup({
+    uTime: { value: 0, type: 'f32' },
+  });
+  private readonly mesh: Mesh<MeshGeometry, Shader>;
+  private n = 0;
+
+  constructor() {
+    const stride = FLOATS * 4;
+    const each = (offset: number, format: 'float32x4' | 'float32x2' | 'unorm8x4') => ({
+      buffer: this.buffer,
+      format,
+      stride,
+      offset: offset * 4,
+      instance: true,
+    });
+    this.geometry = new Geometry({
+      attributes: {
+        aCorner: { buffer: new Float32Array([-1, -1, 1, -1, 1, 1, -1, 1]), format: 'float32x2' },
+        aSpot: each(0, 'float32x4'),
+        aTurn: each(4, 'float32x4'),
+        aLook: each(8, 'float32x2'),
+        aDeep: each(10, 'unorm8x4'),
+        aHot: each(11, 'unorm8x4'),
+        aCore: each(12, 'unorm8x4'),
+      },
+      indexBuffer: new Uint16Array([0, 1, 2, 0, 2, 3]),
+      instanceCount: 0,
+    });
+    program ??= GlProgram.from({
+      vertex: VERTEX,
+      fragment: FRAGMENT,
+      name: 'vfx-volume',
+      preferredFragmentPrecision: 'highp',
+    });
+    this.mesh = new Mesh<MeshGeometry, Shader>({
+      geometry: this.geometry as MeshGeometry,
+      shader: new Shader({ glProgram: program, resources: { volumeUniforms: this.uniforms } }),
+    });
+    this.root.addChild(this.mesh);
+  }
+
+  /** How many are in this frame. */
+  get count(): number {
+    return this.n;
+  }
+
+  begin(timeS: number): void {
+    this.n = 0;
+    this.uniforms.uniforms.uTime = timeS % 1000;
+  }
+
+  /** One body centred on (x, y), `hw` by `hh` metres to its edges, turned by `angle` (clockwise on the screen). */
+  add(
+    kind: VolumeKind,
+    x: number,
+    y: number,
+    hw: number,
+    hh: number,
+    tones: VolumeTones,
+    alpha = 1,
+    seed = 0,
+    k = 0,
+    angle = 0,
+  ): void {
+    if (this.n >= MOST || alpha <= 0.004 || hw <= 0.002 || hh <= 0.002) return;
+    const o = this.n++ * FLOATS;
+    const { floats: f, words: w } = this;
+    f[o] = x;
+    f[o + 1] = y;
+    f[o + 2] = hw;
+    f[o + 3] = hh;
+    f[o + 4] = Math.cos(angle);
+    f[o + 5] = Math.sin(angle);
+    f[o + 6] = kind;
+    f[o + 7] = seed - Math.floor(seed);
+    f[o + 8] = Math.min(1, alpha);
+    f[o + 9] = k;
+    w[o + 10] = abgr(tones.deep);
+    w[o + 11] = abgr(tones.hot);
+    w[o + 12] = abgr(tones.core);
+  }
+
+  /** A body of fire with its foot at (x, y), `spent` (0 to 1) of the way to burning out. */
+  flame(
+    x: number,
+    y: number,
+    wide: number,
+    tall: number,
+    tones: VolumeTones,
+    alpha = 1,
+    seed = 0,
+    lean = 0,
+    spent = 0,
+  ): void {
+    this.add(
+      VOLUME.flame,
+      x + (Math.sin(lean) * tall) / 2,
+      y - (Math.cos(lean) * tall) / 2,
+      wide,
+      tall / 2,
+      tones,
+      alpha,
+      seed,
+      spent,
+      lean,
+    );
+  }
+
+  /** A round beam from one point to another, `wide` metres to its edge. */
+  tube(
+    ax: number,
+    ay: number,
+    bx: number,
+    by: number,
+    wide: number,
+    tones: VolumeTones,
+    alpha = 1,
+    seed = 0,
+    kind: VolumeKind = VOLUME.tube,
+  ): void {
+    const len = Math.hypot(bx - ax, by - ay);
+    this.add(kind, (ax + bx) / 2, (ay + by) / 2, len / 2, wide, tones, alpha, seed, 0, Math.atan2(by - ay, bx - ax));
+  }
+
+  /** A round-bodied ring `rad` metres out (and `flat` of that up the screen), its body `wide` metres across. */
+  ring(x: number, y: number, rad: number, flat: number, wide: number, tones: VolumeTones, alpha = 1, seed = 0): void {
+    const reach = rad / 0.8;
+    const k = Math.min(1, Math.max(0, (1 - wide / 2 / (reach * 0.2)) / 0.94));
+    this.add(VOLUME.ring, x, y, reach, reach * flat, tones, alpha, seed, k);
+  }
+
+  /** Light falling on whatever is behind it. */
+  light(x: number, y: number, r: number, tones: VolumeTones, alpha: number, flat = 1): void {
+    this.add(VOLUME.light, x, y, r, r * flat, tones, alpha);
+  }
+
+  /** Hands the frame's bodies to the GPU. */
+  end(): void {
+    this.mesh.visible = this.n > 0;
+    if (this.n === 0) return;
+    this.geometry.instanceCount = this.n;
+    this.buffer.update(this.n * FLOATS * 4);
+  }
+
+  destroy(): void {
+    this.root.destroy({ children: true });
+    this.geometry.destroy(true);
+  }
+}
+
+const tint = (c: number, to: number, k: number): number => {
+  const ch = (shift: number) => Math.round(((c >> shift) & 255) * (1 - k) + to * k) << shift;
+  return ch(16) | ch(8) | ch(0);
+};
+const made = new Map<number, VolumeTones>();
+
+/** The shadowed, body and lit colours of something of one colour. */
+export function tonesOf(colour: number): VolumeTones {
+  let t = made.get(colour);
+  if (!t) {
+    t = { deep: tint(colour, 0, 0.58), hot: colour, core: tint(colour, 255, 0.62) };
+    made.set(colour, t);
+  }
+  return t;
+}

@@ -7,8 +7,8 @@ import { chargeFor } from '../../abilities/ultimate-charge';
  * cloud event (`payload.poison`), and toxicity itself (stacks, the capped slow, the 1-2-3-4 damage sequence) is the
  * status framework's (`src/combat/toxicity.ts`, TD-115). Values are PROVISIONAL (OQ-05).
  */
-const TOXIN = { deep: 0x153a08, hot: 0x3fae14, bright: 0x7dff3a, core: 0xe8ffc8 } as const;
-const BLAST = { deep: 0x3a2a08, hot: 0xe08a1a, bright: 0xffc84a, core: 0xfff3c0 } as const;
+const TOXIN = { deep: 0x153a08, hot: 0x3fae14, bright: 0x7dff3a, core: 0xe8ffc8, matter: 'gas' } as const;
+const BLAST = { deep: 0x3a2a08, hot: 0xe08a1a, bright: 0xffc84a, core: 0xfff3c0, matter: 'fire' } as const;
 
 export const VEXORIS_KIT: AbilityKit = {
   comboIcon: 'karate-combo',

@@ -9,8 +9,8 @@ import { chargeFor } from '../../abilities/ultimate-charge';
  * fighter ratings test (REQ-ABL-16).
  */
 /** Blood red (his cuts and frenzy) and shadow (his escapes). */
-const BLOOD = { deep: 0x4a0408, hot: 0xa30d16, bright: 0xe5242e, core: 0xff9a9a } as const;
-const SHADE = { deep: 0x07070a, hot: 0x1c1c25, bright: 0x3b3b4a, core: 0x9a9aae } as const;
+const BLOOD = { deep: 0x4a0408, hot: 0xa30d16, bright: 0xe5242e, core: 0xff9a9a, matter: 'steel' } as const;
+const SHADE = { deep: 0x07070a, hot: 0x1c1c25, bright: 0x3b3b4a, core: 0x9a9aae, matter: 'gas' } as const;
 
 export const SHROUD_KIT: AbilityKit = {
   comboIcon: 'knife-slash',

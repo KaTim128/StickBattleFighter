@@ -1,3 +1,5 @@
+import type { Matter } from '../abilities/ability-def';
+
 /**
  * EFFECTS LIBRARY (TD-039): named visual effects that Effects Profiles
  * reference by id. Effects fire from combat events (impacts, blocks, clash
@@ -22,6 +24,7 @@ export interface EffectDef {
   readonly bodyEmbers?: boolean;
   /** The colours of the limb particles (default fire); Vexoris's fists and feet trail toxic green. */
   readonly limbPalette?: {
+    readonly matter?: Matter;
     readonly deep: number;
     readonly hot: number;
     readonly bright: number;
@@ -83,7 +86,7 @@ export const EFFECTS: Readonly<Record<string, EffectDef>> = {
   // ring on the floor and a lingering poison mist.
   'toxin-limbs': {
     limbFlames: true,
-    limbPalette: { deep: 0x153a08, hot: 0x3fae14, bright: 0x7dff3a, core: 0xe8ffc8 },
+    limbPalette: { deep: 0x153a08, hot: 0x3fae14, bright: 0x7dff3a, core: 0xe8ffc8, matter: 'gas' },
   },
   'toxic-hit': { sparks: { count: 11, speedMps: 5.5, colour: 0x7dff3a }, ring: { sizeM: 0.4, colour: 0x7dff3a } },
   'toxic-smash': {
@@ -96,7 +99,7 @@ export const EFFECTS: Readonly<Record<string, EffectDef>> = {
   // Aerion's wind: pale blue streaks on the limbs, a quick gust ring on every blow, a wide shockwave on the wing smash.
   'wind-limbs': {
     limbFlames: true,
-    limbPalette: { deep: 0x4a6f9a, hot: 0x8fc4f4, bright: 0xd4eeff, core: 0xffffff },
+    limbPalette: { deep: 0x4a6f9a, hot: 0x8fc4f4, bright: 0xd4eeff, core: 0xffffff, matter: 'wind' },
   },
   'wind-hit': { sparks: { count: 10, speedMps: 6, colour: 0xd4eeff }, ring: { sizeM: 0.45, colour: 0xd4eeff } },
   'wind-launch': { sparks: { count: 16, speedMps: 8, colour: 0xffffff }, ring: { sizeM: 0.8, colour: 0xbfe2ff } },
@@ -111,7 +114,7 @@ export const EFFECTS: Readonly<Record<string, EffectDef>> = {
   // Psion's psychic force: violet motes on the hands, a soft ring on every touch, a wide shockwave on the force wave.
   'psi-limbs': {
     limbFlames: true,
-    limbPalette: { deep: 0x2a1650, hot: 0x8a4fe0, bright: 0xc7a1ff, core: 0xf4eaff },
+    limbPalette: { deep: 0x2a1650, hot: 0x8a4fe0, bright: 0xc7a1ff, core: 0xf4eaff, matter: 'energy' },
   },
   'psi-hit': { sparks: { count: 10, speedMps: 5, colour: 0xc7a1ff }, ring: { sizeM: 0.5, colour: 0x8a4fe0 } },
   'psi-blast': {
@@ -123,7 +126,7 @@ export const EFFECTS: Readonly<Record<string, EffectDef>> = {
   // Geargrind's machinery: orange sparks off the knuckles, a clanging ring, a heavy slam on the hydraulic smash.
   'gear-limbs': {
     limbFlames: true,
-    limbPalette: { deep: 0x3a3f48, hot: 0xff7a1a, bright: 0xffb455, core: 0xfff1d6 },
+    limbPalette: { deep: 0x3a3f48, hot: 0xff7a1a, bright: 0xffb455, core: 0xfff1d6, matter: 'steel' },
   },
   'gear-hit': { sparks: { count: 12, speedMps: 6, colour: 0xffb455 }, ring: { sizeM: 0.45, colour: 0xff7a1a } },
   'gear-slam': {
@@ -134,7 +137,7 @@ export const EFFECTS: Readonly<Record<string, EffectDef>> = {
   // Reson's sound: cyan rings that ring out from every touch, a wide shockwave on the gauntlet blast.
   'sonic-limbs': {
     limbFlames: true,
-    limbPalette: { deep: 0x0a3a4a, hot: 0x19c4e0, bright: 0x7ae8ff, core: 0xeafcff },
+    limbPalette: { deep: 0x0a3a4a, hot: 0x19c4e0, bright: 0x7ae8ff, core: 0xeafcff, matter: 'wind' },
   },
   'sonic-hit': { sparks: { count: 8, speedMps: 5, colour: 0x7ae8ff }, ring: { sizeM: 0.7, colour: 0x19c4e0 } },
   'sonic-wave': {
@@ -159,7 +162,7 @@ export const EFFECTS: Readonly<Record<string, EffectDef>> = {
   // Voltar's lightning: cyan and white with a yellow fork; a sharp flash on every touch and a wide arc on the surge.
   'volt-limbs': {
     limbFlames: true,
-    limbPalette: { deep: 0x0b2f4a, hot: 0x19c4e0, bright: 0x8ff8ff, core: 0xfffbd0 },
+    limbPalette: { deep: 0x0b2f4a, hot: 0x19c4e0, bright: 0x8ff8ff, core: 0xfffbd0, matter: 'lightning' },
   },
   'volt-hit': { sparks: { count: 12, speedMps: 8, colour: 0xfffbd0 }, ring: { sizeM: 0.6, colour: 0x2ee6ff } },
   'volt-wave': {
@@ -171,7 +174,7 @@ export const EFFECTS: Readonly<Record<string, EffectDef>> = {
   // Chronos's time: pale cyan with a bronze glint; delayed rings echo every touch.
   'time-limbs': {
     limbFlames: true,
-    limbPalette: { deep: 0x0a3340, hot: 0x19b8d6, bright: 0x8defff, core: 0xf0fdff },
+    limbPalette: { deep: 0x0a3340, hot: 0x19b8d6, bright: 0x8defff, core: 0xf0fdff, matter: 'energy' },
   },
   'time-hit': { sparks: { count: 8, speedMps: 4, colour: 0x8defff }, ring: { sizeM: 0.6, colour: 0xb98a4a } },
   'time-wave': {
@@ -182,7 +185,7 @@ export const EFFECTS: Readonly<Record<string, EffectDef>> = {
   // Prismor's crystal: purple and blue glints, a bright ring on every touch, a heavy burst on the crush.
   'crystal-limbs': {
     limbFlames: true,
-    limbPalette: { deep: 0x1b1450, hot: 0x7b5cff, bright: 0x4aa8ff, core: 0xe9e2ff },
+    limbPalette: { deep: 0x1b1450, hot: 0x7b5cff, bright: 0x4aa8ff, core: 0xe9e2ff, matter: 'crystal' },
   },
   'crystal-hit': { sparks: { count: 10, speedMps: 5, colour: 0x9f8cff }, ring: { sizeM: 0.55, colour: 0x4aa8ff } },
   'crystal-wave': {

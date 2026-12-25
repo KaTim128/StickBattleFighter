@@ -8,7 +8,7 @@ import { chargeFor } from '../../abilities/ultimate-charge';
  * the floor and raises pillars across a wide circle. Everything is data (the admin panel edits any number and the descriptions follow). Every attack
  * is aimed and shows a warning, so each can be dodged, and the wall and the snare can be broken. All numbers PROVISIONAL (OQ-05).
  */
-const STONE = { deep: 0x2c2822, hot: 0x8a7f70, bright: 0xd9b36a, core: 0xfff0c8 } as const;
+const STONE = { deep: 0x2c2822, hot: 0x8a7f70, bright: 0xd9b36a, core: 0xfff0c8, matter: 'stone' } as const;
 
 const STONE_LOOK: MagicLook = {
   palette: STONE,

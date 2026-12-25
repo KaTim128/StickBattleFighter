@@ -6,7 +6,7 @@ import { chargeFor } from '../../abilities/ultimate-charge';
  * bursts), Ricochet Shot (a bullet that bounces off the arena), Tactical Roll (a rolling dodge that fires as it goes) and Quick Draw
  * (a rapid run of targeted shots ending in a powerful one); the ultimate is a sustained, aimable Machine Gun Rampage. Values are PROVISIONAL (OQ-05).
  */
-const BRASS = { deep: 0x3a1d08, hot: 0xd98a1a, bright: 0xffd070, core: 0xfff6d0 } as const;
+const BRASS = { deep: 0x3a1d08, hot: 0xd98a1a, bright: 0xffd070, core: 0xfff6d0, matter: 'steel' } as const;
 /** Where each gun's muzzle is, at shoulder height and out along the aimed arm (see `ProjectileDelivery.muzzle`): every bullet starts there. */
 const PISTOL_MUZZLE = { heightM: 1.36, reachM: 0.95 } as const;
 const SHOTGUN_MUZZLE = { heightM: 1.36, reachM: 1.35 } as const;

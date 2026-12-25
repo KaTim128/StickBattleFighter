@@ -8,7 +8,7 @@ import { chargeFor } from '../../abilities/ultimate-charge';
  * three pillars round the foe that throw them up; Ocean's Wrath is a wave that carries and finally knocks down. All numbers PROVISIONAL (OQ-05)
  * and editable in the admin panel.
  */
-const WATER = { deep: 0x0b3a78, hot: 0x1f7fe0, bright: 0x5fd0ff, core: 0xe6fbff } as const;
+const WATER = { deep: 0x0b3a78, hot: 0x1f7fe0, bright: 0x5fd0ff, core: 0xe6fbff, matter: 'water' } as const;
 
 const WATER_LOOK: MagicLook = {
   palette: WATER,

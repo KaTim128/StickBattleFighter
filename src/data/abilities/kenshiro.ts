@@ -6,7 +6,7 @@ import { chargeFor } from '../../abilities/ultimate-charge';
  * is a sword ability (`payload.sword`) so Sword Mastery can sharpen the next one. He wins by reading the opponent: the
  * parry window is short and the counter is the biggest single blow he has. Values are PROVISIONAL (OQ-05).
  */
-const CRIMSON = { deep: 0x4a0a12, hot: 0xc01f30, bright: 0xff6a72, core: 0xffe9e9 } as const;
+const CRIMSON = { deep: 0x4a0a12, hot: 0xc01f30, bright: 0xff6a72, core: 0xffe9e9, matter: 'steel' } as const;
 const SLASH = { colour: 0xcfd7e2, edge: 0xff5a64 } as const;
 
 export const KENSHIRO_KIT: AbilityKit = {

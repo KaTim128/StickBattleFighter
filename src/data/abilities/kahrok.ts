@@ -9,7 +9,7 @@ import { chargeFor } from '../../abilities/ultimate-charge';
  * his marked throws and blows: four of them make the next one hit harder. Everything is data (the admin panel edits any number and the descriptions
  * follow). All numbers PROVISIONAL (OQ-05).
  */
-const PLAINS = { deep: 0x3a2412, hot: 0xb9824a, bright: 0xe8c48a, core: 0xfff4de } as const;
+const PLAINS = { deep: 0x3a2412, hot: 0xb9824a, bright: 0xe8c48a, core: 0xfff4de, matter: 'stone' } as const;
 
 const PLAINS_LOOK: MagicLook = {
   palette: PLAINS,

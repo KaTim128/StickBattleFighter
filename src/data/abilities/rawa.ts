@@ -9,8 +9,8 @@ import { chargeFor } from '../../abilities/ultimate-charge';
  * Raja Paya, slams the sabit down so poison roots spread over a wide area and hold every leg in it, then sweeps the whole ring. Physical moves use the murky grey
  * green; the brighter green is kept for poison. Values are PROVISIONAL (OQ-05).
  */
-const SWAMP = { deep: 0x1c241a, hot: 0x56684a, bright: 0x93a584, core: 0xdde4c8 } as const;
-const TOXIC = { deep: 0x142414, hot: 0x4f7f30, bright: 0x9bd04e, core: 0xe6f7b0 } as const;
+const SWAMP = { deep: 0x1c241a, hot: 0x56684a, bright: 0x93a584, core: 0xdde4c8, matter: 'gas' } as const;
+const TOXIC = { deep: 0x142414, hot: 0x4f7f30, bright: 0x9bd04e, core: 0xe6f7b0, matter: 'gas' } as const;
 const puff = (ringM: number, shake: number) => ({
   flashM: ringM * 0.5,
   sparks: 8,
