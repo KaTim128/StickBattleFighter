@@ -1,0 +1,33 @@
+import { Graphics } from 'pixi.js';
+import { describe, expect, it } from 'vitest';
+import { drawInkBeam, drawInkMark, INK_MARK_S, type InkMark, type InkMarkKind } from '../../../src/vfx/ink-strokes';
+
+const project = (x: number, y: number, z = 0) => ({ x, y: y - z });
+const mark = (kind: InkMarkKind, ageS: number): InkMark => ({ kind, x: 0, y: 0, dirX: 1, dirY: 0, r: 3, side: 1, ageS });
+
+describe('ink blows are clean brush strokes (owner, 25/12/2026)', () => {
+  it('every blow is made of a few shapes, keeps to its own reach and is the same every time it is drawn', () => {
+    for (const kind of Object.keys(INK_MARK_S) as InkMarkKind[])
+      for (const k of [0.1, 0.4, 0.8]) {
+        const once = [new Graphics(), new Graphics()] as const;
+        const again = [new Graphics(), new Graphics()] as const;
+        drawInkMark(...once, project, mark(kind, INK_MARK_S[kind] * k));
+        drawInkMark(...again, project, mark(kind, INK_MARK_S[kind] * k));
+        for (const i of [0, 1] as const) {
+          expect(once[i].context.instructions.length, kind).toBeLessThan(110);
+          const [a, b] = [once[i].getLocalBounds(), again[i].getLocalBounds()];
+          expect([a.x, a.y, a.width, a.height], kind).toEqual([b.x, b.y, b.width, b.height]);
+          expect(Number.isFinite(a.width + a.height), kind).toBe(true);
+          expect(a.width, `${kind} stays inside its reach`).toBeLessThan(3 * 2 * 1.75);
+        }
+      }
+  });
+
+  it('the breath is one tight beam: no wider than its own width except where it strikes', () => {
+    const g = new Graphics();
+    drawInkBeam(g, { x: 0, y: 0 }, { x: 6, y: 0 }, 0.7, 1, 1.3);
+    const b = g.getLocalBounds();
+    expect(b.height).toBeLessThan(0.7 * 4.2);
+    expect(b.x).toBeGreaterThan(-0.4);
+  });
+});

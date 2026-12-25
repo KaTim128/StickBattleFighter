@@ -175,6 +175,13 @@ export function drawCore(
       }
       v.add(VOLUME.gas, x, y, r, r * 0.8, pal, 0.7, 0.4, 0.2);
       return;
+    case 'ink':
+      // A drop of wet ink; thrown, a lean dart with a brushed tail.
+      if (flying) {
+        v.tube(x + bx * r * 6, y + by * r * 6, x, y, r * 0.55, pal, 1, 0.2, VOLUME.spark);
+        v.add(VOLUME.shard, x, y, r * 0.5, r * 1.7, pal, 1, 0.3, 0, leanOf(dx, dy));
+      } else v.add(VOLUME.liquid, x, y, r, r * 1.15, pal, 1, 0.3);
+      return;
     case 'steel':
       if (flying) v.tube(x + bx * r * 4, y + by * r * 4, x, y, r * 0.5, pal, 0.85, 0.2, VOLUME.spark);
       v.add(VOLUME.shard, x, y, r * 0.55, r * 1.3, pal, 1, 0.3, 0, flying ? leanOf(dx, dy) : t * 3);
@@ -541,6 +548,7 @@ export function drawShock(
           seed + i * 0.3,
         );
       break;
+    case 'ink':
     case 'fire':
     case 'spirit':
       v.ring(x, y, rad, flat, wide * 0.45, pal, 0.55 * alpha, seed);
@@ -568,6 +576,7 @@ export function drawFleck(
     case 'stone':
       v.add(VOLUME.rock, x, y, size * 0.45, size * 0.45, pal, fade, seed, 0, seed * 6 + k * 6);
       break;
+    case 'ink':
     case 'water':
       if (seed < 0.5)
         v.add(VOLUME.liquid, x, y, size * 0.4 * (1 - 0.4 * k), size * 0.62 * (1 - 0.4 * k), pal, fade, seed);

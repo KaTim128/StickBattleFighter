@@ -39,6 +39,7 @@ export class GameLoop {
    */
   maxRenderHz = Number.POSITIVE_INFINITY;
   private nextRenderMs: number | null = null;
+  private lastRenderMs = 0;
 
   constructor(
     private readonly callbacks: GameLoopCallbacks,
@@ -68,8 +69,10 @@ export class GameLoop {
   /** Whether this display frame is to be drawn, keeping the average at `maxRenderHz` on any refresh rate (90 Hz draws 60, not 45). */
   private renderDue(timeMs: number): boolean {
     const intervalMs = 1000 / this.maxRenderHz;
-    const due = this.nextRenderMs ?? timeMs;
+    // Never later than one interval after the last, so a pace that is raised (a menu closing) counts at once.
+    const due = this.nextRenderMs === null ? timeMs : Math.min(this.nextRenderMs, this.lastRenderMs + intervalMs);
     if (timeMs < due - RENDER_JITTER_MS) return false;
+    this.lastRenderMs = timeMs;
     this.nextRenderMs = Math.max(due + intervalMs, timeMs);
     return true;
   }

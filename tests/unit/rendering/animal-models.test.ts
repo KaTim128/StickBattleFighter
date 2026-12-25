@@ -24,6 +24,7 @@ describe('solid animals (TD-419)', () => {
       'beast-panther',
     ]);
     expect(animalModels(kitOf('kahrok'))).toEqual(['bison']);
+    expect(animalModels(kitOf('inkmaster'))).toEqual(['ink-bull']);
     expect(animalModels(null)).toEqual([]);
   });
 

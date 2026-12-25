@@ -49,7 +49,8 @@ function offlineServiceWorker(): Plugin {
       const files = filesUnder(outDir)
         .map((f) => relative(outDir, f).split('\\').join('/'))
         // version.json and _headers are never stored: the first must always come from the network.
-        .filter((f) => !f.endsWith('.map') && !['sw.js', 'README.md', 'version.json', '_headers'].includes(f))
+        // The select-screen loops (.avif) are stored as each is first played: all of them at once would double the first download.
+        .filter((f) => !/\.(map|avif)$/.test(f) && !['sw.js', 'README.md', 'version.json', '_headers'].includes(f))
         .sort();
       const version = createHash('sha256')
         .update(files.map((f) => `${f}:${statSync(join(outDir, f)).size}`).join('|'))

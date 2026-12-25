@@ -6,22 +6,38 @@ import { addv, cap, clamp, cut, ell, fbm, Model, mix, reseed, rgb, rnd, smooth }
  * Kahrok's Ancient Bison as a solid body (TD-419): a great hump over short thick forelegs, a dark shaggy mane, a golden saddle, a smaller brown rump with red war
  * paint, a low heavy head with curved horns and a beard. `rest` says where its joints stand (`src/rendering/figure3d/bison-rig.ts`).
  */
+/** Kahrok's own beast: brown and golden, painted for war. */
+const ANCIENT = {
+  hide: [0x3a200d, 0x1c0e05, 0x5a3414, 0x120a08, 0x1a0e06, 0x2c180b],
+  paint: 0xc01c12,
+  coat: 1,
+  horn: { root: 0xcbb98a, tip: 0x17100a, thick: 0.088, reach: 1 },
+  eye: 0xff2a10,
+};
+/** Kurojin's bull (owner, 25/12/2026: "make ink bull ... look better"): the same weight of beast in sleek wet ink, with long pale horns and white eyes. */
+export const INK_BULL = {
+  hide: [0x09090d, 0x020203, 0x101016, 0x010101, 0x050507, 0x07070a],
+  paint: null,
+  coat: 0.42,
+  horn: { root: 0x0a0a0d, tip: 0xf2eee3, thick: 0.098, reach: 1.4 },
+  eye: 0xffffff,
+};
 const lit = (c, k) => c.map((x) => clamp(x * k));
 const lerp = (a, b, k) => a.map((x, i) => mix(x, b[i], k));
 
-export function bison(rest, bones) {
+export function bison(rest, bones, beast = ANCIENT) {
   reseed(5);
   const m = new Model(bones);
   const B = Object.fromEntries(bones.map((name, i) => [name, i]));
-  const [RUMP, MANE, GOLD, NOSE, LEG, FACE] = [0x3a200d, 0x1c0e05, 0x5a3414, 0x120a08, 0x1a0e06, 0x2c180b].map(rgb);
+  const [RUMP, MANE, GOLD, NOSE, LEG, FACE] = beast.hide.map(rgb);
   const PALETTE = [RUMP, MANE, GOLD, NOSE, LEG, FACE];
-  const RED = rgb(0xc01c12);
+  const RED = rgb(beast.paint ?? 0);
   const { neck: H } = rest;
   const h = (x, y, z) => [H[0] + x, H[1] + y, z];
 
   /** Three slashes of war paint down each flank, worn away in places. */
   const slashed = (p) => {
-    if (Math.abs(p[2]) < 0.2 || p[1] < 0.72 || p[1] > 1.42) return 0;
+    if (beast.paint === null || Math.abs(p[2]) < 0.2 || p[1] < 0.72 || p[1] > 1.42) return 0;
     let k = 0;
     for (const x of [-1.1, -0.85, -0.6]) {
       const along = p[0] - x - (p[1] - 1.05) * 0.22;
@@ -101,7 +117,8 @@ export function bison(rest, bones) {
     const red = slashed(p);
     return {
       every: mix(0.056, 0.074, mane),
-      long: (0.11 - red * 0.05 + mane * 0.12 + crown * 0.1 + beard * 0.2 + chaps * 0.14) * (1 - shank * 0.55),
+      long:
+        beast.coat * (0.11 - red * 0.05 + mane * 0.12 + crown * 0.1 + beard * 0.2 + chaps * 0.14) * (1 - shank * 0.55),
       wide: mix(0.013, 0.021, Math.max(mane, beard, crown)),
       stand: 0.16 + mane * 0.1 + crown * 0.25,
       flow: [-0.75 + head * 0.9, -0.5 - beard - chaps * 0.6 - mane * 0.3 - (1 - n[1]) * 0.3, 0],
@@ -134,19 +151,26 @@ export function bison(rest, bones) {
   const horn = (p, _n, t = 0) => {
     const ridge = 0.82 + 0.18 * Math.sin(t * 70) * (1 - smooth(0.2, 0.55, t));
     return {
-      colour: lit(lerp(rgb(0xcbb98a), rgb(0x17100a), smooth(0.55, 0.92, t)), ridge * mix(0.85, 1.1, fbm(p, 30))),
+      colour: lit(
+        lerp(rgb(beast.horn.root), rgb(beast.horn.tip), smooth(0.55, 0.92, t)),
+        ridge * mix(0.85, 1.1, fbm(p, 30)),
+      ),
       mat: [mix(0.5, 0.25, t), 0, 0, 0],
     };
   };
   for (const s of [1, -1]) {
     const line = [
-      h(0.02, 0.14, 0.15 * s),
-      h(0.03, 0.15, 0.33 * s),
-      h(0.08, 0.21, 0.47 * s),
-      h(0.15, 0.36, 0.52 * s),
-      h(0.23, 0.52, 0.45 * s),
-      h(0.28, 0.61, 0.36 * s),
-    ];
+      [0.02, 0.14, 0.15],
+      [0.03, 0.15, 0.33],
+      [0.08, 0.21, 0.47],
+      [0.15, 0.36, 0.52],
+      [0.23, 0.52, 0.45],
+      [0.28, 0.61, 0.36],
+    ].map(([x, y, z], i) => {
+      // Longer horns grow out from the same boss.
+      const k = i < 2 ? 1 : beast.horn.reach;
+      return h(0.03 + (x - 0.03) * k * k, 0.15 + (y - 0.15) * k, z * (1 + (k - 1) * 0.35) * s);
+    });
     const fine = [];
     for (let i = 0; i < line.length - 1; i++)
       for (let j = 0; j < 5; j++) {
@@ -168,12 +192,12 @@ export function bison(rest, bones) {
       m,
       () => B.head,
       fine,
-      (t) => 0.088 * (1 - t) ** 0.72 + 0.003,
+      (t) => beast.horn.thick * (1 - t) ** 0.72 + 0.003,
       horn,
       'solid',
       12,
     );
-    eye(m, B.head, onSkin(trunk, B.head, h(0.25, -0.05, 0.16 * s), 0.04), 0.04, rgb(0xff2a10), (p) => dark(p));
+    eye(m, B.head, onSkin(trunk, B.head, h(0.25, -0.05, 0.16 * s), 0.04), 0.04, rgb(beast.eye), (p) => dark(p));
     egg(m, B.head, h(0.475, -0.4, 0.066 * s), [0.03, 0.026, 0.03], () => ({
       colour: [0.01, 0.005, 0.005],
       mat: [0.4, 0, 0, 0],

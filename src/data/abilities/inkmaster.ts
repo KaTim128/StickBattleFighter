@@ -6,15 +6,13 @@ import { chargeFor } from '../../abilities/ultimate-charge';
  * a wide slash, a hunting serpent that briefly holds, a charging bull, a sword or bow clone, a vortex that ends in a collapse, and one
  * ultimate, The Masterpiece. His own stats are modest; the summons are help, not a second fighter. Values are PROVISIONAL (OQ-05).
  */
-const INK = { deep: 0x050505, hot: 0x24242b, bright: 0x6d6d78, core: 0xf2eee3, matter: 'water' } as const;
+const INK = { deep: 0x050505, hot: 0x24242b, bright: 0x6d6d78, core: 0xf2eee3, matter: 'ink' } as const;
 const inkImpact = (ringM: number, extra: { shake?: number } = {}) => ({
   flashM: ringM * 0.5,
-  sparks: 8,
-  motes: 34,
+  sparks: 0,
+  motes: 6,
   ringM,
-  smoke: 8,
   groundFire: false,
-  smokeColour: 0x15151a,
   ...extra,
 });
 
@@ -206,7 +204,7 @@ export const INKMASTER_KIT: AbilityKit = {
     name: 'The Masterpiece',
     label: 'ULT',
     description:
-      'The light dims and a great scroll unrolls before him. He draws a horned ink beast, stroke by stroke, then it tears itself off the page and fights for {delivery.summon.lifeS|secs} with a claw, a bite, a ground slam and a breath of ink before it dissolves. He is exposed while he draws.',
+      'The light dims and a great scroll unrolls before him. He draws a horned ink beast, stroke by stroke, for {delivery.drawS|secs}. If he is hurt or knocked off his feet before the last stroke, the ink runs off the page and nothing comes of it. If he finishes, a mighty beast tears itself out of the scroll and fights for {delivery.summon.lifeS|secs} with a crushing claw, a bite, a ground slam and a breath of ink before it dissolves.',
     icon: 'masterpiece',
     slot: 'ult',
     staminaCost: 0,
@@ -215,12 +213,13 @@ export const INKMASTER_KIT: AbilityKit = {
     recoveryS: 3.2,
     aimRangeM: 0,
     moveFactor: 0,
-    interruptible: false,
+    interruptible: true,
+    breaksOnHit: true,
     payload: { damage: 0, knockbackMps: 0, heavy: false, strength: 0 },
     delivery: {
       type: 'masterpiece',
       drawS: 3,
-      summon: { character: 'ink-monster', count: 1, lifeS: 16, maxAlive: 1 },
+      summon: { character: 'ink-monster', count: 1, lifeS: 18, maxAlive: 1 },
     },
     vfx: 'masterpiece',
     sfx: { cast: 'ink-gather', release: 'masterpiece-draw', impact: 'masterpiece-awaken' },

@@ -6,15 +6,13 @@ import { chargeFor } from '../../abilities/ultimate-charge';
  * ability framework like any fighter; their kits fill the slots they do not use with a dormant ability that never becomes ready.
  * Values are PROVISIONAL (OQ-05).
  */
-const INK = { deep: 0x050505, hot: 0x24242b, bright: 0x6d6d78, core: 0xf2eee3, matter: 'water' } as const;
+const INK = { deep: 0x050505, hot: 0x24242b, bright: 0x6d6d78, core: 0xf2eee3, matter: 'ink' } as const;
 const impact = (ringM: number, shake = 0) => ({
   flashM: ringM * 0.5,
-  sparks: 6,
-  motes: 26,
+  sparks: 0,
+  motes: 5,
   ringM,
-  smoke: 6,
   groundFire: false,
-  smokeColour: 0x15151a,
   ...(shake ? { shake } : {}),
 });
 
@@ -81,7 +79,7 @@ export const INK_MONSTER_KIT: AbilityKit = {
     name: 'Ground Slam',
     label: 'SLAM',
     description:
-      'Rears up, then brings both fists down in a circle of ink that damages and pushes back everyone close.',
+      'Rears up, then brings both fists down so hard that a ring of ink blades bursts out of the floor, damaging and throwing back everyone close.',
     slot: 'a1',
     staminaCost: 0,
     cooldownS: 7,
@@ -91,8 +89,8 @@ export const INK_MONSTER_KIT: AbilityKit = {
     moveFactor: 0,
     interruptible: false,
     payload: {
-      damage: 48,
-      knockbackMps: 5,
+      damage: 68,
+      knockbackMps: 7,
       heavy: false,
       strength: 700,
       impact: 'knuckle-heavy',
@@ -101,26 +99,26 @@ export const INK_MONSTER_KIT: AbilityKit = {
     delivery: { type: 'nova', radiusM: 3.2, telegraphS: 0.85 },
     vfx: 'ink-monster-slam',
     sfx: { cast: 'monster-roar', release: 'monster-slam', impact: 'monster-slam' },
-    look: { palette: INK, impact: impact(3.4, 0.5), hitFlash: 0x2a2a30 },
+    look: { palette: INK, telegraph: 'ink', impact: impact(3.4, 0.7), hitFlash: 0x2a2a30 },
   },
   a2: {
     id: 'monsterBreath',
     name: 'Ink Breath',
     label: 'BREATH',
-    description: 'Rears its head, then breathes a short, narrow stream of black ink for a second and a half.',
+    description: 'Rears its head, then breathes a tight, piercing beam of black ink for {delivery.durationS|secs}.',
     slot: 'a2',
     staminaCost: 0,
     cooldownS: 11,
     castS: 0.9,
     recoveryS: 0.6,
-    aimRangeM: 6,
+    aimRangeM: 7,
     moveFactor: 0,
     interruptible: false,
-    payload: { damage: 9, knockbackMps: 0.5, heavy: false, strength: 100, impact: 'knuckle-light', noFlinch: true },
-    delivery: { type: 'beam', rangeM: 6, widthM: 1.5, durationS: 1.5, tickS: 0.4 },
+    payload: { damage: 15, knockbackMps: 0.8, heavy: false, strength: 100, impact: 'knuckle-light', noFlinch: true },
+    delivery: { type: 'beam', rangeM: 7, widthM: 1.1, durationS: 1.5, tickS: 0.4 },
     vfx: 'ink-monster-breath',
     sfx: { cast: 'monster-roar', release: 'monster-breath', impact: 'monster-breath-hit' },
-    look: { palette: INK, shout: 'scream', impact: impact(1), hitFlash: 0x2a2a30 },
+    look: { palette: INK, shout: 'scream', beamStyle: 'ink', impact: impact(1), hitFlash: 0x2a2a30 },
   },
   a3: dormant('a3'),
   a4: dormant('a4'),

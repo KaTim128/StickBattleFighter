@@ -493,7 +493,7 @@ const WALL_LIKE_PROPS: ReadonlySet<string> = new Set(['cubicle-panel', 'glass-pa
 
 /** After a teleport the body fades back in over this long, seconds. */
 /** Ink creatures: the particle colours of their ink, and how long they take to rise out of the floor. */
-const INK_SPLASH = [0x050505, 0x0b0d14, 0x1a2238, 0x8fb4ee, 0xdcecff];
+const INK_SPLASH = [0x050507, 0x15151b, 0x34343f, 0xf2eee3];
 const INK_RISE_S = 0.6;
 const DRAIN_FALLBACK = { deep: 0x1e1e23, hot: 0x6f6f78, bright: 0xc4c4cc, core: 0xff6a58 };
 const isInkCreature = (f: FighterEntity): boolean =>
@@ -8495,6 +8495,16 @@ export class FightArenaScene implements ArenaScene {
       return;
     }
     f.inkAgeS += frameDtS;
+    // The beast's own blows leave great strokes of ink in the air the moment they go through, whether or not anyone is there.
+    const blow = big ? f.combo.attack : null;
+    const lands = blow ? blow.windupS / (blow.windupS + blow.activeS + blow.recoveryS) : 1;
+    if (blow && f.inkBlowK < lands && f.combo.progress >= lands) {
+      const { reachM, hitRadiusM: radiusM } = blow;
+      if (blow.heavy)
+        this.vfx?.inkBlow('bite', { x: f.x + f.aim.x * reachM, y: f.y + f.aim.y * reachM }, f.aim, radiusM);
+      else this.vfx?.inkBlow('claw', f, f.aim, reachM + radiusM * 0.6);
+    }
+    f.inkBlowK = blow ? f.combo.progress : 1;
     if (f.inkAgeS < INK_RISE_S) {
       // Rising: it wells up out of a pool, a splash ringing the spot.
       const k = f.inkAgeS / INK_RISE_S;
@@ -8510,7 +8520,7 @@ export class FightArenaScene implements ArenaScene {
         colour: 0x050505,
         colours: INK_SPLASH,
         onlyColours: true,
-        count: Math.round(260 * frameDtS * (1 - k * 0.5)),
+        count: Math.round(70 * frameDtS * (1 - k * 0.5)),
       });
     } else view.setGrowth(1);
     // Hurt: a spray of ink flies off the body where it was struck.
@@ -8522,7 +8532,7 @@ export class FightArenaScene implements ArenaScene {
         colour: 0x050505,
         colours: INK_SPLASH,
         onlyColours: true,
-        count: Math.min(90, 16 + Math.round(lost * 1.4)),
+        count: Math.min(26, 6 + Math.round(lost * 0.35)),
       });
     }
     f.inkHp = hp;

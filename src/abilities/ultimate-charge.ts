@@ -14,7 +14,7 @@ import type { UltimateCharge } from './ability-def';
  * - Hailing Light 1.25: a wide circle of falling light, up to 28 bolts, he is stuck rising in place for 3.2 s.
  * - Final Judgement 1.3: untouchable for about 2 s and a 112 damage blow that cannot be dodged once the rush starts.
  * - Mindstorm 1.3: a 2.2 s field of eight flung objects and a 60 damage explosion, but he is rooted and exposed throughout.
- * - The Masterpiece 1.35: 3 s of drawing (exposed), then a 16 s monster of 450 health with four slow, telegraphed attacks that opponents can beat.
+ * - The Masterpiece 1.35: 3 s of drawing that any hurt spoils, then an 18 s monster of 620 health with four slow, telegraphed attacks that opponents can beat.
  * - Berserker Awakening 1.2: 12 s of up to 30% more damage and attack speed by how hurt he is (no defence), and his slow body and short moves stay as they were.
  * - Grand Illusion 1.3: no damage of its own; false images that stagger whoever strikes them (as Illusion Surgery).
  * - Rampage Mode 1.3: 8 s of 40% more defence, cooldowns 25% sooner, 15% faster and a shockwave.

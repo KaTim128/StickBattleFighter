@@ -59,7 +59,7 @@ import { BATTLE_MUSIC, COUNTDOWN_WORD_SLICES, FIGHT_COUNTDOWN, MENU_MUSIC, UI_CL
 import publishedLore from '../data/lore/published.json';
 import { DISPLAY } from '../data/presentation/display';
 import { type ButtonProbes, buttonStatus, MENU_BUTTONS } from '../data/presentation/menu-buttons';
-import { TOUCH_MAX_RENDER_HZ } from '../data/presentation/performance';
+import { MAX_RENDER_HZ, PAUSED_RENDER_HZ, TOUCH_MAX_RENDER_HZ } from '../data/presentation/performance';
 import { SELECT_STANCES } from '../data/presentation/select-stances';
 import { TUTORIAL_FIGHTER, TUTORIAL_YARD } from '../data/tutorial-fighter';
 import { codeLabel } from '../input/bindings';
@@ -131,12 +131,13 @@ import {
   setGraphicsQuality,
   TEXTURE_SCALE,
 } from '../rendering/graphics-quality';
+import { HeatGovernor } from '../rendering/heat-governor';
 import { createTextureLoader } from '../rendering/pixi-assets';
 import { preparePortraits, renderIdleStrips, renderPortraits } from '../rendering/portraits';
 import { screenDirToWorld } from '../rendering/projection';
 import { clampPixelRatio, createRenderSurface } from '../rendering/renderer';
-import { SharpnessGovernor } from '../rendering/sharpness-governor';
-import { getPicture, getStrips, putPicture, putStrip, stripKey } from '../rendering/strip-cache';
+import { preloadPictures, rosterPictures } from '../rendering/roster-pictures';
+import { getPicture, getStrips, pruneStrips, putPicture, putStrip, stripKey } from '../rendering/strip-cache';
 import { TUTORIAL_NUMBERS, TutorialRun } from '../tutorial/tutorial';
 import { ArenaPictures } from './arena-pictures';
 import { setWindowed } from './desktop-window';
@@ -464,6 +465,11 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
   // The fighters' 3D bodies are fetched as they are first drawn (TD-411).
   enableFigureModels();
   // Renderer and physics download in parallel; physics is a separate .wasm (TD-023).
+  // The fighters' cards and first pictures are fetched while the engine starts, so they are on the device before a screen shows them.
+  if (!params.has('play')) {
+    const pictures = menuFighters().flatMap((f) => rosterPictures(resolveCharacter(f.id, tunedLibrary())) ?? []);
+    preloadPictures([...pictures.map((p) => p.face), ...pictures.flatMap((p) => p.film?.still ?? [])]);
+  }
   const [app] = await Promise.all([createRenderSurface(container, GREYBOX_COLOURS.background), initPhysics()]);
   const viewport = () => ({ width: app.screen.width, height: app.screen.height });
 
@@ -664,8 +670,16 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
           },
         );
   if (!(await scenes.switchTo(() => scene))) throw new Error(`${scene.name} scene failed to load`);
+  // Automated browsers (tests, CI: navigator.webdriver) skip the ambience unless asked for: headless
+  // software audio rendering starves the page on small CI machines.
+  const automated = typeof navigator !== 'undefined' && navigator.webdriver === true;
+  // The title first: a fresh visit, or `?home` (Leave from a page that had to be settled first).
+  const menuFirst =
+    scene instanceof FightArenaScene &&
+    ((!automated && !params.has('play')) || params.has('home') || params.has('lobby'));
   // The fighters on screen asked for their 3D bodies: wait for those, but never longer than this on a slow connection (they then change over when it arrives).
-  await Promise.race([figuresReady(), new Promise((done) => setTimeout(done, FIGURE_WAIT_MS))]);
+  // Behind the title nobody sees them, so the menu does not wait.
+  if (!menuFirst) await Promise.race([figuresReady(), new Promise((done) => setTimeout(done, FIGURE_WAIT_MS))]);
   // Fight arenas are drawn in the 2.5D view: keys and the joystick move along the screen (TD-045).
   if (scene instanceof FightArenaScene) intents.screenToWorld = (v) => screenDirToWorld(v.x, v.y);
   (scene instanceof FightArenaScene ? scene.floorLayer : scene.world)?.addChild(overlay.colliderLayer);
@@ -836,9 +850,6 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
   // `?ambience=<id>` previews any (e.g. the menu's `tunnel`), `?ambience=none` turns it off.
   const music = new AmbiencePlayer();
   music.setMuted(sound.muted);
-  // Automated browsers (tests, CI: navigator.webdriver) skip the ambience unless asked for: headless
-  // software audio rendering starves the page on small CI machines.
-  const automated = typeof navigator !== 'undefined' && navigator.webdriver === true;
   // Fullscreen from the first input on every device (owner, 13/11/2026); automated browsers stay
   // windowed unless a test asks (`?fullscreen`), so their screenshots keep the page's own size.
   // Desktop can be set to stay in the window instead, the whole game scaled to fit it (owner, 23/12/2026).
@@ -1005,12 +1016,15 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
 
   let physicsSteps = 0;
   let lastFrameMs: number | null = null;
-  const governor = new SharpnessGovernor();
-  let applySharpness = (): void => {};
+  const governor = new HeatGovernor();
+  let applyEase = (): void => {};
+  /** When this display frame's work began, for the governor. */
+  let workSinceMs = 0;
   // When the countdown's current word went up: only time since then is made up, not the time it took to draw the word itself (TD-373).
   let countWordShownMs = 0;
   const loop = new GameLoop({
     update(stepS) {
+      if (workSinceMs === 0) workSinceMs = performance.now();
       scenes.update(stepS);
       if (countdownReady) online?.step(stepS);
       physicsSteps++;
@@ -1045,7 +1059,9 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
         if (scene instanceof FightArenaScene) scene.paintScenery(app.renderer);
         app.render();
         debug.arenaFramesDrawn++;
-        if (touchDevice && governor.frame(frameS)) applySharpness();
+        if (touchDevice && pausedBy.size === 0 && governor.frame(frameS, (performance.now() - (workSinceMs || now)) / 1000))
+          applyEase();
+        workSinceMs = 0;
       }
 
       debug.framesRendered++;
@@ -1209,7 +1225,11 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
   debug.setTimeScale = (scale: number) => {
     loop.timeScale = Math.min(1, Math.max(0, scale));
   };
-  if (touchDevice) loop.maxRenderHz = TOUCH_MAX_RENDER_HZ;
+  const pace = (): void => {
+    const most = touchDevice ? TOUCH_MAX_RENDER_HZ : MAX_RENDER_HZ;
+    loop.maxRenderHz = pausedBy.size > 0 && loop.timeScale === 0 ? PAUSED_RENDER_HZ : (governor.maxHz ?? most);
+  };
+  pace();
   loop.start();
 
   // Combat controls only during a fight (owner, 13/11/2026): never on the menu, fighter pages,
@@ -1247,6 +1267,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       timeScaleBeforeSettings = loop.timeScale;
       loop.timeScale = 0;
     } else loop.timeScale = timeScaleBeforeSettings;
+    pace();
   };
   // The main menu (owner: Settings has a button to leave the game): fighter and arena, then Play.
   const cast = castFromParams(params);
@@ -1522,6 +1543,17 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       scene.dummyFighter.def.id,
     );
   }
+  function showFace(id: string, url: string): void {
+    for (const screen of [menu, front, characterPicker, opponentPicker]) screen.setPortrait(id, url);
+    portraitById.set(id, url);
+  }
+  function showReadyPictures(): void {
+    for (const f of adminFighters()) {
+      const ready = rosterPictures(resolveCharacter(f.id, tunedLibrary()));
+      if (ready) showFace(f.id, ready.face);
+    }
+    onPortraits?.(portraitById);
+  }
   /** Replace the opponent in place: same arena, nothing reloaded; it keeps the OPPONENT switch's setting and starts the usual distance away. */
   function switchOpponent(id: string): void {
     if (!(scene instanceof FightArenaScene)) return;
@@ -1534,8 +1566,9 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
     };
     if (portraitById.has(id)) show();
     else
-      void renderPortraits(app, [fight.dummyFighter.def])
-        .then(([url]) => {
+      void Promise.resolve(rosterPictures(fight.dummyFighter.def)?.face)
+        .then((ready) => ready ?? renderPortraits(app, [fight.dummyFighter.def]).then(([url]) => url))
+        .then((url) => {
           if (url) portraitById.set(id, url);
           show();
         })
@@ -2382,11 +2415,9 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       debug.tutorial = run.finished ? 'done' : (step?.id ?? 'done');
     };
   }
-  // The title first: a fresh visit, or `?home` (Leave from a page that had to be settled first).
-  const menuFirst =
-    scene instanceof FightArenaScene &&
-    ((!automated && !params.has('play')) || params.has('home') || params.has('lobby'));
   if (menuFirst) front.setOpen(true, 'title');
+  // Every card and routine that was drawn ahead of time is in place before any screen that shows it opens (owner, 25/12/2026: no blank fighters).
+  showReadyPictures();
   // Back from a Stickman Creator test fight: straight into the pane it was started from (the Builder, the Ability Studio or the Generator).
   if (menuFirst && params.has('creator') && isAdminName(playerName)) {
     front.setOpen(false);
@@ -2454,19 +2485,29 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       if (scene instanceof FightArenaScene)
         defs.push(scene.playerFighter.def, scene.dummyFighter.def, ...scene.squad.map((m) => m.def));
       performance.mark('portraits-start');
-      // A few at a time with a frame between: every card at once froze the page just as the fight began (owner, 23/12/2026).
-      void preparePortraits(defs);
-      const urls: string[] = [];
-      for (let i = 0; i < defs.length; i += PORTRAIT_SLICE) {
-        if (i > 0) await new Promise((done) => requestAnimationFrame(() => setTimeout(done, 0)));
-        urls.push(...(await renderPortraits(app, defs.slice(i, i + PORTRAIT_SLICE))));
-        // Each card fills as soon as its picture is drawn, so nobody looks at a page of empty ones on a slow device.
-        fighters.slice(i, i + PORTRAIT_SLICE).forEach((f, k) => {
-          menu.setPortrait(f.id, urls[i + k]!);
-          front.setPortrait(f.id, urls[i + k]!);
-          portraitById.set(f.id, urls[i + k]!);
-          characterPicker.setPortrait(f.id, urls[i + k]!);
-          opponentPicker.setPortrait(f.id, urls[i + k]!);
+      const urls = defs.map((d) => rosterPictures(d)?.face ?? '');
+      const show = (i: number): void => {
+        const id = fighters[i]?.id;
+        if (id === undefined || !urls[i]) return;
+        showFace(id, urls[i]!);
+      };
+      urls.forEach((_, i) => {
+        show(i);
+      });
+      // Only a fighter whose look was changed is drawn here, a few at a time with a frame between: every card at once froze the page just as the fight
+      // began (owner, 23/12/2026).
+      const missing = defs.flatMap((_, i) => (urls[i] ? [] : [i]));
+      if (missing.length > 0) void preparePortraits(missing.map((i) => defs[i]!));
+      for (let at = 0; at < missing.length; at += PORTRAIT_SLICE) {
+        if (at > 0) await new Promise((done) => requestAnimationFrame(() => setTimeout(done, 0)));
+        const slice = missing.slice(at, at + PORTRAIT_SLICE);
+        const drawn = await renderPortraits(
+          app,
+          slice.map((i) => defs[i]!),
+        );
+        slice.forEach((i, k) => {
+          urls[i] = drawn[k]!;
+          show(i);
         });
       }
       performance.mark('portraits-end');
@@ -2490,11 +2531,17 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
   const stripSize = isLiteTier(readTierSignals(params)) ? STRIP_LITE : STRIP_FULL;
   const lite = stripSize === STRIP_LITE;
   document.documentElement.classList.toggle('lite', lite);
-  const stripping = new Set<string>(); // ids drawn or being drawn
+  const stripping = new Set<string>(); // ids ready, drawn or being drawn
+  const noFilm = new Set<string>(); // ids whose ready-made routine this browser could not play
   let stripQueue: Promise<void> = Promise.resolve();
   const drawStripsFor = (ids: readonly string[]): Promise<void> => {
-    const todo = ids.filter((id) => !stripping.has(id));
-    for (const id of todo) stripping.add(id);
+    const todo = ids.filter((id) => {
+      if (stripping.has(id)) return false;
+      stripping.add(id);
+      const film = noFilm.has(id) ? null : rosterPictures(resolveCharacter(id, tunedLibrary()))?.film;
+      if (film) front.setStrip(id, film);
+      return !film;
+    });
     if (todo.length === 0) return stripQueue;
     // One drawing job at a time, so choosing quickly never piles up work on the page.
     stripQueue = stripQueue.then(async () => {
@@ -2540,6 +2587,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       // drawn now; the rest are drawn as they are picked (`front.showStance`).
       const order = [chosen, ...fighters.map((f) => f.id).filter((id) => id !== chosen)];
       await drawStripsFor(lite ? [chosen] : order);
+      void pruneStrips();
       performance.mark('select-strips-end');
       debug.timings.selectStripsMs = performance.measure(
         'select-strips',
@@ -2551,6 +2599,12 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
     }
   };
   front.showStance = (id) => void drawStripsFor([id]);
+  front.onFilmFailed = (id) => {
+    if (noFilm.has(id)) return;
+    noFilm.add(id);
+    stripping.delete(id);
+    void drawStripsFor([id]);
+  };
   // The fighters in this fight come first, alone and at once (owner, 18/12/2026: portraits appear much faster): a handful of faces for the top bar and the roster,
   // instead of waiting behind every card of the Admin Panel in the big batch below.
   const drawFightPortraits = async (): Promise<void> => {
@@ -2558,7 +2612,8 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
     try {
       const defs = [scene.playerFighter.def, scene.dummyFighter.def, ...scene.squad.map((m) => m.def)];
       performance.mark('fight-portraits-start');
-      const urls = await renderPortraits(app, defs);
+      const ready = defs.map((d) => rosterPictures(d)?.face);
+      const urls = ready.every((u) => u !== undefined) ? ready : await renderPortraits(app, defs);
       performance.mark('fight-portraits-end');
       debug.timings.fightPortraitsMs = performance.measure(
         'fight-portraits',
@@ -2609,10 +2664,12 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
   // (owner, 13/11/2026); asked again on any input if it was ever lost.
   if (fullscreenWanted) keepFullscreen();
   if (touchDevice) showHomeScreenHint();
-  applySharpness = (): void => {
+  let chosenDetail = graphicsDetail();
+  applyEase = (): void => {
+    setGraphicsDetail(governor.eased(chosenDetail));
+    pace();
     // Texture: how sharp the whole picture is drawn, as a share of the screen's pixel ratio.
-    const resolution =
-      clampPixelRatio(window.devicePixelRatio) * TEXTURE_SCALE[graphicsDetail().texture] * governor.scale;
+    const resolution = clampPixelRatio(window.devicePixelRatio) * TEXTURE_SCALE[chosenDetail.texture] * governor.scale;
     if (Math.abs(app.renderer.resolution - resolution) > 0.01) {
       app.renderer.resolution = resolution;
       app.renderer.resize(app.screen.width, app.screen.height);
@@ -2622,9 +2679,8 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
     const lite = isLiteTier(readTierSignals(params));
     const s = settings.current;
     setGraphicsQuality(resolveGraphics(s.graphics, lite));
-    const detail = resolveDetail(s.graphics, s.graphicsCustom, lite, s.performanceMode);
-    setGraphicsDetail(detail);
-    applySharpness();
+    chosenDetail = resolveDetail(s.graphics, s.graphicsCustom, lite, s.performanceMode);
+    applyEase();
   };
   applyGraphics();
   settings.onChange(() => {

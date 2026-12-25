@@ -66,6 +66,9 @@ export function timingOf(def: AbilityDef, channelled: boolean): MoveTiming {
       // A hop out of reach is the answer to a blow, not something a blow spoils.
       answersThreat: d.hop !== undefined,
     };
+  // The painting is only worth starting if there is time to finish it.
+  if (d.type === 'masterpiece')
+    return { exposedS: def.castS + d.drawS, breakable: channelled, needsTarget: false, answersThreat: false };
   return {
     exposedS: def.castS + (channelled ? CHANNEL_WORTH_S : 0),
     breakable: def.interruptible || channelled,

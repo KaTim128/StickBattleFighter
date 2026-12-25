@@ -7,6 +7,7 @@ import {
   type InkSlash,
   type InkWorld,
   type Masterpiece,
+  RUIN_S,
   type Serpent,
   type Vortex,
 } from '../abilities/ink-world';
@@ -14,6 +15,7 @@ import { smoothPath } from '../rendering/ink-parts';
 import { ISO_T } from '../rendering/projection';
 import { drawBison, floorOval } from './bison-vfx';
 import { drawBatVortex } from './creature-vfx';
+import { BLACK, brush, clamp01, ease, floorCircle, INK_LIT, PALE, ribbon } from './ink-strokes';
 
 type Point = { x: number; y: number };
 type Project = (x: number, y: number, z?: number) => Point;
@@ -42,38 +44,13 @@ export interface Prey {
  * arena, the hanging scroll and the monster drawn on it stroke by stroke. Everything is a layered ink stroke (black body, pale rim
  * light, wet highlights) so it reads on any floor.
  */
-const BLACK = 0x050507;
 const INK = 0x15151b;
-const INK_LIT = 0x34343f;
-const PALE = 0xf2eee3;
 const PAPER = 0xe9dfc6;
 const PAPER_SHADE = 0xc9bd9c;
 const WOOD = 0x4a2c18;
 /** The scroll is a modest hanging picture, not a wall: about a metre wide and two high. */
 const SCROLL_W_M = 1.05;
 const SCROLL_H_M = 1.9;
-
-/** A tapered ribbon through projected points `pts` with `widths` (screen metres). */
-function ribbon(g: Graphics, rawPts: readonly Point[], rawWidths: readonly number[], colour: number, alpha = 1): void {
-  if (rawPts.length < 2) return;
-  const { pts, widths } = smoothPath(rawPts, rawWidths);
-  const left: Point[] = [];
-  const right: Point[] = [];
-  for (let i = 0; i < pts.length; i++) {
-    const a = pts[Math.max(0, i - 1)]!;
-    const b = pts[Math.min(pts.length - 1, i + 1)]!;
-    const dx = b.x - a.x;
-    const dy = b.y - a.y;
-    const l = Math.hypot(dx, dy) || 1;
-    const w = (widths[Math.min(i, widths.length - 1)] ?? 0.05) / 2;
-    left.push({ x: pts[i]!.x - (dy / l) * w, y: pts[i]!.y + (dx / l) * w });
-    right.push({ x: pts[i]!.x + (dy / l) * w, y: pts[i]!.y - (dx / l) * w });
-  }
-  g.poly([...left, ...right.reverse()].flatMap((p) => [p.x, p.y])).fill({ color: colour, alpha });
-}
-
-const ease = (k: number): number => k * k * (3 - 2 * k);
-const clamp01 = (k: number): number => Math.max(0, Math.min(1, k));
 
 /** A spray of tiny ink drops flung from `at` (deterministic from `seed` and the clock, so it needs no state). */
 function splatter(g: Graphics, at: Point, radius: number, k: number, seed: number, count = 12): void {
@@ -121,7 +98,7 @@ function serpent(
       pts.push(
         P(s.home.x + dirx * along - diry * wob, s.home.y + diry * along + dirx * wob, 0.6 + Math.sin(u * 6) * 0.25),
       );
-      widths.push(0.05 + 0.1 * Math.sin(Math.min(1, u * 1.2) * Math.PI) + 0.02);
+      widths.push(0.07 + 0.2 * Math.sin(Math.min(1, u * 1.2) * Math.PI));
     }
     ribbon(
       g,
@@ -133,8 +110,6 @@ function serpent(
     ribbon(g, pts, widths, BLACK);
     const tip = pts[pts.length - 1]!;
     g.circle(tip.x, tip.y, 0.07).fill({ color: PALE, alpha: 0.9 });
-    g.circle(tip.x, tip.y, 0.16).fill({ color: PALE, alpha: 0.18 });
-    splatter(g, tip, 0.35, (t * 1.7) % 1, tip.x * 7, 6);
     return;
   }
   // The living body: along the recorded path, newest (head) first, tapering to a fine tail that ripples.
@@ -160,7 +135,8 @@ function serpent(
         z + Math.sin(t * 5 + i) * 0.05 + Math.sin(t * 8 - i * 0.75) * 0.03,
       ),
     );
-    widths.push(0.34 * (1 - u * 0.8) ** 0.9 + 0.025);
+    // A slim neck, a thick muscular middle, a whip of a tail.
+    widths.push(0.03 + 0.4 * Math.sin(Math.PI * (0.2 + 0.8 * u) ** 0.75) ** 0.7 * (1 - 0.25 * u));
   }
   // Which graphics each piece of the body goes to: normally one; round a prey the coils behind it and the coils in front of it are
   // drawn on either side of the target's own figure, so the snake visibly passes behind it and in front of it.
@@ -206,54 +182,50 @@ function serpent(
       // In front of the body when this stretch is on the camera's side of it (the camera looks along (-1, -1)); not yet wound = in front.
       sides?.push(w < 0.5 || (lie > 0.5 ? Math.cos(a) > 0 : Math.cos(a) + Math.sin(a) > 0));
     }
-    // Ink flung off the strike, then a few drops where it squeezes.
-    splatter(g, P(preyAt.x, preyAt.y, lift + 0.9), 0.5, clamp01(s.phaseS / 0.5), s.x * 3, s.phaseS < 0.5 ? 14 : 4);
   }
   const body = (target: Graphics, bp: readonly Point[], bw: readonly number[]): void => {
     if (bp.length < 2) return;
-    ribbon(
-      target,
-      bp,
-      bw.map((w) => w + 0.04),
-      PALE,
-      0.28 * fade,
-    );
-    ribbon(target, bp, bw, BLACK, fade);
-    ribbon(
-      target,
-      bp.map((p) => ({ x: p.x - 0.015, y: p.y - 0.03 })),
-      bw.map((w) => w * 0.25),
-      INK_LIT,
-      0.8 * fade,
-    );
-    // Texture: an alternating diamond pattern of lighter wash down the back, a pale belly edge on the lower side, banded scale lines,
-    // and dry-brush speckle, so it reads as a scaled snake rather than a plain ribbon.
+    // A round body in three flat paints: the pale rim of light, the black flank, a lit back with a row of diamonds down it, and a pale banded belly.
+    const side = (i: number): Point => {
+      const [a, b] = [bp[Math.max(0, i - 1)]!, bp[Math.min(bp.length - 1, i + 1)]!];
+      const l = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+      const n = { x: -(b.y - a.y) / l, y: (b.x - a.x) / l };
+      return n.y > 0 ? { x: -n.x, y: -n.y } : n; // always the upper side
+    };
+    const shift = (k: number): Point[] =>
+      bp.map((p, i) => {
+        const n = side(i);
+        return { x: p.x + n.x * bw[i]! * k, y: p.y + n.y * bw[i]! * k };
+      });
+    const wide = (k: number, add = 0): number[] => bw.map((w) => w * k + add);
+    ribbon(target, bp, wide(1, 0.045), PALE, fade);
+    ribbon(target, bp, wide(1), BLACK, fade);
+    ribbon(target, shift(0.17), wide(0.5), INK_LIT, fade);
+    ribbon(target, shift(-0.36), wide(0.2), 0xb9b4a6, fade);
+    ribbon(target, shift(0.36), wide(0.07), PALE, 0.85 * fade);
+    const [back, belly] = [shift(0.17), shift(-0.36)];
     for (let i = 1; i < bp.length - 1; i++) {
-      const p = bp[i]!;
-      const q = bp[i - 1]!;
+      const [p, q, w] = [back[i]!, back[i - 1]!, bw[i]!];
       const l = Math.hypot(p.x - q.x, p.y - q.y) || 1;
-      const nx = -(p.y - q.y) / l;
-      const ny = (p.x - q.x) / l;
-      const w = bw[i]! * 0.5;
-      if (i % 2 === 0) {
-        target
-          .poly([
-            p.x + (q.x - p.x) * 0.9,
-            p.y + (q.y - p.y) * 0.9,
-            p.x + nx * w * 0.55,
-            p.y + ny * w * 0.55,
-            p.x - (q.x - p.x) * 0.9,
-            p.y - (q.y - p.y) * 0.9,
-            p.x - nx * w * 0.55,
-            p.y - ny * w * 0.55,
-          ])
-          .fill({ color: INK_LIT, alpha: 0.55 * fade });
-      }
+      const [ux, uy] = [(q.x - p.x) / l, (q.y - p.y) / l];
+      const half = Math.min(l * 0.42, w * 0.42);
       target
-        .moveTo(p.x + nx * w * 0.95, p.y + ny * w * 0.95)
-        .lineTo(p.x - nx * w * 0.95, p.y - ny * w * 0.95)
-        .stroke({ width: 0.007, color: PALE, alpha: 0.22 * fade });
-      target.circle(p.x + nx * w * 0.8, p.y + ny * w * 0.8 + 0.01, w * 0.14).fill({ color: PALE, alpha: 0.35 * fade });
+        .poly([
+          p.x + ux * half,
+          p.y + uy * half,
+          p.x - uy * w * 0.17,
+          p.y + ux * w * 0.17,
+          p.x - ux * half,
+          p.y - uy * half,
+          p.x + uy * w * 0.17,
+          p.y - ux * w * 0.17,
+        ])
+        .fill({ color: BLACK, alpha: fade });
+      const c = belly[i]!;
+      target
+        .moveTo(c.x - uy * w * 0.12, c.y + ux * w * 0.12)
+        .lineTo(c.x + uy * w * 0.12, c.y - ux * w * 0.12)
+        .stroke({ width: 0.016, color: BLACK, alpha: fade });
     }
   };
   if (sides && layers) {
@@ -266,61 +238,106 @@ function serpent(
       start = i;
     }
   } else body(g, pts, widths);
-  // The head: a wedge with two whiskers, horns and a white eye; the jaw opens as it strikes.
+  // The head: a viper's, broad at the jaw, with swept horns, a white slit of an eye and long fangs; the jaws open wide as it closes in.
   const hg = layers && sides ? layers.front : g;
   const head = pts[0]!;
   const next = pts[Math.min(2, pts.length - 1)]!;
   const ang = Math.atan2(head.y - next.y, head.x - next.x);
   const hx = Math.cos(ang);
   const hy = Math.sin(ang);
-  const nx = -hy;
-  const ny = hx;
-  const gape = s.phase === 'hunt' ? 0.5 + 0.5 * Math.sin(t * 6) * 0.3 : 0.9;
-  const pt = (a: number, b: number): number[] => [head.x + hx * a + nx * b, head.y + hy * a + ny * b];
-  hg.poly([
-    ...pt(-0.12, -0.17),
-    ...pt(0.22, -0.09 - 0.03 * gape),
-    ...pt(0.34, -0.02),
-    ...pt(0.22, 0.02),
-    ...pt(-0.1, 0.17),
-  ]).fill({ color: BLACK, alpha: fade });
-  hg.poly([...pt(0.02, 0.06), ...pt(0.3, 0.03 + 0.12 * gape), ...pt(0.2, 0.12 + 0.12 * gape), ...pt(-0.06, 0.15)]).fill(
-    {
-      color: INK,
-      alpha: fade,
-    },
-  );
-  hg.poly([...pt(-0.02, -0.14), ...pt(-0.2, -0.3), ...pt(0.04, -0.17)]).fill({ color: BLACK, alpha: fade });
-  hg.circle(head.x + hx * 0.12 + nx * -0.07, head.y + hy * 0.12 + ny * -0.07, 0.03).fill({ color: PALE, alpha: fade });
-  // The brow ridge over the eye, a forked tongue flicking out, and fangs when the jaw opens.
-  hg.moveTo(...(pt(0.0, -0.1) as [number, number]))
-    .lineTo(...(pt(0.2, -0.13) as [number, number]))
-    .stroke({ width: 0.02, color: INK_LIT, alpha: fade, cap: 'round' });
+  // `up` is always the side of the head nearer the top of the picture, so it never swims upside down.
+  const flip = hx < 0 ? -1 : 1;
+  const [nx, ny] = [hy * flip, -hx * flip];
+  const gape = s.phase === 'hunt' ? 0.35 + 0.3 * (0.5 + 0.5 * Math.sin(t * 6)) : 0.75;
+  const pt = (a: number, b: number): [number, number] => [head.x + hx * a + nx * b, head.y + hy * a + ny * b];
+  const face = (q: readonly (readonly [number, number])[]): number[] => q.flatMap((c) => pt(c[0], c[1]));
+  const line = { width: 0.03, color: PALE, alpha: fade, join: 'round' } as const;
+  /** The lower jaw swings down from the cheek. */
+  const jaw = (a: number, b: number): readonly [number, number] => {
+    const [c, k] = [Math.cos(gape), Math.sin(gape)];
+    return [(a + 0.04) * c + b * k - 0.04, -(a + 0.04) * k + b * c];
+  };
   const flick = (Math.sin(t * 11) + 1) / 2;
-  const t0 = pt(0.34, -0.01);
-  const t1 = pt(0.34 + 0.16 + 0.14 * flick, -0.01);
-  hg.moveTo(t0[0]!, t0[1]!).lineTo(t1[0]!, t1[1]!).stroke({ width: 0.012, color: 0xb01c24, alpha: fade, cap: 'round' });
-  for (const k of [-1, 1]) {
-    const f1 = pt(0.34 + 0.16 + 0.14 * flick, -0.01);
-    const f2 = pt(0.34 + 0.24 + 0.14 * flick, -0.01 + k * 0.05);
-    hg.moveTo(f1[0]!, f1[1]!)
-      .lineTo(f2[0]!, f2[1]!)
-      .stroke({ width: 0.01, color: 0xb01c24, alpha: fade, cap: 'round' });
-  }
-  if (gape > 0.6) {
-    for (const o of [0.12, 0.2]) {
-      const fa = pt(o, 0.05);
-      const fb = pt(o + 0.01, 0.1 + 0.05 * gape);
-      hg.moveTo(fa[0]!, fa[1]!).lineTo(fb[0]!, fb[1]!).stroke({ width: 0.012, color: PALE, alpha: fade, cap: 'round' });
-    }
-  }
-  for (const k of [-1, 1]) {
-    const wp = [0, 1, 2, 3].map((i) => ({
-      x: head.x + hx * (0.2 - i * 0.12) + nx * k * (0.06 + i * 0.07) + Math.sin(t * 6 + i) * 0.02,
-      y: head.y + hy * (0.2 - i * 0.12) + ny * k * (0.06 + i * 0.07) + Math.cos(t * 6 + i) * 0.02,
-    }));
-    ribbon(hg, wp, [0.022, 0.018, 0.012, 0.004], BLACK, fade);
-  }
+  const tongue = 0.34 + 0.16 * flick;
+  for (const [a0, b0, a1, b1, w] of [
+    [0.12, -0.04, tongue, -0.1, 0.03],
+    [tongue, -0.1, tongue + 0.11, -0.05, 0.018],
+    [tongue, -0.1, tongue + 0.1, -0.16, 0.018],
+  ] as const)
+    hg.moveTo(...pt(a0, b0))
+      .lineTo(...pt(a1, b1))
+      .stroke({ width: w, color: 0xc4202b, alpha: fade, cap: 'round' });
+  hg.poly(face([jaw(-0.16, 0.02), jaw(0.04, 0.02), jaw(0.36, 0), jaw(0.38, -0.05), jaw(0.2, -0.11), jaw(-0.14, -0.13)]))
+    .fill({ color: BLACK, alpha: fade })
+    .stroke(line);
+  hg.poly(face([jaw(0.02, 0.0), jaw(0.33, -0.015), jaw(0.18, -0.05)])).fill({ color: 0x7a1420, alpha: fade });
+  for (const a of [0.2, 0.3])
+    hg.poly(face([jaw(a, 0), jaw(a + 0.045, 0), jaw(a + 0.03, 0.08)])).fill({ color: PALE, alpha: fade });
+  // Two horns swept back, the far one behind the skull.
+  for (const [root, lift] of [
+    [-0.02, 0.4],
+    [-0.1, 0.33],
+  ] as const)
+    hg.poly(
+      face([
+        [root, 0.12],
+        [root - 0.16, lift - 0.12],
+        [root - 0.38, lift],
+        [root - 0.2, lift - 0.2],
+        [root - 0.13, 0.08],
+      ]),
+    )
+      .fill({ color: BLACK, alpha: fade })
+      .stroke(line);
+  hg.poly(
+    face([
+      [-0.2, -0.08],
+      [-0.24, 0.1],
+      [-0.06, 0.18],
+      [0.14, 0.17],
+      [0.34, 0.09],
+      [0.46, 0.05],
+      [0.47, -0.01],
+      [0.3, 0],
+      [0.08, -0.04],
+    ]),
+  )
+    .fill({ color: BLACK, alpha: fade })
+    .stroke(line);
+  hg.poly(
+    face([
+      [-0.14, 0.1],
+      [-0.02, 0.15],
+      [0.14, 0.14],
+      [0.32, 0.08],
+      [0.12, 0.1],
+      [-0.06, 0.08],
+    ]),
+  ).fill({
+    color: INK_LIT,
+    alpha: fade,
+  });
+  hg.poly(
+    face([
+      [0.05, 0.04],
+      [0.2, 0.075],
+      [0.13, 0.1],
+    ]),
+  ).fill({ color: 0xffffff, alpha: fade });
+  hg.poly(
+    face([
+      [0.36, 0.01],
+      [0.42, 0.01],
+      [0.375, -0.15],
+    ]),
+  ).fill({ color: PALE, alpha: fade });
+  hg.poly(
+    face([
+      [0.24, 0],
+      [0.285, 0],
+      [0.25, -0.09],
+    ]),
+  ).fill({ color: PALE, alpha: fade });
 }
 
 /** A repeatable pseudo-random number in 0..1. */
@@ -398,52 +415,6 @@ function bull(f: Graphics, g: Graphics, P: Project, b: Bull, t: number): void {
   const headLow = pawing || charging ? 1 : phase === 'form' ? 0.4 : 0;
   const heave = pawing ? Math.sin(t * 9) * 0.03 : charging ? Math.sin(b.gait * 2) * 0.05 : Math.sin(t * 2) * 0.015;
 
-  // The burst of ink it rises from: an irregular black pool spreading over the ground, with radial streaks and flung drops.
-  const burstK = b.phase === 'form' ? ease(clamp01(b.phaseS / (spec.formS * 0.8))) : 1;
-  const poolA = bison
-    ? 0
-    : (b.phase === 'form' ? 0.95 : b.phase === 'paw' ? 0.85 : 0.55 * (1 - fadeOut)) *
-      (b.phase === 'fade' ? 1 - fadeOut : 1);
-  if (poolA > 0.02) {
-    const R = 2.6 * S * burstK;
-    const ring: Point[] = [];
-    const pool: Point[] = []; // the same ring in map metres, for the floor layer
-    for (let i = 0; i < 28; i++) {
-      const a = (i / 28) * Math.PI * 2;
-      const r = R * (0.72 + noise(i * 3.7) * 0.32) * (0.9 + 0.1 * Math.sin(t * 2 + i));
-      pool.push({ x: b.home.x + Math.cos(a) * r, y: b.home.y + Math.sin(a) * r });
-      ring.push(P(pool[i]!.x, pool[i]!.y, 0.02));
-    }
-    const round = smoothPath([...ring, ring[0]!, ring[1]!], new Array(ring.length + 2).fill(0.1), 4).pts;
-    f.poly(pool.flatMap((p) => [p.x, p.y])).fill({ color: BODY, alpha: poolA * 0.35 });
-    g.poly(round.flatMap((p) => [p.x, p.y])).fill({ color: BODY, alpha: poolA * 0.8 });
-    for (let i = 0; i < 9; i++) {
-      const a = (i / 9) * Math.PI * 2 + noise(i) * 0.5;
-      const r0 = R * 0.5;
-      const r1 = R * (1.05 + noise(i * 2.3) * 0.5) * (b.phase === 'form' ? 1 : 0.9);
-      ribbon(
-        g,
-        [
-          P(b.home.x + Math.cos(a) * r0, b.home.y + Math.sin(a) * r0, 0.03),
-          P(b.home.x + Math.cos(a + 0.1) * (r0 + r1) * 0.5, b.home.y + Math.sin(a + 0.1) * (r0 + r1) * 0.5, 0.03),
-          P(b.home.x + Math.cos(a) * r1, b.home.y + Math.sin(a) * r1, 0.03),
-        ],
-        [0.12, 0.08, 0.01],
-        BODY,
-        poolA * 0.85,
-      );
-    }
-    if (b.phase === 'form') splatter(g, P(b.home.x, b.home.y, 0.9), 1.8, burstK, 3.3, 22);
-  }
-  // Ground dust and ink kicked up behind a galloping bull.
-  if (charging && b.speed > 1) {
-    for (let i = 0; i < Math.min(10, b.trail.length); i += 1) {
-      const p = b.trail[Math.min(b.trail.length - 1, i * 2)]!;
-      const k = i / 10;
-      const q = P(p.x + (noise(i * 5.1) - 0.5) * 0.7, p.y + (noise(i * 2.9) - 0.5) * 0.7, 0.1 + k * 0.5);
-      g.circle(q.x, q.y, 0.1 + k * 0.28).fill({ color: i % 3 === 0 ? BODY : 0x7a6f62, alpha: 0.35 * (1 - k) * alpha });
-    }
-  }
   // The shadow.
   f.poly(floorOval(b.x, b.y, Math.cos(b.heading), Math.sin(b.heading), 1.1 * S, 0.5 * S)).fill({
     color: BODY,
@@ -707,30 +678,36 @@ function bull(f: Graphics, g: Graphics, P: Project, b: Bull, t: number): void {
     .lineTo(e0.x + 0.03, e0.y + 0.02)
     .stroke({ width: 0.03, color: BODY, alpha, cap: 'round' });
   horn(1, alpha);
+}
 
-  // Ink flecks thrown off it and, when it is dissolving, a scatter of drops.
-  if (!bison) splatter(g, L(0, 1.0), 1.4, (t * 0.6) % 1, b.x * 3.1, charging ? 8 : 4);
-  if (!bison && fadeOut > 0.02) splatter(g, L(0, 1.0), 2.6, fadeOut, b.x * 5.3 + b.y, 24);
-  // The ram: the horns bursting into a great splash of ink where they landed.
-  if (b.phase === 'ram' && b.burstAt) {
-    const k = clamp01(b.phaseS / BULL_BURST_S);
-    const c = P(b.burstAt.x, b.burstAt.y, 0.9);
-    for (let i = 0; i < 12; i++) {
-      const a = (i / 12) * Math.PI * 2 + noise(i) * 0.4;
-      const r1 = (0.5 + noise(i * 3) * 0.9) * ease(k) * 1.8;
-      ribbon(
-        g,
-        [
-          { x: c.x + Math.cos(a) * 0.1, y: c.y + Math.sin(a) * 0.1 * ISO_T * 1.4 },
-          { x: c.x + Math.cos(a) * r1 * 0.6, y: c.y + Math.sin(a) * r1 * 0.6 * ISO_T * 1.4 },
-          { x: c.x + Math.cos(a) * r1, y: c.y + Math.sin(a) * r1 * ISO_T * 1.4 },
-        ],
-        [0.1, 0.07, 0.012],
-        BODY,
-        0.9 * (1 - k),
-      );
+/** What the bull does to the floor: a brush circle painted round it as it is drawn up, and strokes of ink left by its hooves as it charges. */
+function bullTracks(f: Graphics, g: Graphics, P: Project, b: Bull): void {
+  const spec = b.spec;
+  if (b.phase === 'form' || b.phase === 'paw') {
+    const k = b.phase === 'form' ? clamp01(b.phaseS / spec.formS) : 1;
+    const gone = b.phase === 'paw' ? ease(clamp01(b.phaseS / (spec.pawS * 0.8))) : 0;
+    f.circle(b.home.x, b.home.y, 1.5 * ease(k)).fill({ color: BLACK, alpha: 0.4 * (1 - gone) });
+    floorCircle(f, b.home.x, b.home.y, 1.75, 0.3, b.heading + 2.4, ease(k), 1 - gone);
+  }
+  if (b.phase === 'charge' && b.speed > 1) {
+    const [hx, hy] = [Math.cos(b.heading), Math.sin(b.heading)];
+    const trail = b.trail.slice(0, 14);
+    for (const side of [-0.42, 0, 0.42]) {
+      const pts = trail.map((p) => ({ x: p.x - hy * side - hx * 0.7, y: p.y + hx * side - hy * 0.7 }));
+      if (pts.length > 2) brush(f, pts, side === 0 ? 0.34 : 0.2, 0.85, 0);
     }
-    splatter(g, c, 2.2, k, 7.7, 26);
+    // Speed strokes in the air on both flanks.
+    for (const [side, z, i] of [
+      [-0.75, 0.7, 0],
+      [0.75, 1.0, 1],
+      [-0.75, 1.35, 2],
+    ] as const) {
+      const from = 0.5 + ((b.gait * 0.35 + i * 0.33) % 1) * 0.9;
+      const pts = [0, 0.5, 1].map((u) =>
+        P(b.x - hx * (from + u * 1.5) - hy * side, b.y - hy * (from + u * 1.5) + hx * side, z),
+      );
+      brush(g, pts, 0.1, 0.9, 1);
+    }
   }
 }
 
@@ -813,8 +790,8 @@ function vortex(f: Graphics, g: Graphics, P: Project, v: Vortex, t: number): voi
 }
 
 /**
- * Ink Slash: one fast calligraphy brush swipe. The stroke is thin where the brush lands, swells to a heavy belly, then tapers and
- * breaks into dry-brush bristle streaks at the tail, with a bright wet leading tip and flicked drops.
+ * Ink Slash: one fast calligraphy brush swipe. The stroke is thin where the brush lands, swells to a heavy belly, then tapers to
+ * a fine tail, with one crisp pale edge, two dry hairs beside it and a bright wet leading tip.
  */
 function inkSlash(g: Graphics, P: Project, sl: InkSlash): void {
   const k = clamp01(sl.ageS / 0.4);
@@ -829,47 +806,28 @@ function inkSlash(g: Graphics, P: Project, sl: InkSlash): void {
   const head = a0 + span * sweep;
   const n = 18;
   const fade = 1 - ease(clamp01((k - 0.35) / 0.65));
-  const stroke = (rOff: number, lift: number, wMul: number, from: number): { pts: Point[]; widths: number[] } => {
-    const pts: Point[] = [];
-    const widths: number[] = [];
-    for (let i = 0; i < n; i++) {
+  const stroke = (rOff: number, lift: number): Point[] =>
+    Array.from({ length: n }, (_, i) => {
       const u = i / (n - 1);
       const a = a0 + (head - a0) * u;
       const r = sl.reachM * reachMul * (0.8 + 0.2 * Math.sin(u * Math.PI)) + rOff;
-      pts.push(P(sl.x + Math.cos(a) * r, sl.y + Math.sin(a) * r, 1.0 + lift + 0.12 * Math.sin(u * Math.PI)));
-      // thin entry, heavy belly in the first half, long tapering tail towards the head of the swing
-      const body = Math.sin(Math.min(1, u * 1.15) * Math.PI) ** 0.8;
-      widths.push((0.03 + 0.3 * body) * heavy * wMul * (u < from ? 0 : 1));
-    }
-    return { pts, widths };
-  };
-  const main = stroke(0, 0, 1, 0);
-  ribbon(
-    g,
-    main.pts,
-    main.widths.map((w) => w + 0.05),
-    PALE,
-    0.45 * fade,
-  );
-  ribbon(g, main.pts, main.widths, BLACK, fade);
-  // dry-brush bristle streaks trailing off the heavy part of the stroke
-  for (let j = 0; j < 4; j++) {
-    const s2 = stroke((j - 1.5) * 0.11, 0.02 * j, 0.16, 0.12 + j * 0.05);
-    ribbon(g, s2.pts, s2.widths, BLACK, 0.85 * fade);
-  }
-  const glint = stroke(0.02, 0.05, 0.1, 0.3);
-  ribbon(g, glint.pts, glint.widths, PALE, 0.65 * fade);
-  // wet bright tip where the brush is now, and the drops flicked off it
-  const tip = main.pts[main.pts.length - 1]!;
-  if (sweep < 1) g.circle(tip.x, tip.y, 0.09).fill({ color: PALE, alpha: 0.8 });
-  splatter(g, tip, 1.0, k, sl.x * 13, 14);
+      return P(sl.x + Math.cos(a) * r, sl.y + Math.sin(a) * r, 1.0 + lift + 0.12 * Math.sin(u * Math.PI));
+    });
+  const main = stroke(0, 0);
+  brush(g, main, 0.34 * heavy, fade, flip > 0 ? -1 : 1);
+  // Two dry hairs of the brush following inside the stroke.
+  brush(g, stroke(-0.26, 0.02), 0.06 * heavy, fade, 0);
+  brush(g, stroke(-0.38, 0.03), 0.035 * heavy, fade, 0);
+  // The wet tip where the brush is now.
+  const tip = main[main.length - 1]!;
+  if (sweep < 1) g.circle(tip.x, tip.y, 0.08).fill({ color: PALE, alpha: 0.9 });
 }
 
-/** A stick figure brushed onto the floor in quick strokes: head, body, arms, then legs, with an ink pool spreading beneath it. */
-function drawnFigure(f: Graphics, g: Graphics, P: Project, fig: DrawnFigure, t: number): void {
+/** A stick figure brushed onto the floor in quick strokes: head, body, arms, then legs, inside a brush circle on the floor. */
+function drawnFigure(f: Graphics, g: Graphics, P: Project, fig: DrawnFigure): void {
   const total = fig.spec.drawS ?? 0.5;
   const k = clamp01(fig.ageS / total);
-  f.ellipse(fig.x, fig.y, 0.95 * ease(k), 0.95 * ease(k) * 0.9).fill({ color: BLACK, alpha: 0.55 });
+  floorCircle(f, fig.x, fig.y, 0.85, 0.2, -2.2, k, 1);
   const strokes: Point[][] = [
     // head (a loop), body, both arms in one stroke, then the legs
     Array.from({ length: 9 }, (_, i) => ({
@@ -916,7 +874,6 @@ function drawnFigure(f: Graphics, g: Graphics, P: Project, fig: DrawnFigure, t: 
   if (tip) {
     const p: Point = tip;
     g.circle(p.x, p.y, 0.06).fill({ color: PALE, alpha: 0.9 });
-    splatter(g, p, 0.3, (t * 3) % 1, p.x * 7, 5);
   }
 }
 
@@ -1051,8 +1008,12 @@ const MONSTER_STROKES: readonly Stroke[] = [
 function masterpiece(f: Graphics, g: Graphics, P: Project, m: Masterpiece, t: number): void {
   const awakening = m.awakenS > 0;
   const k = awakening ? 1 : clamp01(m.ageS / m.drawS);
+  // Spoilt: the wet ink runs down off the page, the page goes grey, and the scroll drops.
+  const ruin = clamp01(m.ruinS / RUIN_S);
   // The arena dims for the ritual, brightens as the monster tears free.
-  const dim = awakening ? clamp01(1 - m.awakenS / 1.2) : ease(clamp01(m.ageS / 0.6));
+  const dim = awakening ? clamp01(1 - m.awakenS / 1.2) : ease(clamp01(m.ageS / 0.6)) * (1 - ruin);
+  // How far the painting has come, for both fighters to read: the brush circle under it closes with the last stroke.
+  if (!awakening) floorCircle(f, m.x, m.y, 1.25, 0.22, -2.2, k, 1 - ease(ruin));
   f.circle(m.x, m.y, 12).fill({ color: BLACK, alpha: 0.3 * dim });
   f.circle(m.x, m.y, 6).fill({ color: BLACK, alpha: 0.2 * dim });
   const base = P(m.x, m.y, 0);
@@ -1060,11 +1021,11 @@ function masterpiece(f: Graphics, g: Graphics, P: Project, m: Masterpiece, t: nu
   const W = SCROLL_W_M;
   const H = SCROLL_H_M * (awakening ? 1 : unroll);
   const cx = base.x;
-  const bottom = base.y - 0.2;
+  const bottom = base.y - 0.2 + ruin ** 3 * 0.5;
   const top = bottom - H;
   // The scroll hangs in the air; it tears and falls apart when the monster comes out.
   const tear = awakening ? clamp01(m.awakenS / 0.8) : 0;
-  const alpha = awakening ? clamp01(1 - m.awakenS / 1.4) : 1;
+  const alpha = awakening ? clamp01(1 - m.awakenS / 1.4) : 1 - ease(clamp01((ruin - 0.55) / 0.45));
   g.ellipse(cx, base.y, 0.7, 0.22).fill({ color: BLACK, alpha: 0.3 * alpha });
   for (const [side, off] of [
     [-1, 0],
@@ -1111,25 +1072,33 @@ function masterpiece(f: Graphics, g: Graphics, P: Project, m: Masterpiece, t: nu
       const frac = (progress - i) * st.pts.length - (count - 1);
       pts.push({ x: sx(a[0] + (b[0] - a[0]) * clamp01(frac)), y: sy(a[1] + (b[1] - a[1]) * clamp01(frac)) });
     }
+    if (ruin > 0) {
+      // Every stroke sags and runs, some of it faster, in straight drips to the bottom of the page.
+      for (const [j, p] of pts.entries()) {
+        const run = Math.min(bottom - 0.05, p.y + H * ease(ruin) * (0.35 + 0.8 * noise(i * 5 + j)));
+        if (j % 2 === 0)
+          ribbon(g, [p, { x: p.x, y: (p.y + run) / 2 }, { x: p.x, y: run }], [0.04, 0.03, 0.05], BLACK, alpha);
+        p.y = Math.min(bottom - 0.05, p.y + H * 0.12 * ease(ruin));
+      }
+    }
     const wid = pts.map((_, j) => st.w * 1.25 * (0.7 + 0.5 * Math.sin((j / Math.max(1, pts.length - 1)) * Math.PI)));
     ribbon(g, pts, wid, BLACK, alpha);
     if (done < 1) tipAt = pts[pts.length - 1]!;
   }
   // The glowing white eye appears with the head and brightens as the drawing completes.
-  if (progress > 0.7) {
+  if (progress > 0.7 && ruin === 0) {
     const e = { x: sx(0.62), y: sy(0.67) };
     const glow = clamp01((progress - 0.7) / 3) * (awakening ? 1 : 0.5 + 0.5 * Math.sin(t * 6));
     g.circle(e.x, e.y, 0.05).fill({ color: PALE, alpha: (0.3 + 0.7 * glow) * alpha });
     g.circle(e.x, e.y, 0.14).fill({ color: PALE, alpha: 0.2 * glow * alpha });
   }
-  // The brush tip: a wet point of ink that follows the stroke, flinging drops.
-  if (tipAt && !awakening) {
+  // The brush tip: a wet point of ink that follows the stroke.
+  if (tipAt && !awakening && ruin === 0) {
     g.circle(tipAt.x, tipAt.y, 0.06).fill({ color: PALE, alpha: 0.85 });
     g.circle(tipAt.x, tipAt.y, 0.18).fill({ color: PALE, alpha: 0.15 });
-    splatter(g, tipAt, 0.4, (t * 2.4) % 1, tipAt.x * 9, 7);
   }
   // The artist's brush and the scroll are joined by a thin stream of ink while he works: the drawing really comes from his hand.
-  if (tipAt && !awakening) {
+  if (tipAt && !awakening && ruin === 0) {
     const hand = P(m.cx, m.cy, 1.5);
     const mid = { x: (hand.x + tipAt.x) / 2, y: Math.min(hand.y, tipAt.y) - 0.5 };
     g.moveTo(hand.x, hand.y)
@@ -1138,24 +1107,6 @@ function masterpiece(f: Graphics, g: Graphics, P: Project, m: Masterpiece, t: nu
     g.moveTo(hand.x, hand.y)
       .quadraticCurveTo(mid.x, mid.y, tipAt.x, tipAt.y)
       .stroke({ width: 0.012, color: PALE, alpha: 0.4 * dim, cap: 'round' });
-  }
-  // Black ink particles float up round the canvas, and a spray bursts out of it when the monster tears free.
-  for (let i = 0; i < 20; i++) {
-    const a = i * 1.7 + t * 0.6;
-    const h = ((t * 0.5 + i * 0.173) % 1) * 3.4;
-    g.circle(cx + Math.cos(a) * (0.9 + (i % 5) * 0.2), bottom - h, 0.025 + (i % 3) * 0.012).fill({
-      color: BLACK,
-      alpha: 0.7 * dim,
-    });
-  }
-  if (awakening) {
-    const kk = clamp01(m.awakenS / 1.2);
-    splatter(g, { x: cx, y: (top + bottom) / 2 }, 2.8, kk, 11, 36);
-    g.circle(cx, (top + bottom) / 2, 0.8 + 2.4 * ease(kk)).stroke({
-      width: 0.2 * (1 - kk) + 0.02,
-      color: BLACK,
-      alpha: 0.9 * (1 - kk),
-    });
   }
 }
 
@@ -1168,11 +1119,11 @@ export function drawInk(
   t: number,
   preyAt: (id: string | null) => Prey | null,
   layers: InkLayers | null = null,
-  /** Puts a bison's solid body in the scene; false while it has none. */
-  solidBison: (b: Bull) => boolean = () => false,
+  /** Puts a charging beast's solid body in the scene; false while it has none. */
+  solidBody: (b: Bull) => boolean = () => false,
 ): void {
   for (const sl of ink.slashes) inkSlash(g, P, sl);
-  for (const fig of ink.figures) drawnFigure(f, g, P, fig, t);
+  for (const fig of ink.figures) drawnFigure(f, g, P, fig);
   for (const v of ink.vortices) vortex(f, g, P, v, t);
   for (const m of ink.masterpieces) masterpiece(f, g, P, m, t);
   for (const s of ink.serpents) {
@@ -1187,9 +1138,11 @@ export function drawInk(
   for (const b of ink.bulls) {
     if (b.spec.style === 'bison') {
       // The Ancient Bison is its own animal (bison-vfx.ts), and stays on the field the whole time, fading only when its time is up.
-      drawBison(f, g, P, b, t, solidBison(b));
+      drawBison(f, g, P, b, t, solidBody(b));
       continue;
     }
-    if (b.phase === 'form' || b.phase === 'paw' || b.phase === 'charge') bull(f, g, P, b, t);
+    if (b.phase !== 'form' && b.phase !== 'paw' && b.phase !== 'charge') continue;
+    bullTracks(f, g, P, b);
+    if (!solidBody(b)) bull(f, g, P, b, t);
   }
 }

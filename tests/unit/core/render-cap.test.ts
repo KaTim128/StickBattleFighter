@@ -32,4 +32,24 @@ describe('frame cap (TD-370)', () => {
     expect(Math.abs(oneSecond(120, 60).steps - oneSecond(120, Number.POSITIVE_INFINITY).steps)).toBe(0);
     expect(oneSecond(120, Number.POSITIVE_INFINITY).frames).toBe(120);
   });
+
+  it('a slow pace behind a menu ends with the menu: the next display frame is drawn', () => {
+    let next: ((t: number) => void) | null = null;
+    let frames = 0;
+    const loop = new GameLoop({ update: () => {}, render: () => frames++ }, undefined, {
+      request: (cb) => {
+        next = cb;
+        return 1;
+      },
+      cancel: () => {},
+    });
+    const tick = (t: number) => (next as unknown as (t: number) => void)(t);
+    loop.maxRenderHz = 8;
+    loop.start();
+    for (let t = 0; t <= 96; t += 16) tick(t);
+    expect(frames).toBe(1);
+    loop.maxRenderHz = 60;
+    tick(112);
+    expect(frames).toBe(2);
+  });
 });

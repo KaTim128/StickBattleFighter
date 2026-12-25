@@ -141,3 +141,30 @@ export async function putPicture(key: string | null, picture: Blob | string): Pr
     db.close();
   }
 }
+
+/** Throw away strips drawn by an older renderer: nothing reads them again, and each takes several megabytes of the device's storage. */
+export async function pruneStrips(): Promise<void> {
+  const db = await open();
+  if (!db) return;
+  try {
+    const store = db.transaction(STORE, 'readwrite').objectStore(STORE);
+    const all = store.getAllKeys();
+    await new Promise<void>((resolve) => {
+      all.onsuccess = () => {
+        for (const key of all.result) if (isOldStrip(String(key))) store.delete(key);
+        resolve();
+      };
+      all.onerror = () => resolve();
+    });
+  } catch {
+    // a blocked store only means the old strips stay a while longer
+  } finally {
+    db.close();
+  }
+}
+
+/** A strip's key ends in its renderer version (`stripKey`); pictures of arenas have keys of their own kind. */
+export function isOldStrip(key: string): boolean {
+  const version = /\|r(\d+)$/.exec(key)?.[1];
+  return version !== undefined && Number(version) !== STRIP_RENDERER_VERSION;
+}

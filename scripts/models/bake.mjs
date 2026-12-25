@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { createServer } from 'vite';
 import { beast } from './beast.mjs';
-import { bison } from './bison.mjs';
+import { bison, INK_BULL } from './bison.mjs';
 import { inferno } from './inferno.mjs';
 import { props } from './props.mjs';
 import { rabbit } from './rabbit.mjs';
@@ -74,4 +74,5 @@ if (wanted('props')) bake('props', props());
 for (const [kind, body] of Object.entries(BEAST_BODIES))
   if (wanted(`beast-${kind}`)) bake(`beast-${kind}`, beast(kind, body).file());
 if (wanted('bison')) bake('bison', bison(BISON_REST, BISON_BONES).file());
+if (wanted('ink-bull')) bake('ink-bull', bison(BISON_REST, BISON_BONES, INK_BULL).file());
 await vite.close();

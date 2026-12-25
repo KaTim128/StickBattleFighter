@@ -57,6 +57,7 @@ import {
   WAKE_S,
 } from './gear-vfx';
 import { drawGustCocoons, GUST_COCOON_LIFE_S, type GustCocoon, gustProjectile } from './gust-vfx';
+import { drawInkBeam, drawInkMark, drawInkWarning, INK_MARK_S, type InkMark, type InkMarkKind } from './ink-strokes';
 import { drawInk } from './ink-vfx';
 import { drawMagix } from './magix-vfx';
 import { drawRifts, type RiftLimbLook } from './rift-vfx';
@@ -530,6 +531,15 @@ const BEAM_HEIGHT_M = 1.05;
 /** Where a scream leaves the head: the mouth, about this high (metres) and a little ahead of the body. */
 const MOUTH_HEIGHT_M = 1.58;
 const MOUTH_AHEAD_M = 0;
+const INK_BIRTHS: ReadonlySet<string> = new Set([
+  'ink-serpent-live',
+  'ink-bull-rise',
+  'ink-bull-start',
+  'ink-clone-rise',
+]);
+/** How high the ink beast's jaws are when it breathes. */
+const INK_MOUTH_M = 1.5;
+const INK_MOUTH_AHEAD_M = 0.55;
 const SMOKE = 0x2c2420;
 
 /** Fire spreading across the floor from a big impact (Eruption). */
@@ -831,7 +841,8 @@ export class AbilityVfx {
         });
       }
     }
-    for (const b of stretches(input.beams)) if (b.def.look?.beamStyle !== 'scream') this.beamParticles(b, dtS);
+    for (const b of stretches(input.beams))
+      if (b.def.look?.beamStyle !== 'scream' && b.def.look?.beamStyle !== 'ink') this.beamParticles(b, dtS);
     for (const c of input.clouds ?? []) this.cloudPuffs(c, dtS);
     for (const z of input.zones) if (this.rand() < 0.35) this.emitAt(z.x, z.y, 0.1, 1, 0.5, 0.25, 0.08);
     for (const b of input.burning)
@@ -869,6 +880,17 @@ export class AbilityVfx {
   /** A blow that splits the floor and brings crystals up out of it, the tallest the way it went (Prismor's hammer). Only for show. */
   breakGround(at: { x: number; y: number }, r: number, tall: number, dir: { x: number; y: number }): void {
     this.crystals.push(...eruption(at, r, tall, dir, this.rand() * 90));
+  }
+
+  private readonly inkMarks: InkMark[] = [];
+  private inkSide: 1 | -1 = 1;
+
+  /** A blow of ink, drawn as a few clean brush strokes (`ink-strokes.ts`). `r` is how far it reaches. Only for show. */
+  inkBlow(kind: InkMarkKind, at: { x: number; y: number }, dir: { x: number; y: number }, r: number): void {
+    const l = Math.hypot(dir.x, dir.y) || 1;
+    this.inkSide = this.inkSide > 0 ? -1 : 1;
+    this.inkMarks.push({ kind, x: at.x, y: at.y, dirX: dir.x / l, dirY: dir.y / l, r, side: this.inkSide, ageS: 0 });
+    if (this.inkMarks.length > 24) this.inkMarks.shift();
   }
 
   private onFx(fx: AbilityFx): void {
@@ -1237,6 +1259,16 @@ export class AbilityVfx {
     const im = look.impact!;
     const pal = look.palette;
     const big = im.ringM >= 2;
+    if (matterOf(pal) === 'ink') {
+      // Something of ink coming to life draws itself: no blow is struck there.
+      if (INK_BIRTHS.has(fx.vfx)) return;
+      const dir = { x: fx.dirX ?? 1, y: fx.dirY ?? 0 };
+      if (fx.vfx === 'masterpiece-awaken') this.inkBlow('wake', fx, dir, fx.radiusM ?? 3);
+      else if (look.telegraph === 'ink' && (fx.radiusM ?? 0) >= 2) this.inkBlow('slam', fx, dir, fx.radiusM!);
+      else this.inkBlow('hit', fx, dir, im.ringM * 0.6);
+      this.emitAt(fx.x, fx.y, 0.8, im.motes, 3, 0.4, 0.07, pal);
+      return;
+    }
     const z = big ? 0.4 : BOLT_HEIGHT_M;
     this.flashes.push({ x: fx.x, y: fx.y, z, r: im.flashM, ageS: 0, colour: pal.core, lifeS: big ? 0.34 : 0.26, pal });
     for (let n = 0; n < im.sparks; n++) {
@@ -1653,6 +1685,11 @@ export class AbilityVfx {
   }
 
   private stepParticles(dtS: number): void {
+    for (let i = this.inkMarks.length - 1; i >= 0; i--) {
+      const m = this.inkMarks[i]!;
+      m.ageS += dtS;
+      if (m.ageS >= INK_MARK_S[m.kind]) this.inkMarks.splice(i, 1);
+    }
     for (const p of this.particles) {
       if (!p.live) continue;
       p.ageS += dtS;
@@ -1877,6 +1914,10 @@ export class AbilityVfx {
       }
       if (tg.def.vfx === 'raja-paya') {
         drawRootsWarning(f, g, tg, tg.def.look?.palette ?? FIRE, t);
+        continue;
+      }
+      if (tg.def.look?.telegraph === 'ink') {
+        drawInkWarning(f, tg.x, tg.y, tg.radiusM, k);
         continue;
       }
       if (tg.def.look?.telegraph === 'crystal') {
@@ -2474,6 +2515,10 @@ export class AbilityVfx {
         this.bison.stand(b, t, this.actorsLayer),
       );
     this.bison.end();
+    for (const m of this.inkMarks) {
+      const standing = m.kind === 'slam' || m.kind === 'wake';
+      drawInkMark(f, standing ? this.mineLayer(m, g) : g, P, m);
+    }
 
     // Grenades: a shadow on the floor, then the olive body tumbling through its arc (or sitting, or stuck to someone),
     // with a light that blinks faster as the fuse runs down.
@@ -2651,6 +2696,21 @@ export class AbilityVfx {
         const pulse = 1 + 0.25 * Math.sin(t * 52);
         g.circle(mouth.x, mouth.y, 0.2 * pulse).fill({ color: pal.hot, alpha: 0.35 * amount });
         g.circle(mouth.x, mouth.y, 0.1 * pulse).fill({ color: pal.core, alpha: 0.8 * amount });
+        continue;
+      }
+      if (b.def.look?.beamStyle === 'ink') {
+        const amount = Math.max(0, Math.min(1, b.ageS / 0.1, (d.durationS - b.ageS) / 0.18));
+        f.moveTo(b.from.x, b.from.y)
+          .lineTo(b.to.x, b.to.y)
+          .stroke({ width: d.widthM * 0.7 * amount, color: pal.deep, alpha: 0.28 * amount, cap: 'round' });
+        drawInkBeam(
+          g,
+          P(b.from.x + b.dir.x * INK_MOUTH_AHEAD_M, b.from.y + b.dir.y * INK_MOUTH_AHEAD_M, INK_MOUTH_M),
+          P(b.to.x, b.to.y, 0.9),
+          d.widthM * 0.62,
+          amount,
+          t,
+        );
         continue;
       }
       if (b.def.look?.beamStyle === 'lightning') {

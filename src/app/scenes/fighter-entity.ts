@@ -223,6 +223,8 @@ export class FighterEntity {
   appearTotalS = 0.3;
   /** Ink creatures: seconds since it rose from its pool, and its health last frame (to splash ink when it is hurt). */
   inkAgeS = 0;
+  /** How far through its blow an ink beast was last frame (its strokes are drawn as the blow goes through). */
+  inkBlowK = 1;
   inkHp: number | null = null;
   body: RigidBody | null = null;
   view: StickmanView | null = null;

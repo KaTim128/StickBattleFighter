@@ -2125,6 +2125,7 @@ export type Matter =
   | 'wind'
   | 'steel'
   | 'spirit'
+  | 'ink'
   | 'energy';
 
 export interface MagicLook {
@@ -2217,7 +2218,7 @@ export interface MagicLook {
   /** A cage of turning geometric rings round a lifted target (Psion's Floating Prison). */
   readonly cage?: boolean;
   /** The warning ring closes in instead of filling (Psion's Mind Crush), and floating debris rises in a field (Mindstorm). */
-  readonly telegraph?: 'compress' | 'debris' | 'rings' | 'crystal';
+  readonly telegraph?: 'compress' | 'debris' | 'rings' | 'crystal' | 'ink';
   /** A barrier drawn as rippling sound-wave rings instead of hexagonal facets (Reson's Resonance Barrier). */
   readonly barrierStyle?: 'sonic';
   /**
@@ -2226,7 +2227,7 @@ export interface MagicLook {
    */
   readonly field?: 'clock' | 'vibration';
   /** A beam drawn as expanding rings of sound from the caster's mouth (Reson's Sonic Boom). */
-  readonly beamStyle?: 'scream' | 'lightning';
+  readonly beamStyle?: 'scream' | 'lightning' | 'ink';
   /** The caster's mouth opens while the ability runs: a wide roar or a thin high screech (Reson). */
   readonly shout?: 'scream' | 'screech';
   /** Afterimages trail the caster while this ability runs (Chronos). */

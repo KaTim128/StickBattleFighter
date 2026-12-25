@@ -1,12 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import type { AbilityPayload } from '../../../src/abilities/ability-def';
-import { type AbilityHost, AbilityWorld } from '../../../src/abilities/ability-world';
+import { type AbilityHost, type AbilityTarget, AbilityWorld } from '../../../src/abilities/ability-world';
 import { INK_SPEAR_MOVESET } from '../../../src/data/abilities/ink-spear';
+import { INK_MONSTER_KIT } from '../../../src/data/abilities/ink-summons';
 import { INKMASTER_KIT } from '../../../src/data/abilities/inkmaster';
 
 /** Inkmaster's ink deliveries against a fake host: the rules that keep them fair, without the scene. */
 function arena(foes: { x: number; y: number }[]) {
-  const me = { id: 'me', x: 0, y: 0, radiusM: 0.3, hittable: true, team: 'a' };
+  const me: AbilityTarget & { x: number; y: number; hittable: boolean; hp?: number; canAct?: boolean } = {
+    id: 'me',
+    x: 0,
+    y: 0,
+    radiusM: 0.3,
+    hittable: true,
+    team: 'a',
+  };
   const them = foes.map((f, i) => ({ id: `foe${i}`, ...f, radiusM: 0.3, hittable: true, team: 'b' }));
   const hits: { target: string; damage: number }[] = [];
   const nudges: { id: string; speed: number }[] = [];
@@ -287,6 +295,45 @@ describe('The Masterpiece', () => {
     run(a, 3);
     expect(a.summons).toEqual([]);
     expect(a.world.ink.masterpieces).toHaveLength(0);
+  });
+});
+
+describe('The Masterpiece must be finished before he is hurt (owner, 25/12/2026)', () => {
+  it('a single point of damage while he draws spoils it: no monster, his hands are freed and the ink runs off', () => {
+    const a = arena([{ x: 6, y: 0 }]);
+    a.me.hp = 100;
+    const freed: string[] = [];
+    const host = { ...a.host, abortCast: (id: string) => freed.push(id) };
+    a.world.release('me', INKMASTER_KIT.ult, { x: 6, y: 0 }, host);
+    const go = (s: number) => {
+      for (let t = 0; t < s; t += 1 / 60) a.world.update(1 / 60, host);
+    };
+    go(2.8);
+    expect(a.world.ink.masterpieces[0]?.ruinS).toBe(0);
+    a.me.hp = 99;
+    go(0.1);
+    expect(a.world.ink.masterpieces[0]?.ruinS).toBeGreaterThan(0); // the ink is running off the page
+    expect(freed).toEqual(['me']);
+    go(3);
+    expect(a.summons).toEqual([]);
+    expect(a.world.ink.masterpieces).toHaveLength(0);
+  });
+  it('being knocked off his feet spoils it too, and being healed does not', () => {
+    const a = arena([{ x: 6, y: 0 }]);
+    a.me.hp = 50;
+    a.world.release('me', INKMASTER_KIT.ult, { x: 6, y: 0 }, a.host);
+    run(a, 1);
+    a.me.hp = 80;
+    run(a, 0.5);
+    expect(a.world.ink.masterpieces[0]?.ruinS).toBe(0);
+    a.me.canAct = false;
+    run(a, 3);
+    expect(a.summons).toEqual([]);
+  });
+  it('finishing it is worth it: the beast outlasts and outhits what he can do himself', () => {
+    const d = INKMASTER_KIT.ult.delivery;
+    expect(d.type === 'masterpiece' && d.summon.lifeS).toBeGreaterThanOrEqual(18);
+    expect(INK_MONSTER_KIT.a1.payload.damage).toBeGreaterThan(INKMASTER_KIT.a3.payload.damage);
   });
 });
 

@@ -72,6 +72,14 @@ export interface StanceStrip {
   readonly spanS: number;
 }
 
+/** The same routine drawn ahead of time: a still that shows at once, and an animated picture that takes over as soon as it is decoded. */
+export interface StanceFilm {
+  readonly still: string;
+  readonly loop: string;
+  readonly cellW: number;
+  readonly cellH: number;
+}
+
 /** 3 vs 3 (owner, 13/11/2026): the player's three, in order; the AI's team is drawn at random. */
 export interface TeamSetup {
   readonly team: readonly string[];
@@ -263,7 +271,7 @@ export class FrontEnd {
   private readonly arenaPictures = new Map<string, string>();
   /** What the Arena screen starts once an arena card is picked (the fight the fighter select asked for). */
   private afterArena: (() => void) | null = null;
-  private readonly strips = new Map<string, StanceStrip>();
+  private readonly strips = new Map<string, StanceStrip | StanceFilm>();
   private readonly names = new Map<string, string>();
   private readonly screens = new Map<FrontScreen, HTMLElement>();
   private readonly editor: ButtonEditor | null;
@@ -357,9 +365,17 @@ export class FrontEnd {
     return this.choice.fighter;
   }
 
-  setStrip(id: string, strip: StanceStrip): void {
+  setStrip(id: string, strip: StanceStrip | StanceFilm): void {
     this.strips.set(id, strip);
-    for (const m of this.root.querySelectorAll<HTMLElement>(`.fe-model[data-model="${id}"]`)) playStrip(m, strip);
+    for (const m of this.root.querySelectorAll<HTMLElement>(`.fe-model[data-model="${id}"]`)) this.play(m, id, strip);
+  }
+
+  /** Set by the page: this browser cannot play the fighter's ready-made routine, so it has to be drawn here. */
+  onFilmFailed: ((id: string) => void) | null = null;
+
+  private play(m: HTMLElement, id: string, s: StanceStrip | StanceFilm): void {
+    if ('loop' in s) playFilm(m, s, () => this.onFilmFailed?.(id));
+    else playStrip(m, s);
   }
 
   setFighterName(id: string, name: string): void {
@@ -992,6 +1008,7 @@ export class FrontEnd {
   private face(id: string): HTMLElement {
     const img = document.createElement('img');
     img.className = 'fe-team-face';
+    img.decoding = 'sync';
     img.alt = this.names.get(id) ?? id;
     img.dataset.face = id;
     const url = this.portraits.get(id);
@@ -1033,6 +1050,7 @@ export class FrontEnd {
       }
       const img = document.createElement('img');
       img.className = 'fe-tile-face';
+      img.decoding = 'sync';
       img.alt = '';
       img.dataset.face = f.id;
       const url = this.portraits.get(f.id);
@@ -1375,6 +1393,7 @@ export class FrontEnd {
       }
       const img = document.createElement('img');
       img.className = 'fe-tile-face';
+      img.decoding = 'sync';
       img.alt = '';
       img.dataset.face = r.id;
       const url = this.portraits.get(r.id);
@@ -1847,9 +1866,31 @@ export class FrontEnd {
     const f = this.o.fighters.find((x) => x.id === id);
     if (f) m.style.setProperty('--fighter', accentColour(f.colour));
     const strip = this.strips.get(id);
-    if (strip) playStrip(m, strip);
+    if (strip) this.play(m, id, strip);
     return m;
   }
+}
+
+/** Show a ready-made routine on a model box: the still now, the moving picture the moment it can be drawn, so the box is never empty. */
+function playFilm(m: HTMLElement, s: StanceFilm, failed: () => void): void {
+  m.style.aspectRatio = `${s.cellW} / ${s.cellH}`;
+  const img = el('img', 'fe-film');
+  img.alt = '';
+  img.decoding = 'sync';
+  img.src = s.still;
+  m.replaceChildren(img);
+  m.classList.add('ready');
+  const loop = new Image();
+  loop.src = s.loop;
+  loop.decode().then(
+    () => {
+      img.src = s.loop;
+      m.classList.add('moving');
+    },
+    () => {
+      if (m.isConnected) failed();
+    },
+  );
 }
 
 /** Play a stance strip on a model box. */
@@ -1858,6 +1899,7 @@ function playStrip(m: HTMLElement, s: StanceStrip): void {
   // The sheet is slid with transforms inside a clipping box, not by animating `background-position`: a transform animation runs on the compositor with
   // the sheet's texture already on the GPU, so no frame step repaints the page's main thread (owner, 06/12/2026: still laggy on a phone).
   let clip = m.querySelector<HTMLElement>(':scope > .fe-clip');
+  m.querySelector(':scope > .fe-film')?.remove();
   if (!clip) {
     clip = el('div', 'fe-clip');
     const rows = el('div', 'fe-rows');

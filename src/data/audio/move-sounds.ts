@@ -1684,6 +1684,7 @@ export const MOVE_RECIPES: Readonly<Record<string, readonly Layer[]>> = {
     tone('sawtooth', 110, 60, 0.9, 0.25, 0.1),
     noise('highpass', 3000, undefined, 0.5, 0.2, 1, 0.1),
   ],
+  'ink-ruin': [noise('lowpass', 1400, 200, 0.7, 0.5, 0.9, 0, { flutter: 14 }), tone('sine', 220, 70, 0.6, 0.35)],
   'monster-roar': [
     tone('sawtooth', 100, 55, 1, 0.38, 0, 0.5),
     noise('bandpass', 500, 220, 1, 0.4, 1, 0, { attack: 0.3 }),

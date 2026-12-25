@@ -44,6 +44,8 @@ const BITE_PAUSE_S = 0.7;
 /** The serpent fades out over this long once it has finished. */
 export const INK_FADE_S = 0.6;
 /** The vortex fades after its collapse over this long. */
+/** How long a spoilt painting takes to run off its scroll, seconds. */
+export const RUIN_S = 1.1;
 export const COLLAPSE_S = 0.7;
 
 export interface Serpent {
@@ -193,6 +195,10 @@ export interface Masterpiece {
   ageS: number;
   /** The monster has torn out: the scroll tears and fades for this long. */
   awakenS: number;
+  /** The painting was spoilt before it was finished: the ink runs off the page for this long, and nothing comes of it. */
+  ruinS: number;
+  /** The painter's health as the last stroke went down (a blow that hurts him spoils a `breaksOnHit` painting). */
+  hp: number;
   /** Where the artist stands (an ink stream runs from his brush to the scroll). */
   cx: number;
   cy: number;
@@ -351,6 +357,8 @@ export class InkWorld {
           y: at.y + dir.y * 2.1,
           ageS: 0,
           awakenS: 0,
+          ruinS: 0,
+          hp: host.fighters().find((f) => f.id === casterId)?.hp ?? 0,
           cx: at.x,
           cy: at.y,
         });
@@ -1179,16 +1187,33 @@ export class InkWorld {
         if (m.awakenS >= 1.4) this.masterpieces.splice(i, 1);
         continue;
       }
+      if (m.ruinS > 0) {
+        m.ruinS += dtS;
+        if (m.ruinS >= RUIN_S) this.masterpieces.splice(i, 1);
+        continue;
+      }
       m.ageS += dtS;
       const cp = host.position(m.casterId);
       m.cx = cp.x;
       m.cy = cp.y;
-      if (!this.casterStanding(m.casterId, host)) {
-        // The drawing is ruined: the ink runs off the scroll.
-        host.emit({ kind: 'fizzle', ability: m.def.id, look: m.def.look, vfx: 'ink-ruin', sfx: null, x: m.x, y: m.y });
-        this.masterpieces.splice(i, 1);
+      const painter = host.fighters().find((f) => f.id === m.casterId && f.hittable);
+      const hp = painter?.hp ?? m.hp;
+      if (!painter || (m.def.breaksOnHit && (hp < m.hp - 0.01 || painter.canAct === false))) {
+        // The drawing is ruined: the ink runs off the scroll and the painter's hands are free again.
+        m.ruinS = 0.0001;
+        host.emit({
+          kind: 'fizzle',
+          ability: m.def.id,
+          look: m.def.look,
+          vfx: 'ink-ruin',
+          sfx: 'ink-ruin',
+          x: m.x,
+          y: m.y,
+        });
+        host.abortCast?.(m.casterId);
         continue;
       }
+      m.hp = hp;
       if (m.ageS >= m.drawS) {
         m.awakenS = 0.0001;
         host.emit({
