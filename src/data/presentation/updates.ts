@@ -20,6 +20,7 @@ export const UPDATES: readonly UpdateNote[] = [
     title: 'Every effect and its time, fairer clashes and a new look for Gear Grind',
     items: [
       'Every effect on you and your opponent is listed in small text under the health bars with the time it has left. The one that ends soonest is at the top, and ∞ means it stays.',
+      '4 vs 4: every small health bar shows the exact health left. When you watch, the top bars show the two fighters with the least health on each team.',
       'Clashes depend on the shape you are in: low health, weakness and other debuffs make them harder, and a power buff makes them easier. The clash shows why and how much.',
       "Nothing gets through Prismor's Crystal Wall any more, from either side, and it has no gaps.",
       "Kahrok's bison stays on the open floor: no more standing on the wall, in the ruins or in the air.",

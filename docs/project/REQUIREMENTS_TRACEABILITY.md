@@ -86,6 +86,7 @@ Both Word documents are kept in `docs/references/` (`Stickman_Arena_Additional_R
 | TD-443 | Clash difficulty follows health, weakness, power and other effects, shown and never settled beforehand | owner 26/12/2026 | gameplay-verified in a browser |
 | TD-444 | The bison never stands on the wall, in the ruins or on air | owner 26/12/2026 | build-verified by simulation in the Colosseum; seen in a browser |
 | TD-445 | Nothing passes Prismor's Crystal Wall, either way; the rabbit has its own knockout | owner 26/12/2026 | gameplay-verified in a browser; every fighter's abilities tested |
+| TD-446 | 4 vs 4: exact health beside each small bar; a spectator sees the two weakest of each team at the top | owner 26/12/2026 | gameplay-verified in a browser at phone and desktop sizes |
 | TD-422 | Gorilla and bear by the real animal; Fatal Stitch near walls; picker portraits | owner 25/12/2026 | gameplay-verified in a desktop browser; real phone not checked |
 | TD-423 | Phones do not heat up or lag in a fight | owner 25/12/2026 | build-verified; compared in a phone-sized browser; real phone not checked |
 | TD-429 | Select screen: back arms natural, motion smooth | owner 25/12/2026 | build-verified; loops seen as stills in a browser, real phone not checked |

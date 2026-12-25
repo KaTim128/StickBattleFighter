@@ -3409,3 +3409,9 @@ Addition (owner, later on 25/12/2026): Mimic's old man has no muscles and no fac
 **Context (owner, 26/12/2026):** the wall had holes; attacks reached Prismor through it and his reached out.
 
 **Decision:** furniture no longer leaves blocks out. `CrystalWallWorld.parts` tells whether the arc lies between two places; no strike lands and no ability picks or affects a target across it, both ways, for everyone. The crystals are drawn joined. Going round its ends stays open, and creatures that do can still attack. A thing already on the target's own side is stopped too while its owner stands across the wall.
+
+## TD-446: Watching a 4 vs 4 shows the two weakest of each team; every small bar has its number (26/12/2026) — ACCEPTED
+
+**Context (owner, 26/12/2026):** exact health beside every small bar in a 4 vs 4; for a spectator, the two fighters with the least health of each team in the top bars, the next one up when one falls, a single bar when one is left. This replaces the empty top of TD-439 for spectators; players still see only their own bar there.
+
+**Decision:** `weakestTwo` (`src/interface/weakest-two.ts`) picks by hit points left. A fighter already shown keeps its place and an equal one never pushes it out, so bars do not trade sides on every blow. The last to fall stays at 0. The bars use the 2 vs 2 look; the face and the damage trail change with the fighter.

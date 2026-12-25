@@ -53,7 +53,7 @@ describe('online 4 vs 4', () => {
     sim.dispose();
   }, 60_000);
 
-  it('the top of the screen has only your own bar while you play and none while you watch', async () => {
+  it('the top of the screen has only your own bar while you play, and the two weakest of each team while you watch', async () => {
     for (const spectate of [false, true]) {
       const scene = new FightArenaScene(
         COLOSSEUM,
@@ -69,8 +69,24 @@ describe('online 4 vs 4', () => {
         },
       );
       await new SceneManager().switchTo(() => scene);
-      expect(scene.topHud.crowd).toBe(spectate ? 'none' : 'own');
+      expect(scene.topHud.crowd).toBe(spectate ? 'weakest' : 'own');
       expect(scene.teamRoster).toHaveLength(8);
+      if (!spectate) continue;
+      // Owner, 26/12/2026: the two with the least health, the next one up when one falls, one bar when one is left.
+      const reds = [scene.dummyFighter, ...scene.squad.filter((f) => f.team === 'opponent')];
+      const names = () => [scene.topHud.right.name, scene.topHud.rightMate?.name].filter(Boolean).sort();
+      const nameOf = (...at: number[]) => at.map((i) => reds[i]!.def.displayName).sort();
+      const hp = [400, 90, 300, 200];
+      reds.forEach((f, i) => {
+        f.combatant.hp = hp[i]!;
+      });
+      expect(names()).toEqual(nameOf(1, 3));
+      reds[1]!.combatant.hp = 0;
+      expect(names()).toEqual(nameOf(2, 3));
+      expect(scene.teamRoster!.filter((r) => r.team === 'opponent').map((r) => r.hpLeft)).toEqual([400, 0, 300, 200]);
+      reds[3]!.combatant.hp = 0;
+      reds[2]!.combatant.hp = 0;
+      expect(names()).toEqual(nameOf(0));
     }
   }, 60_000);
 

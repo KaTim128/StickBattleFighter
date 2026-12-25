@@ -147,7 +147,7 @@
       /* 4 vs 4 roster (owner, 17/12/2026): a small portrait and health bar per fighter under the main bars, blue left, red right. */
       .team-roster { position: fixed; top: calc(var(--hud-h, 70px) + 4px); left: 0; right: 0; z-index: 12; display: flex; justify-content: space-between; padding: 0 10px; pointer-events: none; }
       .team-roster[hidden] { display: none; }
-      .tr-col { display: flex; flex-direction: column; gap: 3px; width: clamp(84px, 14vw, 150px); }
+      .tr-col { display: flex; flex-direction: column; gap: 3px; width: clamp(100px, 15vw, 172px); }
       .tr-row { display: flex; align-items: center; gap: 5px; padding: 2px 4px; border-radius: 6px; background: rgba(8, 12, 20, 0.6); }
       .tr-blue .tr-row { box-shadow: inset 2px 0 0 #3b82f6; }
       .tr-red .tr-row { flex-direction: row-reverse; box-shadow: inset -2px 0 0 #ef4444; }
@@ -156,15 +156,19 @@
       .tr-bar { height: 100%; background: #4cd964; }
       .tr-red .tr-bar { margin-left: auto; }
       .tr-row.tr-own { background: rgba(60, 46, 6, 0.75); box-shadow: inset 0 0 0 1px #ffd23f; }
+      /* The exact hit points left (owner, 26/12/2026): a fixed width, so the bars stay in line as it falls. */
+      .tr-hp { flex: none; min-width: 30px; text-align: right; font: 800 11px/1 system-ui, sans-serif; font-variant-numeric: tabular-nums; color: #eaffea; text-shadow: 0 1px 2px #000; }
+      .tr-red .tr-hp { text-align: left; }
       .tr-you { flex: none; font-size: 9px; letter-spacing: 0.05em; color: #ffd23f; }
       /* Owner, 18/12/2026: the side health bars never cover the controls. On a phone or a short screen they shrink to a thin strip (portrait, bar, no text) right under the
          top bar, which ends well above the right-hand buttons; the full size is kept where there is room. */
       @media (max-height: 520px), (pointer: coarse) {
         .team-roster { padding: 0 6px; }
-        .tr-col { width: clamp(58px, 9vw, 92px); gap: 2px; }
+        .tr-col { width: clamp(76px, 11vw, 112px); gap: 2px; }
         .tr-row { gap: 3px; padding: 1px 3px; border-radius: 4px; }
         .tr-row img { width: 14px; height: 14px; }
         .tr-track { height: 4px; }
+        .tr-hp { min-width: 24px; font-size: 9.5px; }
         .tr-you { display: none; }
       }
       .tr-ko { opacity: 0.35; filter: grayscale(1); }
@@ -555,6 +559,7 @@
       .th-squad .th-name { padding: 0 2px; font-size: 12px; }
       .th-squad .th-hpnum { font-size: 10px; line-height: 14px; }
       html.short .th-squad .th-name { font-size: 10px; line-height: 14px; letter-spacing: 0; }
+      @media (max-width: 720px) { html.short .th-squad .th-name { font-size: 8.5px; letter-spacing: -0.02em; } html.short .th-squad .th-portrait { width: 24px; height: 24px; } }
       .th-squad .th-bar { margin: 0 3px; }
       .th-squad .th-move { margin: 2px 3px 0; font-size: 9px; overflow: hidden; text-overflow: ellipsis; }
       .th-status { display: flex; gap: 4px; min-height: 16px; padding: 0 8px; }
@@ -573,7 +578,7 @@
       }
       .fx-left { left: max(10px, env(safe-area-inset-left)); }
       .fx-right { right: max(10px, env(safe-area-inset-right)); }
-      .fx-left.fx-crowd { left: calc(max(10px, env(safe-area-inset-left)) + clamp(84px, calc(14 * var(--vw, 1vw)), 150px) + 8px); }
+      .fx-left.fx-crowd { left: calc(max(10px, env(safe-area-inset-left)) + clamp(100px, calc(15 * var(--vw, 1vw)), 172px) + 8px); }
       .fx-row {
         --tone: #ff6f5e; position: relative; display: flex; align-items: baseline; gap: 5px; box-sizing: border-box; width: fit-content; max-width: 100%; height: 21px;
         margin-bottom: 3px; padding: 0 7px 0 9px; overflow: hidden; border-radius: 3px; background: rgba(9, 12, 19, 0.58); box-shadow: inset 3px 0 0 var(--tone);
@@ -590,12 +595,12 @@
       .fx-out { animation: fx-out 0.42s ease-in forwards; }
       @keyframes fx-out { 0% { opacity: 1; height: 21px; margin-bottom: 3px; } 55% { opacity: 0; height: 21px; margin-bottom: 3px; } 100% { opacity: 0; height: 0; margin-bottom: 0; } }
       @media (max-height: 520px), (pointer: coarse) {
-        .fx-left.fx-crowd { left: calc(max(6px, env(safe-area-inset-left)) + clamp(58px, calc(9 * var(--vw, 1vw)), 92px) + 6px); }
+        .fx-left.fx-crowd { left: calc(max(6px, env(safe-area-inset-left)) + clamp(76px, calc(11 * var(--vw, 1vw)), 112px) + 6px); }
       }
       html.short .fx-list { top: 48px; width: 126px; font-size: 9.5px; line-height: 14px; }
       html.short .fx-left { left: max(6px, env(safe-area-inset-left)); }
       html.short .fx-right { right: max(6px, env(safe-area-inset-right)); }
-      html.short .fx-left.fx-crowd { left: calc(max(6px, env(safe-area-inset-left)) + clamp(58px, calc(9 * var(--vw, 1vw)), 92px) + 6px); }
+      html.short .fx-left.fx-crowd { left: calc(max(6px, env(safe-area-inset-left)) + clamp(76px, calc(11 * var(--vw, 1vw)), 112px) + 6px); }
       html.short .fx-row { height: 16px; margin-bottom: 2px; gap: 4px; padding: 0 5px 0 7px; }
       html.short .fx-right .fx-row { padding: 0 7px 0 5px; }
       html.short .fx-detail, html.short .fx-more { font-size: 8.5px; }
@@ -675,8 +680,8 @@
       @media (pointer: coarse) {
         #status:not([data-state='error']) { display: none; }
       }
-      /* 4 vs 4 (owner, 25/12/2026): only your own bar at the top, and none when watching; the strips at the sides show all eight fighters. */
-      .th-own .th-col:last-child, .th-none .th-col { visibility: hidden; }
+      /* 4 vs 4 (owner, 25/12/2026): only your own bar at the top; the strips at the sides show all eight fighters. */
+      .th-own .th-col:last-child { visibility: hidden; }
       .th-own .th-st { display: none; }
       .th-squad .th-electric { margin: 0 3px; white-space: nowrap; }
       .th-squad .th-electric-bar { display: none; }

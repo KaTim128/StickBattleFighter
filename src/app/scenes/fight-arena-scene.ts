@@ -149,6 +149,7 @@ import { BreakableWalls } from '../../environment/breakable-wall';
 import { finisherFrame } from '../../finishers/finisher-fx';
 import type { PlayerIntents } from '../../input/intents';
 import type { HudFighter, HudMove, TopHudState } from '../../interface/top-hud';
+import { weakestTwo } from '../../interface/weakest-two';
 import { bossDef } from '../../modes/boss/boss';
 import type { Rect } from '../../modes/hide-seek/house-types';
 import type { CourseDef } from '../../modes/parkour/course';
@@ -1857,19 +1858,25 @@ export class FightArenaScene implements ArenaScene {
     return this.view?.floor ?? null;
   }
 
-  /** Top HUD (PRS-10): both fighters, the match clock and the player's last action. */
   /** 4 vs 4: every fighter's team and health for the roster strip (null in every other fight). */
-  get teamRoster(): { id: string; team: 'player' | 'opponent'; hp: number; ko: boolean; own: boolean }[] | null {
+  get teamRoster():
+    | { id: string; team: 'player' | 'opponent'; hp: number; hpLeft: number; ko: boolean; own: boolean }[]
+    | null {
     if (this.squad.length <= 2) return null;
     return [this.playerFighter, this.dummyFighter, ...this.squad].map((f) => ({
       id: f.def.id,
       team: f.team,
       hp: f.combatant.health / Math.max(1, f.combatant.healthMax),
+      hpLeft: Math.ceil(Math.max(0, f.combatant.health)),
       ko: f.combatant.isKo,
-      own: f === this.playerFighter,
+      own: f === this.playerFighter && !this.match?.spectate,
     }));
   }
 
+  /** The fighters whose bars a spectator of a 4 vs 4 sees at the top, by team. */
+  private readonly watched: Record<'player' | 'opponent', FighterEntity[]> = { player: [], opponent: [] };
+
+  /** Top HUD (PRS-10): both fighters, the match clock and the player's last action. */
   get topHud(): TopHudState {
     const side = (f: FighterEntity): HudFighter => {
       const c = f.combatant;
@@ -1880,6 +1887,7 @@ export class FightArenaScene implements ArenaScene {
         if (c.state === 'guarding') status.push('guarding');
       }
       return {
+        id: f.def.id,
         name: f.def.displayName,
         hp: c.health,
         maxHp: c.healthMax,
@@ -1907,6 +1915,25 @@ export class FightArenaScene implements ArenaScene {
       const m = this.squad.find((o) => o.team === team);
       return m ? side(m) : null;
     };
+    if (this.squad.length === 6 && this.match?.spectate) {
+      const bars = (team: 'player' | 'opponent') => {
+        const all = [this.playerFighter, this.dummyFighter, ...this.squad].filter((f) => f.team === team);
+        this.watched[team] = weakestTwo(all, this.watched[team], (f) => (f.combatant.isKo ? 0 : f.combatant.health));
+        const [first, second] = this.watched[team];
+        return [side(first ?? all[0]!), second ? side(second) : null] as const;
+      };
+      const [left, leftMate] = bars('player');
+      const [right, rightMate] = bars('opponent');
+      return {
+        left,
+        right,
+        leftMate,
+        rightMate,
+        timerS: this.simTimeS,
+        lastAction: this.lastActionName,
+        crowd: 'weakest',
+      };
+    }
     return {
       left: side(this.playerFighter),
       right: side(this.dummyFighter),
@@ -1914,8 +1941,8 @@ export class FightArenaScene implements ArenaScene {
       lastAction: this.lastActionName,
       leftMate: mate('player'),
       rightMate: mate('opponent'),
-      // 4 vs 4: your own bar while you play, none for a spectator; the strips at the sides show all eight.
-      ...(this.squad.length === 6 ? { crowd: this.match?.spectate ? ('none' as const) : ('own' as const) } : {}),
+      // 4 vs 4: your own bar while you play; the strips at the sides show all eight.
+      ...(this.squad.length === 6 ? { crowd: 'own' as const } : {}),
     };
   }
 

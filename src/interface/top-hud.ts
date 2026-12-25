@@ -17,6 +17,8 @@ import { setHidden, setText } from './unchanged';
 const ARMOUR_PIPS = 10;
 
 export interface HudFighter {
+  /** Which character this is: its face, where the bars pass from one fighter to another (4 vs 4, watching). */
+  readonly id?: string;
   readonly name: string;
   readonly hp: number;
   readonly maxHp: number;
@@ -56,8 +58,8 @@ export interface TopHudState {
   /** 2 vs 2: each side's second fighter, drawn like the first (portrait, name, health) under it; absent in every other fight. */
   readonly leftMate?: HudFighter | null;
   readonly rightMate?: HudFighter | null;
-  /** 4 vs 4 (the strips at the sides show everyone): `own` shows only your bar at the top, `none` only the clock. Absent in every other fight. */
-  readonly crowd?: 'own' | 'none';
+  /** 4 vs 4 (the strips at the sides show everyone): `own` shows only your bar at the top; `weakest`, for a spectator, the two of each team with the least health (`weakestTwo`). Absent in every other fight. */
+  readonly crowd?: 'own' | 'weakest';
 }
 
 const STATUS_LABEL: Record<string, string> = {
@@ -136,8 +138,22 @@ class Side {
 
   private hasImage = false;
 
+  private face = '';
+  private holder = '';
+
+  /** This bar now stands for another fighter: his face, and no trail of the last one's lost health. */
+  hold(f: HudFighter, url: string | undefined): void {
+    const holder = `${f.id}|${f.name}`;
+    if (holder !== this.holder) {
+      this.holder = holder;
+      this.lag = 0;
+    }
+    if (url && url !== this.face) this.setPortrait(url);
+  }
+
   /** The fighter's own rendered face. */
   setPortrait(url: string): void {
+    this.face = url;
     const img = document.createElement('img');
     img.src = url;
     img.alt = '';
@@ -234,7 +250,10 @@ export class TopHud {
   private oppSwitch: HTMLButtonElement | null = null;
   private oppRow: HTMLDivElement | null = null;
 
-  constructor(parent: HTMLElement) {
+  constructor(
+    parent: HTMLElement,
+    private readonly portraitOf: (id: string) => string | undefined,
+  ) {
     this.root = document.createElement('div');
     this.root.className = 'top-hud';
     const centre = document.createElement('div');
@@ -329,16 +348,15 @@ export class TopHud {
   update(s: TopHudState): void {
     setText(this.timer, formatTimer(s.timerS));
     this.root.classList.toggle('th-own', s.crowd === 'own');
-    this.root.classList.toggle('th-none', s.crowd === 'none');
-    if (s.crowd !== 'none') this.left.update(s.left);
+    this.left.update(s.left);
     // 4 vs 4: only what is on you, beside the strip of small bars.
     this.effects.left.root.classList.toggle('fx-crowd', s.crowd === 'own');
-    this.effects.left.update(s.crowd === 'none' ? [] : sideEffects(s.left, s.leftMate));
+    this.effects.left.update(s.crowd === 'weakest' ? [] : sideEffects(s.left, s.leftMate));
     this.effects.right.update(s.crowd ? [] : sideEffects(s.right, s.rightMate));
-    if (s.crowd) return;
+    if (s.crowd === 'own') return;
     this.right.update(s.right);
     // 2 vs 2: four health bars and no stamina bars (the abilities' costs are on their buttons).
-    const squad = !!(s.leftMate || s.rightMate);
+    const squad = !!(s.leftMate || s.rightMate || s.crowd);
     this.root.classList.toggle('th-squad', squad);
     if (squad && !this.leftMate) {
       this.leftMate = new Side('th-left th-mate');
@@ -355,6 +373,14 @@ export class TopHud {
       setHidden(side.root, !f);
       if (f) side.update(f);
     }
+    if (s.crowd !== 'weakest') return;
+    for (const [side, f] of [
+      [this.left, s.left],
+      [this.right, s.right],
+      [this.leftMate, s.leftMate],
+      [this.rightMate, s.rightMate],
+    ] as const)
+      if (side && f?.id) side.hold(f, this.portraitOf(f.id));
   }
 }
 

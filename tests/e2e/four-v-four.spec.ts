@@ -33,7 +33,7 @@ test('4 vs 4: setup screen opens, a slot opens the picker, FIGHT starts eight fi
   );
   await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
   await expect(page.locator('.team-roster .tr-row')).toHaveCount(8);
-  // Only your own bar is at the top (owner, 25/12/2026), and none when watching; the strips at the sides show everyone.
+  // Only your own bar is at the top (owner, 25/12/2026); watching, the two weakest of each team (owner, 26/12/2026). The strips at the sides show everyone.
   const bars = page.locator('.top-hud .th-side:visible');
   await expect(bars).toHaveCount(1);
   await expect(bars.locator('.th-name')).toContainText('Inferno');
@@ -43,6 +43,23 @@ test('4 vs 4: setup screen opens, a slot opens the picker, FIGHT starts eight fi
   await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: 60_000 });
   await expect(page.locator('.team-roster .tr-row')).toHaveCount(8);
   await expect(page.locator('.th-timer')).toBeVisible();
-  await expect(bars).toHaveCount(0);
+  await expect(bars).toHaveCount(4);
+  await expect(page.locator('.tr-hp')).toHaveText(Array.from({ length: 8 }, () => /^\d+$/));
+  await expect(page.locator('.tr-you')).toHaveCount(0);
+  // Nothing at the top runs into anything else.
+  const boxes = await page
+    .locator('.th-side:visible .th-portrait, .th-side:visible .th-label, .th-timer, .tr-row, .tr-hp')
+    .evaluateAll((els) =>
+      els.map((e) => {
+        const r = e.getBoundingClientRect();
+        return { cls: e.className, l: r.left, t: r.top, r: r.right, b: r.bottom };
+      }),
+    );
+  for (const [i, a] of boxes.entries())
+    for (const b of boxes.slice(i + 1)) {
+      if (a.cls.includes('tr-row') && b.cls === 'tr-hp') continue; // its own number
+      const over = a.l < b.r - 1 && b.l < a.r - 1 && a.t < b.b - 1 && b.t < a.b - 1;
+      expect(over, `${JSON.stringify(a)} over ${JSON.stringify(b)}`).toBe(false);
+    }
   expect(errors).toEqual([]);
 });

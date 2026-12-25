@@ -1,3 +1,5 @@
+import { setText } from './unchanged';
+
 /**
  * The roster of a 4 vs 4 fight (owner, 17/12/2026): every fighter of both teams as a small portrait with a health bar, blue on the left and red on the right,
  * under the main health bars. A KO'd fighter dims. Presentation only; the scene says who is in it and how they are doing.
@@ -8,6 +10,8 @@ export interface RosterEntry {
   /** Health as a fraction of the maximum, 0..1. */
   readonly hp: number;
   readonly ko: boolean;
+  /** Hit points left, shown as a number beside the bar (owner, 26/12/2026). */
+  readonly hpLeft: number;
   /** Your own fighter: gold row with a YOU tag. */
   readonly own?: boolean;
 }
@@ -18,6 +22,7 @@ export class TeamRoster {
   private key = '';
   private readonly bars: HTMLElement[] = [];
   private readonly rows: HTMLElement[] = [];
+  private readonly numbers: HTMLElement[] = [];
 
   constructor(
     parent: HTMLElement,
@@ -43,6 +48,7 @@ export class TeamRoster {
       this.key = key;
       this.bars.length = 0;
       this.rows.length = 0;
+      this.numbers.length = 0;
       this.cols.player.replaceChildren();
       this.cols.opponent.replaceChildren();
       for (const e of entries) {
@@ -57,7 +63,9 @@ export class TeamRoster {
         const bar = document.createElement('div');
         bar.className = 'tr-bar';
         track.append(bar);
-        row.append(img, track);
+        const number = document.createElement('span');
+        number.className = 'tr-hp';
+        row.append(img, track, number);
         if (e.own) {
           const tag = document.createElement('b');
           tag.className = 'tr-you';
@@ -67,10 +75,12 @@ export class TeamRoster {
         this.cols[e.team].append(row);
         this.rows.push(row);
         this.bars.push(bar);
+        this.numbers.push(number);
       }
     }
     entries.forEach((e, i) => {
       this.bars[i]!.style.width = `${Math.round(Math.max(0, Math.min(1, e.hp)) * 100)}%`;
+      setText(this.numbers[i]!, String(e.hpLeft));
       this.rows[i]!.classList.toggle('tr-ko', e.ko);
     });
   }

@@ -2,7 +2,7 @@
 
 Persistent record of project state. Update after every meaningful piece of work (`/session-checkpoint`). **Never mark unverified work complete.**
 
-## Batch 26/12/2026: effects list, Gear Grind's look, lost graphics, clashes, bison, Crystal Wall, rabbit (TD-440 to TD-445)
+## Batch 26/12/2026: effects list, Gear Grind's look, lost graphics, clashes, bison, Crystal Wall, rabbit, 4 vs 4 bars (TD-440 to TD-446)
 
 - **Effects list:** `src/app/scenes/fighter-effects.ts`, `src/interface/effect-list.ts`, `top-hud.ts`; soonest to end on top, ∞ last. Tests: `fighter-effects.test.ts`, `effect-list.spec.ts`.
 - **Gear Grind:** `pylon` and `hydraulic-arm` props, `pylon-rack.ts`, `hydraulic-arms.ts`, `gear-vfx.ts`, the `laser` kind in `volume-layer.ts`. Tests: `hydraulic-arms.test.ts`.
@@ -10,6 +10,7 @@ Persistent record of project state. Update after every meaningful piece of work 
 - **Clash condition:** `clash-condition.ts`, `scene-clash.ts`, `clash-hud.ts`, `CLASH_MODEL.condition`. Tests: `clash-condition.test.ts`, `clash.test.ts`.
 - **Bison:** `ink-world.ts`, `beast-arrival.ts`, `bison-rack.ts`. Test: `bison-footing.test.ts`.
 - **Crystal Wall:** `crystal-wall-world.ts`, `ability-world.ts` (`friendly`), `applyStrike`, `crystal-wall-vfx.ts`. Test: `crystal-wall.test.ts` (every playable fighter's abilities).
+- **4 vs 4 bars:** `weakest-two.ts`, `top-hud.ts`, `team-roster.ts`. Tests: `weakest-two.test.ts`, `online-4v4.test.ts`, `four-v-four.spec.ts`.
 - **Rabbit:** `rabbitFaint` in `rabbit-pose.ts`. Test: `figure3d.test.ts`. Protocol 137.
 - **Not checked:** a real phone (heat, memory, black screen); the list in an online match between two people.
 - **Known issue:** the two hammer arms cast no shadow of their own on the floor.

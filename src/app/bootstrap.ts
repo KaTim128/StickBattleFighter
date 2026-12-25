@@ -827,7 +827,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
     (slot) => intents.pressAbility(slot),
   ); // after the touch controls: it paints their ability buttons
   const clashHud = new ClashHud(document.body);
-  const topHud = new TopHud(document.body);
+  const topHud = new TopHud(document.body, (id) => portraitById.get(id));
   const portraitById = new Map<string, string>();
   const teamRoster = new TeamRoster(document.body, (id) => portraitById.get(id));
   // Zombie Survival and Parkour: their own pill, objective and banners over the shared fight HUD.
