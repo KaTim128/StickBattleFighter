@@ -70,7 +70,7 @@ const ANKLE_CLEARANCE_M = 0.06;
 const PEN_M = 0.024;
 /** A finer pen for the old man and for bare bones, so that his beard and their ribs stay open. */
 const FINE_PEN_M = 0.013;
-const ANIMAL_OUTLINE_M = 0.013;
+const ANIMAL_OUTLINE_M = 0.021;
 
 function customised(base: PremiumSkin, look: StickmanLook): PremiumSkin {
   if (!look.parts && look.skinColour === undefined && !look.featureless) return base;
@@ -254,6 +254,9 @@ export class StickmanView {
    */
   aura: { colour: number; strength: number; fury?: number; outline?: boolean } | null = null;
   private readonly auraGlow = new Graphics();
+  /** What is drawn in the glow and in the spot under the feet now, so neither is drawn again for nothing. */
+  private auraDrawn = '';
+  private spotDrawn: string | null = null;
   /** A katana wearer at rest: the sword is in its sheath. */
   sheathed = false;
   /** Where the sword is on its way: 1 in the scabbard, 0 out in both hands. It follows `sheathed` over a short draw or sheathing motion. */
@@ -585,9 +588,12 @@ export class StickmanView {
   /** The aura: three soft additive ellipses around the torso, breathing slowly. */
   private drawAura(): void {
     const g = this.auraGlow;
-    g.clear();
     const a = this.aura;
-    if (!a) return;
+    if (!a) {
+      wipe(g);
+      this.auraDrawn = '';
+      return;
+    }
     this.auraT += 1 / 60;
     const b = this.bones;
     const height = b.thigh + b.shin + b.spine + b.neck + b.headRadius * 2;
@@ -595,6 +601,14 @@ export class StickmanView {
     const fury = a.fury ?? 0;
     const pulse = 1 + Math.sin(this.auraT * (3 + fury * 9)) * (0.06 + fury * 0.08);
     const cy = -height * 0.52;
+    // The glow only breathes: drawn once, it is made larger and smaller about its middle. (A fury's embers do move, so that one is drawn afresh.)
+    g.pivot.set(0, cy);
+    g.position.set(0, cy);
+    g.scale.set(pulse);
+    const look = fury > 0 ? '' : `${a.colour} ${a.strength.toFixed(2)} ${a.outline} ${height}`;
+    if (look !== '' && look === this.auraDrawn) return;
+    this.auraDrawn = look;
+    g.clear();
     if (a.outline) {
       // A boss (owner, 18/12/2026: "outline glow and a little red"): no filled cloud, only a faint rim hugging the body that breathes slowly.
       for (const [k, width, alpha] of [
@@ -602,7 +616,7 @@ export class StickmanView {
         [0.94, 0.09, 0.09],
         [0.9, 0.035, 0.2],
       ] as const)
-        g.ellipse(0, cy, 0.5 * k * pulse, height * 0.58 * k * pulse).stroke({
+        g.ellipse(0, cy, 0.5 * k, height * 0.58 * k).stroke({
           width,
           color: a.colour,
           alpha: alpha * a.strength,
@@ -614,7 +628,7 @@ export class StickmanView {
       [0.9, 0.14],
       [0.65, 0.2],
     ] as const)
-      g.ellipse(0, cy, 0.62 * k * pulse, height * 0.62 * k * pulse).fill({
+      g.ellipse(0, cy, 0.62 * k, height * 0.62 * k).fill({
         color: a.colour,
         alpha: alpha * a.strength,
       });
@@ -780,18 +794,28 @@ export class StickmanView {
     // A soft contact shadow, cast a little down-right (light from the top-left), shrinking with height.
     const shrink = 1 / (1 + (Math.max(0, heightM - this.floorM) / this.size) * 0.8);
     this.shadow.y = -this.floorM / this.size;
-    this.shadow.clear();
     const blob = this.blobShadow ? blobShadowSize((heightM - this.floorM) / this.size) : null;
-    if (blob) {
+    const { shadow: shadowLevel, lighting } = graphicsDetail();
+    const cast3d = this.solid !== null && this.batForm < 0.5;
+    const alone = this.beast !== null && this.beast.himself !== true;
+    const posedShadow = !alone && !blob && shadowLevel !== 'low' && !cast3d && !this.premium?.animal;
+    // The spot under the feet is the same from frame to frame while he is on the ground: it is only drawn again when it would look different.
+    const spot = posedShadow
+      ? null
+      : `${shrink.toFixed(2)} ${blob?.rx.toFixed(2)} ${this.teamRing?.colour} ${this.teamRing?.strong} ${shadowLevel} ${alone}`;
+    const freshSpot = spot === null || spot !== this.spotDrawn;
+    this.spotDrawn = spot;
+    if (freshSpot) this.shadow.clear();
+    if (blob && freshSpot) {
       this.shadow
         .ellipse(0, 0.02, blob.rx * BLOB_SHADOW.ringGrow, blob.ry * BLOB_SHADOW.ringGrow)
         .fill({ color: 0x000000, alpha: BLOB_SHADOW.ringAlpha });
       this.shadow.ellipse(0, 0.02, blob.rx, blob.ry).fill({ color: 0x000000, alpha: BLOB_SHADOW.coreAlpha });
     }
-    for (const [k, a] of blob ? [] : SOFT_SPOT)
+    for (const [k, a] of blob || !freshSpot ? [] : SOFT_SPOT)
       this.shadow.ellipse(0.05, 0.03, 0.42 * shrink * k, 0.17 * shrink * k).fill({ color: SHADOW, alpha: a * shrink });
     // 2 vs 2 (owner, 30/11/2026): a small team ring on the floor, blue for your side and red for the opponents.
-    if (this.teamRing) {
+    if (this.teamRing && freshSpot) {
       const { colour, strong } = this.teamRing;
       this.shadow
         .ellipse(0, 0.02, 0.44 * shrink, 0.18 * shrink)
@@ -799,11 +823,11 @@ export class StickmanView {
         .stroke({ color: colour, width: strong ? 0.07 : 0.055, alpha: (strong ? 0.95 : 0.8) * shrink });
     }
 
-    this.beastLayer.clear();
+    wipe(this.beastLayer);
     this.shadow.scale.set(this.beast?.shadow ?? 1);
-    this.animalLayer.clear();
+    wipe(this.animalLayer);
     for (const a of this.animals.values()) a.mesh.visible = a.cast.visible = false;
-    this.figure.visible = !this.beast || this.beast.himself === true;
+    this.figure.visible = !alone;
     if (this.beast) {
       this.trail.clear();
       const { person, animal } = this.beast;
@@ -816,9 +840,7 @@ export class StickmanView {
       if (!this.beast.himself) return;
     }
     // The pose itself falls on the floor (2.5D): fainter the higher the figure is.
-    const { shadow: shadowLevel, lighting } = graphicsDetail();
-    const cast3d = this.solid !== null && this.batForm < 0.5;
-    if (!blob && shadowLevel !== 'low' && !cast3d && !this.premium?.animal)
+    if (posedShadow)
       castPoseShadow(
         this.shadow,
         s,
@@ -828,7 +850,7 @@ export class StickmanView {
         (shadowLevel === 'high' ? 0.4 : 0.3) * shrink,
       );
     // High graphics: a tight dark contact shadow right under the feet, so the figure sits on the ground rather than hovering over a soft shadow.
-    if (!blob && shadowLevel === 'high' && shrink > 0.05)
+    if (!blob && shadowLevel === 'high' && shrink > 0.05 && freshSpot)
       this.shadow
         .ellipse(0.05, 0.03, this.look.limbWidthM * 2.6, this.look.limbWidthM * 0.9)
         .fill({ color: SHADOW, alpha: 0.3 * shrink });
@@ -904,8 +926,8 @@ export class StickmanView {
       this.figure.mask = null;
       this.burnMask.clear();
     }
-    const g = this.body.clear();
-    this.fire.clear();
+    const g = wipe(this.body);
+    wipe(this.fire);
     wipe(this.fireCore);
     this.fire.alpha = 1;
     this.fireCore.alpha = 1;
@@ -1016,7 +1038,7 @@ export class StickmanView {
     const solid = this.batForm < 0.5 ? this.solid : null;
     this.in3d = solid !== null;
     if (this.solid) this.solid.visible = this.in3d;
-    this.under.clear();
+    wipe(this.under);
     this.rack.begin({ t, facing });
     this.rackBehind.begin({ t, facing });
     if (this.fists) {

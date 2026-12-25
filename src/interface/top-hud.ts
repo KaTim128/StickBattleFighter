@@ -1,5 +1,6 @@
 import { accentColour } from './accent-colour';
 import { onKeyTap } from './key-tap';
+import { setHidden, setText } from './unchanged';
 
 /**
  * Top HUD (PRS-10, owner-adopted presentation targets): both fighters at a glance across the top
@@ -61,6 +62,9 @@ const STATUS_LABEL: Record<string, string> = {
   down: 'DOWN',
   ko: 'KO',
 };
+
+/** A bar's width, in steps of about a pixel: finer ones would lay the bar out again every frame for nothing anyone can see. */
+const width = (k: number): string => `${Math.round(k * 200) / 2}%`;
 
 /** mm:ss for the match timer. */
 export function formatTimer(seconds: number): string {
@@ -138,22 +142,22 @@ class Side {
     // The red "lost health" shadow catches up a moment after a hit, so the damage reads.
     this.lag = Math.max(hp, this.lag - 0.012);
     if (hp > this.lag) this.lag = hp;
-    this.hp.style.width = `${hp * 100}%`;
+    this.hp.style.width = width(hp);
     // The hit points left, as a number on the bar's inner end (owner, 26/11/2026).
     const left = Math.ceil(Math.max(0, f.hp));
     if (left !== this.shownHp) {
       this.shownHp = left;
       this.hpNum.textContent = String(left);
     }
-    this.hpLag.style.width = `${this.lag * 100}%`;
-    this.st.style.width = `${Math.max(0, Math.min(1, f.stamina / f.maxStamina)) * 100}%`;
+    this.hpLag.style.width = width(this.lag);
+    this.st.style.width = width(Math.max(0, Math.min(1, f.stamina / f.maxStamina)));
     // Crystal Armour: ten pips for its own health pool, emptied as it takes damage, gone when it expires or breaks.
     const ar = f.armour && f.armour.hp > 0 ? f.armour : null;
     const lit = ar ? Math.ceil((ar.hp / ar.max) * ARMOUR_PIPS) : 0;
     const akey = ar ? `${lit}/${Math.ceil(ar.hp)}` : '';
     if (akey !== this.shownArmour) {
       this.shownArmour = akey;
-      this.armour.hidden = !ar;
+      setHidden(this.armour, !ar);
       this.armourPips.replaceChildren(
         ...(ar
           ? Array.from({ length: ARMOUR_PIPS }, (_, i) =>
@@ -165,9 +169,9 @@ class Side {
     }
     // Voltar's electric stun stage: STAGE n (chance), with the progress to the next stage.
     const el = f.electric ?? null;
-    this.electric.hidden = !el;
+    setHidden(this.electric, !el);
     if (el) {
-      this.electricLabel.textContent = `STATIC ${el.stage}/5 · ${Math.round(el.chance * 100)}%`;
+      setText(this.electricLabel, `STATIC ${el.stage}/5 · ${Math.round(el.chance * 100)}%`);
       this.electricFill.style.width = `${Math.round(el.progress * 100)}%`;
     }
     const mv = f.move ?? null;
@@ -330,10 +334,10 @@ export class TopHud {
       [this.rightMate, s.rightMate],
     ] as const) {
       if (!side) continue;
-      side.root.hidden = !f;
+      setHidden(side.root, !f);
       if (f) side.update(f);
     }
-    this.timer.textContent = formatTimer(s.timerS);
+    setText(this.timer, formatTimer(s.timerS));
   }
 }
 

@@ -2726,9 +2726,16 @@ export class FightArenaScene implements ArenaScene {
     const cast = f.caster?.cast;
     const attack = f.combo.attack;
     const key = cast ? `a:${cast.def.id}` : attack ? `m:${attack.id}:${f.combo.step}` : null;
-    if (key && key !== this.lastActionKey) this.lastActionName = cast ? cast.def.name : (attack?.label ?? null);
+    if (key && key !== this.lastActionKey) this.lastActionName = cast ? cast.def.name : this.blowName(f);
     this.lastActionKey = key;
     for (const who of [this.playerFighter, this.dummyFighter]) this.trackMove(who);
+  }
+
+  /** What the blow a fighter is throwing is called: an animal's own while he wears its shape, not the stick rap he would do himself. */
+  private blowName(f: FighterEntity): string | null {
+    const attack = f.combo.attack;
+    const shape = this.abilities?.world.beast.of(f.name)?.d;
+    return attack && shape ? (attack.heavy ? shape.heavyName : shape.tapName) : (attack?.label ?? null);
   }
 
   /** The move shown beside a fighter's portrait: what it is casting or swinging, kept up a moment after it ends so it can be read. */
@@ -2746,7 +2753,7 @@ export class FightArenaScene implements ArenaScene {
         key,
         untilS: this.simTimeS + (ultimate ? 2.8 : 1.3),
         move: {
-          name: cast ? cast.def.name : (attack?.label ?? ''),
+          name: cast ? cast.def.name : (this.blowName(f) ?? ''),
           ultimate,
           colour: hex(pal ? pal.hot : base),
           bright: hex(pal ? pal.core : 0xffffff),
@@ -8256,7 +8263,8 @@ export class FightArenaScene implements ArenaScene {
     );
     f.bars?.draw(
       at.x,
-      at.y - heightM - headTop(f) * Math.cos(f.tilt),
+      // A fallen animal is still a big heap on the floor: the bars stay clear of it.
+      at.y - heightM - headTop(f) * Math.max(f.buff?.beast ? 0.75 : 0, Math.cos(f.tilt)),
       c.health / c.healthMax,
       c.stamina / c.stats.maxStamina,
       // 2 vs 2 keeps health in the top HUD only: no small bars over the fighters' heads.

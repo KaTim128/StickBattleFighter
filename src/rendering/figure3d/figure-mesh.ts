@@ -11,7 +11,7 @@ import {
 } from 'pixi.js';
 import type { SolvedSkeleton } from '../../animation/skeleton';
 import { graphicsDetail } from '../graphics-quality';
-import { INK, INK_GLSL } from '../painted-light';
+import { INK_GLSL } from '../painted-light';
 import type { FigureModel, FigureParts } from './figure-model';
 import {
   drawnAt,
@@ -41,7 +41,7 @@ const CAST_SOFT = [
   [0.003, 0.012, 0.2],
 ] as const;
 
-const vertex = (contour: string): string => `#version 300 es
+const VERTEX = `#version 300 es
 in vec4 aPlace; in vec4 aNormal; in vec4 aColour; in vec4 aMaterial; in vec4 aBones;
 uniform mat3 uProjectionMatrix; uniform mat3 uWorldTransformMatrix;
 uniform mat3 uFigure; uniform vec4 uBone[${BONES * 3}]; uniform vec4 uView; uniform vec4 uShape; uniform vec2 uSlice; uniform float uFlip;
@@ -65,7 +65,8 @@ void main() {
   bool shadowed = uShape.x > 2.5;
   if (shadowed) w += n * (uShape.y + uShape.z * max(w.y, 0.0));
   if (uShape.x < 0.5) {
-    ${contour}
+    // A pen line of one width.
+    w += n * uShape.z;
   }
   // Fire rises whichever way the limb it burns on points.
   if (flame) w.y += aColour.r * aColour.r * 0.07;
@@ -90,63 +91,8 @@ void main() {
   gl_Position = vec4(at.xy, uSlice.x - clamp(v.z / 6.0, -0.5, 0.5) * uSlice.y, 1.0);
 }`;
 
-const fragment = (shading: string): string => `#version 300 es
-in vec3 vNormal; in vec4 vColour; in vec4 vMaterial; in float vHeight; in vec3 vRest;
-uniform vec4 uWorldColorAlpha; uniform vec4 uShape; uniform vec4 uTint; uniform vec4 uFlash; uniform vec4 uInk; uniform vec3 uEmber; uniform vec3 uHot; uniform vec4 uSkin; uniform float uFlip;
-out vec4 finalColor;
-${INK_GLSL}
-vec3 lit(vec3 n, vec3 l, vec3 base, float rough, float metal, vec3 light) {
-  float d = max(dot(n, l), 0.0);
-  vec3 h = normalize(l + vec3(0.0, 0.0, 1.0));
-  float a = max(rough * rough, 0.02), a2 = a * a, nh = max(dot(n, h), 0.0);
-  float g = nh * nh * (a2 - 1.0) + 1.0;
-  float s = min(a2 / (3.1416 * g * g) * 0.25, 6.0);
-  vec3 f0 = mix(vec3(0.04), base, metal);
-  vec3 f = f0 + (1.0 - f0) * pow(1.0 - max(h.z, 0.0), 5.0);
-  return light * d * (base * (1.0 - metal) + f * s);
-}
-void main() {
-  float shown = uTint.a * uWorldColorAlpha.a;
-  if (uShape.x > 2.5) {
-    float a = uShape.w * shown * (1.0 - 0.6 * smoothstep(0.2, 2.2, vHeight));
-    finalColor = vec4(vec3(0.045, 0.03, 0.075) * a, a);
-    return;
-  }
-  vec3 n = normalize(vNormal);
-  if (uShape.x < 0.5) {
-    // The outline: only the far side of a slightly larger body shows past its edges.
-    if (n.z > 0.0) discard;
-    finalColor = vec4(mix(INK, uFlash.rgb, uFlash.a * 0.85), 1.0) * shown;
-    return;
-  }
-  if (uShape.x > 1.5) {
-    float t = vColour.r, heat = vColour.g, f = abs(n.z);
-    vec3 c = mix(mix(uEmber, uHot, 0.35 + 0.65 * heat), uEmber * mix(0.75, 1.0, heat), smoothstep(0.1, 0.95, t));
-    c *= mix(0.75, 1.2, f) * (1.0 + 0.25 * heat);
-    float a = mix(0.8, 0.92, heat) * smoothstep(0.0, 0.5, f) * (1.0 - smoothstep(0.7, 1.05, t)) * uShape.w;
-    finalColor = vec4(min(c, vec3(1.0)) * a, a * 0.85) * shown;
-    return;
-  }
-${shading}  c = mix(c, uTint.rgb * dot(c, vec3(0.3, 0.55, 0.15)) * 1.3, uInk.a);
-  float beat = 0.85 + 0.15 * sin(uShape.y * 4.0 + vHeight * 5.0);
-  // Fire glows in the fire's colours, any other light in its own.
-  vec3 fire = uEmber * smoothstep(0.0, 0.5, glow) * 0.75 + uHot * smoothstep(0.45, 1.0, glow) * 0.6;
-  c = mix(c + fire * beat * zone * (1.0 - uInk.a), vColour.rgb * (0.8 + 0.3 * n.z) * beat, step(0.6, glow) * (1.0 - zone));
-  c = mix(c, uFlash.rgb, uFlash.a);
-  finalColor = vec4(min(c, vec3(1.0)), 1.0) * shown;
-}`;
-
-/** One look for a body: its contour, and how its surface takes the light. */
-interface Style {
-  readonly contour: string;
-  readonly shading: string;
-}
-
-/** Fighters: flat ink art (owner, 25/12/2026: "for the stickmen turn it back to 2D but keep the details"). */
-const DRAWN: Style = {
-  contour: `// A pen line of one width.
-    w += n * uShape.z;`,
-  shading: `
+/** Every body, fighter or animal, is flat ink art (owner, 25/12/2026: "for the stickmen turn it back to 2D but keep the details"; the animals and ink creatures the same day). */
+const PAINT = `
   // Drawn, not modelled: ink-art tones with firm edges, over the texture of what it is made of.
   if (n.z < 0.0) n = -n;
   float zone = vMaterial.a, rough = max(vColour.a, 0.05), metal = vMaterial.g, glow = vMaterial.b;
@@ -173,56 +119,43 @@ const DRAWN: Style = {
   // The pen goes round each form again on its dark side, heavy where it turns away.
   float side = 0.5 + 0.5 * dot(normalize(m.xy + 1e-4), vec2(0.65, -0.76));
   c = mix(c, INK, smoothstep(0.02, 0.0, n.z - 0.1 - 0.2 * side * side) * 0.88);
-`,
-};
+`;
 
-/** Animals: rounded by the light, with fur and hide. */
-const MODELLED: Style = {
-  contour: `// A brushed line: heavy on the side away from the light, thin and broken on the lit side.
-    float away = 0.5 - 0.5 * dot(n, vec3(-0.45 * uFlip, 0.8, 0.3));
-    w += n * uShape.z * mix(${INK.outlineLit.toFixed(2)}, ${INK.outline.toFixed(2)}, smoothstep(0.25, 0.8, away)) * (0.55 + 0.9 * inkNoise(p * 11.0));`,
-  shading: `
-  // The far side of a sheet of cloth: lit like any other cloth, but it catches no edge of light (that made it look like glass).
-  float faced = step(0.0, n.z);
-  if (n.z < 0.0) n = -n;
-  float zone = vMaterial.a, rough = max(vColour.a, 0.05), metal = vMaterial.g, glow = vMaterial.b;
-  // Dyes, hide and paint keep their full colour; white keeps room for light and shade.
-  vec3 own = max(mix(vec3(dot(vColour.rgb, vec3(0.3, 0.55, 0.15))), vColour.rgb, 1.22), 0.0);
-  vec3 base = pow(own, vec3(2.2));
-  base /= 1.0 + 1.1 * max(max(base.r, base.g), base.b);
-  base = mix(base, uSkin.rgb * dot(base, vec3(0.6, 0.3, 0.1)) * 3.0, zone * uSkin.a);
-  // What it is made of, fixed to its own surface: woven threads and fur along the body, the pebble of leather, the brushing of metal.
-  float woven = smoothstep(0.62, 0.86, rough) * (1.0 - metal), hide = smoothstep(0.54, 0.44, rough) * (1.0 - metal) * step(0.4, rough);
-  float thread = inkNoise(vRest * mix(vec3(75.0), mix(vec3(150.0, 34.0, 150.0), vec3(26.0, 240.0, 26.0), step(0.5, metal)), max(woven, step(0.5, metal)))) - 0.5;
-  vec3 m = vec3(n.x * uFlip, n.y, n.z);
-  m = normalize(m + vec3(thread, -thread, 0.0) * (0.34 * woven + 0.5 * hide + 0.1 * metal));
-  base *= 1.0 + thread * (0.34 * woven + 0.3 * hide);
-  rough = clamp(rough + thread * 0.22 * metal, 0.12, 1.0);
-  // Less sky reaches the parts that face away and the legs near the floor, which gives light of its own back.
-  float open_ = mix(0.55, 1.0, smoothstep(-0.7, 0.6, m.y)) * mix(0.72, 1.0, smoothstep(0.0, 0.55, vHeight));
-  vec3 around = mix(vec3(0.21, 0.145, 0.115), vec3(0.27, 0.33, 0.52), m.y * 0.5 + 0.5);
-  vec3 c = base * (1.0 - 0.6 * metal) * around * open_;
-  vec3 key = normalize(vec3(-0.52, 0.66, 0.56));
-  c += lit(m, key, base, rough, metal, vec3(3.3, 2.95, 2.45));
-  // The light creeps a little past the edge of the shadow, warmed by the skin or cloth it passes through.
-  float turn = dot(m, key);
-  c += base * base * vec3(1.5, 0.75, 0.55) * smoothstep(-0.35, 0.05, turn) * smoothstep(0.35, 0.0, turn) * (1.0 - metal);
-  c += lit(m, normalize(vec3(0.88, 0.12, -0.12)), base, rough, metal, vec3(0.75, 0.95, 1.6));
-  // Metal mirrors a bright sky over a dark horizon and the warm floor below it.
-  vec3 seen = mix(vec3(0.34, 0.25, 0.18), vec3(0.03, 0.03, 0.05), smoothstep(-0.55, -0.08, m.y));
-  seen = mix(seen, vec3(1.35, 1.5, 1.75), smoothstep(0.02, 0.5, m.y));
-  c += metal * seen * (1.0 - 0.75 * rough) * (base * 1.7 + 0.03) * open_;
-  // An edge of light from the sky, and the soft bloom cloth and fur have at their edges.
-  float brink = faced * pow(1.0 - n.z, 3.0);
-  c += brink * vec3(0.16, 0.2, 0.32) * smoothstep(-0.2, 0.7, m.y) * (0.6 + 0.8 * woven);
-  c = c / (1.0 + max(max(c.r, c.g), c.b) * 0.42);
-  c = pow(max(c, 0.0), vec3(1.0 / 2.2));
-  // Shade keeps its colour instead of going grey, and the deepest folds close up.
-  float deepness = dot(c, vec3(0.3, 0.55, 0.15));
-  c = mix(vec3(deepness), c, 1.12);
-  c *= mix(0.8, 1.0, smoothstep(0.0, 0.3, deepness));
-`,
-};
+const FRAGMENT = `#version 300 es
+in vec3 vNormal; in vec4 vColour; in vec4 vMaterial; in float vHeight; in vec3 vRest;
+uniform vec4 uWorldColorAlpha; uniform vec4 uShape; uniform vec4 uTint; uniform vec4 uFlash; uniform vec4 uInk; uniform vec3 uEmber; uniform vec3 uHot; uniform vec4 uSkin; uniform float uFlip;
+out vec4 finalColor;
+${INK_GLSL}
+void main() {
+  float shown = uTint.a * uWorldColorAlpha.a;
+  if (uShape.x > 2.5) {
+    float a = uShape.w * shown * (1.0 - 0.6 * smoothstep(0.2, 2.2, vHeight));
+    finalColor = vec4(vec3(0.045, 0.03, 0.075) * a, a);
+    return;
+  }
+  vec3 n = normalize(vNormal);
+  if (uShape.x < 0.5) {
+    // The outline: only the far side of a slightly larger body shows past its edges.
+    if (n.z > 0.0) discard;
+    finalColor = vec4(mix(INK, uFlash.rgb, uFlash.a * 0.85), 1.0) * shown;
+    return;
+  }
+  if (uShape.x > 1.5) {
+    float t = vColour.r, heat = vColour.g, f = abs(n.z);
+    vec3 c = mix(mix(uEmber, uHot, 0.35 + 0.65 * heat), uEmber * mix(0.75, 1.0, heat), smoothstep(0.1, 0.95, t));
+    c *= mix(0.75, 1.2, f) * (1.0 + 0.25 * heat);
+    float a = mix(0.8, 0.92, heat) * smoothstep(0.0, 0.5, f) * (1.0 - smoothstep(0.7, 1.05, t)) * uShape.w;
+    finalColor = vec4(min(c, vec3(1.0)) * a, a * 0.85) * shown;
+    return;
+  }
+${PAINT}  c = mix(c, uTint.rgb * dot(c, vec3(0.3, 0.55, 0.15)) * 1.3, uInk.a);
+  float beat = 0.85 + 0.15 * sin(uShape.y * 4.0 + vHeight * 5.0);
+  // Fire glows in the fire's colours, any other light in its own.
+  vec3 fire = uEmber * smoothstep(0.0, 0.5, glow) * 0.75 + uHot * smoothstep(0.45, 1.0, glow) * 0.6;
+  c = mix(c + fire * beat * zone * (1.0 - uInk.a), vColour.rgb * (0.8 + 0.3 * n.z) * beat, step(0.6, glow) * (1.0 - zone));
+  c = mix(c, uFlash.rgb, uFlash.a);
+  finalColor = vec4(min(c, vec3(1.0)), 1.0) * shown;
+}`;
 
 export interface FigureState {
   /** The near hand's size when a modelled hand is laid over it. */
@@ -280,23 +213,19 @@ export function inFullDetail<T>(draw: () => T): T {
   }
 }
 
-const programs = new Map<Style, GlProgram>();
-function programFor(style: Style): GlProgram {
-  let p = programs.get(style);
-  if (!p) {
-    p = GlProgram.from({
-      vertex: vertex(style.contour),
-      fragment: fragment(style.shading),
-      name: 'figure3d',
-      preferredFragmentPrecision: 'highp',
-    });
-    programs.set(style, p);
-  }
-  return p;
+let program: GlProgram | null = null;
+function figureProgram(): GlProgram {
+  program ??= GlProgram.from({
+    vertex: VERTEX,
+    fragment: FRAGMENT,
+    name: 'figure3d',
+    preferredFragmentPrecision: 'highp',
+  });
+  return program;
 }
 let slice = 0;
 
-/** One body in the scene: a stickman drawn as flat ink art, or a solid animal. It is an ordinary Pixi child: its container's place, size, mirroring, turn, masks and fading all apply. */
+/** One body in the scene: a stickman or an animal, drawn as flat ink art. It is an ordinary Pixi child: its container's place, size, mirroring, turn, masks and fading all apply. */
 export class FigureMesh extends RenderContainer {
   protected readonly bone = new Float32Array(BONES * 12);
   private readonly uniforms = new UniformGroup({
@@ -341,7 +270,6 @@ export class FigureMesh extends RenderContainer {
   constructor(
     protected model: FigureModel,
     /** Flat ink art, or (animals) rounded by the light. */
-    private readonly drawn = true,
   ) {
     super({});
     this.label = 'figure3d';
@@ -457,7 +385,7 @@ export class FigureMesh extends RenderContainer {
     const gl = renderer.gl;
     if (!gl) return;
     this.shader ??= new Shader({
-      glProgram: programFor(this.drawn ? DRAWN : MODELLED),
+      glProgram: figureProgram(),
       resources: { figureUniforms: this.uniforms },
     });
     renderer.renderTarget.ensureDepthStencil();

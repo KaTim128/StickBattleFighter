@@ -2,6 +2,13 @@
 
 Persistent record of project state. Update after every meaningful piece of work (`/session-checkpoint`). **Never mark unverified work complete.**
 
+## Batch 25/12/2026: instant select screens, lighter fights, drawn animals, Kurojin's ink (TD-434 to TD-437)
+
+- Done: ready-made roster and arena pictures; own drawing lists for fighters and effects; HUD and floor spots redrawn only on change; animals, bison and ink creatures in the fighters' ink style; serpent and bull black and white with blank eyes; painting that a hit ruins; animated ink monster; faints; faded after-images; grounded Colosseum block; animals' blows carry their own names.
+- Measured in this container's browser, not on a real phone: select screen blocked 29.0 s before, 0 s after; arena cards 9.0 s before, at once after; layout and style in a 4 against 4 fight 1.98 ms to about 1 ms a frame.
+- Not checked: heat and frame rate on a real phone.
+- Next: owner's check on a phone.
+
 ## Batch 25/12/2026: body-driven animation, Gear Grind, water, Prismor (TD-430 to TD-433)
 - Strikes, casts, walk and run for the whole roster; Inferno's beam and Brock's stone effects; Gear Grind's gadgets, long arm and cannon aim; puddles; Prismor's swords, longsword, hammer, armour, Crystal Slide and Groundstrike. Protocol 135.
 - Seen in a browser: gaits of 24 fighters; Prismor's combos, heavies, ultimate and slide in a real fight; Gear Grind facing both ways; puddles in the Chain Cage.

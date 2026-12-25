@@ -766,3 +766,4 @@ When a phase is implemented, its requirements will be added to the sections abov
 | 24/12/2026 | Owner: Blue Inferno reworked (SUP-47, TD-401). | Master Developer |
 | 24/12/2026 | Owner: Magix gets Grand Illusion; Dr. Pulse becomes a weakening specialist (SUP-48, SUP-49, TD-403, TD-404). | Master Developer |
 | 25/12/2026 | Owner: whole-body strikes, casts and gaits; Gear Grind's arm and cannons aim true; water redrawn; Prismor's weapons, armour and growing crystals (TD-430 to TD-433). | Master Developer |
+| 25/12/2026 | Owner: select screens open at once; fights cost less; animals, bison and ink creatures drawn like the fighters; the serpent is black and white with no tongue or pupils; a hit ruins the painting (TD-434 to TD-437). | Master Developer |

@@ -8,7 +8,7 @@ import { figureModel } from '../rendering/figure3d/figure-model';
 import { graphicsDetail } from '../rendering/graphics-quality';
 import { iso } from '../rendering/projection';
 
-const OUTLINE_M = 0.014;
+const OUTLINE_M = 0.021;
 /** Kurojin's bull is a little smaller than Kahrok's beast. */
 const INK_SIZE = 0.92;
 
@@ -56,7 +56,7 @@ export class BisonRack {
     stall.used = true;
     const { root, mesh, cast, rig } = stall;
     const m = rig.pose(b, t);
-    mesh.stand({ bones: rig.bones, heading: b.heading, lead: 1, upM: 0, t, flash: 0, outlineM: OUTLINE_M });
+    mesh.stand({ bones: rig.bones, heading: b.heading, lead: 1, upM: 0, t, flash: 0, outlineM: OUTLINE_M, ink });
     const at = iso(b.x, b.y, 0);
     root.position.set(at.x, at.y);
     // The ink bull is painted into being: it swells up off the floor as the brush goes round.

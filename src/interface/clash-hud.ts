@@ -1,3 +1,5 @@
+import { setHidden, setText } from './unchanged';
+
 /**
  * Clash HUD (owner request 11/11/2026): both fighters' Clash Power in
  * real time as a tug-of-war bar with numbers, the countdown, a "mash" prompt
@@ -57,28 +59,24 @@ export class ClashHud {
 
   update(input: ClashHudInput): void {
     const s = input.state;
-    this.root.hidden = s === null;
+    setHidden(this.root, s === null);
     if (s) {
       const total = s.powerA + s.powerB;
       const share = total > 0 ? s.powerA / total : 0.5;
       this.fill.style.width = `${(share * 100).toFixed(1)}%`;
-      this.setText(this.a, clashScore(s.powerA));
-      this.setText(this.b, clashScore(s.powerB));
-      this.setText(this.timer, s.phase === 'intro' ? 'READY…' : String(Math.max(1, Math.ceil(s.remainingS))));
+      setText(this.a, clashScore(s.powerA));
+      setText(this.b, clashScore(s.powerB));
+      setText(this.timer, s.phase === 'intro' ? 'READY…' : String(Math.max(1, Math.ceil(s.remainingS))));
       const touch = document.body.classList.contains('touch-mode');
-      this.setText(this.prompt, s.phase === 'intro' ? 'GET READY' : touch ? 'TAP MELEE FAST!' : 'MASH J / CLICK!');
+      setText(this.prompt, s.phase === 'intro' ? 'GET READY' : touch ? 'TAP MELEE FAST!' : 'MASH J / CLICK!');
       this.root.classList.toggle('final', s.final);
       this.root.style.setProperty('--intensity', s.intensity.toFixed(2));
     }
     const b = input.banner;
-    this.banner.hidden = b === null;
+    setHidden(this.banner, b === null);
     if (b) {
-      this.setText(this.banner, b.text);
+      setText(this.banner, b.text);
       this.banner.dataset.kind = b.kind;
     }
-  }
-
-  private setText(el: HTMLElement, text: string): void {
-    if (el.textContent !== text) el.textContent = text;
   }
 }

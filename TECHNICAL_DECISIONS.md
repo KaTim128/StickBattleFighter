@@ -3320,3 +3320,31 @@ Addition (owner, later on 25/12/2026): Mimic's old man has no muscles and no fac
 **Alternatives:** keep the armour as an overlay (it cannot hide behind his own limbs).
 
 **Trade-offs:** 378 KB more to download, asked for as soon as he is in a fight. Damage, timing and reach are unchanged.
+
+## TD-434: Select screens show ready-made pictures (25/12/2026) — ACCEPTED
+
+**Context:** owner: the fighter selection screen must open at once, with no blank fighters, lag or stutter. It was drawing every portrait, animation and arena card on the player's device while the screen was open.
+
+**Decision:** portraits, poses, animations (`assets/roster/`) and arena cards (`assets/arena-cards/`) are drawn once by `scripts/roster/bake.mjs` and `bake-arenas.mjs` and shipped as pictures. Each carries a key of the look it was drawn from; a fighter or arena edited in the admin no longer matches and is drawn on the device as before. Tests fail when a shipped picture is out of date.
+
+**Trade-offs:** the pictures must be baked again after changing a fighter's or arena's look.
+
+## TD-435: Less work for every picture of a fight (25/12/2026) — ACCEPTED
+
+**Context:** owner: smooth fights on desktop and phone, and phones run hot.
+
+**Decision:** (1) the heat governor lowers effects, resolution and then the frame rate step by step when a device falls behind, and never touches the simulation. (2) Phones use lighter bodies and simpler shadows. (3) Every fighter and effect layer keeps its own drawing list, so one change no longer rebuilds the whole scene's. (4) The depth sort signals only when the order changes. (5) Floor spots and auras are redrawn only when they look different. (6) The HUD writes only values that changed.
+
+**Trade-offs:** none of this was measured on a real phone; heat there is unconfirmed.
+
+## TD-436: Animals and ink creatures are drawn like the fighters (25/12/2026) — ACCEPTED
+
+**Context:** owner: the animals, the bison and the ink creatures looked "too 3D ... use the fighters as the reference of the 2.5D look"; the serpent has no tongue or pupils and is black and white only.
+
+**Decision:** every body now goes through the fighters' one ink-and-flat-paint shader; the lamp-lit animal shader is removed. Fine hair is replaced with a few bold tufts, hides carry plain paint, and the pen line is nearly as heavy as the fighters'. Ink creatures are drawn in greys only (`INK_TINT`), with blank white eyes. This supersedes the light-rounded animal style of TD-419.
+
+## TD-437: Kurojin's painting, and an ink monster that moves (25/12/2026) — ACCEPTED
+
+**Decision:** The Masterpiece is painted stroke by stroke on a great scroll; a hit before it is finished ruins it, and finishing it pays off with a stronger monster. The monster has its own motion for idling, clawing, slamming and breathing. Its beam leaves the inside of the open mouth, and ends when the monster is struck down or the mouth is shut. An animal whose own health runs out falls and faints before it changes back (1 s, was 0.45 s). Part of protocol 135.
+
+**Trade-offs:** the monster stands still for the whole breath.

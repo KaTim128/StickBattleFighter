@@ -1,6 +1,7 @@
 import type { AbilityHudState, AbilitySlotState } from '../abilities/ability-caster';
 import { type Bindings, codeLabel, DEFAULT_BINDINGS, SLOT_ACTION } from '../input/bindings';
 import { abilityIcon } from './ability-icons';
+import { setAttr } from './unchanged';
 
 /**
  * Ability HUD (CONTROL_SCHEME §3, REQ-CTL): on desktop a bar at the bottom
@@ -137,7 +138,7 @@ export class AbilityHud {
     // The melee and heavy buttons are off in bat form too: his only attacks are the two bat abilities.
     for (const el of this.melee) {
       el.classList.toggle('disabled', state.meleeDisabled === true);
-      el.setAttribute('aria-disabled', state.meleeDisabled === true ? 'true' : 'false');
+      setAttr(el, 'aria-disabled', state.meleeDisabled === true ? 'true' : 'false');
     }
   }
 
@@ -155,7 +156,7 @@ function paint(el: HTMLElement, s: AbilitySlotState, state: AbilityHudState): vo
   // A switched-off button (Vesper's bat form) keeps its place but shows nothing: greyed out, no name, label, icon or cost (Addendum 3.4).
   const off = s.disabled === true;
   el.classList.toggle('disabled', off);
-  el.setAttribute('aria-disabled', off ? 'true' : 'false');
+  setAttr(el, 'aria-disabled', off ? 'true' : 'false');
   if (off) {
     for (const c of ['cooling', 'no-stamina', 'sealed', 'ready', 'casting']) el.classList.remove(c);
     if (el.dataset.ability !== '') {
@@ -171,7 +172,7 @@ function paint(el: HTMLElement, s: AbilitySlotState, state: AbilityHudState): vo
   const cooling = s.cooldownS > 0 && s.cooldownMaxS > 0 ? s.cooldownS / s.cooldownMaxS : 0;
   // An ultimate that offers a swap (Illusion Surgery) is usable whatever its meter says.
   const fill = s.swap ? 1 - cooling : isUlt ? Math.min(1, state.meter / state.meterMax) : 1 - cooling;
-  el.style.setProperty('--fill', `${(fill * 100).toFixed(1)}%`);
+  el.style.setProperty('--fill', `${Math.round(fill * 100)}%`);
   el.classList.toggle('cooling', !isUlt && cooling > 0);
   el.classList.toggle('no-stamina', s.block === 'stamina');
   el.classList.toggle('sealed', s.block === 'locked');

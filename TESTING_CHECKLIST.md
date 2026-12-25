@@ -1547,3 +1547,11 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [x] Prismor's sword combo, longsword, hammer, armour, slide and Groundstrike seen in a real fight in a browser.
 - [x] Gear Grind's rocket arm and cannon seen facing left and right.
 - [ ] Smoothness on a real phone.
+
+## Instant select screens, lighter fights, drawn animals and ink (TD-434 to TD-437)
+
+- [x] Shipped fighter and arena pictures match the game's data (unit tests).
+- [x] Select screen timed on desktop and phone sizes in a browser: no long tasks, nothing blank.
+- [x] Each animal, the bison, the serpent and the bull seen in a real fight in a browser.
+- [x] A hit ruins the painting; finishing it brings the monster (integration test).
+- [ ] Frame rate and heat on a real phone.

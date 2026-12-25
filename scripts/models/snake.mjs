@@ -1,21 +1,21 @@
 import { egg, eye, onSkin } from './beast.mjs';
 import { arc, SURFACE as S, spike, tube } from './parts.mjs';
-import { addv, cap, clamp, cracks, ell, fbm, Model, mix, reseed, smooth } from './solid.mjs';
+import { cap, clamp, cracks, ell, fbm, Model, mix, reseed, smooth } from './solid.mjs';
 
 /**
- * The head of Kurojin's ink snake (its body is laid out along its path by the game, `figure3d/snake-mesh.ts`): a horned viper in wet black ink, looking along +x
- * from where the neck joins it. The jaw and the tongue turn about [-0.06, -0.03, 0].
+ * The head of Kurojin's ink snake (its body is laid out along its path by the game, `figure3d/snake-mesh.ts`): a horned viper in black and white ink, looking along +x
+ * from where the neck joins it. The jaw turns about [-0.06, -0.03, 0].
  */
 export function snake() {
   reseed(11);
-  const m = new Model(['head', 'jaw', 'tongue']);
+  const m = new Model(['head', 'jaw']);
   const ink = (dark, light) => (p, n) => {
     // Plates and scales, each with a dark seam.
     const seam = smooth(0.035, 0.012, cracks(p, 17) / 17 / 0.06);
-    const c = mix(dark, light, smooth(-0.1, 0.75, n[1]) * mix(0.5, 1, fbm(p, 14))) * mix(1, 0.3, seam);
-    return { colour: [c, c, c * 1.22].map((x) => clamp(x)), mat: [0.36, 0, 0, 0] };
+    const c = mix(dark, light, smooth(-0.1, 0.75, n[1]) * mix(0.85, 1, fbm(p, 9))) * mix(1, 0.6, seam);
+    return { colour: [c, c, c].map((x) => clamp(x)), mat: [0.36, 0, 0, 0] };
   };
-  const hide = ink(0.03, 0.15);
+  const hide = ink(0.075, 0.2);
   const skull = [
     // Broad at the venom glands, flat on top, narrowing to a blunt snout.
     ell(0, [-0.1, 0.03, 0], [0.14, 0.085, 0.12], 0.06),
@@ -32,12 +32,12 @@ export function snake() {
     ...[1, -1].map((s) => cap(1, [-0.09, -0.04, 0.09 * s], [0.24, -0.035, 0.03 * s], 0.04, 0.026, 0.04)),
     ell(1, [0.25, -0.035, 0], [0.045, 0.024, 0.045], 0.03),
   ];
-  m.body(jaw, 0.016, ink(0.05, 0.12));
-  // The inside of the mouth.
-  const red = (p) => ({ colour: [mix(0.3, 0.5, fbm(p, 20)), 0.05, 0.07], mat: [0.3, 0, 0, 0] });
-  egg(m, 0, [0.09, -0.018, 0], [0.18, 0.022, 0.085], red, 'trim', 7, 14);
-  egg(m, 1, [0.08, -0.012, 0], [0.17, 0.02, 0.07], red, 'trim', 7, 14);
-  const bone = S.bone([0.93, 0.9, 0.82]);
+  m.body(jaw, 0.016, ink(0.09, 0.17));
+  // The inside of the mouth: plain black, so the white teeth stand out (owner, 25/12/2026: "no tongue or pupils ... black and white and no red").
+  const gullet = () => ({ colour: [0.012, 0.012, 0.012], mat: [0.3, 0, 0, 0] });
+  egg(m, 0, [0.09, -0.018, 0], [0.18, 0.022, 0.085], gullet, 'trim', 7, 14);
+  egg(m, 1, [0.08, -0.012, 0], [0.17, 0.02, 0.07], gullet, 'trim', 7, 14);
+  const bone = S.bone([0.95, 0.95, 0.95]);
   for (const s of [1, -1]) {
     // Two long curved fangs, small teeth behind them and along the jaw.
     spike(m, 0, [0.24, -0.005, 0.042 * s], [0.255, -0.09, 0.043 * s], [0.215, -0.155, 0.04 * s], 0.017, bone);
@@ -57,12 +57,12 @@ export function snake() {
         (t) => r * (1 - t) ** 0.75 + 0.0015,
         (p, _n, t = 0) => {
           const k = mix(0.05, 0.92, smooth(0.45, 0.9, t)) * (1 - 0.35 * (Math.sin(t * 60) > 0.4 && t < 0.6 ? 1 : 0));
-          return { colour: [k, k * 0.98, k * 0.92], mat: [0.4, 0, 0, 0] };
+          return { colour: [k, k, k], mat: [0.4, 0, 0, 0] };
         },
         'solid',
         10,
       );
-    eye(m, 0, onSkin(skull, 0, [0.09, 0.055, 0.075 * s], 0.026), 0.027, [1, 1, 1], hide);
+    eye(m, 0, onSkin(skull, 0, [0.09, 0.055, 0.075 * s], 0.026), 0.027, [1, 1, 1], hide, true);
     egg(m, 0, [0.325, 0.03, 0.026 * s], [0.012, 0.009, 0.008], () => ({ colour: [0, 0, 0], mat: [0.4, 0, 0, 0] }));
   }
   // A crest of three spines down the back of the skull.
@@ -72,27 +72,5 @@ export function snake() {
     [-0.14, 0.07],
   ])
     spike(m, 0, [x, 0.09, 0], [x - 0.03, 0.09 + h, 0], [x - 0.09, 0.1 + h, 0], 0.02, hide);
-  const tongue = () => ({ colour: [0.72, 0.06, 0.1], mat: [0.3, 0, 0, 0] });
-  const root = [0.05, -0.02, 0];
-  const fork = [0.4, -0.035, 0];
-  tube(
-    m,
-    () => 2,
-    arc(root, [0.22, 0.0, 0], fork, 8),
-    () => 0.011,
-    tongue,
-    'solid',
-    6,
-  );
-  for (const s of [1, -1])
-    tube(
-      m,
-      () => 2,
-      arc(fork, addv(fork, [0.05, 0, 0.012 * s]), addv(fork, [0.1, 0.02, 0.04 * s]), 5),
-      (t) => 0.009 * (1 - t) + 0.001,
-      tongue,
-      'solid',
-      6,
-    );
   return m;
 }

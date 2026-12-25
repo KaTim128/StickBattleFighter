@@ -1,19 +1,20 @@
 import { Buffer, BufferUsage } from 'pixi.js';
 import { RINGS, type Ring, type Spot } from '../../vfx/snake-path';
 import { ISO_T } from '../projection';
+import { INK_TINT } from './beast-mesh';
 import { FigureMesh } from './figure-mesh';
 import { type FigureModel, figureGeometry, VERTEX_BYTES } from './figure-model';
 
 /** Places round the body, and how many rings long one of the diamonds down its back is. */
 const ROUND = 14;
 const DIAMOND = 7;
-const OUTLINE_M = 0.014;
+const OUTLINE_M = 0.021;
 
 type RGB = readonly [number, number, number];
-const HIDE: RGB = [0.04, 0.04, 0.055];
-const SCALE: RGB = [0.17, 0.17, 0.215];
-const EDGE: RGB = [0.012, 0.012, 0.016];
-const BELLY: RGB = [0.5, 0.475, 0.42];
+const HIDE: RGB = [0.07, 0.07, 0.07];
+const SCALE: RGB = [0.22, 0.22, 0.22];
+const EDGE: RGB = [0.012, 0.012, 0.012];
+const BELLY: RGB = [0.8, 0.8, 0.8];
 
 const unit = (v: Spot): Spot => {
   const l = Math.hypot(v[0], v[1], v[2]) || 1;
@@ -131,14 +132,14 @@ class SnakeBody {
 /** One of the two halves in the scene. */
 class SnakeHalf extends FigureMesh {
   constructor(model: FigureModel) {
-    super(model, false);
+    super(model);
     this.label = 'snake3d';
     this.bone.set([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]);
   }
 
   shine(t: number): void {
     this.seenFrom(Math.PI / 4, ISO_T);
-    this.light({ t, facing: 1, flash: 0, flashColour: 0xffffff, outlineM: OUTLINE_M });
+    this.light({ t, facing: 1, flash: 0, flashColour: 0xffffff, outlineM: OUTLINE_M, tint: INK_TINT });
   }
 }
 

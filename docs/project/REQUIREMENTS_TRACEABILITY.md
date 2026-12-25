@@ -98,3 +98,4 @@ Both Word documents are kept in `docs/references/` (`Stickman_Arena_Additional_R
 | ADD-9 | Admin overlap and spacing | B1 | gameplay-verified |
 | ADD-10 | Ability text from data | B2 | build-verified |
 | TD-430 to TD-433 | Body-driven animation, Gear Grind aim, puddles, Prismor's weapons, armour and crystals | owner 25/12/2026 | gameplay-verified in a desktop browser; real phone not checked |
+| TD-434 to TD-437 | Instant select screens, lighter fights, animals and ink creatures in the drawn style, the painting and ink monster | owner 25/12/2026 | gameplay-verified in a desktop browser; real phone heat and frame rate not checked |

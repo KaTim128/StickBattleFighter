@@ -15,6 +15,20 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-25-instant-select-and-ink',
+    date: '25/12/2026',
+    title: 'Instant select screens, drawn animals and a stronger Kurojin',
+    items: [
+      'Fighters, portraits and arena cards are on the screen the moment it opens. Changing fighter no longer freezes or shows an empty box.',
+      'Fights do less work for every picture, and the game quietly lowers costly effects when a phone struggles to keep up.',
+      "Mimic's animals, Kahrok's bison and Kurojin's ink creatures are drawn in the same style as the stickmen. Animals stagger, fall and faint like animals.",
+      "Kurojin's Ink Serpent and Ink Bull are pure black and white, with blank white eyes.",
+      'The Masterpiece pays off only if Kurojin finishes the painting before he is hit. His ink monster now moves, claws, slams and breathes ink out of its open mouth.',
+      'Voltar and Chronos leave faded copies of themselves behind when they speed up.',
+      'The floating block in the Colosseum stands on the ground.',
+    ],
+  },
+  {
     id: '2026-12-25-prismor-and-gear-grind',
     date: '25/12/2026',
     title: 'Prismor reforged, and fighters who hit with their whole body',

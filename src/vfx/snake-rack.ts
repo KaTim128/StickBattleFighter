@@ -13,7 +13,7 @@ import { layRings, type Ring, type Spot, snakeRings } from './snake-path';
 
 /** Its head beside the size it was modelled at. */
 const HEAD_SIZE = 1.3;
-/** Where the jaw hinges and the tongue is rooted, as modelled (`scripts/models/snake.mjs`). */
+/** Where the jaw hinges, as modelled (`scripts/models/snake.mjs`). */
 const JAW: Spot = [-0.06, -0.03, 0];
 const FADE_S = 0.6;
 
@@ -87,7 +87,7 @@ export class SnakeRack {
   }
 }
 
-/** The head on the end of the neck: held level over a reared neck, the jaws gaping as it closes in, the tongue flicking. */
+/** The head on the end of the neck: held level over a reared neck, the jaws gaping as it closes in. */
 function face(head: BeastMesh, rings: readonly Ring[], s: Serpent, t: number): void {
   const neck = ringFrame(rings, 1);
   const level = s.phase === 'wrap' ? 0.25 : 0.85;
@@ -110,8 +110,8 @@ function face(head: BeastMesh, rings: readonly Ring[], s: Serpent, t: number): v
       : s.phase === 'hunt'
         ? 0.55 + 0.25 * Math.sin(t * 7)
         : 0.7;
-  /** A part turned by `tip` (down is positive) about `hinge`, and slid `out` along the head, then carried by the head. */
-  const part = (tip: number, hinge: Spot, out = 0): Float64Array => {
+  /** A part turned by `tip` (down is positive) about `hinge` and then carried by the head. */
+  const part = (tip: number, hinge: Spot): Float64Array => {
     const [c, n] = [Math.cos(tip), Math.sin(tip)];
     const m = new Float64Array(12);
     for (let r = 0; r < 3; r++) {
@@ -119,22 +119,21 @@ function face(head: BeastMesh, rings: readonly Ring[], s: Serpent, t: number): v
       m[r * 4] = a * c - b * n;
       m[r * 4 + 1] = a * n + b * c;
       m[r * 4 + 2] = side[r]! * size;
-      m[r * 4 + 3] = at[r]! + a * (hinge[0] + out) + b * hinge[1] - m[r * 4]! * hinge[0] - m[r * 4 + 1]! * hinge[1];
+      m[r * 4 + 3] = at[r]! + a * hinge[0] + b * hinge[1] - m[r * 4]! * hinge[0] - m[r * 4 + 1]! * hinge[1];
     }
     return m;
   };
-  const flick = (Math.sin(t * 13) + 1) / 2;
   head.stand({
     bones: {
       head: part(-gape * 0.28, JAW),
       jaw: part(gape * 0.72, JAW),
-      tongue: part(gape * 0.3 + Math.sin(t * 17) * 0.12, JAW, flick * 0.16 - 0.1),
     },
     heading: 0,
     lead: 1,
     upM: 0,
     t,
     flash: 0,
-    outlineM: 0.014,
+    outlineM: 0.021,
+    ink: true,
   });
 }

@@ -14,12 +14,12 @@ const ANCIENT = {
   horn: { root: 0xcbb98a, tip: 0x17100a, thick: 0.088, reach: 1 },
   eye: 0xff2a10,
 };
-/** Kurojin's bull (owner, 25/12/2026: "make ink bull ... look better"): the same weight of beast in sleek wet ink, with long pale horns and white eyes. */
+/** Kurojin's bull (owner, 25/12/2026: "make ink bull ... look better"): the same weight of beast in sleek ink, black and white only, with long pale horns and blank white eyes. */
 export const INK_BULL = {
-  hide: [0x09090d, 0x020203, 0x101016, 0x010101, 0x050507, 0x07070a],
+  hide: [0x161616, 0x0f0f0f, 0x232323, 0x070707, 0x111111, 0x171717],
   paint: null,
   coat: 0.42,
-  horn: { root: 0x0a0a0d, tip: 0xf2eee3, thick: 0.098, reach: 1.4 },
+  horn: { root: 0x0a0a0a, tip: 0xffffff, thick: 0.098, reach: 1.4 },
   eye: 0xffffff,
 };
 const lit = (c, k) => c.map((x) => clamp(x * k));
@@ -49,9 +49,9 @@ export function bison(rest, bones, beast = ANCIENT) {
   const paint = (p, n, by) => {
     let c = [0, 0, 0];
     for (const [i, w] of Object.entries(by)) c = addv(c, PALETTE[i], w);
-    c = lit(c, mix(0.78, 1.2, fbm(p, 18)) * mix(0.7, 1.1, smooth(-0.6, 0.6, n[1])));
+    c = lit(c, 1.3 * mix(0.94, 1.06, fbm(p, 9)) * mix(0.88, 1.06, smooth(-0.6, 0.6, n[1])));
     const red = slashed(p);
-    return { colour: lerp(c, RED, red), mat: [0.84, 0, 0, 0] };
+    return { colour: lerp(c, RED, red), mat: [0.6, 0, 0, 0] };
   };
 
   const trunk = [
@@ -116,11 +116,14 @@ export function bison(rest, bones, beast = ANCIENT) {
     const shank = 1 - smooth(0.3, 0.6, p[1]);
     const red = slashed(p);
     return {
-      every: mix(0.056, 0.074, mane),
+      every: mix(0.17, 0.15, mane),
       long:
-        beast.coat * (0.11 - red * 0.05 + mane * 0.12 + crown * 0.1 + beard * 0.2 + chaps * 0.14) * (1 - shank * 0.55),
-      wide: mix(0.013, 0.021, Math.max(mane, beard, crown)),
-      stand: 0.16 + mane * 0.1 + crown * 0.25,
+        beast.coat *
+        1.25 *
+        (0.11 - red * 0.05 + mane * 0.12 + crown * 0.1 + beard * 0.2 + chaps * 0.14) *
+        (1 - shank * 0.55),
+      wide: mix(0.045, 0.06, Math.max(mane, beard, crown)),
+      stand: 0.05 + mane * 0.08 + crown * 0.2,
       flow: [-0.75 + head * 0.9, -0.5 - beard - chaps * 0.6 - mane * 0.3 - (1 - n[1]) * 0.3, 0],
       ...(red > 0.6 ? { tone: RED } : {}),
     };
@@ -197,7 +200,15 @@ export function bison(rest, bones, beast = ANCIENT) {
       'solid',
       12,
     );
-    eye(m, B.head, onSkin(trunk, B.head, h(0.25, -0.05, 0.16 * s), 0.04), 0.04, rgb(beast.eye), (p) => dark(p));
+    eye(
+      m,
+      B.head,
+      onSkin(trunk, B.head, h(0.25, -0.05, 0.16 * s), 0.04),
+      0.04,
+      rgb(beast.eye),
+      (p) => dark(p),
+      beast.paint === null,
+    );
     egg(m, B.head, h(0.475, -0.4, 0.066 * s), [0.03, 0.026, 0.03], () => ({
       colour: [0.01, 0.005, 0.005],
       mat: [0.4, 0, 0, 0],
@@ -205,7 +216,7 @@ export function bison(rest, bones, beast = ANCIENT) {
   }
   // A cloven hoof on each foot.
   const nail = (p, n) => ({
-    colour: lit(rgb(0x17110d), mix(0.6, 1.5, fbm(p, 26)) * (n[1] > 0.5 ? 1.2 : 1)),
+    colour: lit(rgb(beast.paint === null ? 0x101010 : 0x17110d), mix(0.6, 1.5, fbm(p, 26)) * (n[1] > 0.5 ? 1.2 : 1)),
     mat: [0.36, 0, 0, 0],
   });
   for (const leg of rest.legs) {

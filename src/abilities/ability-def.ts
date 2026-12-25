@@ -1939,6 +1939,8 @@ export interface ShiftDelivery {
   /** The basic attacks: what they do, how far they reach, how hard they push and how fast they come beside the old man's. */
   readonly tapDamage: number;
   readonly heavyDamage: number;
+  readonly tapName: string;
+  readonly heavyName: string;
   readonly reachFactor: number;
   readonly knockbackFactor: number;
   readonly attackSpeedFactor: number;

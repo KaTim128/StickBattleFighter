@@ -31,13 +31,16 @@ const flip = (p) => [p[0], p[1], -p[2]];
 const curve = (p0, p1, p2, p3, u) =>
   0.5 * (2 * p1 + (p2 - p0) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u * u + (3 * p1 - p0 - 3 * p2 + p3) * u ** 3);
 
-/** What each hide is like: how dark it is dyed (the lit scene is brighter than the drawn one), how rough, and how its hairs are set. */
+/**
+ * What each hide is like: how it is dyed, how rough, and how its tufts are set. They are drawn like the fighters (owner, 25/12/2026: "make it 2.5D ... use the
+ * fighters as the reference"): plain hide in flat paints, with a few bold tufts for fur and not a pelt of fine hairs.
+ */
 const HIDE = {
-  gorilla: { dye: 0.5, rough: 0.72, every: 0.056, long: 0.68, wide: 0.0135, stand: 0.16 },
-  bear: { dye: 0.6, rough: 0.84, every: 0.056, long: 0.72, wide: 0.0155, stand: 0.2 },
-  panther: { dye: 0.42, rough: 0.6 },
-  crocodile: { dye: 0.72, rough: 0.46, scales: true },
-  eagle: { dye: 0.8, rough: 0.78, every: 0.034, long: 0.78, wide: 0.022, stand: 0.1, leaf: true },
+  gorilla: { dye: 0.85, rough: 0.6, every: 0.17, long: 0.72, wide: 0.055, stand: 0.03 },
+  bear: { dye: 1, rough: 0.6, every: 0.17, long: 0.78, wide: 0.06, stand: 0.03 },
+  panther: { dye: 0.85, rough: 0.55 },
+  crocodile: { dye: 1.15, rough: 0.5, scales: true },
+  eagle: { dye: 1.2, rough: 0.6, every: 0.085, long: 1.3, wide: 0.05, stand: 0.1, leaf: true },
 };
 
 /** A chain of flesh as short oval stretches along a smooth curve through its sections. */
@@ -90,28 +93,28 @@ export function coat(m, from, hair) {
     lie = norm(addv(lie, n, -dot(lie, n)));
     const across = cross(n, lie);
     const w = h.wide * (0.75 + rnd() * 0.5);
-    const tone = lit(lerp(colour, h.tone ?? colour, 0.6), 0.8 + rnd() * 0.4);
+    const tone = lit(lerp(colour, h.tone ?? colour, 0.3), 0.94 + rnd() * 0.12);
     const at = (t, side, rise) =>
       addv(addv(addv(p, lie, long * t), across, side * w), n, long * h.stand * rise - 0.003);
     const put = (t, side, rise, k) =>
-      m.push(at(t, side, rise), norm(addv(addv(n, across, side * 0.45), lie, 0.12 * t)), lit(tone, k), mat, hang);
+      m.push(at(t, side, rise), norm(addv(addv(n, across, side * 0.2), lie, 0.12 * t)), lit(tone, k), mat, hang);
     if (h.leaf) {
       const v = [
-        put(0, -0.7, 0, 0.6),
-        put(0, 0.7, 0, 0.6),
-        put(0.55, -1, 0.7, 0.85),
-        put(0.55, 1, 0.7, 0.85),
-        put(1, -0.4, 1, 1.3),
-        put(1, 0.4, 1, 1.3),
+        put(0, -0.7, 0, 0.8),
+        put(0, 0.7, 0, 0.8),
+        put(0.55, -1, 0.7, 1),
+        put(0.55, 1, 0.7, 1),
+        put(1, -0.4, 1, 1.12),
+        put(1, 0.4, 1, 1.12),
       ];
       m.groups.solid.push(v[0], v[2], v[1], v[1], v[2], v[3], v[2], v[4], v[3], v[3], v[4], v[5]);
     } else {
       const v = [
-        put(0, -0.8, 0, 0.62),
-        put(0, 0.8, 0, 0.62),
-        put(0.45, -1, 0.8, 0.95),
-        put(0.45, 1, 0.8, 0.95),
-        put(1, 0, 1, 1.32),
+        put(0, -0.8, 0, 0.95),
+        put(0, 0.8, 0, 0.95),
+        put(0.45, -1, 0.8, 1),
+        put(0.45, 1, 0.8, 1),
+        put(1, 0, 1, 1.1),
       ];
       m.groups.solid.push(v[0], v[2], v[1], v[1], v[2], v[3], v[2], v[4], v[3]);
     }
@@ -157,23 +160,25 @@ export function onSkin(prims, bone, at, r) {
   return p;
 }
 
-/** A burning eye in a dark socket, under a hard brow slanting down to the nose. */
-export function eye(m, bone, at, r, iris, lid) {
+/** A burning eye in a dark socket, under a hard brow slanting down to the nose. A creature of ink has a `blank` one, with no pupil. */
+export function eye(m, bone, at, r, iris, lid, blank = false) {
   const out = gaze(at);
   const on = (k) => addv(at, out, r * k);
   egg(m, bone, on(-0.35), [r * 1.75, r * 1.25, r * 1.2], plain([0.02, 0.012, 0.014], 0.5), 'trim', 8, 14);
   egg(m, bone, on(0.45), [r * 0.95, r * 0.9, r * 0.75], plain(iris, 0.2, 0.7), 'trim', 8, 14);
-  egg(m, bone, on(1.05), [r * 0.34, r * 0.55, r * 0.3], plain([0.01, 0.005, 0.01], 0.1), 'trim', 6, 10);
-  egg(
-    m,
-    bone,
-    addv(on(1.1), [0.1 * r, 0.4 * r, 0]),
-    [r * 0.17, r * 0.17, r * 0.17],
-    plain([1, 1, 1], 0.3, 0.8),
-    'trim',
-    5,
-    8,
-  );
+  if (!blank) {
+    egg(m, bone, on(1.05), [r * 0.34, r * 0.55, r * 0.3], plain([0.01, 0.005, 0.01], 0.1), 'trim', 6, 10);
+    egg(
+      m,
+      bone,
+      addv(on(1.1), [0.1 * r, 0.4 * r, 0]),
+      [r * 0.17, r * 0.17, r * 0.17],
+      plain([1, 1, 1], 0.3, 0.8),
+      'trim',
+      5,
+      8,
+    );
+  }
   const brow = [
     addv(on(-0.5), [-r * 1.9, r * 1.6, 0]),
     addv(on(0.35), [0, r * 1.35, 0]),
@@ -312,8 +317,14 @@ export function beast(kind, body) {
       const c = own.tone ? lerp(hideAt(p, n), own.tone, own.k) : hideAt(p, n, own.flesh);
       colour = addv(colour, c, w);
     }
-    let k = mix(0.82, 1.16, fbm(p, 22));
-    if (hide.scales) k *= mix(0.55, 1.08, smooth(0.02, 0.22, cracks(p, 23))) * mix(0.8, 1.2, fbm(p, 6));
+    // The silver saddle of an old male, with an edge as clean as a painted panel's.
+    if (kind === 'gorilla') {
+      const saddle =
+        smooth(0.2, 0.26, n[1]) * smooth(-1.15, -1.08, p[0]) * smooth(-0.02, -0.1, p[0] + (fbm(p, 7) - 0.5) * 0.3);
+      colour = lerp(colour, [0.5, 0.48, 0.5], saddle * 0.8);
+    }
+    let k = mix(0.95, 1.05, fbm(p, 9));
+    if (hide.scales) k *= mix(0.78, 1.03, smooth(0.02, 0.12, cracks(p, 11)));
     return { colour: lit(colour, k), mat: [hide.rough, 0, 0, 0] };
   };
 
@@ -352,7 +363,7 @@ export function beast(kind, body) {
         every: hide.every,
         long: row.c.longM * hide.long,
         wide: hide.wide,
-        stand: hide.stand + row.c.standM * 1.6,
+        stand: hide.stand + row.c.standM * 0.8,
         flow: addv(lie, [0, -1, 0], 0.45 * Math.abs(n[2])),
         tone: coatTone(row.c.tones[row.i % row.c.tones.length]),
         leaf: hide.leaf,
