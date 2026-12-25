@@ -129,7 +129,7 @@ describe('Blue Inferno', () => {
     expect(widened(boom, 1)).toBe(boom);
   });
 
-  it('an ability thrown during it hits 80% harder', async () => {
+  it('an ability thrown during it hits harder by the share his ultimate gives (the owner may publish another)', async () => {
     const { intents, scene, scenes, run } = await setup();
     const f = scene.playerFighter;
     scene.respawnDummy({ x: 14, y: 13 });
@@ -141,7 +141,10 @@ describe('Blue Inferno', () => {
     intents.pressAbility('a1');
     for (let i = 0; i < 90 && scene.dummy.hp === hp; i++) run(STEP);
     const dealt = hp - scene.dummy.hp;
-    expect(dealt).toBeGreaterThanOrEqual(Math.round(INFERNO_KIT.a1.payload.damage * 1.8) - 2);
+    const { a1, ult } = f.caster!.kit;
+    const factor = (ult.delivery as { abilityDamageFactor: number }).abilityDamageFactor;
+    expect(factor).toBeGreaterThan(1);
+    expect(dealt).toBeGreaterThanOrEqual(Math.round(a1.payload.damage * factor) - 2);
     scenes.clear();
   });
 });
