@@ -154,7 +154,10 @@ describe('Mimic', () => {
     t.become('eagle');
     t.hit(2000);
     expect(t.me().combatant.hp).toBe(700);
-    t.run(1);
+    // The animal is seen to faint before the old man is back (owner, 25/12/2026).
+    t.run(0.8);
+    expect(t.beast()?.phase).toBe('revert');
+    t.run(0.3);
     expect(t.beast()).toBeNull();
     expect(t.me().combatant.isKo).toBe(false);
     expect(t.me().combatant.health).toBe(700);
@@ -201,9 +204,11 @@ describe('Mimic', () => {
       expect(own().slice(1)).toEqual([0, 0, 0]);
       if (end === 'beaten') t.hit(2000);
       else t.scene.abilities!.world.beast.leave(t.me().name, t.scene.abilities!);
-      t.run(0.6);
+      const change = end === 'beaten' ? 1.1 : 0.6;
+      t.run(change);
       expect(t.beast()).toBeNull();
-      expect(t.me().caster!.cooldown('a1'), 'as himself: his own timer, still running').toBeCloseTo(used! - 3.22, 0);
+      const left = used! - 2.62 - change;
+      expect(t.me().caster!.cooldown('a1'), 'as himself: his own timer, still running').toBeCloseTo(left, 0);
       // Another animal can be taken at once, and its first ability is still recovering from the gorilla's.
       t.cast('a3');
       t.run(1);

@@ -275,11 +275,8 @@ export function drawInkMark(f: Graphics, g: Graphics, P: Project, m: InkMark): v
       return;
     }
     case 'wake': {
-      // The Masterpiece is finished: one great brush circle sweeps round the beast, the light flares, and blades of ink salute it.
+      // The Masterpiece is finished: one great brush circle sweeps round the beast, and blades of ink salute it.
       const fade = 1 - ease(clamp01((k - 0.6) / 0.4));
-      const c = P(m.x, m.y, 1.5);
-      const flare = Math.max(0, 1 - k / 0.3);
-      g.circle(c.x, c.y, 0.5 + 2.4 * out(k * 3)).fill({ color: PALE, alpha: 0.5 * flare });
       floorCircle(f, m.x, m.y, m.r, 0.42, ahead, out(k * 2.2), fade);
       floorCircle(f, m.x, m.y, m.r * 1.35 * out(k * 1.6), 0.12, ahead + 3, 1, fade * 0.8);
       for (let i = 0; i < 7; i++) {
@@ -333,48 +330,72 @@ export function drawInkWarning(f: Graphics, x: number, y: number, r: number, k: 
 
 /**
  * The ink beast's breath: one tight black beam with a crisp pale edge and a white-hot line through its heart, two strokes winding round it, and a small brush
- * circle spinning where it strikes. `mouth` and `end` are on the screen, `w` is its full width.
+ * circle spinning where it strikes. It rises out of the throat (`from`, on the screen) and its first `lipM` metres are drawn on `inside`, which lies behind the
+ * beast's head, so the jaws and teeth close round it and it really comes from inside the mouth. `w` is its full width.
  */
-export function drawInkBeam(g: Graphics, mouth: Point, end: Point, w: number, amount: number, t: number): void {
-  const [dx, dy] = [end.x - mouth.x, end.y - mouth.y];
+export function drawInkBeam(
+  g: Graphics,
+  inside: Graphics,
+  from: Point,
+  lipM: number,
+  end: Point,
+  w: number,
+  amount: number,
+  t: number,
+): void {
+  const [dx, dy] = [end.x - from.x, end.y - from.y];
   const len = Math.hypot(dx, dy) || 1;
   const [ux, uy] = [dx / len, dy / len];
-  const at = (u: number, side: number): Point => ({ x: mouth.x + dx * u - uy * side, y: mouth.y + dy * u + ux * side });
-  const n = 14;
-  // Narrow at the lips, full width a little way out.
-  const half = (u: number): number => (w / 2) * amount * (0.42 + 0.58 * Math.min(1, u * 4));
-  const along = (k: number): Point[] => Array.from({ length: n + 1 }, (_, i) => at(i / n, k));
-  const widths = (k: number, add = 0): number[] =>
-    Array.from({ length: n + 1 }, (_, i) => half(i / n) * 2 * k * (1 + 0.05 * Math.sin(i * 1.9 - t * 30)) + add);
-  const wind = (near: boolean): void => {
-    for (const off of [0, Math.PI]) {
-      const steps = Math.max(10, Math.round(len * 7));
-      let run: Point[] = [];
-      const flush = (): void => {
-        if (run.length > 1) brush(g, run, w * 0.2 * amount, 1, near ? 1 : 0);
-        run = [];
-      };
-      for (let i = 0; i <= steps; i++) {
-        const u = i / steps;
-        const turn = u * len * 2.6 - t * 15 + off;
-        if (Math.sin(turn) > 0 === near) run.push(at(u, Math.cos(turn) * half(u) * 1.35));
-        else flush();
+  /** The point `d` metres along it, `side` metres off its middle. */
+  const at = (d: number, side: number): Point => ({ x: from.x + ux * d - uy * side, y: from.y + uy * d + ux * side });
+  // Narrow in the throat, full width a little way past the lips.
+  const half = (d: number): number =>
+    (w / 2) * amount * (0.08 + 0.26 * clamp01(d / lipM) + 0.66 * ease(clamp01((d - lipM) / 0.9)));
+  const stream = (to: Graphics, d0: number, d1: number): void => {
+    const n = Math.max(3, Math.round((d1 - d0) * 3));
+    const spots = Array.from({ length: n + 1 }, (_, i) => d0 + ((d1 - d0) * i) / n);
+    const line = (side: number, k: number, colour: number, add = 0): void =>
+      ribbon(
+        to,
+        spots.map((d) => at(d, side * half(d))),
+        spots.map((d) => half(d) * 2 * k * (1 + 0.05 * Math.sin(d * 3 - t * 30)) + add),
+        colour,
+        amount,
+      );
+    const wind = (near: boolean): void => {
+      for (const off of [0, Math.PI]) {
+        const steps = Math.max(4, Math.round((d1 - d0) * 7));
+        let run: Point[] = [];
+        const flush = (): void => {
+          if (run.length > 1) brush(to, run, w * 0.2 * amount, 1, near ? 1 : 0);
+          run = [];
+        };
+        for (let i = 0; i <= steps; i++) {
+          const d = d0 + ((d1 - d0) * i) / steps;
+          const turn = d * 2.6 - t * 15 + off;
+          if (Math.sin(turn) > 0 === near) run.push(at(d, Math.cos(turn) * half(d) * 1.35));
+          else flush();
+        }
+        flush();
       }
-      flush();
-    }
+    };
+    // The strokes begin to wind round it once it is out of the mouth.
+    if (to === g) wind(false);
+    line(0, 1, PALE, 0.07);
+    line(0, 1, BLACK);
+    line(-0.32, 0.26, INK_LIT);
+    line(0.1, 0.15, PALE);
+    if (to === g) wind(true);
   };
-  wind(false);
-  ribbon(g, along(0), widths(1, 0.07), PALE, 0.95 * amount);
-  ribbon(g, along(0), widths(1), BLACK, amount);
-  ribbon(g, along(-w * 0.16 * amount), widths(0.26), INK_LIT, amount);
-  ribbon(g, along(w * 0.05 * amount), widths(0.15), PALE, amount);
+  const lip = Math.min(lipM, len * 0.6);
+  stream(inside, 0, lip + 0.12);
+  stream(g, lip, len);
   // Quick bright dashes running down it, so its speed can be read.
   for (let i = 0; i < 4; i++) {
-    const u = (t * 2.6 + i / 4) % 1;
-    const v = Math.min(1, u + 0.12);
-    ribbon(g, [at(u, w * 0.24), at((u + v) / 2, w * 0.24), at(v, w * 0.24)], [0.005, 0.05, 0.005], GREY, amount);
+    const d = lip + (len - lip) * ((t * 2.6 + i / 4) % 1);
+    const on = Math.min(len, d + len * 0.12);
+    ribbon(g, [at(d, w * 0.24), at((d + on) / 2, w * 0.24), at(on, w * 0.24)], [0.005, 0.05, 0.005], GREY, amount);
   }
-  wind(true);
   // Where it strikes: strokes thrown back off it and a circle spinning round the spot.
   const spin = t * 9;
   const ring = arc(spin, TAU * 0.8, 18, (a) => ({
@@ -396,7 +417,4 @@ export function drawInkBeam(g: Graphics, mouth: Point, end: Point, w: number, am
     );
   }
   g.circle(end.x, end.y, w * 0.2).fill({ color: PALE, alpha: amount });
-  // The lips: a short dark collar and the light inside the throat.
-  g.circle(mouth.x, mouth.y, w * 0.34 * amount).fill({ color: BLACK, alpha: amount });
-  g.circle(mouth.x, mouth.y, w * 0.17 * amount).fill({ color: PALE, alpha: amount });
 }

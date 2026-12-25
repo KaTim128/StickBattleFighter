@@ -2,6 +2,7 @@ import type { AbilityKit, BeastKind } from '../../abilities/ability-def';
 
 export const BISON_MODEL = 'bison';
 export const INK_BULL_MODEL = 'ink-bull';
+export const INK_SNAKE_MODEL = 'ink-snake';
 export const beastModel = (kind: BeastKind): string => `beast-${kind}`;
 
 /** The animals a kit can call up or turn into, by model: asked for as the fight loads, so none is still on its way when it is first needed. */
@@ -13,6 +14,7 @@ export function animalModels(kit: AbilityKit | null): string[] {
     const d = ability?.delivery;
     if (!d) continue;
     if (d.type === 'shift' || d.type === 'beastMove') models.add(beastModel(d.beast));
+    else if (d.type === 'serpent') models.add(INK_SNAKE_MODEL);
     else if (d.type === 'bull') models.add(d.style === 'bison' ? BISON_MODEL : INK_BULL_MODEL);
   }
   return [...models];

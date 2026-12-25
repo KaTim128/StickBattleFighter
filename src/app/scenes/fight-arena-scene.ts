@@ -54,6 +54,7 @@ import { smoothing } from '../../animation/animator';
 import { type ArmName, armTo, shoulderOf } from '../../animation/arm-aim';
 import { CARTWHEEL_TURN_S, CARTWHEEL_TURNS, cartwheelRoll } from '../../animation/cartwheel';
 import { CLIPS, type StrikeClip, strikePose } from '../../animation/clips';
+import { paintingPose } from '../../animation/painting-pose';
 import {
   blockPose,
   carryPose,
@@ -160,6 +161,7 @@ import { firmHoldS, landingDip } from '../../physics/climbing';
 import { canStartJump, SPRINT, stepHop, stepVelocity } from '../../physics/movement';
 import { PARKOUR_MOVEMENT, stepJumpBuffer } from '../../physics/parkour-movement';
 import { PhysicsWorld } from '../../physics/physics-world';
+import { type AfterImage, AfterImages } from '../../rendering/after-images';
 import { type ArenaView, buildArenaView } from '../../rendering/arena-view';
 import { ROLL_ENDS_AT } from '../../rendering/beast-moves';
 import { heldInJaws } from '../../rendering/beast-view';
@@ -167,6 +169,7 @@ import { tiltedPoint } from '../../rendering/body-anchor';
 import { CAGE_MARGIN_M, CAGE_WALL_M } from '../../rendering/cage-view';
 import { DebrisView } from '../../rendering/debris-view';
 import { longPieceKey } from '../../rendering/depth-sort';
+import type { WildAct } from '../../rendering/figure3d/wild-parts';
 import { graphicsDetail } from '../../rendering/graphics-quality';
 import { wipe } from '../../rendering/graphics-wipe';
 import { BULKY_ALPHA, BULKY_SPAN_M, OcclusionFader } from '../../rendering/occlusion-fader';
@@ -190,6 +193,7 @@ import {
   type LimbFlames,
 } from '../../vfx/ability-vfx';
 import { EFFECTS, type EffectDef } from '../../vfx/effects-library';
+import { brushOnPage } from '../../vfx/ink-vfx';
 import type { RiftCircle, SkyOrb } from '../../vfx/sorcerer-vfx';
 import type { ArenaScene, Viewport } from './arena-scene';
 import { BeastFrames } from './beast-frame';
@@ -493,7 +497,7 @@ const WALL_LIKE_PROPS: ReadonlySet<string> = new Set(['cubicle-panel', 'glass-pa
 
 /** After a teleport the body fades back in over this long, seconds. */
 /** Ink creatures: the particle colours of their ink, and how long they take to rise out of the floor. */
-const INK_SPLASH = [0x050507, 0x15151b, 0x34343f, 0xf2eee3];
+const INK_SPLASH = [0x050505, 0x0c0c0c, 0x181817];
 const INK_RISE_S = 0.6;
 const DRAIN_FALLBACK = { deep: 0x1e1e23, hot: 0x6f6f78, bright: 0xc4c4cc, core: 0xff6a58 };
 const isInkCreature = (f: FighterEntity): boolean =>
@@ -507,6 +511,9 @@ function withLoadout(c: LoadedCharacter, loadout: Loadout | undefined): LoadedCh
   if (!loadout || !c.def.abilities) return c;
   return { ...c, def: { ...c.def, abilities: applyLoadout(c.def.abilities, loadout) } };
 }
+
+/** How a moment left behind by Chronos's time is coloured: his blue in the shadows, his gold in the light. */
+const TIME_IMAGE = { style: 'time', dark: 0x0b2a5a, light: 0xffd36a } as const;
 
 /**
  * Plays any arena layout (training yard, office, ...): the player and the
@@ -3545,7 +3552,7 @@ export class FightArenaScene implements ArenaScene {
       // Q6: a dodge already under way still saves the target. Make it read as a real near miss, not a silent gap among the hits:
       // the blow whistles past, the dodger leaves an afterimage where the blow went through, and the frame shudders a little.
       if (!landed && q.target.combatant.invulnerable && !q.target.combatant.isKo) {
-        this.ghosts.push({ x: q.target.x, y: q.target.y, facing: q.target.facing, ageS: 0, lifeS: 0.35 });
+        this.ghosts.push({ of: q.target, x: q.target.x, y: q.target.y, ageS: 0, lifeS: 0.35 });
         this.queueSound('heavy-whoosh', 0.9);
         this.shake.addTrauma(0.12);
       }
@@ -3575,11 +3582,10 @@ export class FightArenaScene implements ArenaScene {
   }
 
   /** Temporal afterimages (Chronos): the live ones, aged by this frame. */
-  private ghosts: { x: number; y: number; facing: number; ageS: number; lifeS: number }[] = [];
-  private ghostsNow(dtS: number): { x: number; y: number; facing: number; ageS: number; lifeS: number }[] {
+  private ghosts: { of: FighterEntity; x: number; y: number; ageS: number; lifeS: number }[] = [];
+  private ageGhosts(dtS: number): void {
     for (const g of this.ghosts) g.ageS += dtS;
     this.ghosts = this.ghosts.filter((g) => g.ageS < g.lifeS);
-    return this.ghosts.map((g) => ({ ...g }));
   }
 
   /** A teleport the player aims (not one that picks its own spot, like "Behind You"). */
@@ -6382,8 +6388,74 @@ export class FightArenaScene implements ArenaScene {
     };
   }
 
-  /** Before each drawn frame: the scenery behind the fight as a picture painted once (`PaintedScenery`). At the highest sharpness it is drawn live. */
-  paintScenery(renderer: Renderer): void {
+  /** Before each drawn frame, with the renderer at hand: the pictures that frame is made of. */
+  beforeDraw(renderer: Renderer): void {
+    this.paintScenery(renderer);
+    if (!this.view) return;
+    this.afterImages ??= new AfterImages(this.view.actors.container);
+    this.afterImages.show(renderer, this.leftBehind(), this.simTimeS);
+  }
+
+  private afterImages: AfterImages | null = null;
+
+  /** The faded copies fighters have left of themselves: trails, decoys, and a rewind's walk back. */
+  private leftBehind(): AfterImage[] {
+    const world = this.abilities?.world;
+    const out: AfterImage[] = this.ghosts.flatMap(({ of, x, y, ageS, lifeS }) => {
+      const image = { x, y, dirX: of.aim.x, dirY: of.aim.y, left: 1 - ageS / lifeS };
+      return of.view
+        ? [{ ...image, ...TIME_IMAGE, view: of.view, key: `g${of.name}${x.toFixed(2)},${y.toFixed(2)}` }]
+        : [];
+    });
+    if (!world) return out;
+    const look = (def: AbilityDef): Pick<AfterImage, 'style' | 'dark' | 'light'> => {
+      const pal = def.look?.palette;
+      if (!pal) return TIME_IMAGE;
+      const style = pal.matter === 'lightning' ? 'bolt' : def.look?.afterimages ? 'time' : 'plain';
+      return { style, dark: pal.deep, light: pal.bright };
+    };
+    const viewOf = (id: string) => this.fighters.find((f) => f.name === id)?.view;
+    for (const d of world.decoys) {
+      const view = viewOf(d.casterId);
+      const key = `d${d.casterId}${d.x.toFixed(2)},${d.y.toFixed(2)}`;
+      if (view)
+        out.push({
+          key,
+          view,
+          x: d.x,
+          y: d.y,
+          dirX: d.dir.x,
+          dirY: d.dir.y,
+          left: 1 - d.ageS / d.lifeS,
+          ...look(d.def),
+        });
+    }
+    for (const r of world.rewinds) {
+      const view = r.replayLeftS > 0 ? viewOf(r.casterId) : null;
+      if (!view) continue;
+      // The path replays from its end back to its start: he is clearest where the rewind has got to, and there are only ever a few of him.
+      const reached = (r.replayLeftS / Math.max(0.01, r.replayTotalS)) * (r.path.length - 1);
+      const every = Math.max(1, Math.round(r.path.length / 14));
+      for (let i = 0; i < r.path.length; i += every) {
+        const [behind, p] = [Math.abs(i - reached) / Math.max(1, r.path.length * 0.3), r.path[i]!];
+        if (behind < 1)
+          out.push({
+            key: `r${r.casterId}${i}`,
+            view,
+            x: p.x,
+            y: p.y,
+            dirX: 1,
+            dirY: 0,
+            left: 1 - behind,
+            ...look(r.def),
+          });
+      }
+    }
+    return out;
+  }
+
+  /** The scenery behind the fight as a picture painted once (`PaintedScenery`). At the highest sharpness it is drawn live. */
+  private paintScenery(renderer: Renderer): void {
     const { view } = this;
     if (!view || !this.cameraState) return;
     if (graphicsDetail().texture === 'high') {
@@ -7051,6 +7123,7 @@ export class FightArenaScene implements ArenaScene {
           palette: b.def.look!.palette,
         });
     }
+    this.ageGhosts(frameDtS);
     this.vfx.update(frameDtS, {
       riftCircles,
       skyOrbs,
@@ -7144,7 +7217,6 @@ export class FightArenaScene implements ArenaScene {
           palette: d.by.caster?.def('a1').look?.palette ?? DRAIN_FALLBACK,
         };
       }),
-      ghosts: this.ghostsNow(frameDtS),
       afflicted: this.fighters.flatMap((o) =>
         o.combatant.muteLeftS > 0 || o.combatant.shatterLeftS > 0 || o.combatant.ageLeftS > 0 || this.isFrozen(o)
           ? [
@@ -7353,6 +7425,11 @@ export class FightArenaScene implements ArenaScene {
       ),
       trails,
       beams: world.beams,
+      throatOf: (id) => {
+        const view = this.fighterByName(id)?.view;
+        const throat = view?.throat();
+        return throat ? { ...throat, depth: view!.root.zIndex } : null;
+      },
       beyblades: this.fighters.flatMap((f) => {
         const w = f.caster?.cast?.def.id === 'humanSickleBeyblade' ? world.whirlOf(f.name) : null;
         return w && f.view
@@ -7529,6 +7606,19 @@ export class FightArenaScene implements ArenaScene {
     if (this.abilities) {
       pose = riftCasterPose(this.abilities.world.rift, f.name, pose);
       pose = soundCasterPose(this.abilities.world.sound, f.name, pose);
+    }
+
+    // The Masterpiece: the brush is on the page, wherever the stroke has got to.
+    const page = this.abilities?.world.ink.masterpieces.find((m) => m.casterId === f.name);
+    const tip = page && !c.isKo ? brushOnPage(page, iso) : null;
+    f.view.painting = null;
+    if (page && tip) {
+      const at = iso(f.x, f.y);
+      const size = (f.def.sizeScale ?? 1) * f.growth;
+      const on = { x: Math.abs(tip.x - at.x) / size, y: (tip.y - at.y) / size };
+      const k = Math.min(1, page.ageS / 0.25);
+      pose = paintingPose(pose, on.x, -on.y, k);
+      f.view.painting = { ...on, k };
     }
 
     // One action runs into the next: a combo flows on from where the last blow left the body.
@@ -7910,12 +8000,15 @@ export class FightArenaScene implements ArenaScene {
     f.view.volt += (voltTo - f.view.volt) * smoothing(voltTo > f.view.volt ? 8 : 6, frameDtS);
     if (f.view.volt < 0.01 && voltTo === 0) f.view.volt = 0;
     // Afterimage: temporal ghosts trail a fighter who is being driven by an ability that leaves them.
-    const afterimageLook = f.caster?.cast?.def.look?.afterimages === true && f.driveVelocity !== null;
+    const driven = f.driveVelocity !== null ? f.caster?.cast?.def : undefined;
+    // A dash that drops images of its own needs no second trail.
+    const afterimageLook =
+      driven?.look?.afterimages === true && !(driven.delivery.type === 'dash' && driven.delivery.afterimages);
     if (afterimageLook && !c.isKo) {
       f.ghostS -= frameDtS;
       if (f.ghostS <= 0) {
         f.ghostS = 0.06;
-        this.ghosts.push({ x: f.x, y: f.y, facing: f.facing, ageS: 0, lifeS: 0.45 });
+        this.ghosts.push({ of: f, x: f.x, y: f.y, ageS: 0, lifeS: 0.45 });
         if (this.ghosts.length > 60) this.ghosts.shift();
       }
     }
@@ -8480,6 +8573,7 @@ export class FightArenaScene implements ArenaScene {
     const c = f.combatant;
     const big = f.def.effects.body === 'inkbeast';
     const span = (heightM + 1.0) * (big ? 1.8 : 1);
+    if (big) view.wild = this.wildAct(f);
     if (c.isKo) {
       // Melting: the figure sinks and pools as it fades, then drips away.
       const k = Math.min(1, Math.max(0, (c.koAge - KO_DISSOLVE_FROM_S) / KO_DISSOLVE_S));
@@ -8538,6 +8632,33 @@ export class FightArenaScene implements ArenaScene {
     f.inkHp = hp;
   }
 
+  /** What the ink monster is doing, for its head, jaw and tail. */
+  private wildAct(f: FighterEntity): WildAct {
+    const { combatant: c, caster } = f;
+    const blow = f.combo.attack;
+    const cast = caster?.cast;
+    const act = {
+      pace: f.view?.motion ?? 0,
+      hurt: c.state === 'stunned' ? 1 : 0,
+      ageS: f.inkAgeS,
+      gone: c.isKo ? Math.min(1, c.koAge / (KO_DISSOLVE_FROM_S + KO_DISSOLVE_S * 0.5)) : 0,
+    };
+    if (blow) {
+      const lands = blow.windupS / (blow.windupS + blow.activeS + blow.recoveryS);
+      const k = f.combo.progress;
+      return {
+        ...act,
+        move: blow.heavy ? 'bite' : 'claw',
+        wound: Math.min(1, k / lands),
+        struck: k > lands ? (k - lands) / (1 - lands) : 0,
+      };
+    }
+    if (!cast) return { ...act, move: null, wound: 0, struck: 0 };
+    const move = cast.def.delivery.type === 'beam' ? 'breath' : 'slam';
+    if (cast.phase === 'windup') return { ...act, move, wound: caster!.phaseProgress, struck: 0 };
+    return { ...act, move, wound: 1, struck: Math.max(0.01, caster!.phaseProgress) };
+  }
+
   debugStats(): Record<string, string | number> {
     const p = this.player;
     return {
@@ -8557,6 +8678,8 @@ export class FightArenaScene implements ArenaScene {
     this.summons.list.length = 0;
     this.scenery?.destroy();
     this.scenery = null;
+    this.afterImages?.destroy();
+    this.afterImages = null;
     this.view?.destroy();
     this.physics?.dispose();
     this.view = null;

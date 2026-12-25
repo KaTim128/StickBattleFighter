@@ -1056,10 +1056,14 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
         });
       }
       if (!arenaHidden) {
-        if (scene instanceof FightArenaScene) scene.paintScenery(app.renderer);
+        if (scene instanceof FightArenaScene) scene.beforeDraw(app.renderer);
         app.render();
         debug.arenaFramesDrawn++;
-        if (touchDevice && pausedBy.size === 0 && governor.frame(frameS, (performance.now() - (workSinceMs || now)) / 1000))
+        if (
+          touchDevice &&
+          pausedBy.size === 0 &&
+          governor.frame(frameS, (performance.now() - (workSinceMs || now)) / 1000)
+        )
           applyEase();
         workSinceMs = 0;
       }

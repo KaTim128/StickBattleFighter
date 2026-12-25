@@ -1,6 +1,9 @@
 import type { AbilityDef, AbilityKit } from '../../abilities/ability-def';
 import { chargeFor } from '../../abilities/ultimate-charge';
 
+/** How long the monster's breath pours, seconds. */
+const BREATH_S = 1.5;
+
 /**
  * Abilities of Inkmaster's summons: the bow clone's arrow, and the ink monster's ground slam and ink breath. Summons use the shared
  * ability framework like any fighter; their kits fill the slots they do not use with a dormant ability that never becomes ready.
@@ -110,12 +113,14 @@ export const INK_MONSTER_KIT: AbilityKit = {
     staminaCost: 0,
     cooldownS: 11,
     castS: 0.9,
-    recoveryS: 0.6,
+    // It does nothing else while it breathes: the beam comes out of its open jaws and lasts exactly as long as they are open (owner, 25/12/2026).
+    recoveryS: BREATH_S,
+    breaksOnHit: true,
     aimRangeM: 7,
     moveFactor: 0,
     interruptible: false,
     payload: { damage: 15, knockbackMps: 0.8, heavy: false, strength: 100, impact: 'knuckle-light', noFlinch: true },
-    delivery: { type: 'beam', rangeM: 7, widthM: 1.1, durationS: 1.5, tickS: 0.4 },
+    delivery: { type: 'beam', rangeM: 7, widthM: 1.1, durationS: BREATH_S, tickS: 0.4 },
     vfx: 'ink-monster-breath',
     sfx: { cast: 'monster-roar', release: 'monster-breath', impact: 'monster-breath-hit' },
     look: { palette: INK, shout: 'scream', beamStyle: 'ink', impact: impact(1), hitFlash: 0x2a2a30 },

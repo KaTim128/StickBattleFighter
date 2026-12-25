@@ -14,7 +14,7 @@ const MOVE_SLOTS = ['a1', 'a2', 'a3'] as const;
 
 /**
  * A form as the online snapshot carries it: [ability id, seconds as the animal, phase, seconds in it, the way it attacks in radians, the animal's health, the
- * slot of the ability under way (-1: none)].
+ * slot of the ability under way (-1: none)]. Health -1: beaten.
  */
 export type BeastSnap = readonly [string, number, number, number, number, number, number];
 
@@ -27,6 +27,8 @@ export interface Beast {
   ageS: number;
   phase: BeastPhase;
   phaseS: number;
+  /** Its own health ran out: it passes out before he is himself again. */
+  beaten: boolean;
   /** The ability under way. */
   move: AbilityDef | null;
   /** Way the attack goes (unit). */
@@ -82,6 +84,7 @@ export class BeastWorld {
       ageS: 0,
       phase: 'morph',
       phaseS: 0,
+      beaten: false,
       move: null,
       dir: { ...dir },
       targetId: null,
@@ -171,7 +174,7 @@ export class BeastWorld {
       PHASES.indexOf(b.phase),
       r(b.phaseS),
       r(Math.atan2(b.dir.y, b.dir.x)),
-      Math.round(host.bodyHealth?.(casterId) ?? 0),
+      b.beaten ? -1 : Math.round(host.bodyHealth?.(casterId) ?? 0),
       b.move ? MOVE_SLOTS.indexOf(b.move.slot as (typeof MOVE_SLOTS)[number]) : -1,
     ];
   }
@@ -193,6 +196,7 @@ export class BeastWorld {
       else host.wearBody?.(casterId, hp, b.d.hp);
     }
     b.ageS = ageS;
+    b.beaten = hp < 0;
     if (b.phase === phase) return;
     // The server has moved on: whoever this screen still has in the jaws is let go unless the grip is what comes next.
     if (phase !== 'grip') this.letGo(b, host);
@@ -263,8 +267,8 @@ export class BeastWorld {
       if (!this.list.includes(b)) continue;
       if (b.phase !== 'morph' && b.phase !== 'revert') {
         b.ageS += dtS;
-        const beaten = host.bodyHealth?.(b.casterId) === null;
-        if (beaten || b.ageS >= b.d.durationS - 1e-9) this.becomeMan(b, host);
+        b.beaten = host.bodyHealth?.(b.casterId) === null;
+        if (b.beaten || b.ageS >= b.d.durationS - 1e-9) this.becomeMan(b, host);
       }
       this.step(b, dtS, me, host);
     }
@@ -283,7 +287,7 @@ export class BeastWorld {
     if (b.phase === 'revert') {
       // Knocked out of the animal, he goes where the blow sends him.
       if (me.canAct !== false) host.drive(id, { x: 0, y: 0 }, 0);
-      if (b.phaseS < b.d.revertS) return;
+      if (b.phaseS < (b.beaten ? b.d.beatenS : b.d.revertS)) return;
       host.drive(id, null, 0);
       this.list.splice(this.list.indexOf(b), 1);
       return;

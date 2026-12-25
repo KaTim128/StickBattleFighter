@@ -43,7 +43,7 @@ const HUE: Readonly<Record<BeastKind, ReturnType<typeof palette>>> = {
 };
 
 /** How long every form lasts, how long the change takes each way, and the cooldown of a change that was broken off. */
-const COMMON = { durationS: 15, morphS: 0.6, revertS: 0.45, brokenS: 5 } as const;
+const COMMON = { durationS: 15, morphS: 0.6, revertS: 0.45, beatenS: 1, brokenS: 5 } as const;
 
 const form = (
   beast: BeastKind,

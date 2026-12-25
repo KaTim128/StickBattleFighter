@@ -37,6 +37,8 @@ export interface BeastFrame {
     readonly alpha: number;
   } | null;
   readonly animal: BeastDrawing | null;
+  /** The fighter's own figure is there as well: he is himself again while the beaten animal fades from him. */
+  readonly himself?: boolean;
   /** Width of the shadow beside a stickman's. */
   readonly shadow: number;
 }
@@ -53,9 +55,12 @@ const RUNNING_MPS = 3.4;
 /** Stride phase gained per metre covered, radians: a gallop takes longer strides. */
 const STRIDE_PER_M = 3.2;
 const RUN_STRIDE_PER_M = 2;
-/** How quickly it turns, falls, and eases from one pose into the next (per second). */
+/** How quickly it turns, and eases from one pose into the next (per second). */
 const TURN_RATE = 14;
-const DOWN_RATE = 14;
+/** How long an animal takes to pass out. */
+const FAINT_S = 0.72;
+/** How long a beaten animal takes to fade from him once it lies still. */
+const FADE_S = 0.2;
 const BLEND_RATE = 22;
 const LAND_S = 0.24;
 /** A gorilla or bear swinging round on the spot faster than this steps round with its feet, radians a second; each radian is this much ground. */
@@ -198,14 +203,16 @@ export class BeastFrames {
         : null,
     });
     m.hurt = c.state === 'stunned' ? Math.min(1, m.hurt + dtS * 16) : Math.max(0, m.hurt - dtS * 5);
-    const floored = c.state === 'knockdown' || c.state === 'ko' ? 1 : c.state === 'gettingUp' ? 1 - c.getUpProgress : 0;
-    m.down += (floored - m.down) * (1 - Math.exp(-DOWN_RATE * dtS));
+    // Down it goes at its own pace, whatever put it there, and gathers itself up the same way as it gets to its feet.
+    if (beast.beaten || c.state === 'knockdown' || c.state === 'ko') m.down = Math.min(1, m.down + dtS / FAINT_S);
+    else m.down = c.state === 'gettingUp' ? Math.min(m.down, 1 - c.getUpProgress) : Math.max(0, m.down - dtS * 5);
     const now: BeastAct = {
       ...act,
       stride: m.stride,
       t: this.clockS,
       hurt: m.hurt,
-      down: m.down < 0.01 ? 0 : m.down,
+      down: m.down,
+      out: c.isKo || beast.beaten,
     };
     const to = beastPose(beast.d.beast, now);
     m.pose = m.pose ? blendPose(m.pose, to, 1 - Math.exp(-BLEND_RATE * dtS)) : to;
@@ -257,6 +264,15 @@ export class BeastFrames {
     if (lead !== m.lead && m.pose) m.pose = otherSideLeads(m.pose);
     m.lead = lead;
     const pose = this.pose(f, beast, m, speed, foeM, dtS);
+    if (beast.beaten) {
+      const left = clamp((beast.d.beatenS - beast.phaseS) / FADE_S);
+      return {
+        person: null,
+        animal: { kind, pose, heading, lead, alpha: left, wide: 1, tall: 1 },
+        himself: left < 0.6,
+        shadow: mix(1, rig.shadow, left),
+      };
+    }
     const grown =
       beast.phase === 'morph'
         ? clamp(beast.phaseS / beast.d.morphS)

@@ -66,7 +66,21 @@ export interface PartPose {
   readonly hair: number;
   /** How far the shoulders round forward over the spine, radians; the hips tuck under by a part of it. */
   readonly stoop: number;
+  /** The head tossed back (positive) or bowed, radians, taking its jaw and hair along. */
+  readonly nod?: number;
+  readonly tail?: TailPose;
 }
+/** A tail in three parts, each turned where it joins the last: lifted and swept to the side, radians. It hangs on the bones of the second near arm, which nothing with a tail has. */
+export interface TailPose {
+  readonly lift: readonly [number, number, number];
+  readonly sweep: readonly [number, number, number];
+}
+/** Where a tail's parts join, metres behind the hips and up from them. */
+export const TAIL_AT = [
+  [-0.08, 0.03],
+  [-0.42, -0.1],
+  [-0.7, -0.36],
+] as const;
 const RESTING: PartPose = { wings: { spread: 0.3, lift: 0 }, jaw: 0, hair: 0, stoop: 0 };
 /** Where the jaw hinges and where hair is tied, in head radii from the middle of the head. */
 export const JAW_AT = [0.1, -0.3] as const;
@@ -82,6 +96,14 @@ export function toDrawing(p: Readonly<V>): { x: number; y: number; depth: number
 function through(at: Point, z: number): V {
   const x = (at.x + z * ST) / CT;
   return [x, (-at.y + (x * ST + z * CT) * SP) / CP, z];
+}
+
+/** Where a point fixed to a bone is drawn, given as it was modelled. */
+export function drawnAt(bones: Float32Array, name: (typeof FIGURE_BONES)[number], p: V): Point {
+  const m = bones.subarray(FIGURE_BONES.indexOf(name) * 12);
+  const row = (r: number): number => m[r * 4]! * p[0] + m[r * 4 + 1]! * p[1] + m[r * 4 + 2]! * p[2] + m[r * 4 + 3]!;
+  const [x, y, z] = [row(0), row(1), row(2)];
+  return { x: x * CT - z * ST, y: -(y * CP) + (x * ST + z * CT) * SP };
 }
 
 /** The point on the body's middle plane drawn at `at`, moved `z` to the near side: its drawing shifts as a real shoulder's would. */
@@ -153,7 +175,7 @@ const mix = (a: V, b: V, t: number): V => [
  * so; shoulders and hips spread to either side as a body turned a little toward the viewer.
  */
 export function poseBones(s: SolvedSkeleton, bones: BoneLengths, out: Float32Array, parts: PartPose = RESTING): void {
-  const { wings } = parts;
+  const { wings, nod = 0 } = parts;
   // `bones` are the ones the body was MODELLED with: a fighter with longer limbs stretches it, joint to joint.
   const hipY = bones.thigh + bones.shin;
   const chestY = hipY + bones.spine;
@@ -199,7 +221,11 @@ export function poseBones(s: SolvedSkeleton, bones: BoneLengths, out: Float32Arr
   frame([0, hipY, 0], pelvis, bend(-parts.stoop * 0.6), spineK, [Math.cos(twist * 0.3), 0, -Math.sin(twist * 0.3)]);
   frame([0, chestY, 0], chest, bend(parts.stoop), spineK, chestFwd);
   // The head stays level however far the body leans, as it always has (owner, 25/12/2026): he keeps his face to his opponent through every kick and swing.
-  frame([0, chestY + bones.neck + bones.headRadius, 0], head, [0, 1, 0], 1, [1, 0, 0]);
+  frame([0, chestY + bones.neck + bones.headRadius, 0], head, [-Math.sin(nod), Math.cos(nod), 0], 1, [
+    Math.cos(nod),
+    Math.sin(nod),
+    0,
+  ]);
 
   const arm = (limb: readonly [Point, Point, Point], side: 1 | -1, drop = 0): void => {
     // The shoulders are carried round with the chest.
@@ -290,8 +316,31 @@ export function poseBones(s: SolvedSkeleton, bones: BoneLengths, out: Float32Arr
     [HAIR_AT, -parts.hair],
   ] as const) {
     const [x, y] = [ax * bones.headRadius, ay * bones.headRadius];
-    const [c, sn] = [Math.cos(turn), Math.sin(turn)];
-    put([x, headY + y, 0], [head[0] + x, head[1] + y, 0], [c, sn, 0], [-sn, c, 0], [0, 0, 1]);
+    const [c, sn] = [Math.cos(turn + nod), Math.sin(turn + nod)];
+    const [cn, nn] = [Math.cos(nod), Math.sin(nod)];
+    const at: V = [head[0] + x * cn - y * nn, head[1] + x * nn + y * cn, 0];
+    put([x, headY + y, 0], at, [c, sn, 0], [-sn, c, 0], [0, 0, 1]);
+  }
+  if (parts.tail) hangTail(parts.tail, hipY, out);
+}
+
+/** Each part of the tail turned about its joint, carried by the part before it and the first one by the hips. */
+function hangTail(tail: TailPose, hipY: number, out: Float32Array): void {
+  let from = 0;
+  for (const [i, [x, up]] of TAIL_AT.entries()) {
+    const slot = FIGURE_BONES.indexOf('lua') + i;
+    const [cl, sl] = [Math.cos(-tail.lift[i]!), Math.sin(-tail.lift[i]!)];
+    const [cs, ss] = [Math.cos(tail.sweep[i]!), Math.sin(tail.sweep[i]!)];
+    // Lifted in the upright plane, then swept round.
+    const turn = [cs * cl, -cs * sl, ss, sl, cl, 0, -ss * cl, ss * sl, cs];
+    const at = [x, hipY + up, 0];
+    for (let r = 0; r < 3; r++) {
+      const m = out.subarray(from * 12 + r * 4, from * 12 + r * 4 + 4);
+      const row = [0, 1, 2].map((c) => m[0]! * turn[c]! + m[1]! * turn[c + 3]! + m[2]! * turn[c + 6]!);
+      const o = m[0]! * at[0]! + m[1]! * at[1]! + m[2]! * at[2]! + m[3]!;
+      out.set([...row, o - row[0]! * at[0]! - row[1]! * at[1]! - row[2]! * at[2]!], slot * 12 + r * 4);
+    }
+    from = slot;
   }
 }
 

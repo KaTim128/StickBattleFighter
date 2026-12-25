@@ -365,26 +365,6 @@ const SHAPES: Record<string, CastShape> = {
     },
     settle: 0.6,
   },
-  // Ground Slam: both claws heaved overhead, then the whole weight brought down on the floor.
-  monsterSlam: {
-    windup: { lean: deg(18), head: deg(-16), armFront: limb(172, 26), armBack: limb(-176, 30), ...CROUCH },
-    release: { lean: deg(-52), head: deg(34), armFront: limb(56, 10), armBack: limb(48, 14), ...CROUCH },
-    settle: 0.4,
-  },
-  // Ink Breath: rears back with the claws drawn in, then drives the head forward and pours it out, claws braced low.
-  monsterBreath: {
-    windup: {
-      lean: deg(18),
-      head: deg(-26),
-      armFront: limb(58, 96),
-      armBack: limb(40, 102),
-      legFront: limb(26, -20),
-      legBack: limb(-14, -40),
-    },
-    release: { lean: deg(-32), head: deg(20), armFront: limb(34, 40), armBack: limb(-44, 44), ...CROUCH },
-    settle: 0.25,
-    tremble: 0.04,
-  },
   // Fireball: the lead palm opens out to the side, drawing fire in from the air while the rear fist
   // pulls back to the hip; then the palm thrusts forward and the ball is hurled.
   fireball: {

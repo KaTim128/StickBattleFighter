@@ -1,4 +1,4 @@
-import { Container, Graphics } from 'pixi.js';
+import { Container, Graphics, type Matrix, type Renderer, type RenderTexture } from 'pixi.js';
 import type { AbilityDef } from '../abilities/ability-def';
 import type { BoneLengths, Point, Pose } from '../animation/skeleton';
 import { solveSkeleton } from '../animation/skeleton';
@@ -32,6 +32,7 @@ import {
 } from './figure3d/held-items';
 import { PROPS, PropRack } from './figure3d/prop-rack';
 import { drawRabbit } from './figure3d/rabbit-pose';
+import { type WildAct, wildParts } from './figure3d/wild-parts';
 import { graphicsDetail } from './graphics-quality';
 import { wipe } from './graphics-wipe';
 import { drawInkBow, drawInkBrush, drawInkDrips, drawInkSpear, drawInkSword } from './ink-props';
@@ -159,6 +160,8 @@ const SOFT_SPOT = [
 const CANE_SWING_M = 0.85;
 
 /** Inkmaster's brush: held across the body, the bristles up and forward (counter-clockwise on screen). */
+/** From the leading hand on the brush to the wet tip, metres (`layBrush`). */
+const BRUSH_TIP_M = 1.24;
 const BRUSH_TILT_RAD = (-52 * Math.PI) / 180;
 
 /**
@@ -366,6 +369,7 @@ export class StickmanView {
       readonly alpha: number;
     } | null;
     readonly animal: BeastDrawing | null;
+    readonly himself?: boolean;
     readonly shadow: number;
   } | null = null;
   /** Held across a crocodile's jaws: how high the waist is carried, how far the body is turned, and how long it looks from here (`k`: how much of that yet, 0 standing as they were). */
@@ -527,6 +531,20 @@ export class StickmanView {
     const body = this.crystalArmour > SUIT_CLOSES_AT && worn ? worn : own;
     if (body) this.solid.wear(body);
   }
+
+  /** Painting on a page: where the brush's tip belongs, in the figure's own metres (forward, down), and how far into painting he is (0 to 1). */
+  painting: { readonly x: number; readonly y: number; readonly k: number } | null = null;
+
+  /** Deep in the throat of a beast with open jaws and between its lips, among the other fighters; null for a head without them. */
+  throat(): { readonly from: Point; readonly lips: Point } | null {
+    const { solid, root } = this;
+    if (!solid || !this.wild || !root.parent) return null;
+    const at = (ahead: number, up: number): Point => root.parent!.toLocal(solid.onHead(ahead, up), solid);
+    return { from: at(0.42, -0.5), lips: at(1.5, -1.05) };
+  }
+
+  /** The ink monster: what it is doing, for the parts of it no stickman has (`wild-parts.ts`). */
+  wild: WildAct | null = null;
 
   /** The solid bodies of the animals this fighter has turned into, by kind. */
   private readonly animals = new Map<string, { readonly mesh: BeastMesh; readonly cast: FigureCast }>();
@@ -740,7 +758,7 @@ export class StickmanView {
       this.held === 'katana'
         ? this.katanaPose(solved)
         : this.held === 'brush'
-          ? this.gripHilt(solved, BRUSH_TILT_RAD, 0.3)
+          ? this.brushGrip(solved)
           : this.castItem === 'club'
             ? this.gripHilt(solved, 0, -0.24) // the great club is held in both hands: the rear hand sits further up the haft
             : this.crystalGrip(solved, pose);
@@ -784,7 +802,7 @@ export class StickmanView {
     this.shadow.scale.set(this.beast?.shadow ?? 1);
     this.animalLayer.clear();
     for (const a of this.animals.values()) a.mesh.visible = a.cast.visible = false;
-    this.figure.visible = !this.beast;
+    this.figure.visible = !this.beast || this.beast.himself === true;
     if (this.beast) {
       this.trail.clear();
       const { person, animal } = this.beast;
@@ -794,7 +812,7 @@ export class StickmanView {
         drawPerson(this.beastLayer, person.shape, person.heading, person.colour, flash, person.alpha, person.tints);
       this.animalLayer.y = off;
       if (animal && !this.solidBeast(animal, flash, off)) drawBeast(this.animalLayer, animal, flash);
-      return;
+      if (!this.beast.himself) return;
     }
     // The pose itself falls on the floor (2.5D): fainter the higher the figure is.
     const { shadow: shadowLevel, lighting } = graphicsDetail();
@@ -1037,6 +1055,7 @@ export class StickmanView {
         motion: this.motion,
         stoop: this.premium?.bent ? ELDER_STOOP_RAD : 0,
         jaw: Math.max(this.shout?.k ?? 0, this.premium?.jawRest ?? 0),
+        ...(this.wild && wildParts(t, this.wild)),
         blue: this.blueFire,
         outlineM: this.premium?.bent || this.bodyStyle.startsWith('bones') ? FINE_PEN_M : PEN_M,
         handSize: this.held === 'needle-fingers' && !this.castItem ? 0.4 : undefined,
@@ -1751,6 +1770,31 @@ export class StickmanView {
     return {
       ...s,
       armBack: this.reachArm(s.armBack[0], { x: free.x + (x - free.x) * k, y: free.y + (y - free.y) * k }),
+    } as ReturnType<typeof solveSkeleton>;
+  }
+
+  /** The great brush in both hands; while he paints, held so that its wet tip is on the page where the stroke is. */
+  private brushGrip(s: ReturnType<typeof solveSkeleton>): ReturnType<typeof solveSkeleton> {
+    const held = this.gripHilt(s, BRUSH_TILT_RAD, 0.3);
+    const p = this.painting;
+    if (!p) return held;
+    const from = s.armFront[0];
+    // The hands work low, in front of the chest, and the shaft runs up or down from there to the page.
+    const heart = { x: from.x + 0.02, y: from.y + 0.16 };
+    const [dx, dy] = [p.x - heart.x, p.y - heart.y];
+    const d = Math.hypot(dx, dy) || 1;
+    const [ux, uy] = [dx / d, dy / d];
+    const out = Math.max(0.14, d - BRUSH_TIP_M);
+    const near = this.reachArm(from, { x: heart.x + ux * out, y: heart.y + uy * out });
+    // The arm may stop short: the shaft still points at the stroke.
+    const h = near[2];
+    const l = Math.hypot(p.x - h.x, p.y - h.y) || 1;
+    const back = { x: h.x - ((p.x - h.x) / l) * 0.3, y: h.y - ((p.y - h.y) / l) * 0.3 };
+    const mix = (a: Point, b: Point): Point => ({ x: a.x + (b.x - a.x) * p.k, y: a.y + (b.y - a.y) * p.k });
+    return {
+      ...s,
+      armFront: this.reachArm(from, mix(held.armFront[2], h)),
+      armBack: this.reachArm(s.armBack[0], mix(held.armBack[2], back)),
     } as ReturnType<typeof solveSkeleton>;
   }
 
@@ -4130,6 +4174,15 @@ export class StickmanView {
     const ly = p.y * k - l.heightM;
     const [c, sn] = [Math.cos(l.rot), Math.sin(l.rot)];
     return { x: lx * c - ly * sn, z: -(lx * sn + ly * c) };
+  }
+
+  /** Paint the figure alone, as it stands now, without its shadow: `at` puts its feet and sets its size. */
+  paintInto(renderer: Renderer, target: RenderTexture, at: Matrix): void {
+    const { figure, scaled } = this;
+    scaled.updateLocalTransform();
+    figure.updateLocalTransform();
+    const transform = at.clone().append(scaled.localTransform).append(figure.localTransform);
+    renderer.render({ container: figure, target, clear: true, clearColor: [0, 0, 0, 0], transform });
   }
 
   /** Show only this box round his feet (a body part way through a portal); null shows all of him. */

@@ -17,6 +17,7 @@ import type { RiftWorld } from '../abilities/rift-world';
 import type { SoundWorld } from '../abilities/sound-world';
 import type { StoneWorld } from '../abilities/stone-world';
 import type { WaterWorld } from '../abilities/water-world';
+import type { Point } from '../animation/skeleton';
 import { arcPath } from '../rendering/arc-path';
 import { graphicsDetail } from '../rendering/graphics-quality';
 import { wipe } from '../rendering/graphics-wipe';
@@ -61,11 +62,12 @@ import { drawInkBeam, drawInkMark, drawInkWarning, INK_MARK_S, type InkMark, typ
 import { drawInk } from './ink-vfx';
 import { drawMagix } from './magix-vfx';
 import { drawRifts, type RiftLimbLook } from './rift-vfx';
+import { SnakeRack } from './snake-rack';
 import { drawRiftCircle, drawSkyOrb, type RiftCircle, type SkyOrb } from './sorcerer-vfx';
 import { drawSound } from './sound-vfx';
 import { SpellFx } from './spell-vfx';
 import { drawStone } from './stone-vfx';
-import { drawAging, drawEcho, drawHeld, drawTimeField } from './time-vfx';
+import { drawAging, drawHeld, drawTimeField } from './time-vfx';
 import { tonesOf, VOLUME, VolumeLayer, type VolumeTones } from './volume-layer';
 import { WaterFloor } from './water-floor';
 import { WaterSheets } from './water-sheet';
@@ -277,14 +279,6 @@ export interface AbilityVfxInput {
     readonly heldHits: number;
     readonly heightM: number;
   }[];
-  /** Temporal afterimages trailing a fast-moving fighter (Chronos): where, facing, age and lifetime. */
-  readonly ghosts?: readonly {
-    readonly x: number;
-    readonly y: number;
-    readonly facing: number;
-    readonly ageS: number;
-    readonly lifeS: number;
-  }[];
   /** Harmless afterimage decoys. */
   readonly decoys?: readonly {
     readonly x: number;
@@ -414,6 +408,8 @@ export interface AbilityVfxInput {
   readonly skyOrbs?: readonly SkyOrb[];
   /** Continuous beams (Fire Beam). */
   readonly beams?: readonly Beam[];
+  /** Where a beast's breath comes from: deep in its throat and between its lips, on the screen in metres, and how deep it stands among the fighters. */
+  readonly throatOf?: (id: string) => { readonly from: Point; readonly lips: Point; readonly depth: number } | null;
   /** Kamaw's spinning sickles (Human Sickle Beyblade): where he is, how far round the blade has turned, and how far the spin has wound down (0..1). */
   readonly beyblades?: readonly {
     readonly x: number;
@@ -664,9 +660,21 @@ export class AbilityVfx {
     world.addChildAt(this.rear.root, world.getChildIndex(actors));
     world.addChildAt(this.air, world.getChildIndex(actors) + 1);
     world.addChildAt(this.vol.root, world.getChildIndex(this.air) + 1);
-    // The coils of the Ink Serpent round a fighter are drawn among the fighters themselves, so some pass behind and some in front.
-    actors.addChild(this.inkBack, this.inkFront);
     this.actorsLayer = actors;
+  }
+
+  /** The layer the great scrolls are drawn on: behind the ones painting them, whichever way they face. */
+  private scrolls(ink: InkWorld): Graphics {
+    if (this.pages.parent !== this.actorsLayer) this.actorsLayer?.addChild(this.pages);
+    this.pages.zIndex = Math.min(...ink.masterpieces.flatMap((m) => [iso(m.x, m.y).y, iso(m.cx, m.cy).y])) - 0.02;
+    return this.pages;
+  }
+
+  /** The drawing just over a fighter standing at `depth`. */
+  private overHead(depth = 0): Graphics {
+    if (this.inMouth.parent !== this.actorsLayer) this.actorsLayer?.addChild(this.inMouth);
+    this.inMouth.zIndex = depth + 0.01;
+    return this.inMouth;
   }
 
   private actorsLayer: Container | null = null;
@@ -691,17 +699,17 @@ export class AbilityVfx {
   private readonly sheets = new WaterSheets();
   private readonly wetFloor = new WaterFloor();
 
-  /** The Ancient Bison's solid body, among the fighters. */
+  /** The solid bodies of the bison, the bull and the snake, among the fighters. */
   private readonly bison = new BisonRack();
+  private readonly snakes = new SnakeRack();
+  /** The part of an ink beast's breath still inside its mouth, sorted just in front of it among the fighters. */
 
-  /** The serpent's coils behind and in front of the fighter it holds (in the fighters' depth sort). */
-  private readonly inkBack = new Graphics();
-  private readonly inkFront = new Graphics();
+  private readonly inMouth = new Graphics();
+  /** Kurojin's great scroll, hanging behind him and before whoever stands further back. */
+  private readonly pages = new Graphics();
 
   update(dtS: number, input: AbilityVfxInput): void {
     this.timeS += dtS;
-    wipe(this.inkBack);
-    wipe(this.inkFront);
     for (const layer of this.mineLayers) wipe(layer);
     this.minesDrawn = 0;
     for (const fx of input.fx) {
@@ -2312,15 +2320,9 @@ export class AbilityVfx {
         }
       }
     }
-    // Chronos's time (`time-vfx.ts`): afterimages, decoys and the walk back of a rewind are bodies cut into slices.
-    for (const gh of input.ghosts ?? []) {
-      const k = 1 - gh.ageS / gh.lifeS;
-      drawEcho(g, P, gh.x, gh.y, gh.facing, k, 0.75 * Math.min(1, k * 2), 0x14506e, 0x7ae8ff, t);
-    }
     for (const dc of input.decoys ?? []) {
       const pal = dc.palette ?? FIRE;
       const fade = Math.min(1, (dc.lifeS - dc.ageS) / 0.5);
-      drawEcho(g, P, dc.x, dc.y, dc.dirX, 0.75 + 0.25 * fade, 0.85 * fade, pal.deep, pal.bright, t);
       // Now and then it repeats the last blow, a pale arc and no more.
       const beat = dc.ageS % 0.9;
       if (beat > 0.45 && beat < 0.6) {
@@ -2343,7 +2345,7 @@ export class AbilityVfx {
       }
       if (af.frozen) drawHeld(f, g, P, af, t);
     }
-    // Rewind Time: while it runs, a pulsing home mark where he started; when it fires, ghosts of him run back along the path he walked.
+    // Rewind Time: while it runs, a pulsing home mark where he started; when it fires, the path he walked lights up back to it.
     for (const m of input.rewindMarks ?? []) {
       const pal = m.palette ?? FIRE;
       const pulse = 0.5 + 0.5 * Math.sin(t * 6);
@@ -2364,7 +2366,6 @@ export class AbilityVfx {
         if (u < reached - 0.0001) continue;
         const near = Math.max(0, 1 - Math.abs(u - reached) * 4);
         const p = rt.path[i]!;
-        drawEcho(g, P, p.x, p.y, 1, 0.4 + 0.6 * near, 0.12 + 0.7 * near, pal.deep, pal.bright, t);
         f.circle(p.x, p.y, 0.12 + 0.2 * near).stroke({ width: 0.03, color: pal.core, alpha: 0.5 * near });
       }
     }
@@ -2510,11 +2511,23 @@ export class AbilityVfx {
     this.sheets.end();
     this.wetFloor.end(t);
     this.bison.start();
+    this.snakes.start();
+    wipe(this.inMouth);
+    wipe(this.pages);
     if (input.ink)
-      drawInk(f, g, P, input.ink.world, t, input.ink.at, { back: this.inkBack, front: this.inkFront }, (b) =>
-        this.bison.stand(b, t, this.actorsLayer),
+      drawInk(
+        f,
+        g,
+        P,
+        input.ink.world,
+        t,
+        input.ink.at,
+        this.scrolls(input.ink.world),
+        (b) => this.bison.stand(b, t, this.actorsLayer),
+        (s, prey) => this.snakes.stand(s, t, prey, this.actorsLayer),
       );
     this.bison.end();
+    this.snakes.end();
     for (const m of this.inkMarks) {
       const standing = m.kind === 'slam' || m.kind === 'wake';
       drawInkMark(f, standing ? this.mineLayer(m, g) : g, P, m);
@@ -2703,14 +2716,11 @@ export class AbilityVfx {
         f.moveTo(b.from.x, b.from.y)
           .lineTo(b.to.x, b.to.y)
           .stroke({ width: d.widthM * 0.7 * amount, color: pal.deep, alpha: 0.28 * amount, cap: 'round' });
-        drawInkBeam(
-          g,
-          P(b.from.x + b.dir.x * INK_MOUTH_AHEAD_M, b.from.y + b.dir.y * INK_MOUTH_AHEAD_M, INK_MOUTH_M),
-          P(b.to.x, b.to.y, 0.9),
-          d.widthM * 0.62,
-          amount,
-          t,
-        );
+        const mouth = input.throatOf?.(b.casterId);
+        const from =
+          mouth?.from ?? P(b.from.x + b.dir.x * INK_MOUTH_AHEAD_M, b.from.y + b.dir.y * INK_MOUTH_AHEAD_M, INK_MOUTH_M);
+        const lipM = mouth ? Math.hypot(mouth.lips.x - from.x, mouth.lips.y - from.y) : 0;
+        drawInkBeam(g, this.overHead(mouth?.depth), from, lipM, P(b.to.x, b.to.y, 0.9), d.widthM * 0.62, amount, t);
         continue;
       }
       if (b.def.look?.beamStyle === 'lightning') {

@@ -5,8 +5,7 @@ type Palette = MagicLook['palette'];
 
 /**
  * Chronos's time (owner, 25/12/2026: every fighter's abilities drawn like the fighters, each its own design): brass clockwork in ink and flat paint. A field
- * is a clock laid on the floor under a turning ring of hour marks; a body out of its time is cut into thin slices, like a picture that has slipped; an aged
- * one runs out of sand; a stopped one stands in a stopped clock.
+ * is a clock laid on the floor under a turning ring of hour marks; an aged body runs out of sand; a stopped one stands in a stopped clock.
  */
 type Project = (x: number, y: number, z?: number) => { x: number; y: number };
 const TAU = Math.PI * 2;
@@ -97,75 +96,6 @@ export function drawTimeField(
         alpha: life,
       });
     }
-  }
-}
-
-/** The capsules of a running body, metres across and up from its foot, facing right: from, to, half width. */
-const BODY: readonly (readonly [number, number, number, number, number])[] = [
-  [0.1, 1.62, 0.1, 1.62, 0.135],
-  [0.06, 1.38, -0.02, 0.88, 0.1],
-  [-0.02, 0.88, 0.24, 0.5, 0.075],
-  [0.24, 0.5, 0.14, 0.04, 0.055],
-  [-0.02, 0.88, -0.16, 0.46, 0.075],
-  [-0.16, 0.46, -0.46, 0.3, 0.055],
-  [0.06, 1.34, 0.26, 1.08, 0.055],
-  [0.26, 1.08, 0.46, 1.24, 0.045],
-  [0.06, 1.34, -0.2, 1.12, 0.055],
-  [-0.2, 1.12, -0.3, 0.86, 0.045],
-];
-const SLICE = 0.075;
-
-/** Where the body is `up` metres off the floor: merged stretches from left to right. */
-function slices(up: number): [number, number][] {
-  const cuts: [number, number][] = [];
-  for (const [ax, ay, bx, by, w] of BODY) {
-    let [lo, hi] = [1e9, -1e9];
-    for (let i = 0; i <= 8; i++) {
-      const [x, y] = [ax + ((bx - ax) * i) / 8, ay + ((by - ay) * i) / 8];
-      const d = w * w - (y - up) ** 2;
-      if (d <= 0) continue;
-      lo = Math.min(lo, x - Math.sqrt(d));
-      hi = Math.max(hi, x + Math.sqrt(d));
-    }
-    if (hi > lo) cuts.push([lo, hi]);
-  }
-  cuts.sort((a, b) => a[0] - b[0]);
-  const out: [number, number][] = [];
-  for (const c of cuts) {
-    const last = out[out.length - 1];
-    if (last && c[0] <= last[1]) last[1] = Math.max(last[1], c[1]);
-    else out.push([...c]);
-  }
-  return out;
-}
-const ROWS = Array.from({ length: 24 }, (_, i) => slices((i + 0.5) * SLICE));
-
-/** A body left behind in time, cut into slices that slide apart as it fades. `left` is 1 when new, 0 when gone. */
-export function drawEcho(
-  g: Graphics,
-  P: Project,
-  x: number,
-  y: number,
-  facing: number,
-  left: number,
-  alpha: number,
-  dark: number,
-  light: number,
-  t: number,
-): void {
-  const foot = P(x, y, 0);
-  const slip = 0.015 + 0.22 * (1 - left) ** 2;
-  for (const [pass, colour] of [dark, light].entries()) {
-    ROWS.forEach((cuts, row) => {
-      const off = slip * Math.sin(row * 0.8 + t * 9 + x * 5);
-      const tall = SLICE * (0.4 + 0.5 * left) * (pass ? 0.72 : 1);
-      for (const [a, b] of cuts) {
-        const [l, r] = facing >= 0 ? [a, b] : [-b, -a];
-        const [from, to] = pass ? [l + (r - l) * 0.25, r - 0.02] : [l, r];
-        if (to > from) g.rect(foot.x + from + off, foot.y - (row + 0.5) * SLICE - tall / 2, to - from, tall);
-      }
-    });
-    g.fill({ color: colour, alpha });
   }
 }
 

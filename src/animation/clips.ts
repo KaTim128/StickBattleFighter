@@ -2483,27 +2483,47 @@ const STRIKES = {
     { lean: deg(14), armBack: limb(-60, 100), armFront: limb(170, 40) },
     { lean: deg(-28), armBack: limb(90, 30), armFront: limb(50, 4), legFront: limb(42, -52) },
   ),
-  // The ink monster: a huge sweeping claw, and a lunging bite.
+  // The ink monster. Its claw: it hauls the near arm right back over its shoulder, the far claw stretched out at its prey and its weight on the hind leg, then rakes
+  // down and across with the whole body thrown after it.
   'inkbeast.claw': strike(
-    { lean: deg(24), head: deg(-8), armBack: limb(-30, 40), armFront: limb(-80, 20), legFront: limb(30, -24) },
     {
-      lean: deg(-26),
-      head: deg(12),
-      armBack: limb(40, 30),
-      armFront: limb(98, 4),
-      legFront: limb(50, -50),
-      legBack: limb(-36, -10),
+      lean: deg(26),
+      head: deg(-10),
+      armBack: limb(84, 26),
+      armFront: limb(-150, 44),
+      legFront: limb(52, -46),
+      legBack: limb(-12, -58),
+      hips: -0.06,
+    },
+    {
+      lean: deg(-48),
+      head: deg(20),
+      armBack: limb(-78, 34),
+      armFront: limb(46, 6),
+      legFront: limb(64, -76),
+      legBack: limb(-52, -8),
+      hips: -0.1,
     },
   ),
+  // Its bite: both claws spread wide as it sinks back on its haunches, then it springs, claws clapping shut round its prey behind the jaws.
   'inkbeast.bite': strike(
-    { lean: deg(-10), head: deg(-26), armBack: limb(-10, 60), armFront: limb(-20, 60), legFront: limb(20, -20) },
     {
-      lean: deg(-42),
-      head: deg(30),
-      armBack: limb(70, 30),
-      armFront: limb(70, 30),
-      legFront: limb(46, -56),
-      legBack: limb(-34, -10),
+      lean: deg(16),
+      head: deg(-28),
+      armBack: limb(-104, 40),
+      armFront: limb(128, 40),
+      legFront: limb(58, -96),
+      legBack: limb(-22, -84),
+      hips: -0.14,
+    },
+    {
+      lean: deg(-62),
+      head: deg(34),
+      armBack: limb(60, 62),
+      armFront: limb(74, 54),
+      legFront: limb(66, -70),
+      legBack: limb(-58, -4),
+      hips: -0.06,
     },
   ),
   'necro.soul-rend': strike(

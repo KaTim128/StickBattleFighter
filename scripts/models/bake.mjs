@@ -10,6 +10,7 @@ import { props } from './props.mjs';
 import { rabbit } from './rabbit.mjs';
 import { fighter } from './roster.mjs';
 import { skeleton } from './skeleton.mjs';
+import { snake } from './snake.mjs';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
 const vite = await createServer({
@@ -75,4 +76,5 @@ for (const [kind, body] of Object.entries(BEAST_BODIES))
   if (wanted(`beast-${kind}`)) bake(`beast-${kind}`, beast(kind, body).file());
 if (wanted('bison')) bake('bison', bison(BISON_REST, BISON_BONES).file());
 if (wanted('ink-bull')) bake('ink-bull', bison(BISON_REST, BISON_BONES, INK_BULL).file());
+if (wanted('ink-snake')) bake('ink-snake', snake().file());
 await vite.close();

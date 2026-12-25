@@ -1930,6 +1930,8 @@ export interface ShiftDelivery {
   /** Reshaping in, and back out. */
   readonly morphS: number;
   readonly revertS: number;
+  /** The same when the animal has been beaten: it passes out first, and he is there again as it fades. */
+  readonly beatenS: number;
   /** A change broken off before it was complete is ready again after this long, instead of its full cooldown. */
   readonly brokenS: number;
   /** Pace beside the old man's. */

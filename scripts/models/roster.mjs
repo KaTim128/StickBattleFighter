@@ -22,7 +22,7 @@ import {
   tube,
 } from './parts.mjs';
 import { athlete, B, BELLY_CELL, BONES, belly, rest } from './person.mjs';
-import { addv, cap, cracks, ell, fbm, lerp3, Model, mix, norm, reseed, smooth, sub } from './solid.mjs';
+import { addv, cap, clamp, cracks, ell, fbm, lerp3, Model, mix, norm, reseed, smooth, sub } from './solid.mjs';
 
 /** Across the view: a flat thing with this width direction is seen full on. */
 const ACROSS = [0.83, 0, -0.56];
@@ -1536,14 +1536,19 @@ function extras(m, j, skin, { S, k, seam, c, bones }) {
       }
   if (skin.ink === 'beast') {
     const ink = S.ink([0.045, 0.045, 0.06]);
-    // A short, heavy tail that sweeps down and curls up behind it, with spines along the top and a barbed tip. It swings with the hind leg.
+    // A short, heavy tail that sweeps down and curls up behind it, with spines along the top and a barbed tip.
     const hip = j.pelvis[1];
     const tail = [
       ...arc([-0.06, hip + 0.04, 0], [-0.34, hip - 0.04, 0], [-0.52, hip - 0.24, 0], 10),
       ...arc([-0.52, hip - 0.24, 0], [-0.74, hip - 0.46, 0], [-0.98, hip - 0.2, 0], 12).slice(1),
     ];
     const girth = (t) => 0.115 * (1 - t) ** 0.8 + 0.012;
-    const swing = (t) => [B.clB, B.pelvis, Math.max(0, t - 0.15) * 0.45];
+    // Three parts that turn where they join (`TAIL_AT` in `figure-pose.ts`), the skin stretched over each joint.
+    const swing = (t) => {
+      const [i, k] = t < 0.27 ? [0, (t - 0.03) / 0.12] : t < 0.56 ? [1, (t - 0.32) / 0.12] : [2, (t - 0.6) / 0.12];
+      const chain = [B.pelvis, B.lua, B.lfa, B.lha];
+      return [chain[i + 1], chain[i], clamp(k)];
+    };
     tube(m, swing, tail, girth, ink, 'solid', 14);
     for (let i = 3; i < tail.length - 2; i += 3) {
       const [t, p, q] = [i / (tail.length - 1), tail[i], tail[i + 1]];

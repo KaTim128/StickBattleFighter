@@ -1,6 +1,7 @@
 import { Container } from 'pixi.js';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { FightArenaScene } from '../../../src/app/scenes/fight-arena-scene';
+import type { FighterEntity } from '../../../src/app/scenes/fighter-entity';
 import { SceneManager } from '../../../src/core/scene';
 import type { ArenaLayout } from '../../../src/data/arenas/arena-layout';
 import { TRAINING_YARD } from '../../../src/data/arenas/training-yard';
@@ -289,6 +290,29 @@ describe("Ink Monster's Ink Breath ends with the monster (plan B5.2)", () => {
     expect(breathing()).toBe(true); // it breathed ink at the opponent
     monster!.combatant.expire(); // its time is up (or it was knocked out) mid-breath
     run(0.2);
+    expect(breathing()).toBe(false);
+    scenes.clear();
+  }, 90_000);
+
+  it('the beam lasts only while its jaws are open: a blow that staggers it cuts the breath off, and it does nothing else while it breathes (owner, 25/12/2026)', async () => {
+    const { scene, scenes, run, runUntil, cast } = await setup('training-dummy', 5.5);
+    scene.playerFighter.caster!.fillMeter();
+    cast('ult');
+    runUntil(() => scene.summonStates.length > 0, 8);
+    const monster = (scene as unknown as { fighters: FighterEntity[] }).fighters.find((f) => f.summon)!;
+    const breathing = () => scene.abilities!.world.beams.some((b) => b.casterId === monster.name);
+    runUntil(breathing, 6);
+    for (let i = 0; i < 100 && breathing(); i++) {
+      expect(monster.caster!.cast?.def.id, 'still in the breath').toBe('monsterBreath');
+      expect(monster.combo.attack).toBeNull();
+      run(STEP);
+    }
+    // The next one is cut short.
+    monster.caster!.reset();
+    runUntil(breathing, 12);
+    expect(breathing()).toBe(true);
+    monster.combatant.stun(0.6);
+    run(STEP * 3);
     expect(breathing()).toBe(false);
     scenes.clear();
   }, 90_000);

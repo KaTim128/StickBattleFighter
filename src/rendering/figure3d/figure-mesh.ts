@@ -13,7 +13,16 @@ import type { SolvedSkeleton } from '../../animation/skeleton';
 import { graphicsDetail } from '../graphics-quality';
 import { INK, INK_GLSL } from '../painted-light';
 import type { FigureModel, FigureParts } from './figure-model';
-import { FIGURE_BONES, FIGURE_VIEW, type Lay, layFlat, poseBones, shrinkHand } from './figure-pose';
+import {
+  drawnAt,
+  FIGURE_BONES,
+  FIGURE_VIEW,
+  type Lay,
+  layFlat,
+  poseBones,
+  shrinkHand,
+  type TailPose,
+} from './figure-pose';
 import { poseRabbit } from './rabbit-pose';
 
 const BONES = FIGURE_BONES.length;
@@ -228,6 +237,9 @@ export interface FigureState {
   readonly motion?: number;
   /** How far the back is rounded over, radians. */
   readonly stoop?: number;
+  /** The head tossed back or bowed, and how a tail is held, for a creature that has one. */
+  readonly nod?: number | undefined;
+  readonly tail?: TailPose | undefined;
   /** Render clock, seconds. */
   readonly t: number;
   /** 1 = drawn as modelled, -1 = the container mirrors it (the light must still come from the same side of the screen). */
@@ -352,11 +364,21 @@ export class FigureMesh extends RenderContainer {
       poseBones(s, this.model.rest, this.bone, {
         wings: { spread, lift: (0.3 - spread) * 1.25 + 0.55 + beat },
         stoop: look.stoop ?? 0,
+        nod: look.nod ?? 0,
+        ...(look.tail && { tail: look.tail }),
         jaw: (look.jaw ?? 0) * 0.6,
         hair: Math.sin(look.t * 2.4) * 0.06 + (look.motion ?? 0) * (0.4 + 0.1 * Math.sin(look.t * 9)),
       });
     if (look.handSize !== undefined) shrinkHand(s.armFront[2], look.handSize, this.bone);
     this.light(look);
+  }
+
+  /** Where a point of the head is in this pose: so far ahead of its middle and above it, in head radii. */
+  onHead(ahead: number, up: number): { x: number; y: number } {
+    const { rest } = this.model;
+    const r = rest.headRadius;
+    const middle = rest.thigh + rest.shin + rest.spine + rest.neck + r;
+    return drawnAt(this.bone, 'head', [ahead * r, middle + up * r, 0]);
   }
 
   /** Seen from another side: turned `rad` from a pure side view toward the viewer, `down` metres down the screen for each metre nearer (the floor's own slope). */

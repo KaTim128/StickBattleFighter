@@ -3,7 +3,16 @@ import { describe, expect, it } from 'vitest';
 import { drawInkBeam, drawInkMark, INK_MARK_S, type InkMark, type InkMarkKind } from '../../../src/vfx/ink-strokes';
 
 const project = (x: number, y: number, z = 0) => ({ x, y: y - z });
-const mark = (kind: InkMarkKind, ageS: number): InkMark => ({ kind, x: 0, y: 0, dirX: 1, dirY: 0, r: 3, side: 1, ageS });
+const mark = (kind: InkMarkKind, ageS: number): InkMark => ({
+  kind,
+  x: 0,
+  y: 0,
+  dirX: 1,
+  dirY: 0,
+  r: 3,
+  side: 1,
+  ageS,
+});
 
 describe('ink blows are clean brush strokes (owner, 25/12/2026)', () => {
   it('every blow is made of a few shapes, keeps to its own reach and is the same every time it is drawn', () => {
@@ -25,9 +34,15 @@ describe('ink blows are clean brush strokes (owner, 25/12/2026)', () => {
 
   it('the breath is one tight beam: no wider than its own width except where it strikes', () => {
     const g = new Graphics();
-    drawInkBeam(g, { x: 0, y: 0 }, { x: 6, y: 0 }, 0.7, 1, 1.3);
+    const inside = new Graphics();
+    drawInkBeam(g, inside, { x: 0, y: 0 }, 0.5, { x: 6, y: 0 }, 0.7, 1, 1.3);
     const b = g.getLocalBounds();
     expect(b.height).toBeLessThan(0.7 * 4.2);
-    expect(b.x).toBeGreaterThan(-0.4);
+    // It leaves the throat behind the beast's head and only comes in front of it at the lips.
+    expect(b.x).toBeGreaterThan(0.4);
+    const deep = inside.getLocalBounds();
+    expect(deep.x).toBeGreaterThan(-0.1);
+    expect(deep.x + deep.width).toBeLessThan(0.75);
+    expect(deep.height, 'narrow enough to pass between the jaws').toBeLessThan(0.7 * 0.75);
   });
 });

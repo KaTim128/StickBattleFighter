@@ -57,17 +57,18 @@ export function readModelFile(file: ArrayBuffer): {
   return { header, vertices, index };
 }
 
-export function parseModel(file: ArrayBuffer): FigureModel {
-  const { header, vertices, index } = readModelFile(file);
-  const light = thinned(vertices, index, header);
-  const buffer = new Buffer({ data: vertices, usage: BufferUsage.VERTEX, label: 'figure3d' });
+/** How a body's vertices are laid out for the figures' shader. */
+export function figureGeometry(
+  buffer: Buffer,
+  indexBuffer: Geometry['indexBuffer'] | Uint16Array | Uint32Array,
+): Geometry {
   const at = (format: 'snorm16x4' | 'snorm8x4' | 'unorm8x4', offset: number) => ({
     buffer,
     format,
     stride: VERTEX_BYTES,
     offset,
   });
-  const geometry = new Geometry({
+  return new Geometry({
     attributes: {
       aPlace: at('snorm16x4', 0),
       aNormal: at('snorm8x4', 8),
@@ -75,8 +76,15 @@ export function parseModel(file: ArrayBuffer): FigureModel {
       aMaterial: at('unorm8x4', 16),
       aBones: at('unorm8x4', 20),
     },
-    indexBuffer: light.index,
+    indexBuffer,
   });
+}
+
+export function parseModel(file: ArrayBuffer): FigureModel {
+  const { header, vertices, index } = readModelFile(file);
+  const light = thinned(vertices, index, header);
+  const buffer = new Buffer({ data: vertices, usage: BufferUsage.VERTEX, label: 'figure3d' });
+  const geometry = figureGeometry(buffer, light.index);
   return { ...header, geometry, full: { ...header, at: 0 }, thin: light.parts, cast: light.cast };
 }
 

@@ -1,6 +1,5 @@
 import type { Graphics } from 'pixi.js';
 import {
-  BULL_BURST_S,
   type Bull,
   COLLAPSE_S,
   type DrawnFigure,
@@ -20,12 +19,6 @@ import { BLACK, brush, clamp01, ease, floorCircle, INK_LIT, PALE, ribbon } from 
 type Point = { x: number; y: number };
 type Project = (x: number, y: number, z?: number) => Point;
 /** Where a serpent's prey stands, how high its feet are off the floor (a jump), and how far it leans (-1..1, the way it faces). */
-/** Where the serpent coiled round a prey is drawn: just behind and just in front of the prey's own figure in the depth sort. */
-export interface InkLayers {
-  readonly back: Graphics;
-  readonly front: Graphics;
-}
-
 export interface Prey {
   readonly x: number;
   readonly y: number;
@@ -65,279 +58,16 @@ function splatter(g: Graphics, at: Point, radius: number, k: number, seed: numbe
   }
 }
 
-/** The serpent: drawn in the air by a brush tip, then a living, hunting snake of ink; it coils round its prey when it catches it. */
-function serpent(
-  f: Graphics,
-  g: Graphics,
-  P: Project,
-  s: Serpent,
-  t: number,
-  preyAt: Prey | null,
-  layers: InkLayers | null,
-): void {
-  // Once it has let go of its prey it is gone with the burst of ink (the splash is drawn by its own effect): the body never reappears elsewhere.
-  if (s.phase === 'fade' && s.wrapped) return;
-  const fade = s.phase === 'fade' ? clamp01(1 - s.phaseS / 0.6) : 1;
-  const z = 0.45;
-  // Shadow on the floor.
-  const sh = [s.x, s.y];
-  f.ellipse(sh[0]!, sh[1]!, 0.5, 0.2).fill({ color: BLACK, alpha: 0.25 * fade });
-  if (s.phase === 'form') {
-    // The stroke is drawn progressively: an S curve through the air from the brush point, with the wet brush tip glowing at its end.
-    const k = clamp01(s.phaseS / s.spec.formS);
-    const n = 24;
-    const pts: Point[] = [];
-    const widths: number[] = [];
-    const dirx = Math.cos(s.heading);
-    const diry = Math.sin(s.heading);
-    const count = Math.max(2, Math.round(n * ease(k)));
-    for (let i = 0; i < count; i++) {
-      const u = i / (n - 1);
-      const along = u * 2.8;
-      const wob = Math.sin(u * 9) * 0.45 * (0.3 + u);
-      pts.push(
-        P(s.home.x + dirx * along - diry * wob, s.home.y + diry * along + dirx * wob, 0.6 + Math.sin(u * 6) * 0.25),
-      );
-      widths.push(0.07 + 0.2 * Math.sin(Math.min(1, u * 1.2) * Math.PI));
-    }
-    ribbon(
-      g,
-      pts,
-      widths.map((w) => w + 0.03),
-      PALE,
-      0.35,
-    );
-    ribbon(g, pts, widths, BLACK);
-    const tip = pts[pts.length - 1]!;
-    g.circle(tip.x, tip.y, 0.07).fill({ color: PALE, alpha: 0.9 });
-    return;
+/** What the snake does to the floor: a brush circle painted round it as it is drawn up out of its pool, and the wet stroke it leaves as it slithers. */
+function snakeTracks(f: Graphics, s: Serpent): void {
+  const { home } = s;
+  if (s.phase === 'form' || (s.phase === 'hunt' && s.phaseS < 0.5)) {
+    const k = s.phase === 'form' ? ease(clamp01(s.phaseS / (s.spec.formS * 0.8))) : 1;
+    const left = s.phase === 'form' ? 1 : 1 - s.phaseS / 0.5;
+    f.circle(home.x, home.y, 0.85 * k).fill({ color: BLACK, alpha: 0.5 * left });
+    floorCircle(f, home.x, home.y, 1.05, 0.2, s.heading + 2.4, k, left);
   }
-  // The living body: along the recorded path, newest (head) first, tapering to a fine tail that ripples.
-  const trail = s.trail;
-  const pts: Point[] = [];
-  const widths: number[] = [];
-  const m = Math.max(2, trail.length);
-  for (let i = 0; i < m; i++) {
-    const p = trail[Math.min(i, trail.length - 1)]!;
-    const q = trail[Math.min(i + 1, trail.length - 1)]!;
-    const r = trail[Math.max(i - 1, 0)]!;
-    const u = i / (m - 1);
-    // A travelling S-wave: sideways to the body's own direction at each point, small at the head and growing toward the tail, so it
-    // really slithers (the head weaves, the tail whips) instead of sliding straight.
-    const dx = r.x - q.x || Math.cos(s.heading);
-    const dy = r.y - q.y || Math.sin(s.heading);
-    const dl = Math.hypot(dx, dy) || 1;
-    const wave = Math.sin(t * 8 - i * 0.75) * (0.07 + 0.2 * u);
-    pts.push(
-      P(
-        p.x - (dy / dl) * wave,
-        p.y + (dx / dl) * wave,
-        z + Math.sin(t * 5 + i) * 0.05 + Math.sin(t * 8 - i * 0.75) * 0.03,
-      ),
-    );
-    // A slim neck, a thick muscular middle, a whip of a tail.
-    widths.push(0.03 + 0.4 * Math.sin(Math.PI * (0.2 + 0.8 * u) ** 0.75) ** 0.7 * (1 - 0.25 * u));
-  }
-  // Which graphics each piece of the body goes to: normally one; round a prey the coils behind it and the coils in front of it are
-  // drawn on either side of the target's own figure, so the snake visibly passes behind it and in front of it.
-  const sides: boolean[] | null = s.phase === 'wrap' && preyAt && layers ? [] : null;
-  if (s.phase === 'wrap' && preyAt) {
-    // Winding round the prey: the body that chased it slides off its path and spirals up the target's own shape (wider at the hips and
-    // the shoulders, narrower at the waist), several loops from the shoulder to the ankles, the head ending up at the shoulder. It
-    // squeezes in pulses and unwinds before it is released.
-    const hold = s.spec.restrainS;
-    const wind = ease(clamp01(s.phaseS / 0.6));
-    const unwind = ease(clamp01((s.phaseS - (hold - 0.5)) / 0.5));
-    const lift = preyAt.lift ?? 0;
-    const lie = clamp01(preyAt.lie ?? 0);
-    const free = pts.slice();
-    const N = 56;
-    pts.length = 0;
-    widths.length = 0;
-    for (let i = 0; i < N; i++) {
-      const u = i / (N - 1); // 0 at the head (the shoulder), 1 at the tail (the ankles)
-      const z = lift + 1.3 - u * 1.2;
-      const body = 0.31 + 0.08 * Math.sin(u * Math.PI * 2 - 0.4) + 0.03 * Math.sin(u * 19); // the torso's own outline, and the coil's slack
-      const squeeze = 1 + 0.05 * Math.sin(t * 7 - u * 9);
-      // The angle round the body: the head begins on the camera's side; every half turn the body passes behind, then in front again.
-      const a = Math.PI / 4 + u * Math.PI * 7.4 + Math.sin(t * 1.3) * 0.12;
-      const sway = (preyAt.lean ?? 0) * 0.16 * (1 - u);
-      const ox = Math.cos(a) * body * squeeze + sway;
-      const oy = Math.sin(a) * body * squeeze;
-      const upright = P(preyAt.x + ox, preyAt.y + oy, z);
-      // Lying on the floor: the same coil runs along the body from the feet to the head instead of standing up, ringed round it.
-      const flat = lie > 0 ? P(preyAt.x, preyAt.y, lift + 0.12) : upright;
-      const ring = body * 0.8 * squeeze;
-      const wound =
-        lie > 0
-          ? {
-              x: upright.x + (flat.x - (preyAt.facing ?? 1) * (z - lift) * 0.95 - upright.x) * lie,
-              y: upright.y + (flat.y - Math.sin(a) * ring + Math.cos(a) * ring * 0.45 - upright.y) * lie,
-            }
-          : upright;
-      const from = free[Math.min(free.length - 1, Math.round(u * (free.length - 1)))]!;
-      const w = clamp01(wind * 1.6 - u * 0.6) * (1 - unwind);
-      pts.push({ x: from.x + (wound.x - from.x) * w, y: from.y + (wound.y - from.y) * w });
-      widths.push(0.28 * (1 - u * 0.35) * (1 - w) + 0.16 * (1 - u * 0.5) * w + 0.02);
-      // In front of the body when this stretch is on the camera's side of it (the camera looks along (-1, -1)); not yet wound = in front.
-      sides?.push(w < 0.5 || (lie > 0.5 ? Math.cos(a) > 0 : Math.cos(a) + Math.sin(a) > 0));
-    }
-  }
-  const body = (target: Graphics, bp: readonly Point[], bw: readonly number[]): void => {
-    if (bp.length < 2) return;
-    // A round body in three flat paints: the pale rim of light, the black flank, a lit back with a row of diamonds down it, and a pale banded belly.
-    const side = (i: number): Point => {
-      const [a, b] = [bp[Math.max(0, i - 1)]!, bp[Math.min(bp.length - 1, i + 1)]!];
-      const l = Math.hypot(b.x - a.x, b.y - a.y) || 1;
-      const n = { x: -(b.y - a.y) / l, y: (b.x - a.x) / l };
-      return n.y > 0 ? { x: -n.x, y: -n.y } : n; // always the upper side
-    };
-    const shift = (k: number): Point[] =>
-      bp.map((p, i) => {
-        const n = side(i);
-        return { x: p.x + n.x * bw[i]! * k, y: p.y + n.y * bw[i]! * k };
-      });
-    const wide = (k: number, add = 0): number[] => bw.map((w) => w * k + add);
-    ribbon(target, bp, wide(1, 0.045), PALE, fade);
-    ribbon(target, bp, wide(1), BLACK, fade);
-    ribbon(target, shift(0.17), wide(0.5), INK_LIT, fade);
-    ribbon(target, shift(-0.36), wide(0.2), 0xb9b4a6, fade);
-    ribbon(target, shift(0.36), wide(0.07), PALE, 0.85 * fade);
-    const [back, belly] = [shift(0.17), shift(-0.36)];
-    for (let i = 1; i < bp.length - 1; i++) {
-      const [p, q, w] = [back[i]!, back[i - 1]!, bw[i]!];
-      const l = Math.hypot(p.x - q.x, p.y - q.y) || 1;
-      const [ux, uy] = [(q.x - p.x) / l, (q.y - p.y) / l];
-      const half = Math.min(l * 0.42, w * 0.42);
-      target
-        .poly([
-          p.x + ux * half,
-          p.y + uy * half,
-          p.x - uy * w * 0.17,
-          p.y + ux * w * 0.17,
-          p.x - ux * half,
-          p.y - uy * half,
-          p.x + uy * w * 0.17,
-          p.y - ux * w * 0.17,
-        ])
-        .fill({ color: BLACK, alpha: fade });
-      const c = belly[i]!;
-      target
-        .moveTo(c.x - uy * w * 0.12, c.y + ux * w * 0.12)
-        .lineTo(c.x + uy * w * 0.12, c.y - ux * w * 0.12)
-        .stroke({ width: 0.016, color: BLACK, alpha: fade });
-    }
-  };
-  if (sides && layers) {
-    // Split the body into runs of the same side; each run shares its end point with the next so the coil stays unbroken.
-    let start = 0;
-    for (let i = 1; i <= pts.length; i++) {
-      if (i < pts.length && sides[i] === sides[start]) continue;
-      const end = Math.min(pts.length, i + 1);
-      body(sides[start] ? layers.front : layers.back, pts.slice(start, end), widths.slice(start, end));
-      start = i;
-    }
-  } else body(g, pts, widths);
-  // The head: a viper's, broad at the jaw, with swept horns, a white slit of an eye and long fangs; the jaws open wide as it closes in.
-  const hg = layers && sides ? layers.front : g;
-  const head = pts[0]!;
-  const next = pts[Math.min(2, pts.length - 1)]!;
-  const ang = Math.atan2(head.y - next.y, head.x - next.x);
-  const hx = Math.cos(ang);
-  const hy = Math.sin(ang);
-  // `up` is always the side of the head nearer the top of the picture, so it never swims upside down.
-  const flip = hx < 0 ? -1 : 1;
-  const [nx, ny] = [hy * flip, -hx * flip];
-  const gape = s.phase === 'hunt' ? 0.35 + 0.3 * (0.5 + 0.5 * Math.sin(t * 6)) : 0.75;
-  const pt = (a: number, b: number): [number, number] => [head.x + hx * a + nx * b, head.y + hy * a + ny * b];
-  const face = (q: readonly (readonly [number, number])[]): number[] => q.flatMap((c) => pt(c[0], c[1]));
-  const line = { width: 0.03, color: PALE, alpha: fade, join: 'round' } as const;
-  /** The lower jaw swings down from the cheek. */
-  const jaw = (a: number, b: number): readonly [number, number] => {
-    const [c, k] = [Math.cos(gape), Math.sin(gape)];
-    return [(a + 0.04) * c + b * k - 0.04, -(a + 0.04) * k + b * c];
-  };
-  const flick = (Math.sin(t * 11) + 1) / 2;
-  const tongue = 0.34 + 0.16 * flick;
-  for (const [a0, b0, a1, b1, w] of [
-    [0.12, -0.04, tongue, -0.1, 0.03],
-    [tongue, -0.1, tongue + 0.11, -0.05, 0.018],
-    [tongue, -0.1, tongue + 0.1, -0.16, 0.018],
-  ] as const)
-    hg.moveTo(...pt(a0, b0))
-      .lineTo(...pt(a1, b1))
-      .stroke({ width: w, color: 0xc4202b, alpha: fade, cap: 'round' });
-  hg.poly(face([jaw(-0.16, 0.02), jaw(0.04, 0.02), jaw(0.36, 0), jaw(0.38, -0.05), jaw(0.2, -0.11), jaw(-0.14, -0.13)]))
-    .fill({ color: BLACK, alpha: fade })
-    .stroke(line);
-  hg.poly(face([jaw(0.02, 0.0), jaw(0.33, -0.015), jaw(0.18, -0.05)])).fill({ color: 0x7a1420, alpha: fade });
-  for (const a of [0.2, 0.3])
-    hg.poly(face([jaw(a, 0), jaw(a + 0.045, 0), jaw(a + 0.03, 0.08)])).fill({ color: PALE, alpha: fade });
-  // Two horns swept back, the far one behind the skull.
-  for (const [root, lift] of [
-    [-0.02, 0.4],
-    [-0.1, 0.33],
-  ] as const)
-    hg.poly(
-      face([
-        [root, 0.12],
-        [root - 0.16, lift - 0.12],
-        [root - 0.38, lift],
-        [root - 0.2, lift - 0.2],
-        [root - 0.13, 0.08],
-      ]),
-    )
-      .fill({ color: BLACK, alpha: fade })
-      .stroke(line);
-  hg.poly(
-    face([
-      [-0.2, -0.08],
-      [-0.24, 0.1],
-      [-0.06, 0.18],
-      [0.14, 0.17],
-      [0.34, 0.09],
-      [0.46, 0.05],
-      [0.47, -0.01],
-      [0.3, 0],
-      [0.08, -0.04],
-    ]),
-  )
-    .fill({ color: BLACK, alpha: fade })
-    .stroke(line);
-  hg.poly(
-    face([
-      [-0.14, 0.1],
-      [-0.02, 0.15],
-      [0.14, 0.14],
-      [0.32, 0.08],
-      [0.12, 0.1],
-      [-0.06, 0.08],
-    ]),
-  ).fill({
-    color: INK_LIT,
-    alpha: fade,
-  });
-  hg.poly(
-    face([
-      [0.05, 0.04],
-      [0.2, 0.075],
-      [0.13, 0.1],
-    ]),
-  ).fill({ color: 0xffffff, alpha: fade });
-  hg.poly(
-    face([
-      [0.36, 0.01],
-      [0.42, 0.01],
-      [0.375, -0.15],
-    ]),
-  ).fill({ color: PALE, alpha: fade });
-  hg.poly(
-    face([
-      [0.24, 0],
-      [0.285, 0],
-      [0.25, -0.09],
-    ]),
-  ).fill({ color: PALE, alpha: fade });
+  if (s.phase === 'hunt' && s.trail.length > 3) brush(f, s.trail, 0.34, 0.4, 0);
 }
 
 /** A repeatable pseudo-random number in 0..1. */
@@ -1004,6 +734,75 @@ const MONSTER_STROKES: readonly Stroke[] = [
   }, // the long tail
 ];
 
+/** The beast has burst through the page: its two halves are thrown aside, turning over as they fall, and are gone in a moment. */
+function tornPage(g: Graphics, cx: number, top: number, H: number, ageS: number): void {
+  const k = clamp01(ageS / 0.42);
+  if (k >= 1) return;
+  const alpha = 1 - k ** 3;
+  for (const side of [-1, 1]) {
+    const turn = side * 1.5 * k;
+    const [c, s] = [Math.cos(turn), Math.sin(turn)];
+    const away = side * 1.5 * (1 - (1 - k) ** 2);
+    /** From half of the page (0 at the tear, 1 at the outer edge; down it 0 to 1) to the screen. */
+    const at = (u: number, v: number): Point => {
+      const x = side * (u - 0.5) * (SCROLL_W_M / 2);
+      const y = (v - 0.5) * H;
+      return {
+        x: cx + side * (SCROLL_W_M / 4) + away + x * c - y * s,
+        y: top + H / 2 - 0.5 * Math.sin(k * 2.4) + 0.7 * k * k + x * s + y * c,
+      };
+    };
+    const page: Point[] = [at(1, 0), at(1, 1)];
+    for (let i = 7; i >= 0; i--) page.push(at(i % 2 ? 0.2 : 0, i / 7));
+    g.poly(page).fill({ color: PAPER, alpha });
+    for (const v of [0, 1]) {
+      const [a, b] = [at(0.05, v), at(1.12, v)];
+      g.moveTo(a.x, a.y).lineTo(b.x, b.y).stroke({ width: 0.13, color: WOOD, alpha, cap: 'round' });
+    }
+  }
+}
+
+/** Where the page hangs on the screen this moment: its middle, its top and its bottom. */
+function pageOf(m: Masterpiece, P: Project): { cx: number; top: number; bottom: number; H: number } {
+  const base = P(m.x, m.y, 0);
+  const H = SCROLL_H_M * (m.awakenS > 0 ? 1 : ease(clamp01(m.ageS / 0.8)));
+  const bottom = base.y - 0.2 + clamp01(m.ruinS / RUIN_S) ** 3 * 0.5;
+  return { cx: base.x, top: bottom - H, bottom, H };
+}
+/** A point of the drawing on the page. */
+const onPage = (p: ReturnType<typeof pageOf>, [u, v]: readonly [number, number]): Point => ({
+  x: p.cx + u * (SCROLL_W_M * 0.46),
+  y: (p.top + p.bottom) / 2 - v * (p.H * 0.44),
+});
+/** The first part of each stroke's time goes to lifting the brush across to where it starts. */
+const LIFTED = 0.22;
+/** How much of stroke `i` is on the page when the drawing is `k` done. */
+const drawnOf = (k: number, i: number): number =>
+  clamp01((k * (MONSTER_STROKES.length + 0.25) - i - LIFTED) / (1 - LIFTED));
+/** The point a share `u` of the way along a stroke. */
+function alongStroke(st: Stroke, u: number): readonly [number, number] {
+  const at = clamp01(u) * (st.pts.length - 1);
+  const i = Math.min(st.pts.length - 2, Math.floor(at));
+  const [a, b] = [st.pts[i]!, st.pts[i + 1]!];
+  return [a[0] + (b[0] - a[0]) * (at - i), a[1] + (b[1] - a[1]) * (at - i)];
+}
+
+/** Where the painter's brush is, on the screen: on the end of the stroke being drawn, or on its way over to the next one. Null when nothing is being painted. */
+export function brushOnPage(m: Masterpiece, P: Project): Point | null {
+  if (m.awakenS > 0 || m.ruinS > 0) return null;
+  const last = MONSTER_STROKES.length - 1;
+  const progress = clamp01(m.ageS / m.drawS) * (last + 1.25);
+  const i = Math.min(last, Math.floor(progress));
+  const st = MONSTER_STROKES[i]!;
+  const k = progress - i;
+  const page = pageOf(m, P);
+  if (k >= LIFTED) return onPage(page, alongStroke(st, (k - LIFTED) / (1 - LIFTED)));
+  const from = onPage(page, i > 0 ? alongStroke(MONSTER_STROKES[i - 1]!, 1) : [-0.6, 0.9]);
+  const to = onPage(page, st.pts[0]!);
+  const u = ease(k / LIFTED);
+  return { x: from.x + (to.x - from.x) * u, y: from.y + (to.y - from.y) * u - 0.1 * Math.sin(Math.PI * u) };
+}
+
 /** The scroll: two wooden rollers, cream paper that unrolls, and the monster painted on it stroke by stroke as the brush works. */
 function masterpiece(f: Graphics, g: Graphics, P: Project, m: Masterpiece, t: number): void {
   const awakening = m.awakenS > 0;
@@ -1011,67 +810,38 @@ function masterpiece(f: Graphics, g: Graphics, P: Project, m: Masterpiece, t: nu
   // Spoilt: the wet ink runs down off the page, the page goes grey, and the scroll drops.
   const ruin = clamp01(m.ruinS / RUIN_S);
   // The arena dims for the ritual, brightens as the monster tears free.
-  const dim = awakening ? clamp01(1 - m.awakenS / 1.2) : ease(clamp01(m.ageS / 0.6)) * (1 - ruin);
+  const dim = awakening ? clamp01(1 - m.awakenS / 0.7) : ease(clamp01(m.ageS / 0.6)) * (1 - ruin);
   // How far the painting has come, for both fighters to read: the brush circle under it closes with the last stroke.
   if (!awakening) floorCircle(f, m.x, m.y, 1.25, 0.22, -2.2, k, 1 - ease(ruin));
   f.circle(m.x, m.y, 12).fill({ color: BLACK, alpha: 0.3 * dim });
   f.circle(m.x, m.y, 6).fill({ color: BLACK, alpha: 0.2 * dim });
   const base = P(m.x, m.y, 0);
-  const unroll = ease(clamp01(m.ageS / 0.8));
+  const page = pageOf(m, P);
+  const { cx, top, bottom, H } = page;
   const W = SCROLL_W_M;
-  const H = SCROLL_H_M * (awakening ? 1 : unroll);
-  const cx = base.x;
-  const bottom = base.y - 0.2 + ruin ** 3 * 0.5;
-  const top = bottom - H;
-  // The scroll hangs in the air; it tears and falls apart when the monster comes out.
-  const tear = awakening ? clamp01(m.awakenS / 0.8) : 0;
-  const alpha = awakening ? clamp01(1 - m.awakenS / 1.4) : 1 - ease(clamp01((ruin - 0.55) / 0.45));
-  g.ellipse(cx, base.y, 0.7, 0.22).fill({ color: BLACK, alpha: 0.3 * alpha });
-  for (const [side, off] of [
-    [-1, 0],
-    [1, 1],
-  ] as const) {
-    const sx = tear * side * 0.9;
-    const sy = tear * tear * 0.8;
-    const half = W / 2;
-    const x0 = side < 0 ? cx - half : cx;
-    const x1 = side < 0 ? cx : cx + half;
-    g.poly([x0 + sx, top + sy, x1 + sx, top + sy + tear * 0.15 * off, x1 + sx, bottom + sy, x0 + sx, bottom + sy]).fill(
-      { color: PAPER, alpha },
-    );
-    g.poly([x0 + sx, top + sy, x1 + sx, top + sy, x1 + sx, top + sy + 0.12, x0 + sx, top + sy + 0.12]).fill({
-      color: PAPER_SHADE,
-      alpha,
-    });
+  g.ellipse(cx, base.y, 0.7, 0.22).fill({ color: BLACK, alpha: 0.3 * (awakening ? 0 : 1 - ruin) });
+  if (awakening) {
+    tornPage(g, cx, top, H, m.awakenS);
+    return;
   }
-  // Brocade border and the two rollers with their knobs.
-  g.rect(cx - W / 2 - 0.02, top, 0.05, H).fill({ color: 0x7a1d1d, alpha: alpha * (1 - tear) });
-  g.rect(cx + W / 2 - 0.03, top, 0.05, H).fill({ color: 0x7a1d1d, alpha: alpha * (1 - tear) });
+  // The scroll hangs in the air, a brocade border down each side and a roller with its knobs at each end.
+  const alpha = 1 - ease(clamp01((ruin - 0.55) / 0.45));
+  g.rect(cx - W / 2, top, W, H).fill({ color: PAPER, alpha });
+  g.rect(cx - W / 2, top, W, Math.min(H, 0.12)).fill({ color: PAPER_SHADE, alpha });
+  for (const x of [-W / 2 - 0.02, W / 2 - 0.03]) g.rect(cx + x, top, 0.05, H).fill({ color: 0x7a1d1d, alpha });
   for (const y of [top, bottom]) {
     g.roundRect(cx - W / 2 - 0.12, y - 0.07, W + 0.24, 0.14, 0.05).fill({ color: WOOD, alpha });
     g.circle(cx - W / 2 - 0.16, y, 0.075).fill({ color: 0xb99347, alpha });
     g.circle(cx + W / 2 + 0.16, y, 0.075).fill({ color: 0xb99347, alpha });
   }
   // The painting: strokes appear one by one in order, each drawn out by the brush.
-  const total = MONSTER_STROKES.length;
-  const progress = k * (total + 0.25);
-  const sx = (u: number) => cx + u * (W * 0.46);
-  const sy = (v: number) => (top + bottom) / 2 - v * (SCROLL_H_M * 0.44) * (H / SCROLL_H_M);
-  let tipAt: Point | null = null;
-  for (let i = 0; i < total; i++) {
-    const done = clamp01(progress - i);
+  const progress = k * (MONSTER_STROKES.length + 0.25);
+  for (const [i, st] of MONSTER_STROKES.entries()) {
+    const done = drawnOf(k, i);
     if (done <= 0) continue;
-    const st = MONSTER_STROKES[i]!;
-    const count = Math.max(2, Math.round(st.pts.length * done));
-    const pts: Point[] = [];
-    for (let j = 0; j < count; j++) pts.push({ x: sx(st.pts[j]![0]), y: sy(st.pts[j]![1]) });
-    // A partly drawn stroke ends mid-segment, following the brush.
-    if (done < 1 && count < st.pts.length) {
-      const a = st.pts[count - 1]!;
-      const b = st.pts[count]!;
-      const frac = (progress - i) * st.pts.length - (count - 1);
-      pts.push({ x: sx(a[0] + (b[0] - a[0]) * clamp01(frac)), y: sy(a[1] + (b[1] - a[1]) * clamp01(frac)) });
-    }
+    const whole = Math.floor(done * (st.pts.length - 1));
+    const pts = st.pts.slice(0, whole + 1).map((p) => onPage(page, p));
+    if (done < 1) pts.push(onPage(page, alongStroke(st, done)));
     if (ruin > 0) {
       // Every stroke sags and runs, some of it faster, in straight drips to the bottom of the page.
       for (const [j, p] of pts.entries()) {
@@ -1083,30 +853,13 @@ function masterpiece(f: Graphics, g: Graphics, P: Project, m: Masterpiece, t: nu
     }
     const wid = pts.map((_, j) => st.w * 1.25 * (0.7 + 0.5 * Math.sin((j / Math.max(1, pts.length - 1)) * Math.PI)));
     ribbon(g, pts, wid, BLACK, alpha);
-    if (done < 1) tipAt = pts[pts.length - 1]!;
   }
   // The glowing white eye appears with the head and brightens as the drawing completes.
   if (progress > 0.7 && ruin === 0) {
-    const e = { x: sx(0.62), y: sy(0.67) };
-    const glow = clamp01((progress - 0.7) / 3) * (awakening ? 1 : 0.5 + 0.5 * Math.sin(t * 6));
+    const e = onPage(page, [0.62, 0.67]);
+    const glow = clamp01((progress - 0.7) / 3) * (0.5 + 0.5 * Math.sin(t * 6));
     g.circle(e.x, e.y, 0.05).fill({ color: PALE, alpha: (0.3 + 0.7 * glow) * alpha });
     g.circle(e.x, e.y, 0.14).fill({ color: PALE, alpha: 0.2 * glow * alpha });
-  }
-  // The brush tip: a wet point of ink that follows the stroke.
-  if (tipAt && !awakening && ruin === 0) {
-    g.circle(tipAt.x, tipAt.y, 0.06).fill({ color: PALE, alpha: 0.85 });
-    g.circle(tipAt.x, tipAt.y, 0.18).fill({ color: PALE, alpha: 0.15 });
-  }
-  // The artist's brush and the scroll are joined by a thin stream of ink while he works: the drawing really comes from his hand.
-  if (tipAt && !awakening && ruin === 0) {
-    const hand = P(m.cx, m.cy, 1.5);
-    const mid = { x: (hand.x + tipAt.x) / 2, y: Math.min(hand.y, tipAt.y) - 0.5 };
-    g.moveTo(hand.x, hand.y)
-      .quadraticCurveTo(mid.x, mid.y, tipAt.x, tipAt.y)
-      .stroke({ width: 0.05, color: BLACK, alpha: 0.85 * dim, cap: 'round' });
-    g.moveTo(hand.x, hand.y)
-      .quadraticCurveTo(mid.x, mid.y, tipAt.x, tipAt.y)
-      .stroke({ width: 0.012, color: PALE, alpha: 0.4 * dim, cap: 'round' });
   }
 }
 
@@ -1118,21 +871,20 @@ export function drawInk(
   ink: InkWorld,
   t: number,
   preyAt: (id: string | null) => Prey | null,
-  layers: InkLayers | null = null,
+  /** What hangs in the arena behind its painter, not over everyone. */
+  pages: Graphics = g,
   /** Puts a charging beast's solid body in the scene; false while it has none. */
   solidBody: (b: Bull) => boolean = () => false,
+  /** Puts a snake's solid body in the scene, round its prey if it has caught one. */
+  solidSnake: (s: Serpent, prey: Prey | null) => void = () => {},
 ): void {
   for (const sl of ink.slashes) inkSlash(g, P, sl);
   for (const fig of ink.figures) drawnFigure(f, g, P, fig);
   for (const v of ink.vortices) vortex(f, g, P, v, t);
-  for (const m of ink.masterpieces) masterpiece(f, g, P, m, t);
+  for (const m of ink.masterpieces) masterpiece(f, pages, P, m, t);
   for (const s of ink.serpents) {
-    const prey = s.phase === 'wrap' ? preyAt(s.targetId) : null;
-    serpent(f, g, P, s, t, prey, prey ? layers : null);
-    if (prey && layers && prey.depth !== undefined) {
-      layers.back.zIndex = prey.depth - 0.02;
-      layers.front.zIndex = prey.depth + 0.02;
-    }
+    snakeTracks(f, s);
+    solidSnake(s, s.phase === 'wrap' ? preyAt(s.targetId) : null);
   }
   // Kurojin's bull is gone the moment its horns land or its charge runs out (owner, 26/11/2026): no stationary bull is left standing, slowing or fading.
   for (const b of ink.bulls) {

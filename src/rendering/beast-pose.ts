@@ -1,5 +1,6 @@
 import type { BeastKind } from '../abilities/ability-def';
 import { BEAST_BODIES, type BoneName } from '../data/presentation/beast-bodies';
+import { faintPose } from './beast-faint';
 import { actMove, type MoveAct } from './beast-moves';
 import { heavyPose } from './heavy-beasts';
 
@@ -28,9 +29,11 @@ export interface BeastAct {
   /** Stride phase (radians) and clock (seconds). */
   readonly stride: number;
   readonly t: number;
-  /** Jolted by a blow, and knocked down, 0 to 1. */
+  /** Jolted by a blow, and how far through passing out it is (back down to 0 as it gets up), 0 to 1. */
   readonly hurt: number;
   readonly down: number;
+  /** Knocked out for good: it no longer breathes. */
+  readonly out?: boolean;
   /** The blow is the other paw's turn: blows alternate. */
   readonly other?: boolean;
   /** How far through the move its blow lands, and whether the foe is right under it. */
@@ -233,19 +236,10 @@ function quadruped(kind: Exclude<BeastKind, 'eagle'>, a: BeastAct): BeastPose {
         tail3: Math.sin(beat - 1.6) * far * 1.8,
       });
   }
-  // A jolt rocks it back with the head thrown up; a knockdown drops it onto its side, legs out and head down.
+  // A jolt rocks it back with the head thrown up; a knockdown is a faint of its own (`beast-faint.ts`).
   add(b, { head: -0.32 * a.hurt, chest: -0.08 * a.hurt });
   body.forward -= 0.14 * a.hurt;
   gape = Math.max(gape, a.hurt * 0.8);
-  if (a.down > 0) {
-    const d = ease(clamp(a.down));
-    body.squash += 0.42 * d;
-    body.pitch += 0.05 * d;
-    add(b, legs(-0.6 * d, 0.25 * d, 0.5 * d, -0.1 * d));
-    add(b, { head: 0.36 * d, chest: 0.08 * d });
-    // The long heavy tail drops flat with it.
-    if (kind === 'crocodile') add(b, { tail1: -0.2 * d, tail2: -0.08 * d });
-  }
   b.jaw = rig.gape * Math.min(1.15, gape);
   const pose = { bones: b, sway, body };
   return a.other && anim === 'swipe' && kind !== 'crocodile' ? otherSideLeads(pose) : pose;
@@ -303,15 +297,6 @@ function eagle(a: BeastAct): BeastPose {
   bones.jaw = BEAST_BODIES.eagle.gape * gape;
   add(bones, { head: -0.3 * a.hurt, nw1: 0.4 * a.hurt, fw1: 0.4 * a.hurt });
   body.pitch -= 0.25 * a.hurt;
-  if (a.down > 0) {
-    // Struck out of the air: down on the floor with its wings fallen open.
-    const d = ease(clamp(a.down));
-    for (const name of Object.keys(bones) as BoneName[]) bones[name] = bones[name]! * (1 - d);
-    add(bones, { nw1: -0.1 * d, nw2: -0.1 * d, fw1: 0.05 * d, fw2: -0.15 * d, head: 0.5 * d, nf1: 0.9 * d });
-    body.up -= BEAST_BODIES.eagle.aloftM * d;
-    body.squash = 0.35 * d;
-    body.pitch = body.pitch * (1 - d) + 0.12 * d;
-  }
   // Its feet go together unless it is striking with one at a time.
   bones.ff1 ??= bones.nf1!;
   bones.ff2 ??= bones.nf2!;
@@ -319,7 +304,10 @@ function eagle(a: BeastAct): BeastPose {
 }
 
 export function beastPose(kind: BeastKind, act: BeastAct): BeastPose {
-  return kind === 'eagle' ? eagle(act) : quadruped(kind, act);
+  const up = kind === 'eagle' ? eagle(act) : quadruped(kind, act);
+  if (act.down <= 0) return up;
+  const breath = act.out ? 0 : Math.sin(act.t * 2.2);
+  return blendPose(up, faintPose(kind, clamp(act.down), breath), ease(clamp(act.down / 0.2)));
 }
 
 /** The other side leads: near and far limbs change places, so the body itself has not moved. */

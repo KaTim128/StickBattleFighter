@@ -44,6 +44,9 @@ const BITE_PAUSE_S = 0.7;
 /** The serpent fades out over this long once it has finished. */
 export const INK_FADE_S = 0.6;
 /** The vortex fades after its collapse over this long. */
+/** How far in front of the painter the great scroll hangs: within reach of the brush, metres. */
+const PAGE_AHEAD_M = 1.7;
+
 /** How long a spoilt painting takes to run off its scroll, seconds. */
 export const RUIN_S = 1.1;
 export const COLLAPSE_S = 0.7;
@@ -353,8 +356,8 @@ export class InkWorld {
           def,
           drawS: d.drawS,
           summon: d.summon,
-          x: at.x + dir.x * 2.1,
-          y: at.y + dir.y * 2.1,
+          x: at.x + dir.x * PAGE_AHEAD_M,
+          y: at.y + dir.y * PAGE_AHEAD_M,
           ageS: 0,
           awakenS: 0,
           ruinS: 0,

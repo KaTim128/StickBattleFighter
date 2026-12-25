@@ -2,7 +2,9 @@ import { deg, ease, limb, sampleTrack, type Track } from './pose-track';
 import type { Pose } from './skeleton';
 
 /**
- * The Sorcerer's casts (owner, 24/12/2026: a different body and hands for every spell, and never standing still while shots leave him). Each is its own
+ * Casts played as whole sequences of key poses: the Sorcerer's, and the ink monster's.
+ *
+ * The Sorcerer's (owner, 24/12/2026: a different body and hands for every spell, and never standing still while shots leave him). Each is its own
  * sequence of key poses through the wind-up and the release; a volley's release has one gesture for every shot, at the moment that shot leaves.
  */
 const PLANTED: Partial<Pose> = { legFront: limb(36, -40), legBack: limb(-34, -24) };
@@ -37,7 +39,66 @@ const TRIAD_BOTH: Partial<Pose> = {
   armBack: limb(84, 10),
 };
 
+/** The ink monster squatting on its haunches, and braced wide against its own breath. */
+const HAUNCHES: Partial<Pose> = { legFront: limb(58, -100), legBack: limb(-24, -88), hips: -0.12 };
+const BRACED: Partial<Pose> = { legFront: limb(60, -72), legBack: limb(-54, -12), hips: -0.08 };
+const SMASH: Partial<Pose> = { ...BRACED, lean: deg(-66), head: deg(36), armFront: limb(40, 4), armBack: limb(30, 8) };
+const HEAVED: Partial<Pose> = {
+  lean: deg(24),
+  head: deg(-24),
+  armFront: limb(176, 18),
+  armBack: limb(-170, 24),
+  legFront: limb(16, -10),
+  legBack: limb(-14, -8),
+  hips: 0.05,
+};
+const FILLED: Partial<Pose> = {
+  ...HAUNCHES,
+  lean: deg(30),
+  head: deg(-30),
+  armFront: limb(-64, 50),
+  armBack: limb(-96, 40),
+};
+const POURING: Partial<Pose> = {
+  ...BRACED,
+  lean: deg(-40),
+  head: deg(22),
+  armFront: limb(-46, 34),
+  armBack: limb(-84, 26),
+};
+
 const CASTS: Record<string, { windup: Track; release: Track }> = {
+  // The ink monster's Ground Slam: it gathers itself low, heaves both fists up to its full height, and brings all of it down; then it drags itself up off them.
+  monsterSlam: {
+    windup: [
+      [0, null],
+      [0.3, { ...HAUNCHES, lean: deg(-34), head: deg(18), armFront: limb(8, 30), armBack: limb(-34, 30) }],
+      [0.72, HEAVED],
+      [1, { ...HEAVED, lean: deg(30), head: deg(-28) }],
+    ],
+    release: [
+      [0, { ...HEAVED, lean: deg(30), head: deg(-28) }],
+      [0.1, SMASH],
+      [0.45, { ...SMASH, lean: deg(-60), head: deg(28) }],
+      [0.75, { ...HAUNCHES, lean: deg(-38), head: deg(10), armFront: limb(24, 34), armBack: limb(-20, 34) }],
+      [1, null],
+    ],
+  },
+  // Ink Breath: the claws sweep out and back as its chest fills, then the neck is thrown forward and it braces against the stream, claws dug in behind it.
+  monsterBreath: {
+    windup: [
+      [0, null],
+      [0.35, { ...HAUNCHES, lean: deg(-30), head: deg(16), armFront: limb(56, 60), armBack: limb(30, 70) }],
+      [0.85, FILLED],
+      [1, { ...FILLED, lean: deg(35), head: deg(-34) }],
+    ],
+    release: [
+      [0, { ...FILLED, lean: deg(35), head: deg(-34) }],
+      [0.14, POURING],
+      [0.75, { ...POURING, lean: deg(-35), armFront: limb(-38, 40) }],
+      [1, null],
+    ],
+  },
   // Arcane Bolt: the hand scoops the power up from the hip, is drawn back past the ear, and snaps out flat from the shoulder.
   arcaneBolt: {
     windup: [
@@ -166,7 +227,7 @@ export function isSpellCast(abilityId: string): boolean {
   return abilityId in CASTS;
 }
 
-/** The body through one of his casts, or null when the ability is not his. */
+/** The body through one of these casts, or null when the ability has no sequence. */
 export function spellCastPose(
   base: Pose,
   abilityId: string,

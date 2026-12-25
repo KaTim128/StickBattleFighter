@@ -661,33 +661,39 @@ function prowlGait(phase: number, bones: BoneLengths, k: number, run: boolean): 
 export const LOOMING_STANCE = { lean: -20, pelvisM: 0.7, leadFootX: 0.32, rearFootX: -0.3 } as const;
 
 function loomingIdle(timeS: number, bones: BoneLengths): Pose {
-  const sway = Math.sin(timeS * TAU * 0.3);
-  const breath = 0.5 + 0.5 * Math.sin(timeS * TAU * 0.4);
+  // Its weight rolls from one leg to the other, the shoulders rising with each breath, and the claws knead the air, never together.
+  const roll = Math.sin(timeS * TAU * 0.28);
+  const breath = 0.5 + 0.5 * Math.sin(timeS * TAU * 0.42);
+  const knead = (lag: number): number => Math.sin(timeS * TAU * 0.56 - lag);
   const s = LOOMING_STANCE;
+  const hang = (shift: number, up: number, lag: number) =>
+    [shift + 0.07 * knead(lag) + roll * 0.05, up - breath * 0.05 + 0.06 * knead(lag + 1.4)] as const;
+  const [fx, fy] = hang(0.14, 0.44, 0);
+  const [bx, by] = hang(0.38, -0.22, 2.1);
   return {
-    lean: deg(s.lean + sway * 2 + breath * 3),
-    head: deg(6 + sway * 3),
-    armFront: armIk(0.12 + sway * 0.03, 0.46 - breath * 0.02, bones.upperArm, bones.foreArm),
-    armBack: armIk(0.4 + sway * 0.03, -0.24 - breath * 0.03, bones.upperArm, bones.foreArm),
-    legFront: legIk(s.leadFootX, s.pelvisM - 0.012 * breath, bones.thigh, bones.shin),
-    legBack: legIk(s.rearFootX, s.pelvisM + 0.012 * breath, bones.thigh, bones.shin),
+    lean: deg(s.lean + roll * 4 + breath * 5),
+    head: deg(6 + roll * 3),
+    armFront: armIk(fx, fy, bones.upperArm, bones.foreArm),
+    armBack: armIk(bx, by, bones.upperArm, bones.foreArm),
+    legFront: legIk(s.leadFootX - roll * 0.05, s.pelvisM - 0.03 * breath, bones.thigh, bones.shin),
+    legBack: legIk(s.rearFootX - roll * 0.05, s.pelvisM - 0.03 * breath, bones.thigh, bones.shin),
   };
 }
 
 /** Its stalk: heavy steps, the claws still out as it comes. */
 function loomingWalkPose(phase: number, bones: BoneLengths, k: number): Pose {
   return gaitPose(phase, bones, {
-    hips: 0.9,
-    bob: 0.02,
-    leadX: 0.04,
-    rearX: -0.04,
-    reach: 0.26 * k,
-    lift: 0.09,
-    lean: -22,
-    sway: 4,
-    head: 6,
-    arms: { lead: { x: 0.14, y: 0.42 }, rear: { x: 0.38, y: -0.14 }, swingX: 0.1, swingY: 0.06 },
-    plant: 0.03,
+    hips: 0.86,
+    bob: 0.03,
+    leadX: 0.05,
+    rearX: -0.05,
+    reach: 0.3 * k,
+    lift: 0.13,
+    lean: -27,
+    sway: 8,
+    head: 8,
+    arms: { lead: { x: 0.18, y: 0.4 }, rear: { x: 0.34, y: -0.06 }, swingX: 0.2, swingY: 0.12 },
+    plant: 0.05,
   });
 }
 

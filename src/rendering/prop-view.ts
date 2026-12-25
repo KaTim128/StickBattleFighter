@@ -833,8 +833,10 @@ function drawKind(
       isoBlock(g, x0, y0, x0 + 0.8, y1, 0, h * 0.7, { colour: 0xd9c7a1 });
       isoBlock(g, x0, y0 + 0.05, x0 + 0.6, y1 - 0.05, h * 0.7, h * 0.88, { colour: 0xe0cfa8 });
       isoBlock(g, x0, y0 + 0.1, x0 + 0.4, y1 - 0.1, h * 0.88, h, { colour: 0xe6d8b6 });
-      isoBlock(g, x1 - 0.6, y0, x1, y1, 0, h * 0.45, { colour: 0xcdb98f });
+      // The stones between them lie behind the stump: drawn after it they looked like a slab hanging on its side.
       isoBlock(g, x0 + 0.85, y0 + 0.15, x1 - 0.65, y1 - 0.15, 0, 0.22, { colour: 0xc4b48f, noAo: true });
+      speckle(g, face.top(0.22), x0 + 0.85, y0 + 0.15, x1 - 0.65, y1 - 0.15, 26, 420);
+      isoBlock(g, x1 - 0.6, y0, x1, y1, 0, h * 0.45, { colour: 0xcdb98f });
       const f = face.left(y1);
       for (const [u, v] of [
         [0.3, 0.3],
@@ -849,14 +851,13 @@ function drawKind(
       weatherBlock(g, x0, y0, x0 + 0.8, y1, h * 0.7, 400);
       weatherBlock(g, x1 - 0.6, y0, x1, y1, h * 0.45, 410);
       {
-        // Courses of stone on the pier and the stepped arch, and the rubble's grit.
+        // Courses of stone on the pier and the stepped arch.
         const lf = face.left(y1);
         for (const z of [0.25, 0.5, 0.75]) {
           const a0 = lf(x0, z);
           const a1 = lf(x0 + 0.8, z);
           g.moveTo(a0.x, a0.y).lineTo(a1.x, a1.y).stroke({ width: 0.012, color: 0x8e8061, alpha: 0.6 });
         }
-        speckle(g, face.top(0.22), x0 + 0.85, y0 + 0.15, x1 - 0.65, y1 - 0.15, 26, 420);
       }
       break;
     }
@@ -883,24 +884,18 @@ function drawKind(
       break;
     }
     case 'rubble':
-      // Loose stones lying flat on the floor, side by side (none overlaps or floats).
+      // Loose stones lying flat on the floor, side by side, the farthest first (a far one drawn over a near one seems to hang in the air).
       for (const [cx, cy, sw, sd, sh, col] of [
         [-0.3, -0.1, 0.4, 0.3, 0.2, 0xd2c3a0],
-        [0.15, 0.1, 0.5, 0.35, 0.28, 0xc4b48f],
-        [0.38, -0.22, 0.26, 0.2, 0.14, 0xe0d2b0],
-        [-0.28, 0.24, 0.3, 0.2, 0.12, 0xb9aa86],
         [0.02, -0.3, 0.2, 0.16, 0.1, 0xcfbf9a],
-      ] as const)
-        isoBlock(g, cx - sw / 2, cy - sd / 2, cx + sw / 2, cy + sd / 2, 0, sh, { colour: col, noAo: true });
-      for (const [cx, cy, sw, sd, sh] of [
-        [-0.3, -0.1, 0.4, 0.3, 0.2],
-        [0.15, 0.1, 0.5, 0.35, 0.28],
-        [0.38, -0.22, 0.26, 0.2, 0.14],
-        [-0.28, 0.24, 0.3, 0.2, 0.12],
-        [0.02, -0.3, 0.2, 0.16, 0.1],
+        [-0.28, 0.24, 0.3, 0.2, 0.12, 0xb9aa86],
+        [0.38, -0.22, 0.26, 0.2, 0.14, 0xe0d2b0],
+        [0.15, 0.1, 0.5, 0.35, 0.28, 0xc4b48f],
       ] as const) {
-        speckle(g, face.top(sh), cx - sw / 2, cy - sd / 2, cx + sw / 2, cy + sd / 2, 12, 600 + Math.round(cx * 100));
-        speckle(g, face.left(cy + sd / 2), cx - sw / 2, 0.01, cx + sw / 2, sh - 0.01, 8, 610 + Math.round(cy * 100));
+        const [xa, ya, xb, yb] = [cx - sw / 2, cy - sd / 2, cx + sw / 2, cy + sd / 2];
+        isoBlock(g, xa, ya, xb, yb, 0, sh, { colour: col, noAo: true });
+        speckle(g, face.top(sh), xa, ya, xb, yb, 12, 600 + Math.round(cx * 100));
+        speckle(g, face.left(yb), xa, 0.01, xb, sh - 0.01, 8, 610 + Math.round(cy * 100));
       }
       break;
     case 'training-crate':

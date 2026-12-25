@@ -122,10 +122,17 @@ describe('the animals together', () => {
     expect(new Set(strikes).size).toBe(KINDS.length);
   });
 
-  it('the eagle is the smallest of them and the four-legged ones lie lower when felled', () => {
+  it('the eagle is the smallest of them and a felled one is down on its side or its back, not asleep on its legs (owner, 25/12/2026)', () => {
     const area = (k: BeastKind) => box(k, act()).w * box(k, act()).h;
     for (const k of KINDS) if (k !== 'eagle') expect(area(k)).toBeGreaterThan(area('eagle'));
-    for (const k of KINDS) if (k !== 'eagle') expect(box(k, act({ down: 1 })).minY).toBeGreaterThan(box(k, act()).minY);
+    for (const k of KINDS) {
+      const { body } = beastPose(k, act({ down: 1 }));
+      expect(body.up, `${k}: its middle has come right down`).toBeLessThan(beastPose(k, act()).body.up - 0.15);
+      if (k !== 'eagle') expect(Math.max(Math.abs(body.roll), Math.abs(body.rear)), k).toBeGreaterThan(1.4);
+      // It falls in stages, and once it is out it lies still.
+      const half = beastPose(k, act({ down: 0.35 }));
+      expect(half.body.up).toBeGreaterThan(body.up);
+    }
   });
 
   it('the crocodile shuts its mouth at rest and opens it wide to bite', () => {
