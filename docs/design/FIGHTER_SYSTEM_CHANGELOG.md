@@ -4,6 +4,7 @@ Changes to fighter statistics, abilities, combat mechanics, status effects and f
 
 | Date | Change | Files | Why | Tests |
 |---|---|---|---|---|
+| 25/12/2026 | Prismor: gripped crystal swords, longsword and hammer, armour as a full suit, crystals that rise out of the floor (TD-433). Gear Grind: arm and cannons on the line of fire; Siege Protocol follows the nearest opponent when not steered (TD-431). Body-driven strikes, casts and gaits for every fighter (TD-430). No damage, timing or reach changed | `wield.ts`, `crystal-arms.ts`, `crystal-growth.ts`, `arm-aim.ts`, `body-mechanics.ts` | Owner | `wield.test.ts`, `crystal-growth.test.ts`, `arm-aim.test.ts` |
 | 25/12/2026 | Select-screen routines: back arms fixed on thirteen fighters, smooth curves, twice the pictures (TD-429). |
 | 25/12/2026 | Reson: Shatterwave is three great sound waves, 95 + 95 + 150 damage, charge rating 1.4 (TD-428). Block, hurt, back-step and getting up by movement style (TD-427). | sound-world.ts, sound-vfx.ts, sound-poses.ts, reaction-styles.ts, reson.ts | Owner request and animation brief | reson.test.ts, reaction-styles.test.ts; browser strips |
 | 25/12/2026 | Ability effects drawn by material in the fighters' own style; fighters and portraits in flat paint with hatching and pen lines (TD-426). |

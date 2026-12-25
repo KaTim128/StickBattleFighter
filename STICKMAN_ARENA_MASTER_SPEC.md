@@ -765,3 +765,4 @@ When a phase is implemented, its requirements will be added to the sections abov
 | 24/12/2026 | Owner: new fighter, the Sorcerer (ranged spellcaster, weak basic attacks, five abilities and an ultimate; a standalone fighter, not a Mimic form) (TD-405). | Master Developer |
 | 24/12/2026 | Owner: Blue Inferno reworked (SUP-47, TD-401). | Master Developer |
 | 24/12/2026 | Owner: Magix gets Grand Illusion; Dr. Pulse becomes a weakening specialist (SUP-48, SUP-49, TD-403, TD-404). | Master Developer |
+| 25/12/2026 | Owner: whole-body strikes, casts and gaits; Gear Grind's arm and cannons aim true; water redrawn; Prismor's weapons, armour and growing crystals (TD-430 to TD-433). | Master Developer |

@@ -2,6 +2,12 @@
 
 Persistent record of project state. Update after every meaningful piece of work (`/session-checkpoint`). **Never mark unverified work complete.**
 
+## Batch 25/12/2026: body-driven animation, Gear Grind, water, Prismor (TD-430 to TD-433)
+- Strikes, casts, walk and run for the whole roster; Inferno's beam and Brock's stone effects; Gear Grind's gadgets, long arm and cannon aim; puddles; Prismor's swords, longsword, hammer, armour, Crystal Slide and Groundstrike. Protocol 135.
+- Seen in a browser: gaits of 24 fighters; Prismor's combos, heavies, ultimate and slide in a real fight; Gear Grind facing both ways; puddles in the Chain Cage.
+- Not checked: a real phone; two real players online.
+- Next: furniture, arenas and menus in the drawn look; Mimic in 2 vs 2 and 4 vs 4; a balance run for Reson.
+
 ## Batch 25/12/2026: select-screen arms and smoothness (TD-429)
 - `src/animation/stance.ts`, `src/data/presentation/select-acts.ts`, `select-stances.ts`, strips of 120 / 96 pictures (`device-tier.ts`), strip version 31.
 - Seen as 15 stills of the loop for the six fighters named by the owner and for Stacey, Sorcerer, Aerion, Vesper, Kurojin, Bohemeth and Shroud.

@@ -82,7 +82,8 @@ describe('the 3D bodies keep the original fighting movements (owner, 25/12/2026)
   });
 
   it('every body style has a baked model on the same bones', () => {
-    const styles = new Set([...FIGHTERS, 'rabbit'].map((id) => loadCharacter(id).def.effects.body ?? 'solid'));
+    const styles = new Set<string>([...FIGHTERS, 'rabbit'].map((id) => loadCharacter(id).def.effects.body ?? 'solid'));
+    styles.add('crystal-suit'); // Prismor in Crystal Sovereign's armour
     for (const style of styles) {
       const file = `${MODELS}/${style}.bin`;
       expect(existsSync(file), style).toBe(true);

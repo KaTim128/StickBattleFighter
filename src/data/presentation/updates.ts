@@ -15,6 +15,18 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-25-prismor-and-gear-grind',
+    date: '25/12/2026',
+    title: 'Prismor reforged, and fighters who hit with their whole body',
+    items: [
+      'Prismor holds his crystal swords, longsword and hammer properly and swings them in full arcs. His armour is a complete suit of cut crystal.',
+      'Crystal Slide and Groundstrike push sharp crystals up out of the floor, pointing the way he attacks.',
+      "Gear Grind's long arm grows out of his own shoulder, and his cannon points at the opponent and follows them while it charges.",
+      'Every fighter punches, kicks, casts, walks and runs with the hips, shoulders and arms working together.',
+      'Puddles look like water.',
+    ],
+  },
+  {
     id: '2026-12-25-select-arms',
     date: '25/12/2026',
     title: 'Smoother fighters on the select screen',

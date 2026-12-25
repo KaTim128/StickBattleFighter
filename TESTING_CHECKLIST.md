@@ -1540,3 +1540,10 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [x] No fighter folds a raised back arm the wrong way or whips a forearm round (unit test over every playable fighter).
 - [x] Loops of the thirteen changed fighters seen as stills in a browser.
 - [ ] Playback smooth on a real phone.
+
+## Body-driven animation, Gear Grind, water, Prismor (TD-430 to TD-433, 25/12/2026)
+
+- [x] Unit tests: weapon grip and wrists, growing crystals, arm aim, wet floor, the armour body.
+- [x] Prismor's sword combo, longsword, hammer, armour, slide and Groundstrike seen in a real fight in a browser.
+- [x] Gear Grind's rocket arm and cannon seen facing left and right.
+- [ ] Smoothness on a real phone.

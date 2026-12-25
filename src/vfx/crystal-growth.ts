@@ -176,8 +176,8 @@ export function sparFaces(
 ): { readonly face: readonly V[]; readonly lit: number; readonly tip: boolean }[] {
   const u = unit(cross(Math.abs(s.way[2]) > 0.95 ? [1, 0, 0] : [0, 0, 1], s.way));
   const w = cross(s.way, u);
-  // It moves along its own length: at 0 its tip is just under the floor.
-  const root = -s.long * (1 - up) - s.long * ROOTED * up;
+  // It moves along its own length: at 0 all of it is under the floor.
+  const root = -(s.long + s.thick) * (1 - up) - s.long * ROOTED * up;
   const at = (far: number, k: number, r: number): V => {
     const q = ((k + 0.5 * rand(s.seed)) / SIDES) * Math.PI * 2;
     const [a, b] = [Math.cos(q) * r, Math.sin(q) * r];

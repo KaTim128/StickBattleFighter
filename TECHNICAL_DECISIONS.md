@@ -3288,3 +3288,35 @@ Addition (owner, later on 25/12/2026): Mimic's old man has no muscles and no fac
 **Alternatives:** drawing the fighter live on the select screen (costs the phone work every frame; the strips cost none).
 
 **Trade-offs:** the first drawing of each fighter takes about 1.6 times as long on the test machine, which has no graphics chip, and each saved strip is about twice as large. It is drawn once, then kept on the device.
+
+## TD-430: Strikes, casts and gaits are driven from the body (25/12/2026) — ACCEPTED
+
+**Context:** owner: punches, kicks, casts, walking and running must read as whole-body movement on every fighter, without changing combat.
+
+**Decision:** `body-mechanics.ts` moves a blow in order (feet, hips, shoulders, upper arm, forearm, wrist) and carries it past the target before it settles; `strikePose` and `abilityPose` both use it. `curve.ts` holds the smooth curves. Free arms swing from the shoulder with the forearm a moment behind. `PoseHandover` in the scene carries one pose into the next so nothing snaps. Poses are pictures only: the hit capsule still follows the aim and the move data.
+
+**Alternatives:** an animation file per fighter and move (some 200 files to keep in step).
+
+**Trade-offs:** a very short jab shows only part of the order.
+
+## TD-431: Geargrind's arm and cannons lie on the line of fire (25/12/2026) — ACCEPTED
+
+**Context:** owner: the long arm looked detached and the blasters did not point at the opponent.
+
+**Decision:** root causes: the arm was drawn from a fixed spot instead of his shoulder, and the cannon followed the pose rather than the shot. `arm-aim.ts` works out the arm from the shoulder in the present pose to the point the attack is going to; the rocket arm is a run of tubes out of that same forearm (`fistOf`). A charging Siege Protocol now follows the nearest opponent while nobody steers it.
+
+**Trade-offs:** the last point changes the fight simulation: protocol 135.
+
+## TD-432: Standing water is one shaded sheet (25/12/2026) — ACCEPTED
+
+**Decision:** `water-floor.ts` draws all water on the floor as one surface with a rim, depth and moving light, so patches that touch run together. It replaces a stack of see-through circles.
+
+## TD-433: Prismor's weapons, armour and growing crystals (25/12/2026) — ACCEPTED
+
+**Context:** owner: the hammer floated away from his hands, the armour looked like flat pieces, the swords needed proper grips and arcs, and the slide's crystals must rise out of the ground and point the way he attacks.
+
+**Decision:** a pose now says how far each wrist turns its weapon (`wristFront`, `wristBack`), blended last so a blade lags and then whips through (`wield.ts`). The swords, longsword and hammer are new models with real hilts held at the grip (`crystal-arms.ts`); the longsword and hammer put the second hand on the haft. The armour is a whole second body on the same bones (`crystal-suit`), so every plate bends with him. `crystal-growth.ts` draws six-sided stones pushed up along their own length and cut off at the floor.
+
+**Alternatives:** keep the armour as an overlay (it cannot hide behind his own limbs).
+
+**Trade-offs:** 378 KB more to download, asked for as soon as he is in a fight. Damage, timing and reach are unchanged.

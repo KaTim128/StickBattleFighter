@@ -2246,7 +2246,6 @@ export class PremiumModel {
     const u = k / SUIT_CLOSES_AT;
     if (u >= 1) return;
     const c = lerp(s.chest, s.pelvis, 0.5);
-    fire.ellipse(c.x, c.y, 0.42, 0.8).fill({ color: 0x7bc4ff, alpha: 0.3 * u });
     for (let i = 0; i < 26; i++) {
       const a = i * 2.4;
       const late = (i % 5) * 0.07;
