@@ -1408,7 +1408,7 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 
 ## Mimic (TD-406, TD-410)
 - [ ] The old man is weak on purpose; each animal has its own health, 15 s, attacks and three abilities; losing its health or its time gives the old man back with his own (`mimic.test.ts`)
-- [ ] Ability cooldowns are shared between the animals and kept apart from his own (`mimic.test.ts`, `online-mimic.test.ts`)
+- [ ] Ability cooldowns are shared between the animals and kept apart from his own; a transformation starts its own 30 s when used and leaves the other transformations ready (`mimic.test.ts`, `online-mimic.test.ts`)
 - [ ] Each animal stands, walks, runs, taps, strikes, lands and is knocked down in its own way (`beasts.test.ts`, browser)
 - [ ] The animals look like the bison's kin from every heading; the crocodile's mouth is shut at rest and opens to bite (`beasts.test.ts`, browser)
 - [ ] Expert Kahrok blows the horn over a downed, distant or recovering foe, not beside a free one; in 2 vs 2 he minds both enemies (`move-timing.test.ts`, `ability-timing.test.ts`)

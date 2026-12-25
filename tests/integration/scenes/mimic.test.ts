@@ -175,31 +175,46 @@ describe('Mimic', () => {
     t.run(0.1);
     expect(t.beast()).toBeNull();
     expect(t.me().combatant.state).toBe('knockdown');
-    t.run(3);
-    t.cast('a2');
-    expect(t.beast(), 'and no other at once').toBeNull();
+    // That change alone is ready again after 5 s; the others were never touched.
+    expect(t.me().caster!.cooldown('a1')).toBeLessThanOrEqual(5);
+    expect(t.me().caster!.cooldown('a1')).toBeGreaterThan(4);
+    expect(t.me().caster!.cooldown('a2')).toBe(0);
     t.scenes.clear();
   }, 60_000);
 
-  it('cannot be spammed: a rest between forms, a longer wait for the same one, longest once it was beaten', async () => {
-    const wait = async (beaten: boolean) => {
+  it('a transformation starts its own 30 s the moment it is used, and nothing done as the animal touches it or the others', async () => {
+    const after = async (end: 'leaves' | 'beaten') => {
       const t = await setup('training-dummy', 9);
       t.still();
       t.cast('a1');
+      const own = () => t.me().caster!.formCooldowns!.slice(0, 4);
+      const [used, ...others] = own();
+      expect(used).toBeGreaterThan(29);
+      expect(others).toEqual([0, 0, 0]);
       t.run(1);
-      expect(t.beast()?.phase).toBe('free');
-      if (beaten) t.hit(2000);
+      // As the gorilla: all three of its abilities are ready, and using them leaves his own four alone.
+      for (const slot of ['a1', 'a2', 'a3'] as const) expect(t.me().caster!.cooldown(slot)).toBe(0);
+      t.cast('a1');
+      t.run(1.5);
+      expect(t.me().caster!.cooldown('a1')).toBeGreaterThan(3);
+      expect(own()[0]).toBeCloseTo(used! - 2.62, 0);
+      expect(own().slice(1)).toEqual([0, 0, 0]);
+      if (end === 'beaten') t.hit(2000);
       else t.scene.abilities!.world.beast.leave(t.me().name, t.scene.abilities!);
       t.run(0.6);
       expect(t.beast()).toBeNull();
-      const left = { same: t.me().caster!.cooldown('a1'), other: t.me().caster!.cooldown('a2') };
+      expect(t.me().caster!.cooldown('a1'), 'as himself: his own timer, still running').toBeCloseTo(used! - 3.22, 0);
+      // Another animal can be taken at once, and its first ability is still recovering from the gorilla's.
+      t.cast('a3');
+      t.run(1);
+      expect(t.beast()?.d.beast).toBe('crocodile');
+      expect(t.me().caster!.cooldown('a1')).toBeGreaterThan(0.5);
+      expect(t.me().caster!.cooldown('a1')).toBeLessThan(5);
+      expect(t.me().caster!.cooldown('a3')).toBe(0);
       t.scenes.clear();
-      return left;
     };
-    const [left, beaten] = [await wait(false), await wait(true)];
-    expect(left.other).toBeGreaterThan(4);
-    expect(left.same).toBeGreaterThan(18);
-    expect(beaten.same).toBeGreaterThan(left.same * 1.4);
+    await after('leaves');
+    await after('beaten');
   }, 60_000);
 
   it('the animals share their cooldowns slot by slot, across a change and while he is himself', async () => {

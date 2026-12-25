@@ -1927,9 +1927,8 @@ export interface ShiftDelivery {
   /** Reshaping in, and back out. */
   readonly morphS: number;
   readonly revertS: number;
-  /** After any form ends, no other can be taken for this long; an animal beaten out of him takes `beatenFactor` times its cooldown to come back. */
-  readonly restS: number;
-  readonly beatenFactor: number;
+  /** A change broken off before it was complete is ready again after this long, instead of its full cooldown. */
+  readonly brokenS: number;
   /** Pace beside the old man's. */
   readonly speedFactor: number;
   /** The basic attacks: what they do, how far they reach, how hard they push and how fast they come beside the old man's. */

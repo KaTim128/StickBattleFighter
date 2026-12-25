@@ -134,12 +134,11 @@ export class BeastWorld {
     });
   }
 
-  /** The old man again, with the health he had. `beaten`: the animal ran out of health. */
-  private becomeMan(b: Beast, host: AbilityHost, beaten: boolean): void {
+  /** The old man again, with the health he had. */
+  private becomeMan(b: Beast, host: AbilityHost): void {
     this.stopMove(b, host);
     host.wearBody?.(b.casterId, null);
     host.buff?.(b.casterId, null);
-    host.restForms?.(b.casterId, b.def.id, b.d.restS, beaten ? b.d.beatenFactor : 1);
     this.to(b, 'revert');
     this.burst(b, host);
     this.sound(b, host, b.def.sfx.cast);
@@ -159,7 +158,7 @@ export class BeastWorld {
   /** The button that ends the form early. */
   leave(casterId: string, host: AbilityHost): void {
     const b = this.of(casterId);
-    if (b && b.phase !== 'morph' && b.phase !== 'revert') this.becomeMan(b, host, false);
+    if (b && b.phase !== 'morph' && b.phase !== 'revert') this.becomeMan(b, host);
   }
 
   snap(casterId: string, host: AbilityHost): BeastSnap | null {
@@ -213,7 +212,7 @@ export class BeastWorld {
     const b = this.of(casterId);
     if (!b) return;
     if (b.phase === 'morph') {
-      host.restForms?.(casterId, b.def.id, b.d.restS, 0);
+      host.readyAfter?.(casterId, b.def.id, b.d.brokenS);
       this.end(casterId, host);
     } else if (b.move) {
       this.stopMove(b, host);
@@ -265,7 +264,7 @@ export class BeastWorld {
       if (b.phase !== 'morph' && b.phase !== 'revert') {
         b.ageS += dtS;
         const beaten = host.bodyHealth?.(b.casterId) === null;
-        if (beaten || b.ageS >= b.d.durationS - 1e-9) this.becomeMan(b, host, beaten);
+        if (beaten || b.ageS >= b.d.durationS - 1e-9) this.becomeMan(b, host);
       }
       this.step(b, dtS, me, host);
     }

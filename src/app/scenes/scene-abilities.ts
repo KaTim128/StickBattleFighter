@@ -861,8 +861,8 @@ export class SceneAbilities implements AbilityHost {
     return c?.inBody ? c.health : null;
   }
 
-  restForms(casterId: string, id: string, restS: number, factor: number): void {
-    this.byName(casterId)?.caster?.restForms(id, restS, factor);
+  readyAfter(casterId: string, id: string, seconds: number): void {
+    this.byName(casterId)?.caster?.readyAfter(id, seconds);
   }
 
   unhold(targetId: string): void {

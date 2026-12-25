@@ -151,8 +151,8 @@ export class AbilityCaster {
   /** Stolen Persona: the copied kit has no ultimate. */
   noUlt = false;
   /**
-   * Mimic as an animal. His own cooldowns and the animals' are two sets, and whichever is not on the buttons is kept in `away` and goes on running. The
-   * animals have one set between them, so an ability used as one is still recovering, slot by slot, when he is the next.
+   * Mimic as an animal. His own cooldowns and the animals' are two sets that never touch each other, and whichever is not on the buttons is kept in `away`
+   * and goes on running. The animals have one set between them, so an ability used as one is still recovering, slot by slot, when he is the next.
    */
   private beast: BeastKind | null = null;
   private away = noWaits();
@@ -222,17 +222,6 @@ export class AbilityCaster {
     if (ult !== undefined) away.pending.set('ult', ult);
     this.here = away;
     this.away = here;
-  }
-
-  /** A form has just ended: no other for `restS`; the one that was `beaten` takes `factor` times its cooldown. Call it once he is himself again. */
-  restForms(id: string, restS: number, factor: number): void {
-    if (this.freed) return;
-    const own = this.slotOf(id);
-    for (const slot of SHAPE_SLOTS) {
-      const full = this.pending.get(slot);
-      if (slot === own && full !== undefined) this.pending.set(slot, Math.max(restS, full * factor));
-      else this.cooldowns.set(slot, Math.max(restS, this.cooldowns.get(slot) ?? 0));
-    }
   }
 
   /** Both sets of form cooldowns, for the snapshot (null: a fighter with no forms). */
@@ -415,8 +404,13 @@ export class AbilityCaster {
   start(slot: AbilitySlot): AbilityDef {
     const def = this.def(slot);
     this.active = { def, phase: 'windup', t: 0 };
-    this.cooldowns.set(slot, 0);
-    this.pending.set(slot, def.cooldownS * (slot === 'ult' ? 1 : this.cooldownScale * this.taxFactor));
+    const full = def.cooldownS * (slot === 'ult' ? 1 : this.cooldownScale * this.taxFactor);
+    // A transformation recovers from the moment it is used, whatever he then does as the animal; anything else once it has ended.
+    if (def.delivery.type === 'shift' && !this.freed) this.cooldowns.set(slot, full);
+    else {
+      this.cooldowns.set(slot, 0);
+      this.pending.set(slot, full);
+    }
     if (slot === 'ult') this.meterValue = 0;
     return def;
   }
@@ -490,7 +484,7 @@ export class AbilityCaster {
       // Whatever the ultimate's own blows earned while it ran does not carry over: it has to be charged afresh before it can be used again.
       if (slot === 'ult') this.meterValue = this.freed ? this.kit.charge.max : 0;
     }
-    // The transformation he is in keeps its cooldown waiting until the form is over (`setForm` brings that set back).
+    // Both sets run at once: his own while he is an animal, and the animals' while he is himself.
     if (!this.frozen)
       for (const set of [this.cooldowns, this.away.cooldowns])
         for (const [s, left] of set) set.set(s, Math.max(0, left - dtS * this.recoveryScale));

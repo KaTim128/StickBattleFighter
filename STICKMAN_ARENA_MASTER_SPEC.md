@@ -738,6 +738,7 @@ When a phase is implemented, its requirements will be added to the sections abov
 | 24/12/2026 | Owner: a knockdown cancels Rawa's attacks (SUP-46, TD-398). | Master Developer |
 | 24/12/2026 | Owner: Mimic, a shapeshifter with five animal forms and Stolen Persona, with natural animal animation; the animals are original and take Kahrok's bison as their reference (TD-406). | Master Developer |
 | 25/12/2026 | Owner: the whole look becomes 3D, in phases, with the original movements, joint hits and numbers kept; fighters first. Heads stay level. Magix's rabbit is a real bunny; Magix and Mimic have no eyes (TD-411). | Master Developer |
+| 25/12/2026 | Owner: Mimic has two separate cooldown layers: each transformation its own 30 s from the moment of use; animal abilities shared by slot across all animals. Supersedes the rest between forms and the longer wait after a beaten form (TD-410). | Master Developer |
 | 25/12/2026 | Owner: Mimic reworked: 700 health, weak alone; five 15 s animal forms with their own health and three abilities each, cooldowns shared by slot. Replaces the 6 s forms with shared health (TD-410). | Master Developer |
 | 25/12/2026 | Owner: opponents must be able to get up after Charged Cataclysm; Arcane Bolt no longer floors (TD-409). | Master Developer |
 | 24/12/2026 | Owner: every AI brain weighs an ability's wind-up against the danger before it commits (TD-408). | Master Developer |

@@ -200,10 +200,10 @@ export interface AbilityHost {
   unhold?(targetId: string): void;
   /** Stolen Persona: reshape the caster into a copy of its opponent. Optional. */
   persona?(casterId: string, def: AbilityDef): void;
-  /** Mimic's animals: put on a body with health of its own (null: take it off), how much of it is left (null: none), and rest the forms after one. Optional. */
+  /** Mimic's animals: put on a body with health of its own (null: take it off), how much of it is left (null: none), and an ability ready again after so long. Optional. */
   wearBody?(casterId: string, hp: number | null, max?: number): void;
   bodyHealth?(casterId: string): number | null;
-  restForms?(casterId: string, id: string, restS: number, factor: number): void;
+  readyAfter?(casterId: string, id: string, seconds: number): void;
   /** Stop a fighter's own cast at once (their grab was broken out of). Optional. */
   abortCast?(casterId: string): void;
   /** Keep a fighter helpless for this long (seized by a grab). Optional. */

@@ -2,6 +2,10 @@
 
 Persistent record of project state. Update after every meaningful piece of work (`/session-checkpoint`). **Never mark unverified work complete.**
 
+## Batch 25/12/2026: Mimic's two cooldown layers (TD-410 update)
+- His transformations: own 30 s each, from the moment of use. Animal abilities: shared slot by slot by all five animals. The rest between forms and the longer wait after a beaten form are gone.
+- Files: `ability-caster.ts`, `beast-world.ts`, `mimic.ts`, `ability-settings.ts`, `fight-arena-scene.ts` (computer no longer leaves a form early). Tests: `mimic.test.ts`. Protocol 131.
+
 ## Batch 25/12/2026: fighters in 3D, a real bunny (TD-411)
 
 - **Done:** every fighter, zombie and ally except the Bohemeth skeleton is a lit 3D body in fights, portraits and the select screen, driven by the original skeleton. Kahrok's tomahawk checked in all his moves. Heads level. Rabbit is an animal. No eyes on Magix or Mimic. Mimic's portrait has its backdrop back.

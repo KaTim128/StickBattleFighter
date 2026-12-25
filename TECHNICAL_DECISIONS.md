@@ -2913,6 +2913,7 @@ Follow-up (owner 17/12/2026): the player and the opponent each get a circle (gol
 - **Decision:** `Combatant` holds a second health pool while a form is worn (`wearBody`/`shedBody`); `AbilityCaster` keeps two cooldown sets, one for himself and one shared by all forms; `BeastWorld` runs each form and move as data (`beastMove`). The old man is left out of the equal-budget balance checks and has his own "weak on purpose" test; each animal's abilities are measured by the shared damage band.
 - **Alternatives:** one health pool (the earlier design, SUP); a separate fighter per animal (rejected: loses his own health and the shared cooldowns).
 - **Trade-off:** snapshots carry the form's health and cooldowns. Protocol 129.
+- **Owner update (25/12/2026): two fully independent cooldown layers.** Each of his transformations has its own 30 s, counted from the moment it is used and touched by nothing the animals do. The animals' slots are shared by all five. Superseded: the cooldown waiting for the form to end, the 5 s rest on every other form, and the 1.5× cooldown after a beaten form. A change broken off before it completes is still ready again after 5 s, for that transformation alone. The computer no longer changes back early, as that saves nothing now. Protocol 131.
 
 ## TD-409: A shot's burst floors only if the shot does (25/12/2026) — ACCEPTED
 

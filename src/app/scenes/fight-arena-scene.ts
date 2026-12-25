@@ -3997,7 +3997,7 @@ export class FightArenaScene implements ArenaScene {
           ready:
             caster.check(slot, ctx) === null &&
             (slot === 'ult' || c.stamina >= caster.def(slot).staminaCost) &&
-            (!form || worthInForm(form, caster.def(slot), c.health / c.healthMax, this.difficulty.timingSkill)),
+            (!form || worthInForm(form, caster.def(slot), this.difficulty.timingSkill)),
           delivery: caster.def(slot).delivery.type,
           channel: isChannelled(caster.def(slot)),
           timing: timingOf(caster.def(slot), isChannelled(caster.def(slot))),
@@ -8453,15 +8453,12 @@ function formTag(form: Beast | null | undefined): string | null {
   return `${form.d.beast.toUpperCase()} ${Math.max(0, form.d.durationS - form.ageS).toFixed(1)}s`;
 }
 
-/** Changing back early is worth it only when the animal is nearly beaten and nearly out of time: it saves the longer wait of a beaten form. */
-const LEAVE_BELOW_HP = 0.15;
-const LEAVE_WITHIN_S = 3;
-
 /** Whether a computer player in an animal's shape should use this now: a skilled one starts nothing the form will not last long enough to land. */
-function worthInForm(form: Beast, def: AbilityDef, hpFrac: number, skill: number): boolean {
+function worthInForm(form: Beast, def: AbilityDef, skill: number): boolean {
   const leftS = form.d.durationS - form.ageS;
   const d = def.delivery;
-  if (d.type === 'unshift') return skill >= 0.6 && hpFrac < LEAVE_BELOW_HP && leftS < LEAVE_WITHIN_S;
+  // Changing back early gains nothing: his transformations recover all the while, and a beaten animal costs him no health.
+  if (d.type === 'unshift') return false;
   if (d.type !== 'beastMove' || skill < 0.5) return true;
   const rushS = d.travel ? d.travel.rangeM / d.travel.speedMps : 0;
   return leftS > d.windupS + (d.hop?.s ?? 0) + rushS + d.strikeS + (d.grip?.holdS ?? 0);

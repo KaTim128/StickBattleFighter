@@ -15,6 +15,15 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-25-mimic-cooldowns',
+    date: '25/12/2026',
+    title: 'Mimic: two sets of cooldowns',
+    items: [
+      'Each transformation has its own 30 second cooldown, which starts when he uses it. Changing into one animal no longer holds up the others.',
+      'The animals share their ability cooldowns: use the first ability of one, and the first ability of every animal is recovering.',
+    ],
+  },
+  {
     id: '2026-12-25-inked-look',
     date: '25/12/2026',
     title: 'A hand-inked look',

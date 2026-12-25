@@ -13,7 +13,8 @@ import { chargeFor } from '../../abilities/ultimate-charge';
 
 /**
  * Mimic (owner brief 25/12/2026): a frail old man on a stick, slow and weak, who becomes an animal. Each of his buttons reshapes him; as the animal he has
- * that animal's own health, body and three abilities, and one button to change back. The five animals share their cooldowns slot by slot.
+ * that animal's own health, body and three abilities, and one button to change back. His own cooldowns and the animals' are two
+ * separate sets: each transformation has its own, from the moment it is used, and the five animals share theirs slot by slot.
  */
 const palette = (deep: number, hot: number, bright: number, core: number) => ({ deep, hot, bright, core });
 
@@ -41,8 +42,8 @@ const HUE: Readonly<Record<BeastKind, ReturnType<typeof palette>>> = {
   bear: palette(0x2e1606, 0xb8651f, 0xffb066, 0xfff0e0),
 };
 
-/** How long every form lasts, how long the change takes each way, and the wait as the old man before another. */
-const COMMON = { durationS: 15, morphS: 0.6, revertS: 0.45, restS: 5, beatenFactor: 1.5 } as const;
+/** How long every form lasts, how long the change takes each way, and the cooldown of a change that was broken off. */
+const COMMON = { durationS: 15, morphS: 0.6, revertS: 0.45, brokenS: 5 } as const;
 
 const form = (
   beast: BeastKind,
@@ -62,7 +63,7 @@ const form = (
   icon,
   slot,
   staminaCost: 20,
-  cooldownS: 20,
+  cooldownS: 30,
   castS: 0.05,
   recoveryS: 0.05,
   aimRangeM: 12,
