@@ -1373,8 +1373,9 @@ export class FrontEnd {
     // A dark fighter colour (Goliath's bronze) would fade into the backdrop at the usual glow strength, so it gets a stronger halo (owner, 04/12/2026).
     const glow = el('div', 'fe-sel-glow');
     if (isDarkColour(f.colour)) glow.classList.add('dark');
-    stage.append(glow, this.model(f.id));
+    // Asked for first: a picture made ahead is then already in the box when it is built.
     this.showStance?.(f.id);
+    stage.append(glow, this.model(f.id));
 
     const roster = el('div', 'fe-roster');
     for (const r of this.o.fighters) {

@@ -1,7 +1,8 @@
 /**
  * The arena cards' pictures (owner, 20/12/2026: faster selection screens). Drawing all six arenas at once froze the page for about four
  * seconds when the Arena screen opened. Now:
- * - a picture kept from an earlier visit (IndexedDB, keyed by the arena layout and the picture renderer version) is shown straight away;
+ * - a picture that is ready is shown straight away: one shipped with the game (`ready-arena-pictures.ts`), or one kept from an earlier visit (IndexedDB,
+ *   keyed by the arena layout and the picture renderer version);
  * - the rest are drawn one arena at a time, with a pause between them (`rest`) so the page keeps answering taps;
  * - drawing starts while the player is still on fighter select (`prepare`), so the pictures are usually ready before the Arena screen;
  * - when the Arena screen opens, the arena already picked is drawn next (`showNow`).
@@ -10,7 +11,7 @@
 export interface ArenaPictureDeps<A> {
   readonly idOf: (arena: A) => string;
   readonly keyOf: (arena: A) => string | null;
-  readonly cached: (key: string | null) => Promise<string | null>;
+  readonly cached: (key: string | null, arena: A) => Promise<string | null>;
   readonly draw: (arena: A) => Promise<Blob | string>;
   readonly keep: (key: string | null, picture: Blob | string) => Promise<void>;
   readonly toUrl: (picture: Blob | string) => string;
@@ -65,7 +66,7 @@ export class ArenaPictures<A> {
     // Cached pictures cost no drawing: show them all at once, then draw what is left.
     for (const arena of [...this.queue]) {
       const id = d.idOf(arena);
-      const url = await d.cached(d.keyOf(arena));
+      const url = await d.cached(d.keyOf(arena), arena);
       if (url && !this.done.has(id)) {
         this.done.add(id);
         d.show(id, url);

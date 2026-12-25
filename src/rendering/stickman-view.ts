@@ -241,7 +241,8 @@ export class StickmanView {
     rot: number;
     spinX: number;
   } | null = null;
-  readonly root = new Container();
+  /** Drawn from a list of its own: a fighter changes every frame, and must not make the arena around it be put together again. */
+  readonly root = new Container({ isRenderGroup: true });
   private readonly shadow = new Graphics();
   /** A coloured ring under the feet that tells sides apart (2 vs 2 only); null = none. */
   teamRing: { colour: number; strong: boolean } | null = null;

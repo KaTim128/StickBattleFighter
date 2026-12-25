@@ -92,7 +92,7 @@ void main() {
 
 const fragment = (shading: string): string => `#version 300 es
 in vec3 vNormal; in vec4 vColour; in vec4 vMaterial; in float vHeight; in vec3 vRest;
-uniform vec4 uShape; uniform vec4 uTint; uniform vec4 uFlash; uniform vec4 uInk; uniform vec3 uEmber; uniform vec3 uHot; uniform vec4 uSkin; uniform float uFlip;
+uniform vec4 uWorldColorAlpha; uniform vec4 uShape; uniform vec4 uTint; uniform vec4 uFlash; uniform vec4 uInk; uniform vec3 uEmber; uniform vec3 uHot; uniform vec4 uSkin; uniform float uFlip;
 out vec4 finalColor;
 ${INK_GLSL}
 vec3 lit(vec3 n, vec3 l, vec3 base, float rough, float metal, vec3 light) {
@@ -106,7 +106,7 @@ vec3 lit(vec3 n, vec3 l, vec3 base, float rough, float metal, vec3 light) {
   return light * d * (base * (1.0 - metal) + f * s);
 }
 void main() {
-  float shown = uTint.a;
+  float shown = uTint.a * uWorldColorAlpha.a;
   if (uShape.x > 2.5) {
     float a = uShape.w * shown * (1.0 - 0.6 * smoothstep(0.2, 2.2, vHeight));
     finalColor = vec4(vec3(0.045, 0.03, 0.075) * a, a);

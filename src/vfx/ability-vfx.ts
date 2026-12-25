@@ -654,6 +654,9 @@ export class AbilityVfx {
    * projection); the air layer sits above the y-sorted actors (drawn at projected points, TD-045).
    */
   attach(floor: Container, world: Container, actors: Container): void {
+    // All of these change every frame: drawn from lists of their own, they never make the arena rebuild its.
+    for (const own of [this.floor, this.air, this.rear.root, this.vol.root, this.pool.root, this.pages, this.inMouth])
+      own.isRenderGroup = true;
     floor.addChild(this.floor);
     if (this.wetFloor.mesh) floor.addChild(this.wetFloor.mesh);
     floor.addChild(this.pool.root);
@@ -687,7 +690,7 @@ export class AbilityVfx {
     if (!this.actorsLayer) return fallback;
     let layer = this.mineLayers[this.minesDrawn];
     if (!layer) {
-      layer = new Graphics();
+      layer = new Graphics({ isRenderGroup: true });
       this.mineLayers.push(layer);
       this.actorsLayer.addChild(layer);
     }

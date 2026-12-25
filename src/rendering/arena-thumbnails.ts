@@ -60,10 +60,14 @@ function finish(ctx: CanvasRenderingContext2D): void {
 /** Bump when the picture drawing changes in a way the arena layout does not show (the cache key carries it). */
 export const THUMB_RENDERER_VERSION = 1;
 
+/** Browsers disagree on the last digits of a sine, and some layouts are placed with one: a millionth of a metre is close enough to be the same arena. */
+const rounded = (_key: string, value: unknown): unknown =>
+  typeof value === 'number' ? Math.round(value * 1e6) / 1e6 : value;
+
 /** The cache key of an arena's picture: its id, a hash of its layout and the picture renderer version; null when the layout cannot be hashed. */
 export function arenaThumbKey(arena: ArenaLayout): string | null {
   try {
-    return `arena|${arena.id}|${hashText(JSON.stringify(arena))}|t${THUMB_RENDERER_VERSION}`;
+    return `arena|${arena.id}|${hashText(JSON.stringify(arena, rounded))}|t${THUMB_RENDERER_VERSION}`;
   } catch {
     return null;
   }

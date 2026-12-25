@@ -39,9 +39,21 @@ export class YSortLayer {
     this.container.removeChild(child);
   }
 
-  /** Call once per rendered frame after positions are updated. */
+  /**
+   * Call once per rendered frame after positions are updated. Someone moving changes their depth every frame but seldom who stands in front of whom, and the
+   * renderer throws away and rebuilds the whole layer's drawing list for any change of `zIndex` it is told of. So it is only told when the order really changes.
+   */
   update(): void {
-    for (const [child, foot] of this.footOffsets) child.zIndex = child.y + foot + (this.bias.get(child) ?? 0);
+    for (const [child, foot] of this.footOffsets) child._zIndex = child.y + foot + (this.bias.get(child) ?? 0);
+    const { children } = this.container;
+    let before = -Infinity;
+    for (const child of children) {
+      if (child.zIndex < before) {
+        child.depthOfChildModified();
+        return;
+      }
+      before = child.zIndex;
+    }
   }
 
   destroy(): void {

@@ -135,6 +135,7 @@ import { HeatGovernor } from '../rendering/heat-governor';
 import { createTextureLoader } from '../rendering/pixi-assets';
 import { preparePortraits, renderIdleStrips, renderPortraits } from '../rendering/portraits';
 import { screenDirToWorld } from '../rendering/projection';
+import { PICTURED_ARENAS, readyArenaPicture } from '../rendering/ready-arena-pictures';
 import { clampPixelRatio, createRenderSurface } from '../rendering/renderer';
 import { preloadPictures, rosterPictures } from '../rendering/roster-pictures';
 import { getPicture, getStrips, pruneStrips, putPicture, putStrip, stripKey } from '../rendering/strip-cache';
@@ -468,7 +469,8 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
   // The fighters' cards and first pictures are fetched while the engine starts, so they are on the device before a screen shows them.
   if (!params.has('play')) {
     const pictures = menuFighters().flatMap((f) => rosterPictures(resolveCharacter(f.id, tunedLibrary())) ?? []);
-    preloadPictures([...pictures.map((p) => p.face), ...pictures.flatMap((p) => p.film?.still ?? [])]);
+    const arenas = PICTURED_ARENAS.flatMap((a) => readyArenaPicture(a) ?? []);
+    preloadPictures([...pictures.map((p) => p.face), ...pictures.flatMap((p) => p.film?.still ?? []), ...arenas]);
   }
   const [app] = await Promise.all([createRenderSurface(container, GREYBOX_COLOURS.background), initPhysics()]);
   const viewport = () => ({ width: app.screen.width, height: app.screen.height });
@@ -1798,32 +1800,29 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
   // The arena cards' pictures (owner, 18/12/2026): the game's own arena views, one empty picture per arena. Drawn one at a time, from the
   // picture cache first, starting while the player is on fighter select (owner, 20/12/2026: faster selection screens; `ArenaPictures`).
   const nextFrame = (): Promise<void> => new Promise((r) => requestAnimationFrame(() => r()));
-  const arenaPictures = new ArenaPictures<ArenaLayout>(
-    [COLOSSEUM, OFFICE, TUTORIAL_ZONE, HOUSE_FIGHT, TOKYO_STREETS, RUINED_CITY, CHAIN_CAGE],
-    {
-      // The cards are keyed by the menu's arena ids; the Training Yard's layout is the Tutorial Zone.
-      idOf: (layout) => (layout === TUTORIAL_ZONE ? 'training-yard' : layout.id),
-      keyOf: arenaThumbKey,
-      cached: async (key) => {
-        const url = await getPicture(key);
-        if (url) debug.timings.arenaPicturesCached = (debug.timings.arenaPicturesCached ?? 0) + 1;
-        return url;
-      },
-      draw: (layout) => {
-        debug.timings.arenaPicturesDrawn = (debug.timings.arenaPicturesDrawn ?? 0) + 1;
-        return renderArenaThumbnail(app, layout, nextFrame);
-      },
-      keep: putPicture,
-      toUrl: (picture) => (typeof picture === 'string' ? picture : URL.createObjectURL(picture)),
-      show: (id, url) => front.setArenaThumbnail(id, url),
-      // On the Arena screen the next picture follows a frame later; elsewhere it waits for idle time, so picking a fighter never stutters.
-      rest: () =>
-        front.current !== 'arena' && typeof requestIdleCallback === 'function'
-          ? new Promise<void>((r) => requestIdleCallback(() => r(), { timeout: 2000 })).then(nextFrame)
-          : nextFrame(),
-      onError: (e) => console.error('arena picture failed', e),
+  const arenaPictures = new ArenaPictures<ArenaLayout>(PICTURED_ARENAS, {
+    // The cards are keyed by the menu's arena ids; the Training Yard's layout is the Tutorial Zone.
+    idOf: (layout) => (layout === TUTORIAL_ZONE ? 'training-yard' : layout.id),
+    keyOf: arenaThumbKey,
+    cached: async (key, layout) => {
+      const url = readyArenaPicture(layout) ?? (await getPicture(key));
+      if (url) debug.timings.arenaPicturesCached = (debug.timings.arenaPicturesCached ?? 0) + 1;
+      return url;
     },
-  );
+    draw: (layout) => {
+      debug.timings.arenaPicturesDrawn = (debug.timings.arenaPicturesDrawn ?? 0) + 1;
+      return renderArenaThumbnail(app, layout, nextFrame);
+    },
+    keep: putPicture,
+    toUrl: (picture) => (typeof picture === 'string' ? picture : URL.createObjectURL(picture)),
+    show: (id, url) => front.setArenaThumbnail(id, url),
+    // On the Arena screen the next picture follows a frame later; elsewhere it waits for idle time, so picking a fighter never stutters.
+    rest: () =>
+      front.current !== 'arena' && typeof requestIdleCallback === 'function'
+        ? new Promise<void>((r) => requestIdleCallback(() => r(), { timeout: 2000 })).then(nextFrame)
+        : nextFrame(),
+    onError: (e) => console.error('arena picture failed', e),
+  });
   const front = new FrontEnd(document.body, {
     beforeOnline: () => updater.ensureCurrent(),
     fighters: menuFighters(),
