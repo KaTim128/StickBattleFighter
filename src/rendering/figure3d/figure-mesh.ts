@@ -1,7 +1,7 @@
 import {
   Color,
   GlProgram,
-  type Matrix,
+  Matrix,
   RenderContainer,
   type Renderer,
   Shader,
@@ -10,53 +10,37 @@ import {
   type WebGLRenderer,
 } from 'pixi.js';
 import type { SolvedSkeleton } from '../../animation/skeleton';
-import { INK, INK_GLSL, inked } from '../graphic-black';
+import { INK, INK_GLSL } from '../painted-light';
 import type { FigureModel } from './figure-model';
 import { FIGURE_BONES, FIGURE_VIEW, type Lay, layFlat, poseBones, shrinkHand } from './figure-pose';
 import { poseRabbit } from './rabbit-pose';
 
 const BONES = FIGURE_BONES.length;
 /** How many figures share the depth range of one frame before it is wiped: each has its own slice, so figures still cover each other in drawing order. */
-const SLICES = 64;
+const SLICES = 128;
 
+/** Light from the upper left: how far right and down the floor a point one metre up throws its shadow (as `body-volume.ts` has it for flat figures). */
+const THROW = [0.75, 0.2] as const;
 /**
- * The painted light (TD-413), in place of the soft one: a lit tone and a shadow tone with a brushed edge between them, black ink where the body turns right
- * away from the light, and short hatching along that edge, all fixed to the body's own surface so nothing swims as it moves. No shine.
+ * The layers of a cast shadow, widest first: how much wider than the body it starts, how much more it widens for each metre up, and how dark it is. Together
+ * they are sharp and dark at the feet and soft and faint at the head.
  */
-const PAINTED = `
-  {
-    vec3 own = vColour.rgb;
-    own = mix(own, uSkin.rgb * 1.6, zone * uSkin.a);
-    float brush = inkNoise(vRest * vec3(26.0, 9.0, 26.0)) - 0.5;
-    float d = dot(m, normalize(vec3(-0.5, 0.62, 0.6))) + brush * 0.3;
-    float light = smoothstep(${(INK.shadow - 0.05).toFixed(3)}, ${(INK.shadow + 0.05).toFixed(3)}, d);
-    float high = smoothstep(0.72, 0.8, d);
-    // Dark cloth keeps enough tone to be read against the ink.
-    vec3 body = inkMute(own, ${INK.mute.toFixed(2)}) * 0.92 + 0.035;
-    vec3 shade = body * vec3(0.40, 0.39, 0.44);
-    vec3 paint = mix(shade, body * mix(0.95, 1.06, inkNoise(vRest * 17.0)), light);
-    paint = mix(paint, mix(paint, PAPER, 0.16 + 0.12 * metal), high);
-    // Hatching: slanted strokes that thin out as they reach into the light.
-    float edge = smoothstep(${(INK.shadow - 0.34).toFixed(3)}, ${(INK.shadow - 0.1).toFixed(3)}, d) * (1.0 - smoothstep(${(INK.shadow + 0.02).toFixed(3)}, ${(INK.shadow + 0.2).toFixed(3)}, d));
-    float line = abs(fract((vRest.y * 1.0 + (vRest.x + vRest.z) * 0.8) * ${INK.hatch.toFixed(1)} + brush * 0.5) - 0.5);
-    float patches = smoothstep(0.48, 0.62, inkNoise(vRest * 6.0 + 3.0));
-    paint = mix(paint, INK, (1.0 - smoothstep(0.1, 0.17, line)) * edge * patches * 0.85);
-    paint = mix(paint, INK, smoothstep(${(INK.pool + 0.08).toFixed(3)}, ${(INK.pool - 0.04).toFixed(3)}, d) * 0.9);
-    // A dry-brushed edge of light on the lit side lifts dark clothes off a dark street.
-    paint = mix(paint, mix(body, PAPER, 0.45), faced * pow(1.0 - n.z, 2.2) * light * smoothstep(0.1, 0.5, d) * 0.6);
-    paint *= 1.0 + (inkNoise(vRest * 160.0) - 0.5) * ${(INK.grain * 3).toFixed(3)};
-    c = mix(paint, uTint.rgb * dot(paint, vec3(0.3, 0.55, 0.15)) * 1.3, uInk.a);
-  }`;
+const CAST_SOFT = [
+  [0.035, 0.075, 0.13],
+  [0.016, 0.04, 0.15],
+  [0.003, 0.012, 0.2],
+] as const;
 
 const VERTEX = `
 in vec4 aPlace; in vec4 aNormal; in vec4 aColour; in vec4 aMaterial; in vec4 aBones;
 uniform mat3 uProjectionMatrix; uniform mat3 uWorldTransformMatrix;
 uniform mat3 uFigure; uniform vec4 uBone[${BONES * 3}]; uniform vec4 uView; uniform vec4 uShape; uniform vec2 uSlice; uniform float uFlip;
+uniform vec4 uCast; uniform vec2 uCastAt;
 out vec3 vNormal; out vec4 vColour; out vec4 vMaterial; out float vHeight; out vec3 vRest;
-${inked ? INK_GLSL : ''}
+${INK_GLSL}
 void main() {
   vec3 p = aPlace.xyz * 4.0;
-  bool flame = uShape.x > 1.5;
+  bool flame = uShape.x > 1.5 && uShape.x < 2.5;
   if (flame) {
     float t = aColour.r, phase = aMaterial.a * 6.283;
     p.xz += vec2(sin(uShape.y * 9.0 + phase - t * 5.0), cos(uShape.y * 7.3 + phase * 1.7 - t * 4.0)) * t * t * 0.045;
@@ -68,14 +52,12 @@ void main() {
   vec3 w = vec3(dot(r0, q), dot(r1, q), dot(r2, q));
   vec3 n = normalize(vec3(dot(r0.xyz, aNormal.xyz), dot(r1.xyz, aNormal.xyz), dot(r2.xyz, aNormal.xyz)));
   vRest = p;
+  bool shadowed = uShape.x > 2.5;
+  if (shadowed) w += n * (uShape.y + uShape.z * max(w.y, 0.0));
   if (uShape.x < 0.5) {
-    ${
-      inked
-        ? `// A brushed contour: heavy on the side away from the light, thin and broken on the lit side.
+    // A brushed contour: heavy on the side away from the light, thin and broken on the lit side.
     float away = 0.5 - 0.5 * dot(n, vec3(-0.45 * uFlip, 0.8, 0.3));
-    w += n * uShape.z * mix(${INK.outlineLit.toFixed(2)}, ${INK.outline.toFixed(2)}, smoothstep(0.25, 0.8, away)) * (0.55 + 0.9 * inkNoise(p * 11.0));`
-        : 'w += n * uShape.z;'
-    }
+    w += n * uShape.z * mix(${INK.outlineLit.toFixed(2)}, ${INK.outline.toFixed(2)}, smoothstep(0.25, 0.8, away)) * (0.55 + 0.9 * inkNoise(p * 11.0));
   }
   // Fire rises whichever way the limb it burns on points.
   if (flame) w.y += aColour.r * aColour.r * 0.07;
@@ -85,6 +67,17 @@ void main() {
   float nn = n.x * uView.y + n.z * uView.x;
   vNormal = vec3(n.x * uView.x - n.z * uView.y, n.y * uView.z - nn * uView.w, nn * uView.z + n.y * uView.w);
   vColour = aColour; vMaterial = aMaterial; vHeight = w.y;
+  if (shadowed) {
+    // Where the point is drawn (tilted, lifted and turned with the figure), how high above the floor that is, and where its shadow falls.
+    float deep = near * uView.w;
+    vec2 drawn = uCast.xy * v.x + uCast.zw * -v.y + uCastAt.xy;
+    float up = max(0.0, deep - drawn.y);
+    vHeight = up;
+    vec3 flat_ = uProjectionMatrix * uWorldTransformMatrix * uFigure * vec3(drawn.x + up * ${THROW[0].toFixed(2)}, deep + up * ${THROW[1].toFixed(2)}, 1.0);
+    // One depth for the whole layer: wherever limbs overlap, the floor is still darkened only once.
+    gl_Position = vec4(flat_.xy, uSlice.x + (uShape.y - 0.02) * uSlice.y * 4.0, 1.0);
+    return;
+  }
   vec3 at = uProjectionMatrix * uWorldTransformMatrix * uFigure * vec3(v.x, -v.y, 1.0);
   gl_Position = vec4(at.xy, uSlice.x - clamp(v.z / 6.0, -0.5, 0.5) * uSlice.y, 1.0);
 }`;
@@ -93,7 +86,7 @@ const FRAGMENT = `
 in vec3 vNormal; in vec4 vColour; in vec4 vMaterial; in float vHeight; in vec3 vRest;
 uniform vec4 uShape; uniform vec4 uTint; uniform vec4 uFlash; uniform vec4 uInk; uniform vec3 uEmber; uniform vec3 uHot; uniform vec4 uSkin; uniform float uFlip;
 out vec4 finalColor;
-${inked ? INK_GLSL : ''}
+${INK_GLSL}
 vec3 lit(vec3 n, vec3 l, vec3 base, float rough, float metal, vec3 light) {
   float d = max(dot(n, l), 0.0);
   vec3 h = normalize(l + vec3(0.0, 0.0, 1.0));
@@ -105,12 +98,17 @@ vec3 lit(vec3 n, vec3 l, vec3 base, float rough, float metal, vec3 light) {
   return light * d * (base * (1.0 - metal) + f * s);
 }
 void main() {
-  vec3 n = normalize(vNormal);
   float shown = uTint.a;
+  if (uShape.x > 2.5) {
+    float a = uShape.w * shown * (1.0 - 0.6 * smoothstep(0.2, 2.2, vHeight));
+    finalColor = vec4(vec3(0.045, 0.03, 0.075) * a, a);
+    return;
+  }
+  vec3 n = normalize(vNormal);
   if (uShape.x < 0.5) {
     // The outline: only the far side of a slightly larger body shows past its edges.
     if (n.z > 0.0) discard;
-    finalColor = vec4(mix(${inked ? 'INK' : 'uInk.rgb'}, uFlash.rgb, uFlash.a * 0.85), 1.0) * shown;
+    finalColor = vec4(mix(INK, uFlash.rgb, uFlash.a * 0.85), 1.0) * shown;
     return;
   }
   if (uShape.x > 1.5) {
@@ -124,23 +122,43 @@ void main() {
   // The far side of a sheet of cloth: lit like any other cloth, but it catches no edge of light (that made it look like glass).
   float faced = step(0.0, n.z);
   if (n.z < 0.0) n = -n;
-  // White keeps room for light and shade.
-  vec3 base = pow(vColour.rgb, vec3(2.2));
-  base /= 1.0 + 1.2 * max(max(base.r, base.g), base.b);
   float zone = vMaterial.a, rough = max(vColour.a, 0.05), metal = vMaterial.g, glow = vMaterial.b;
+  // Dyes, hide and paint keep their full colour; white keeps room for light and shade.
+  vec3 own = max(mix(vec3(dot(vColour.rgb, vec3(0.3, 0.55, 0.15))), vColour.rgb, 1.22), 0.0);
+  vec3 base = pow(own, vec3(2.2));
+  base /= 1.0 + 1.1 * max(max(base.r, base.g), base.b);
   base = mix(base, uSkin.rgb * dot(base, vec3(0.6, 0.3, 0.1)) * 3.0, zone * uSkin.a);
+  // What it is made of, fixed to its own surface: woven threads and fur along the body, the pebble of leather, the brushing of metal.
+  float woven = smoothstep(0.62, 0.86, rough) * (1.0 - metal), hide = smoothstep(0.54, 0.44, rough) * (1.0 - metal) * step(0.4, rough);
+  float thread = inkNoise(vRest * mix(vec3(75.0), mix(vec3(150.0, 34.0, 150.0), vec3(26.0, 240.0, 26.0), step(0.5, metal)), max(woven, step(0.5, metal)))) - 0.5;
   vec3 m = vec3(n.x * uFlip, n.y, n.z);
-  vec3 c = base * (1.0 - 0.6 * metal) * mix(vec3(0.16, 0.14, 0.16), vec3(0.5, 0.55, 0.66), m.y * 0.5 + 0.5);
-  c += lit(m, normalize(vec3(-0.52, 0.72, 0.56)), base, rough, metal, vec3(2.6, 2.4, 2.15));
-  c += lit(m, normalize(vec3(0.85, 0.2, -0.05)), base, rough, metal, vec3(0.7, 0.85, 1.25));
-  // Polished parts pick up the sky, everything a thin edge of light.
-  c += metal * mix(vec3(0.05), vec3(0.95, 1.0, 1.1), smoothstep(0.05, 0.75, m.y)) * (1.0 - rough) * (base * 1.5 + 0.06);
-  c += faced * pow(1.0 - n.z, 3.0) * vec3(0.1, 0.12, 0.17) * (0.4 + 0.6 * max(m.y, 0.0));
-  c *= 1.18;
-  c = c / (1.0 + max(max(c.r, c.g), c.b) * 0.3);
+  m = normalize(m + vec3(thread, -thread, 0.0) * (0.34 * woven + 0.5 * hide + 0.1 * metal));
+  base *= 1.0 + thread * (0.34 * woven + 0.3 * hide);
+  rough = clamp(rough + thread * 0.22 * metal, 0.12, 1.0);
+  // Less sky reaches the parts that face away and the legs near the floor, which gives light of its own back.
+  float open_ = mix(0.55, 1.0, smoothstep(-0.7, 0.6, m.y)) * mix(0.72, 1.0, smoothstep(0.0, 0.55, vHeight));
+  vec3 around = mix(vec3(0.21, 0.145, 0.115), vec3(0.27, 0.33, 0.52), m.y * 0.5 + 0.5);
+  vec3 c = base * (1.0 - 0.6 * metal) * around * open_;
+  vec3 key = normalize(vec3(-0.52, 0.66, 0.56));
+  c += lit(m, key, base, rough, metal, vec3(3.3, 2.95, 2.45));
+  // The light creeps a little past the edge of the shadow, warmed by the skin or cloth it passes through.
+  float turn = dot(m, key);
+  c += base * base * vec3(1.5, 0.75, 0.55) * smoothstep(-0.35, 0.05, turn) * smoothstep(0.35, 0.0, turn) * (1.0 - metal);
+  c += lit(m, normalize(vec3(0.88, 0.12, -0.12)), base, rough, metal, vec3(0.75, 0.95, 1.6));
+  // Metal mirrors a bright sky over a dark horizon and the warm floor below it.
+  vec3 seen = mix(vec3(0.34, 0.25, 0.18), vec3(0.03, 0.03, 0.05), smoothstep(-0.55, -0.08, m.y));
+  seen = mix(seen, vec3(1.35, 1.5, 1.75), smoothstep(0.02, 0.5, m.y));
+  c += metal * seen * (1.0 - 0.75 * rough) * (base * 1.7 + 0.03) * open_;
+  // An edge of light from the sky, and the soft bloom cloth and fur have at their edges.
+  float brink = faced * pow(1.0 - n.z, 3.0);
+  c += brink * vec3(0.16, 0.2, 0.32) * smoothstep(-0.2, 0.7, m.y) * (0.6 + 0.8 * woven);
+  c = c / (1.0 + max(max(c.r, c.g), c.b) * 0.42);
   c = pow(max(c, 0.0), vec3(1.0 / 2.2));
+  // Shade keeps its colour instead of going grey, and the deepest folds close up.
+  float deepness = dot(c, vec3(0.3, 0.55, 0.15));
+  c = mix(vec3(deepness), c, 1.12);
+  c *= mix(0.8, 1.0, smoothstep(0.0, 0.3, deepness));
   c = mix(c, uTint.rgb * dot(c, vec3(0.3, 0.55, 0.15)) * 1.3, uInk.a);
-  ${inked ? PAINTED : ''}
   float beat = 0.85 + 0.15 * sin(uShape.y * 4.0 + vHeight * 5.0);
   // Fire glows in the fire's colours, any other light in its own.
   vec3 fire = uEmber * smoothstep(0.0, 0.5, glow) * 0.75 + uHot * smoothstep(0.45, 1.0, glow) * 0.6;
@@ -214,6 +232,8 @@ export class FigureMesh extends RenderContainer {
     uHot: { value: new Float32Array(3), type: 'vec3<f32>' },
     uSkin: { value: new Float32Array(4), type: 'vec4<f32>' },
     uFlip: { value: 1, type: 'f32' },
+    uCast: { value: new Float32Array([1, 0, 0, 1]), type: 'vec4<f32>' },
+    uCastAt: { value: new Float32Array(2), type: 'vec2<f32>' },
   });
   private shader: Shader | null = null;
   private readonly solid = new State();
@@ -296,10 +316,27 @@ export class FigureMesh extends RenderContainer {
     });
   }
 
+  /**
+   * Throw the body's own shadow on the floor in `layers` soft layers. `placed` is how the figure stands in the shadow's own space, whose
+   * origin is on the floor.
+   */
+  paintCast(any: Renderer, from: RenderContainer, placed: Matrix, layers: number, dark: number): void {
+    const u = this.uniforms.uniforms;
+    (u.uCast as Float32Array).set([placed.a, placed.b, placed.c, placed.d]);
+    (u.uCastAt as Float32Array).set([placed.tx, placed.ty]);
+    const used = CAST_SOFT.slice(-layers);
+    const share = dark / used.reduce((sum, l) => sum + l[2], 0);
+    this.paint(any, from, (draw) => {
+      for (const [wide, more, alpha] of used) draw(3, 0, this.model.solid, [wide, more, alpha * share]);
+    });
+  }
+
   protected paint(
     any: Renderer,
     from: RenderContainer,
-    passes: (draw: (pass: number, start: number, size: number) => void) => void,
+    passes: (
+      draw: (pass: number, start: number, size: number, shape?: readonly [number, number, number]) => void,
+    ) => void,
     /** Drawn at the same depths as the figure before it, not over it. */
     among = false,
   ): void {
@@ -326,9 +363,9 @@ export class FigureMesh extends RenderContainer {
     const deep = 2 / SLICES;
     (u.uSlice as Float32Array).set([1 - (slice + 0.5) * deep, deep * 0.98]);
     this.shader.groups[100] = renderer.globalUniforms.bindGroup;
-    passes((pass, start, size) => {
+    passes((pass, start, size, shape) => {
       if (size === 0) return;
-      (u.uShape as Float32Array).set([pass, this.t, this.outlineM, this.fire]);
+      (u.uShape as Float32Array).set([pass, ...(shape ?? [this.t, this.outlineM, this.fire])]);
       this.uniforms.update();
       renderer.encoder.draw({
         geometry: this.model.geometry,
@@ -396,6 +433,24 @@ export class FigureFists extends RenderContainer {
 
   override render(renderer: Renderer): void {
     if (this.near || this.far) this.body.paintFists(renderer, this, this.near, this.far);
+  }
+}
+
+/** The body's shadow on the floor, placed in the scene under everything that stands there. */
+export class FigureCast extends RenderContainer {
+  /** How the figure stands in this node's space. */
+  readonly placed = new Matrix();
+  /** Soft layers (1 to 3) and how dark they are together. */
+  layers = 2;
+  dark = 0.5;
+
+  constructor(private readonly body: FigureMesh) {
+    super({});
+    this.label = 'figure3d-cast';
+  }
+
+  override render(renderer: Renderer): void {
+    if (this.dark > 0.01) this.body.paintCast(renderer, this, this.placed, this.layers, this.dark);
   }
 }
 

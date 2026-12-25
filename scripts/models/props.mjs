@@ -713,7 +713,7 @@ const ITEMS = {
   staff(m) {
     const L = 1.95;
     const old = (p) => ({
-      colour: lit(tone(0x65544f), mix(0.4, 1.45, smooth(0.28, 0.72, fbm([p[0] * 9, p[1] * 38, p[2] * 38])))),
+      colour: lit(tone(0x3f2b22), mix(0.35, 1.5, smooth(0.28, 0.72, fbm([p[0] * 9, p[1] * 38, p[2] * 38])))),
       mat: [0.7, 0, 0, 0],
     });
     const S = [
@@ -745,11 +745,11 @@ const ITEMS = {
         const a = i * 0.98;
         return [k * L, Math.cos(a) * 0.034, Math.sin(a) * 0.034, 0.009];
       }),
-      SURFACE.bone(tone(0x8c7a70)),
+      SURFACE.bone(tone(0xc9a878)),
       { around: 5, steps: 1, group: 'trim' },
     );
     for (let i = 0; i < 4; i++)
-      ring(m, 0, [(0.54 + i * 0.055) * L, 0, 0], [1, i % 2 ? 0.3 : -0.3, 0], 0.037, 0.0055, glow(0x9b4dff), {
+      ring(m, 0, [(0.54 + i * 0.055) * L, 0, 0], [1, i % 2 ? 0.3 : -0.3, 0], 0.041, 0.009, glow(0xa445ff), {
         around: 14,
       });
     binding(
@@ -757,7 +757,7 @@ const ITEMS = {
       0,
       [0.462, 0.476, 0.49, 0.504, 0.518, 0.532].map((k) => k * L),
       0.034,
-      [SURFACE.cloth(tone(0x5a2f86))],
+      [SURFACE.cloth(tone(0x7a24d8))],
       0.016,
     );
     for (const [y, z] of [
@@ -781,7 +781,7 @@ const ITEMS = {
       );
     const r = 0.155;
     const skull = (p) => {
-      const b = SURFACE.bone(tone(0xd3c8b4))(p);
+      const b = SURFACE.bone(tone(0xe2d0a6))(p);
       const deep = smooth(-0.2, 0.25, fbm(p, 26) - 0.35);
       return { ...b, colour: lit(b.colour, mix(0.72, 1.06, deep)) };
     };
@@ -814,7 +814,7 @@ const ITEMS = {
           around: 6,
         });
     for (const z of [-0.34, 0.34])
-      ball(m, 1, at(0.76, 0.07, z), 0.024, glow(0xb35cff), { rows: 5, around: 8, group: 'trim' });
+      ball(m, 1, at(0.76, 0.07, z), 0.032, glow(0xb03cff), { rows: 5, around: 8, group: 'trim' });
     for (const z of [-1, 1])
       tube(
         m,
@@ -827,7 +827,7 @@ const ITEMS = {
           [-1.42, -0.55, 0.6],
         ].map(([x, y, w], i) => [x * r, y * r, w * r * z, [0.034, 0.03, 0.024, 0.015, 0.002][i]]),
         (p) => {
-          const b = SURFACE.bone(tone(0x9a8c78))(p);
+          const b = SURFACE.bone(tone(0x7d5a3c))(p);
           return { ...b, colour: lit(b.colour, 0.75 + 0.45 * Math.abs(Math.sin(Math.hypot(p[0], p[1]) * 150))) };
         },
         { around: 9 },

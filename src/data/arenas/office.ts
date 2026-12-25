@@ -352,7 +352,7 @@ export const OFFICE: ArenaLayout = {
   look: {
     background: 0x141922,
     // 2.5D look (owner-approved mockups, TD-045): light-wood planks and warm white walls.
-    floor: 0xe2bf8a,
+    floor: 0xd9a562,
     floorLines: null,
     floorLineSpacingM: 2,
     wall: 0xe9e2d6,
@@ -366,8 +366,8 @@ export const OFFICE: ArenaLayout = {
       y0: 0,
       x1: WIDTH,
       y1: HEIGHT,
-      floor: 0xe2bf8a,
-      lines: 0xc9a26c,
+      floor: 0xd9a562,
+      lines: 0xb98544,
       lineSpacingM: 0.25,
       planks: true,
     },

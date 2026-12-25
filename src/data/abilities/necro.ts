@@ -11,8 +11,8 @@ import { chargeFor } from '../../abilities/ultimate-charge';
  * PROVISIONAL (OQ-05).
  */
 /** Soul Drain's colours (restored, owner 26/11/2026): the violet of drawn souls with a pale core. */
-const DRAIN = { deep: 0x2a0d3d, hot: 0x6a2bb0, bright: 0xa970ff, core: 0xeee2ff } as const;
-const SOUL = { deep: 0x2a0d3d, hot: 0x6a2bb0, bright: 0xa970ff, core: 0xeee2ff } as const;
+const DRAIN = { deep: 0x2b0a52, hot: 0x7a1fe0, bright: 0xb45cff, core: 0xf2e4ff } as const;
+const SOUL = { deep: 0x2b0a52, hot: 0x7a1fe0, bright: 0xb45cff, core: 0xf2e4ff } as const;
 /** Curse of Decay's colours: rot green over the grave's dark. */
 const DECAY = { deep: 0x1c2410, hot: 0x5d8a1e, bright: 0xa8d84c, core: 0xecffc8 } as const;
 

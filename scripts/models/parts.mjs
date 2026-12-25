@@ -28,11 +28,37 @@ export const SURFACE = {
     colour: lit(c, mix(0.55, 1.35, smooth(0.3, 0.7, fbm(p, 9)))),
     mat: [mix(0.35, 0.8, fbm(p, 16)), 0, 0, 0],
   }),
-  crystal: (c) => (p) => ({ colour: lit(c, mix(0.7, 1.35, fbm(p, 7))), mat: [0.16, 0.25, 0.1 * fbm(p, 9), 0] }),
+  crystal: (c) => (p) => {
+    const { tone: t, edge } = facet(p, 0.085);
+    const k = mix(0.78, 1.28, t);
+    // Pale, faintly blue lines where two cut faces meet.
+    const line = smooth(0.006, 0.001, edge) * 0.35;
+    return { colour: lit(c, k).map((x, i) => mix(x, [0.62, 0.8, 1][i], line)), mat: [mix(0.1, 0.3, t), 0.3, 0, 0] };
+  },
   ink: (c) => (p) => ({ colour: lit(c, mix(0.8, 1.2, fbm(p, 8))), mat: [0.24, 0, 0, 0] }),
   glow: (c) => () => ({ colour: c, mat: [0.5, 0, 0.8, 0] }),
   bone: (c) => (p) => ({ colour: lit(c, mix(0.72, 1.08, fbm(p, 18))), mat: [0.66, 0, 0, 0] }),
 };
+
+/** Which cut face of a crystal a point lies on: that face's own `tone` (0..1) and `id`, and how far it is from the `edge` of the next face, metres. */
+export function facet(p, size) {
+  const q = p.map((x) => x / size);
+  const of = q.map(Math.floor);
+  let [near, next, tone, id] = [9, 9, 0, ''];
+  for (let i = -1; i <= 1; i++)
+    for (let j = -1; j <= 1; j++)
+      for (let k = -1; k <= 1; k++) {
+        const c = [of[0] + i, of[1] + j, of[2] + k];
+        const r = (n) => {
+          const x = Math.sin(c[0] * 127.1 + c[1] * 311.7 + c[2] * 74.7 + n * 53.3) * 43758.5453;
+          return x - Math.floor(x);
+        };
+        const d = Math.hypot(c[0] + r(1) - q[0], c[1] + r(2) - q[1], c[2] + r(3) - q[2]);
+        if (d < near) [near, next, tone, id] = [d, near, r(4), c.join()];
+        else if (d < next) next = d;
+      }
+  return { tone, id, edge: ((next - near) / 2) * size };
+}
 
 /** The outer skin of a tube round a limb from `a` to `b`, between two shares of its length, with rolled edges and a thin line of `edge`. */
 export function shell(m, bone, a, b, [t0, t1], [r0, r1], paint, edge) {
@@ -221,8 +247,8 @@ export function skirt(
     const drop = u * (y0 - to - tear(a));
     const fold = 1 + Math.cos(a * folds) * depth * u;
     // It falls straight from the hips, only as wide as the legs under it need.
-    const rx = mix(0.112 * k, flare, u ** 0.62) * fold;
-    const rz = mix(0.13 * k, short ? flare : Math.max(0.235 * k ** 0.5, flare), Math.min(1, u * 4.5) ** 0.7) * fold;
+    const rx = mix(0.124 * k, flare, u ** 0.62) * fold;
+    const rz = mix(0.15 * k, short ? flare : Math.max(0.235 * k ** 0.5, flare), Math.min(1, u * 4.5) ** 0.7) * fold;
     return [Math.cos(a) * rx - u * 0.015, y0 - drop, Math.sin(a) * rz];
   };
   m.sheet(
@@ -239,8 +265,13 @@ export function skirt(
   return at;
 }
 
-/** Cloth down the back from the shoulders. `lining` colours the edge seen from the front. */
-export function cape(m, j, paint, { to = 0.12, wide = 1.25, flare = 0.34, lining, torn = 0, k = 1 } = {}) {
+/** Cloth down the back from the shoulders. `lining` colours the side seen from the front, `hem` its edges (the lining's own colour if left out). */
+export function cape(
+  m,
+  j,
+  paint,
+  { to = 0.12, wide = 1.25, flare = 0.34, lining, hem = lining, torn = 0, k = 1 } = {},
+) {
   const y0 = j.chest[1] + 0.045;
   const tear = (v) => (Math.abs(((v * 7.3) % 1) - 0.5) + Math.abs(((v * 4.1 + 0.3) % 1) - 0.5)) * torn;
   const at = (out) => (u, v) => {
@@ -253,44 +284,190 @@ export function cape(m, j, paint, { to = 0.12, wide = 1.25, flare = 0.34, lining
     ];
   };
   const hang = (u) => (u < 0.1 ? [B.chest, B.cape, 1 - u * 5] : [B.cape, B.cape, 1]);
-  const edge = (p, n, u, v) => (lining && (u > 0.95 || v < 0.04 || v > 0.96) ? lining(p) : paint(p, n, u, v));
+  const edge = (p, n, u, v) => (hem && (u > 0.95 || v < 0.04 || v > 0.96) ? hem(p) : paint(p, n, u, v));
   m.sheet(at(0), 16, 30, hang, edge, { flip: true });
   if (lining) m.sheet(at(-0.012), 16, 30, hang, lining, { group: 'trim' });
 }
 
-/** A hood: an open shell round the head with a deep dark inside. */
-export function hood(m, j, paint, rim, { r = 0.2, peak = 0.1, wide = 0.75, inside = [0.012, 0.01, 0.02] } = {}) {
+/**
+ * How a hood is cut. All sit close round the head: `peak` is the height of its point (kept low), `slack` metres of cloth sag back off the crown, `arch`
+ * draws the top of the opening up and forward to a point, `flare` pushes the cheeks of the opening out, `narrow` pinches it, `loose` is the depth of its
+ * folds. `panels` hoods are stiff cloth in flat panels with a lit line along the creases (the main menu's art). The cloth goes on over the shoulders as a
+ * mantle `drape` wide and `fall` long, `torn` along its hem.
+ */
+const HOODS = {
+  /** Shroud's: tight and sharp. */
+  assassin: {
+    r: 1.2,
+    peak: 0.075,
+    slack: 0.03,
+    arch: 0.05,
+    flare: 0.012,
+    narrow: 0,
+    loose: 0,
+    panels: true,
+    drape: 0.165,
+    fall: 0.045,
+    torn: 0,
+  },
+  /** Necro's: deep and heavy, wide at the cheeks, a torn cape under it. */
+  necromancer: {
+    r: 1.27,
+    peak: 0.075,
+    slack: 0.045,
+    arch: 0.045,
+    flare: 0.045,
+    narrow: 0,
+    loose: 0,
+    panels: true,
+    drape: 0.225,
+    fall: 0.12,
+    torn: 0.09,
+  },
+  /** The Sorcerer's court robes: smooth and full, a band of gold over the crown and round a neat capelet. */
+  regal: {
+    r: 1.17,
+    peak: 0,
+    slack: 0.05,
+    arch: 0.035,
+    flare: 0,
+    narrow: 0.05,
+    loose: 0,
+    panels: false,
+    drape: 0.2,
+    fall: 0.085,
+    torn: 0,
+  },
+};
+
+/** Where a hood of flat panels is folded, from its opening to the nape. */
+const FOLDS = [0, 0.2, 0.46, 0.72, 1];
+
+/** No light reaches it: drawn in its own near-black whatever shines on it. */
+const HOLLOW = () => ({ colour: [0.006, 0.004, 0.012], mat: [1, 0, 0.8, 0] });
+
+/** A hood: an open shell round the head with a deep dark inside. `rim` edges the opening; `band` (if any) runs over the crown and round the mantle's hem. */
+export function hood(m, j, paint, rim, { cut = 'regal', headRadius = 0.15, wide = 0.8, band } = {}) {
+  const k = HOODS[cut];
   const c = j.head;
-  // From the edge of the opening (in front) round to the back; the crown runs back into a point.
+  const r = headRadius * k.r;
+  const jag = (v) => Math.abs(((v * 11) % 1) - 0.5) + Math.abs(((v * 7 + 0.4) % 1) - 0.5) - 0.5;
+  // From the edge of the opening (in front) round to the back, where the crown sags into its fold.
   const at = (grow) => (u, v) => {
     const th = mix(wide, Math.PI, u);
     const a = v * Math.PI * 2;
     const up = Math.sin(th) * Math.cos(a);
     const back = -Math.cos(th);
-    const q = (r + grow) * (1 + 0.1 * Math.max(0, up));
+    const front = (1 - u) ** 3;
+    const top = Math.max(0, Math.cos(a));
+    const q = r + grow;
+    const fold = Math.max(0, up + 0.25) ** 1.5 * Math.max(0, back) ** 2 * k.slack;
+    // (The lining stays well under the point.)
+    const point = k.peak * (1 + grow * 25) * top ** 5 * Math.exp(-(((th - 1.8) / 0.55) ** 2));
+    const arch = front * top ** 4 * k.arch;
+    const cheek =
+      front *
+      Math.max(0, Math.cos(Math.abs(Math.sin(a) < 0 ? a - Math.PI * 1.42 : a - Math.PI * 0.58) * 1.6)) ** 2 *
+      k.flare;
     return [
-      c[0] - back * q * 1.02 - peak * Math.max(0, up) * Math.max(0, back + 0.4) * 0.9,
-      c[1] + up * q * 1.14 + peak * 1.5 * Math.max(0, up) ** 5 * Math.max(0, 1 - Math.abs(back - 0.35) * 1.3),
-      c[2] + Math.sin(th) * Math.sin(a) * q,
+      c[0] - back * q * 1.04 - fold * 2.2 + arch * 0.7 - point * 0.35 + cheek * 0.4,
+      c[1] + up * q * 1.04 - fold * 0.5 + point + arch * (k.panels ? 0.6 : 0.3),
+      c[2] + Math.sin(th) * Math.sin(a) * q * (1 - k.narrow * (1 - u)) + Math.sign(Math.sin(a)) * cheek,
     ];
   };
   const on = () => [B.head, B.head, 1];
-  m.sheet(at(0), 14, 30, on, paint);
-  m.sheet(at(-0.014), 12, 24, on, () => ({ colour: inside, mat: [1, 0, 0, 0] }), { group: 'trim', flip: true });
+  const crown = (p, n, u, v) => (band && Math.cos(v * Math.PI * 2) > 0.975 ? band(p) : paint(p, n, u, v));
+  // Under flat panels lies a shell folded the same way: it carries the outline.
+  const folded = (grow) => (u, v) => {
+    const f = u * (FOLDS.length - 1);
+    const i = Math.min(FOLDS.length - 2, Math.floor(f));
+    return at(grow)(mix(FOLDS[i], FOLDS[i + 1], f - i), v);
+  };
+  if (k.panels) m.sheet(folded(-0.002), FOLDS.length - 1, 10, on, paint);
+  else m.sheet(at(0), 16, 48, on, crown);
+  m.sheet(k.panels ? folded(-0.024) : at(-0.014), 12, 30, on, HOLLOW, { group: 'trim', flip: true });
+  if (k.panels) {
+    panels(m, at(0), FOLDS, 10, on(), paint);
+    // The creases catch the light: over the crown to the point, and from the point down either side.
+    const crease = (pts) =>
+      tube(
+        m,
+        () => B.head,
+        pts.map(([u, v]) => at(0.001)(u, v)),
+        0.0042,
+        rim ?? paint,
+        'trim',
+        6,
+      );
+    crease([
+      [0, 0],
+      [0.2, 0],
+      [0.46, 0],
+      [0.72, 0],
+    ]);
+    for (const z of [1, 9])
+      crease([
+        [0.46, 0],
+        [0.46, z / 10],
+        [0.72, (z === 1 ? 2 : 8) / 10],
+      ]);
+  }
   // The opening's rolled edge.
-  const ring = Array.from({ length: 31 }, (_, i) => at(-0.005)(0, i / 30));
-  tube(m, () => B.head, ring, 0.0105, rim ?? paint, 'trim');
-  // The cloth goes on down over the shoulders.
-  const neck = (u, v) => {
+  const n = k.panels ? 10 : 48;
+  const ring = Array.from({ length: n + 1 }, (_, i) => at(k.panels ? 0 : -0.005)(0, i / n));
+  tube(m, () => B.head, ring, cut === 'regal' ? 0.0125 : 0.009, rim ?? paint, 'trim');
+  // The mantle over the shoulders.
+  const mantle = (u, v) => {
     const a = v * Math.PI * 2;
-    const q = mix(r * 0.72, 0.17, u);
+    const q = mix(headRadius * 0.89, k.drape, u ** 0.7) * (1 + (k.panels ? 0.05 : 0) * Math.sin(a * 8) * u);
     return [
       Math.cos(a) * q * 0.85 - 0.01,
-      mix(c[1] - r * 0.7, j.chest[1] - 0.05, u),
+      mix(c[1] - headRadius * 0.86, j.chest[1] - 0.02 - k.fall + Math.abs(Math.sin(a)) * k.fall * 0.3, u) -
+        k.torn * u * jag(v),
       Math.sin(a) * q * mix(1, 1.25, u),
     ];
   };
-  m.sheet(neck, 7, 26, (u) => [B.chest, B.head, 0.35 + 0.65 * u], paint, { flip: true });
+  m.sheet(
+    mantle,
+    9,
+    48,
+    (u) => [B.chest, B.head, 0.35 + 0.65 * u],
+    (p, n, u, v) => (u > 0.9 && (band ?? (k.torn && rim)) ? (band ?? rim)(p) : paint(p, n, u, v)),
+    { flip: true },
+  );
+  // The clasp at the throat.
+  if (k.panels && rim)
+    m.ball(B.chest, addv(mantle(0.35, 0), [0.012, 0, 0]), 0.024, rim, { group: 'trim', rows: 4, around: 4 });
+}
+
+/** A surface folded into flat panels, each lit as one plane: `rows` down it (u), `around` across it. Sits over a smooth shell that carries the outline. */
+function panels(m, at, rows, around, hang, paint) {
+  const middle = at(0.5, 0.25).map((x, i) => (x + at(0.5, 0.75)[i]) / 2);
+  for (let i = 0; i < rows.length - 1; i++)
+    for (let s = 0; s < around; s++) {
+      const q = [
+        at(rows[i], s / around),
+        at(rows[i], (s + 1) / around),
+        at(rows[i + 1], (s + 1) / around),
+        at(rows[i + 1], s / around),
+      ];
+      for (const tri of [
+        [q[0], q[1], q[2]],
+        [q[0], q[2], q[3]],
+      ]) {
+        const face = cross(sub(tri[1], tri[0]), sub(tri[2], tri[0]));
+        if (Math.hypot(...face) < 1e-7) continue;
+        let n = norm(face);
+        const out = sub(tri[0], middle);
+        if (n[0] * out[0] + n[1] * out[1] + n[2] * out[2] < 0) n = n.map((x) => -x);
+        m.groups.trim.push(
+          ...tri.map((p) => {
+            const { colour, mat } = paint(p, n, 0.5, 0.5);
+            return m.push(p, n, colour, mat, hang);
+          }),
+        );
+      }
+    }
 }
 
 /** A round tube through `points` (hair, horns, straps); `r` may be a function of how far along (0..1). */

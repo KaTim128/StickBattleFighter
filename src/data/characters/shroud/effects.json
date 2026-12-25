@@ -12,7 +12,7 @@
   "flashColour": "#ff3b3b",
   "shakeScale": 1,
   "hitstopScale": 1,
-  "head": "mask",
+  "head": "hood",
   "body": "cloak",
   "held": "knife"
 }

@@ -33,8 +33,8 @@ export const COLOSSEUM_OPPONENT_START = { x: C + 7, y: C + 0.5 };
 /** The least a start spot may be from any prop's footprint, metres: the circle is 2.2 m, plus a margin. */
 export const COLOSSEUM_START_CLEAR_M = 2.4;
 
-const STONE = 0x8c8f93;
-const STONE_LINE = 0x777a7f;
+const STONE = 0x8d7766;
+const STONE_LINE = 0x66523f;
 
 /** Short straight pieces along the circle, overlapping a little so no gap shows on the bend. */
 function ring(): WallRect[] {

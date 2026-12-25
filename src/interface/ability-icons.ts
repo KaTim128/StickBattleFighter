@@ -109,9 +109,9 @@ const tongue = (x: number, y: number, h: number, w: number) =>
 /** A knife along +x from (0,0), length ~34, inside a transform. */
 const KNIFE = `<path d="M10 -3.4 H26 L36 0 L26 3.4 H10 Z" fill="url(#st)" stroke="#20242c" stroke-width="1.1" stroke-linejoin="round"/><path d="M12 -1.8 H26 L33 0" stroke="#fff" stroke-width=".9" fill="none" opacity=".9"/><rect x="7.5" y="-5.2" width="3" height="10.4" rx="1.2" fill="#9aa3b2" stroke="#20242c" stroke-width=".8"/><rect x="-3" y="-3" width="11" height="6" rx="2.6" fill="url(#sh)" stroke="#000" stroke-width="1"/>`;
 
-/** A hooded white mask (Shroud) centred at (x, y), scale s. */
-const MASKED = (x: number, y: number, s: number) =>
-  `<g transform="translate(${x} ${y}) scale(${s})" filter="url(#ds)"><path d="M-11 12 C-12 -2 -8 -12 0 -14 C8 -12 12 -2 11 12 Z" fill="#0b0b10" stroke="#000" stroke-width="1"/><ellipse cx="0" cy="0" rx="5.8" ry="8.2" fill="#f1eee7" stroke="#8f8a80" stroke-width=".8"/><ellipse cx="-1.2" cy="-3.6" rx="2.6" ry="1.4" fill="#fff"/><path d="M-3 -1 L2.8 -2.3 L2.4 -0.9 Z" fill="#101014"/><rect x="0.4" y="4.2" width="2.4" height="1" rx=".5" fill="#101014"/></g>`;
+/** Shroud's empty hood centred at (x, y), scale s. */
+const HOOD = (x: number, y: number, s: number) =>
+  `<g transform="translate(${x} ${y}) scale(${s})" filter="url(#ds)"><path d="M-11 12 L-11.5 0 L-7 -9 L-1 -14.5 L7 -10 L11.5 -1 L11 12 Z" fill="#3a0c16" stroke="#000" stroke-width="1" stroke-linejoin="round"/><path d="M-7 -9 L-1 -14.5 L7 -10 L0 -8.5 Z" fill="#64182a"/><path d="M0 -8.5 L6 -5 L7.5 2 L4 9 L-3 9 L-6.5 3 L-5.5 -4 Z" fill="#050307" stroke="#ff3a46" stroke-width="1.3" stroke-linejoin="round"/></g>`;
 
 /** A small bat silhouette (Vesper's icons): body, two scalloped wings, ears. */
 const bat = (x: number, y: number, k: number, rot = 0, fill = '#1a0610'): string =>
@@ -614,23 +614,23 @@ export const ABILITY_ICONS: Readonly<Record<string, string>> = {
     `<circle cx="32" cy="18" r="9" fill="url(#sl)" filter="url(#gl)"/><g filter="url(#ds)"><path d="M8 42 L28 22" stroke="#2a241c" stroke-width="6" stroke-linecap="round"/><path d="M8 42 L28 22" stroke="url(#bn)" stroke-width="3.6" stroke-linecap="round"/></g><circle cx="30" cy="16" r="3.4" fill="#fff" opacity=".85"/>`,
   ),
   // ---------------- Shroud (blood and shadow) ----------------
-  // Bloodfade: a knife driven in with a burst of blood, the mask springing away behind a back arrow.
+  // Bloodfade: a knife driven in with a burst of blood, the hood springing away behind a back arrow.
   bloodfade: icon(
     'shade',
     rays(36, 26, 12, '#ffd0c8', 0.16),
-    `<circle cx="38" cy="28" r="7" fill="#a30d16" opacity=".85" filter="url(#gl)"/><circle cx="44" cy="22" r="2.4" fill="#e5242e"/><circle cx="46" cy="32" r="1.8" fill="#e5242e"/><circle cx="40" cy="38" r="1.6" fill="#a30d16"/><g opacity=".9">${MASKED(16, 24, 0.9)}</g><path d="M14 42 L6 42 M6 42 L10 38 M6 42 L10 46" stroke="#c9cfdc" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".8"/><g transform="translate(26 30) rotate(-8) scale(.5)" filter="url(#ds)">${KNIFE}</g>`,
+    `<circle cx="38" cy="28" r="7" fill="#a30d16" opacity=".85" filter="url(#gl)"/><circle cx="44" cy="22" r="2.4" fill="#e5242e"/><circle cx="46" cy="32" r="1.8" fill="#e5242e"/><circle cx="40" cy="38" r="1.6" fill="#a30d16"/><g opacity=".9">${HOOD(16, 24, 0.9)}</g><path d="M14 42 L6 42 M6 42 L10 38 M6 42 L10 46" stroke="#c9cfdc" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".8"/><g transform="translate(26 30) rotate(-8) scale(.5)" filter="url(#ds)">${KNIFE}</g>`,
   ),
-  // Stalker Lunge: the masked figure darting forward, three red stab marks ahead of the knife.
+  // Stalker Lunge: the hooded figure darting forward, three red stab marks ahead of the knife.
   'stalker-lunge': icon(
     'shade',
     rays(34, 22, 12, '#ffd0c8', 0.14),
-    `<path d="M6 40 C14 30 28 24 44 24" stroke="#ec2a34" stroke-width="4" fill="none" stroke-linecap="round" filter="url(#gl)" opacity=".9"/>${MASKED(20, 22, 1)}<g transform="translate(28 30) rotate(-12) scale(.5)" filter="url(#ds)">${KNIFE}</g><g fill="#e5242e"><circle cx="48" cy="18" r="2"/><circle cx="52" cy="24" r="2"/><circle cx="48" cy="30" r="2"/></g>`,
+    `<path d="M6 40 C14 30 28 24 44 24" stroke="#ec2a34" stroke-width="4" fill="none" stroke-linecap="round" filter="url(#gl)" opacity=".9"/>${HOOD(20, 22, 1)}<g transform="translate(28 30) rotate(-12) scale(.5)" filter="url(#ds)">${KNIFE}</g><g fill="#e5242e"><circle cx="48" cy="18" r="2"/><circle cx="52" cy="24" r="2"/><circle cx="48" cy="30" r="2"/></g>`,
   ),
-  // Behind You: the mask rising out of shadow, a knife raised.
+  // Behind You: the hood rising out of shadow, a knife raised.
   'behind-you': icon(
     'shade',
     swirl('#9a9aae', 0.4),
-    `${MASKED(22, 24, 1.25)}<g transform="translate(30 36) rotate(-62) scale(.55)" filter="url(#ds)">${KNIFE}</g>`,
+    `${HOOD(22, 24, 1.25)}<g transform="translate(30 36) rotate(-62) scale(.55)" filter="url(#ds)">${KNIFE}</g>`,
   ),
   // Goliath (owner, 03/12/2026): bronze fists and shields on an earth backdrop.
   // Unbreakable Instinct: a big hand closing round an incoming fist.
@@ -681,11 +681,11 @@ export const ABILITY_ICONS: Readonly<Record<string, string>> = {
     swirl('#e8dcff', 0.35),
     `<path d="M12 33 C14 18 22 40 26 24 C28 14 34 20 35 15" stroke="#c9a6ff" stroke-width="3.2" fill="none" stroke-linecap="round" filter="url(#gl)"/><path d="M12 33 C14 18 22 40 26 24 C28 14 34 20 35 15" stroke="#fbf6ff" stroke-width="1.2" fill="none" stroke-linecap="round" opacity=".85"/><circle cx="11" cy="34" r="7.5" fill="url(#sl)" stroke="#1a0826" stroke-width="1.4" filter="url(#gl)"/><circle cx="36" cy="14" r="6" fill="none" stroke="#e8dcff" stroke-width="2.4" filter="url(#gl)"/><circle cx="36" cy="14" r="2.4" fill="#fbf6ff"/><ellipse cx="8.5" cy="30.5" rx="2.8" ry="1.8" fill="#fff" opacity=".7"/>`,
   ),
-  // Death Mark (Shroud, 20/11/2026): a red sigil, a ringed eye with a blade through it, over the masked hunter.
+  // Death Mark (Shroud, 20/11/2026): a red sigil, a ringed eye with a blade through it, over the hooded hunter.
   'death-mark': icon(
     'blood',
     rays(24, 22, 14, '#ffd0c8', 0.18),
-    `<g opacity=".85">${MASKED(24, 30, 1.1)}</g><g filter="url(#gl)" fill="none" stroke-linecap="round"><circle cx="24" cy="15" r="9" stroke="#fff0ee" stroke-width="3.4"/><path d="M24 4 L24 26 M16 9 L32 21 M32 9 L16 21" stroke="#fff0ee" stroke-width="2.6"/></g><g fill="none" stroke-linecap="round"><circle cx="24" cy="15" r="9" stroke="#ec2a34" stroke-width="1.8"/><path d="M24 4 L24 26 M16 9 L32 21 M32 9 L16 21" stroke="#ec2a34" stroke-width="1.4"/></g>`,
+    `<g opacity=".85">${HOOD(24, 30, 1.1)}</g><g filter="url(#gl)" fill="none" stroke-linecap="round"><circle cx="24" cy="15" r="9" stroke="#fff0ee" stroke-width="3.4"/><path d="M24 4 L24 26 M16 9 L32 21 M32 9 L16 21" stroke="#fff0ee" stroke-width="2.6"/></g><g fill="none" stroke-linecap="round"><circle cx="24" cy="15" r="9" stroke="#ec2a34" stroke-width="1.8"/><path d="M24 4 L24 26 M16 9 L32 21 M32 9 L16 21" stroke="#ec2a34" stroke-width="1.4"/></g>`,
   ),
   // Rending Flurry: three crossing slashes of blood.
   'rending-flurry': icon(
@@ -693,11 +693,11 @@ export const ABILITY_ICONS: Readonly<Record<string, string>> = {
     rays(24, 24, 12, '#ffd0c8', 0.14),
     `<g filter="url(#gl)" stroke-linecap="round" fill="none"><path d="M8 10 C18 18 28 26 40 36" stroke="#fff0ee" stroke-width="4.4"/><path d="M5 24 C17 26 29 28 43 26" stroke="#fff0ee" stroke-width="3.6"/><path d="M10 38 C20 30 30 22 40 10" stroke="#fff0ee" stroke-width="4"/></g><g stroke-linecap="round" fill="none"><path d="M8 10 C18 18 28 26 40 36" stroke="#ec2a34" stroke-width="2"/><path d="M5 24 C17 26 29 28 43 26" stroke="#ec2a34" stroke-width="1.6"/><path d="M10 38 C20 30 30 22 40 10" stroke="#ec2a34" stroke-width="1.8"/></g>`,
   ),
-  // Hunting Frenzy: the masked hunter wreathed in red, blood dripping.
+  // Hunting Frenzy: the hooded hunter wreathed in red, blood dripping.
   'hunting-frenzy': icon(
     'blood',
     rays(24, 22, 16, '#ffd0c8', 0.24),
-    `${MASKED(24, 25, 1.35)}<g fill="#7a0a10" stroke="#3a0306" stroke-width=".6"><path d="M9 30 C9 33 11 34 11 34 C11 34 13 33 13 30 C13 28 11 26 11 26 C11 26 9 28 9 30 Z"/><path d="M35 36 C35 39 37 40 37 40 C37 40 39 39 39 36 C39 34 37 32 37 32 C37 32 35 34 35 36 Z"/></g>`,
+    `${HOOD(24, 25, 1.35)}<g fill="#7a0a10" stroke="#3a0306" stroke-width=".6"><path d="M9 30 C9 33 11 34 11 34 C11 34 13 33 13 30 C13 28 11 26 11 26 C11 26 9 28 9 30 Z"/><path d="M35 36 C35 39 37 40 37 40 C37 40 39 39 39 36 C39 34 37 32 37 32 C37 32 35 34 35 36 Z"/></g>`,
   ),
   // ---------------- Vexoris (toxic green) ----------------
   // Karate combo: a gloved fist and a kick leaving green streaks.

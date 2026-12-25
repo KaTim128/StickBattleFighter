@@ -67,10 +67,12 @@ Take the presentation from it, not the office layout.
 - Blood is dark red with directional sprays (Shroud).
 - Effects are presentation only and never decide hits.
 
-## Graphic Black: the inked look (25/12/2026, TD-413)
-- Colours are muted and overcast: weathered browns, slate greys, olive and ochre, off-white paper for lights, ink `#121010` for blacks.
-- One key light from the upper left. The lit side is warm and matt; the shadow side falls into solid ink.
-- Ink goes where a brush would press: under overhangs, along the floor, down the shadowed edge, where limbs overlap. Never an even line round every shape.
-- Hatching sits only where light turns to shadow, in clusters.
-- Floor shadows are one hard-edged shape. No soft blobs, no gloss, no neon halo.
-- Variation is seeded from the thing itself, so nothing flickers. All numbers live at the top of `src/rendering/graphic-black.ts`.
+## Painted light (25/12/2026, TD-416; replaces the inked look of TD-413)
+- Colours are rich, never neon. Keep each fighter's own colours; depth comes from light and shade, not from a brighter palette.
+- One sun from the upper left. Lit sides are warm; shade leans to violet and stays colourful.
+- Floor shadows are soft and layered, and darkest where the thing touches the floor.
+- Outlines are nearly black and heavier on the shaded side. Dark fighters keep a thin rim of light.
+- Fighters stand out from furniture, and furniture from the floor: floors are the calmest and least saturated surface.
+- Magic glows: bright core, dark edge, soft halo, light on the floor.
+- Hoods sit low and close to the head, and are dark and empty. Each hooded fighter has a cut of their own.
+- No filter over the whole picture for brightness or saturation. Numbers live in `src/rendering/painted-light.ts`.

@@ -261,7 +261,7 @@ export const RUINED_BLOCKS: readonly {
 
 const ZONES: readonly FloorZone[] = [
   // The base ground is cracked asphalt; the wide paving, the plaza and the overgrown patches lie over it.
-  { x0: 0, y0: 0, x1: RUINED_CITY_WIDTH_M, y1: RUINED_CITY_HEIGHT_M, floor: 0x6c6e70, lines: null, lineSpacingM: 1 },
+  { x0: 0, y0: 0, x1: RUINED_CITY_WIDTH_M, y1: RUINED_CITY_HEIGHT_M, floor: 0x656a74, lines: null, lineSpacingM: 1 },
   // Paving on every side of the crossing: four wide blocks the roads run between.
   ...[
     [0, 0, CROSS_STREET.x0, AVENUE.y0],
@@ -273,19 +273,19 @@ const ZONES: readonly FloorZone[] = [
     y0: y0!,
     x1: x1!,
     y1: y1!,
-    floor: 0x9b978c,
-    lines: 0x827e74,
+    floor: 0xa99b80,
+    lines: 0x85775e,
     lineSpacingM: 1.8,
   })),
   // Overgrown patches: the grass has pushed up through the paving.
-  { x0: 5, y0: 6, x1: 16, y1: 11, floor: 0x6f8248, lines: null, lineSpacingM: 1 },
-  { x0: 24, y0: 14, x1: 32, y1: 18, floor: 0x72864a, lines: null, lineSpacingM: 1 },
-  { x0: 60, y0: 3, x1: 72, y1: 8, floor: 0x6e8149, lines: null, lineSpacingM: 1 },
-  { x0: 70, y0: 17, x1: 78, y1: 22, floor: 0x72864a, lines: null, lineSpacingM: 1 },
-  { x0: 8, y0: 46, x1: 18, y1: 51, floor: 0x6f8248, lines: null, lineSpacingM: 1 },
-  { x0: 34, y0: 52, x1: 48, y1: 58, floor: 0x70844a, lines: null, lineSpacingM: 1 },
-  { x0: 70, y0: 56, x1: 80, y1: 62, floor: 0x72864a, lines: null, lineSpacingM: 1 },
-  { x0: 100, y0: 44, x1: 110, y1: 50, floor: 0x6f8248, lines: null, lineSpacingM: 1 },
+  { x0: 5, y0: 6, x1: 16, y1: 11, floor: 0x64873a, lines: null, lineSpacingM: 1 },
+  { x0: 24, y0: 14, x1: 32, y1: 18, floor: 0x688c3c, lines: null, lineSpacingM: 1 },
+  { x0: 60, y0: 3, x1: 72, y1: 8, floor: 0x62853a, lines: null, lineSpacingM: 1 },
+  { x0: 70, y0: 17, x1: 78, y1: 22, floor: 0x688c3c, lines: null, lineSpacingM: 1 },
+  { x0: 8, y0: 46, x1: 18, y1: 51, floor: 0x64873a, lines: null, lineSpacingM: 1 },
+  { x0: 34, y0: 52, x1: 48, y1: 58, floor: 0x668a3b, lines: null, lineSpacingM: 1 },
+  { x0: 70, y0: 56, x1: 80, y1: 62, floor: 0x688c3c, lines: null, lineSpacingM: 1 },
+  { x0: 100, y0: 44, x1: 110, y1: 50, floor: 0x64873a, lines: null, lineSpacingM: 1 },
 ];
 
 export const RUINED_CITY: ArenaLayout = {
@@ -301,7 +301,7 @@ export const RUINED_CITY: ArenaLayout = {
   fightStartGapM: 12,
   look: {
     background: 0xc9d1d4,
-    floor: 0x6c6e70,
+    floor: 0x656a74,
     floorLines: null,
     floorLineSpacingM: 2,
     wall: CONCRETE,

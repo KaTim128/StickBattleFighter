@@ -1,6 +1,7 @@
 import type { Graphics } from 'pixi.js';
 import type { Bull } from '../abilities/ink-world';
 import { smoothPath } from '../rendering/ink-parts';
+import { SHADOW, SOFT_CAST } from '../rendering/painted-light';
 
 type Point = { x: number; y: number };
 type Project = (x: number, y: number, z?: number) => Point;
@@ -17,14 +18,14 @@ type Solid = { x: number; y: number; z: number };
  * speed dips and the head tosses up before it builds again.
  */
 const DARK = 0x1c1108;
-const SHADE = 0x2e1c0d;
-const FUR = 0x452912;
-const GOLD = 0x56361a;
-const LIT = 0x7a5428;
-const MANE = 0x3a2210;
-const HORN = 0xe3d7b2;
+const SHADE = 0x2a1409;
+const FUR = 0x50290e;
+const GOLD = 0x744316;
+const LIT = 0xa8742c;
+const MANE = 0x40200b;
+const HORN = 0xf0e0b0;
 const HORN_TIP = 0x7a6a48;
-const PAINT = 0xb3261c;
+const PAINT = 0xcc2418;
 /** The trunk's cross-sections along the spine: forward, centre height, half height, half width. */
 const PROFILE: readonly (readonly [number, number, number, number])[] = [
   [-1.4, 1.05, 0.26, 0.3],
@@ -230,7 +231,11 @@ export function drawBison(f: Graphics, g: Graphics, P: Project, b: Bull, t: numb
   }
   if (pawing && b.arc.locked) warnPath(f, b, alpha);
   // Its shadow lies under it, stretched the way it faces (the floor layer is drawn in map metres, not screen places).
-  f.poly(floorOval(b.x, b.y, hx, hy, 1.5 * Z, 0.65 * Z)).fill({ color: 0x000000, alpha: 0.3 * alpha });
+  for (const [wide, dark] of SOFT_CAST)
+    f.poly(floorOval(b.x, b.y, hx, hy, 1.75 * wide * Z, 0.85 * wide * Z)).fill({
+      color: SHADOW,
+      alpha: dark * 1.25 * alpha,
+    });
 
   // Everything solid is built from 3D ellipsoids, so it has the same volume from every side (owner, 22/12/2026: flat cross-sections vanished when seen edge-on).
   // The camera-facing silhouette of each is worked out from the projection itself.
@@ -405,6 +410,7 @@ export function drawBison(f: Graphics, g: Graphics, P: Project, b: Bull, t: numb
       for (const [fw, c, h, w] of trunk) solid(fw, c, 0, 0.345, w + 0.032, h + 0.032, DARK);
       for (const [fw, c, h, w] of trunk) solid(fw, c, 0, 0.32, w, h, FUR);
       for (const [fw, c, h, w] of trunk) solid(fw, c - h * 0.45, 0, 0.24, w * 0.8, h * 0.42, SHADE); // the belly in shadow
+      for (const [fw, c, h, w] of trunk) solid(fw, c - h * 0.7, 0, 0.2, w * 0.6, h * 0.24, DARK, alpha * 0.5); // no light reaches under it
       for (const [fw, c, h, w] of trunk) solid(fw, c + h * 0.42, 0, 0.2, w * 0.6, h * 0.45, GOLD); // light along the back
       for (const [fw, c, h, w] of trunk)
         if (fw > 0 && fw < 1) solid(fw, c + h * 0.6, 0, 0.14, w * 0.35, h * 0.28, LIT, alpha * 0.85); // the hump

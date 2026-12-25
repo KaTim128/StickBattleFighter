@@ -8,7 +8,7 @@ import type { FighterDef } from '../data/fighters/fighter-def';
 import type { SelectStance } from '../data/presentation/select-stances';
 import { figuresReady } from './figure3d/figure-model';
 import { PROPS } from './figure3d/prop-rack';
-import { seeded } from './graphic-black';
+import { seeded } from './painted-light';
 import { drawPortraitProps } from './portrait-props';
 import { PREMIUM_SKINS } from './premium-model';
 import { StickmanView } from './stickman-view';
@@ -64,8 +64,8 @@ export function heroPose(def: FighterDef): Pose {
     rotten: hold(62, 18, 92, -14, -14),
     // A fist raised out of broken ground.
     stone: hold(34, 96, 60, 80, 2),
-    // One pom-pom high, one on the hip.
-    cheer: hold(152, 14, -42, 104, 5),
+    // One pom-pom high, one on the hip. The far arm is the raised one, so nothing crosses her face (owner, 25/12/2026).
+    cheer: hold(-42, 104, 112, 34, 5),
     // Two straight fingers striking for the point, needles ready by his shoulder.
     doctor: hold(-6, 112, 84, 84, -4),
     // Bent over the staff in his hands, face clear of them.
@@ -75,15 +75,15 @@ export function heroPose(def: FighterDef): Pose {
     // The staff held aside.
     robe: hold(95, 35, 28, 62, 4),
     // The knife raised beside the mask.
-    cloak: hold(112, 62, -30, 60, -8),
+    cloak: hold(92, 74, -30, 60, -8),
     // A textbook guard.
     solid: hold(55, 110, 30, 120, 4),
     // Tomahawk low and out, so the blade stays clear of his face.
     hunter: hold(45, 52, -25, 110, 4),
     // Both hands on the hilt at the end of the cut.
     samurai: hold(52, 58, 38, 72, -4),
-    // A blade of crystal grown from the fist and raised.
-    crystal: hold(44, 118, 28, 128, 4),
+    // Shards called up out of an open hand, the other fist drawn back (owner, 25/12/2026: no big weapon in his portrait).
+    crystal: hold(46, 66, -38, 82, 5),
     // Both palms open under the stones he lifts.
     psychic: hold(26, 92, 64, 84, 6),
     // Time in the palm of his hand.
@@ -161,7 +161,6 @@ function placeFighter(def: FighterDef): Slot {
   const style = bodyStyleOf(def);
   if (style === 'doctor') view.fingerSize = 1.05;
   if (style === 'winged') view.wingSpread = 1;
-  if (style === 'crystal') view.weapon = { kind: 'longsword', form: 1 };
   view.draw(pose, 1, 0);
   let lead = 0;
   if (premium) {
@@ -178,7 +177,7 @@ function placeFighter(def: FighterDef): Slot {
   const k = bodyK * roomK;
   const left = Math.min(head.x - 0.34 * k, Math.min(near.x, far.x) - 0.12);
   const right = Math.max(head.x + 0.4 * k, Math.max(near.x, far.x) + 0.12 + lead);
-  const top = Math.min(head.y - 0.3 * k, Math.min(near.y, far.y) - 0.18);
+  const top = Math.min(head.y - 0.3 * k, Math.min(near.y, far.y) - (look?.overHandM ?? 0.18));
   const frameM = Math.max(PREMIUM_FRAME_M * k, right - left);
   return { view, cx: (left + right) / 2, cy: top + frameM / 2, frameM };
 }
@@ -258,16 +257,18 @@ interface PremiumLook {
   readonly frame: string;
   /** Extra room round a figure that would otherwise crowd the card (hood and staff, pom-poms, headdress); 1 where none is needed. */
   readonly roomK?: number;
+  /** Room kept above the higher hand, metres, when it holds something big up (0.18 otherwise). */
+  readonly overHandM?: number;
 }
 const PREMIUM: Readonly<Record<string, PremiumLook>> = {
   magma: { deep: '#120403', mid: '#5a1306', glow: '#ff6a1a', spark: '#ffc24a', frame: '#ffb347' },
   muscle: { deep: '#05080d', mid: '#16263c', glow: '#3aa8ff', spark: '#cfeaff', frame: '#7fd4ff' },
   robe: { deep: '#030205', mid: '#180a24', glow: '#4f1d85', spark: '#d9b8ff', frame: '#7b3fc4', roomK: 1.24 },
-  cloak: { deep: '#040304', mid: '#2a0608', glow: '#c0141e', spark: '#ff8a8a', frame: '#e5242e' },
+  cloak: { deep: '#040304', mid: '#2a0608', glow: '#c0141e', spark: '#ff8a8a', frame: '#e5242e', roomK: 1.12 },
   solid: { deep: '#0b0d12', mid: '#2b3240', glow: '#ffb000', spark: '#fff0b0', frame: '#ffc83a' },
   soldier: { deep: '#050a04', mid: '#14310c', glow: '#4fd81c', spark: '#d5ff9a', frame: '#7dff3a' },
   winged: { deep: '#06101c', mid: '#1c3a5c', glow: '#8fc4f4', spark: '#ffffff', frame: '#bfe2ff' },
-  crystal: { deep: '#07041a', mid: '#241a5e', glow: '#7b5cff', spark: '#e9e2ff', frame: '#9f8cff' },
+  crystal: { deep: '#050218', mid: '#1a1470', glow: '#2f7dff', spark: '#d6f0ff', frame: '#9f8cff', roomK: 1.12 },
   temporal: { deep: '#070c10', mid: '#1c2a33', glow: '#19b8d6', spark: '#f0fdff', frame: '#b98a4a' },
   sonic: { deep: '#04090c', mid: '#0f2a33', glow: '#19c4e0', spark: '#eafcff', frame: '#7ae8ff' },
   mechanic: { deep: '#0b0c0e', mid: '#2a2d33', glow: '#ff7a1a', spark: '#ffd9a0', frame: '#ff9a3c' },
@@ -294,7 +295,15 @@ const PREMIUM: Readonly<Record<string, PremiumLook>> = {
   // Crazella (11/12/2026): a hot pink stage backdrop with a soft rose spotlight.
   // Aquaris (16/12/2026): a deep ocean backdrop with cyan light.
   tide: { deep: '#020c1c', mid: '#0b3a78', glow: '#3fb8ff', spark: '#e6fbff', frame: '#5fd0ff' },
-  cheer: { deep: '#14040c', mid: '#6a1d44', glow: '#ff6fa8', spark: '#fff0f6', frame: '#ff9ec7', roomK: 1.2 },
+  cheer: {
+    deep: '#14040c',
+    mid: '#6a1d44',
+    glow: '#ff6fa8',
+    spark: '#fff0f6',
+    frame: '#ff9ec7',
+    roomK: 1.24,
+    overHandM: 0.36,
+  },
   // Kahrok and Dr. Puncture (owner, 22/12/2026): coloured backdrops like every other fighter; earth for the hunter, clinic teal for the doctor.
   hunter: { deep: '#140a03', mid: '#5a3414', glow: '#d98a3c', spark: '#ffe6c0', frame: '#e8a85a', roomK: 1.28 },
   doctor: { deep: '#03100f', mid: '#0f3d3a', glow: '#2fbfa5', spark: '#d8fff4', frame: '#8ff0d8' },

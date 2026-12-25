@@ -43,7 +43,7 @@ describe('Shroud', () => {
   it('is a hunched knife fighter: bent over at rest and walking, with a mask, a robe and a knife', async () => {
     const { scene, scenes } = await setup({ x: 10, y: 10 }, { x: 20, y: 10 });
     const d = scene.playerFighter.def;
-    expect(d.effects.head).toBe('mask');
+    expect(d.effects.head).toBe('hood');
     expect(d.effects.body).toBe('cloak');
     expect(d.effects.held).toBe('knife');
     const bones = d.bones;

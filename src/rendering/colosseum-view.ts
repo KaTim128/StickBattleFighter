@@ -106,12 +106,12 @@ function floorDressing(round: { cx: number; cy: number; radiusM: number }): Grap
       }
       g.poly(pts).fill({ color: colour, alpha });
     };
-    layer(1.3, 0xcdbd95, 0.08);
-    layer(1.15, 0xd3c39b, 0.11);
-    layer(1.0, 0xd9c8a0, 0.14);
-    layer(0.82, 0xdfd0a8, 0.16);
-    layer(0.64, 0xe5d8b4, 0.17);
-    layer(0.42, 0xece0c0, 0.15);
+    layer(1.3, 0xd0ac6c, 0.08);
+    layer(1.15, 0xd8b574, 0.11);
+    layer(1.0, 0xdfbd7d, 0.14);
+    layer(0.82, 0xe6c78a, 0.16);
+    layer(0.64, 0xedd29b, 0.17);
+    layer(0.42, 0xf4ddae, 0.15);
     // A darker, thin lee side along the lower edge, as if the drift had height.
     g.ellipse(bx + size * 0.12, by + size * 0.5, size * 0.95, size * 0.2).fill({ color: 0x8a7a58, alpha: 0.07 });
     // Grit: fine light and dark specks, dense in the middle and thinning out past the edge.
@@ -180,16 +180,16 @@ function floorDressing(round: { cx: number; cy: number; radiusM: number }): Grap
       g.lineTo(x, y);
       if (rand() < 0.3) forks.push({ x, y });
     }
-    g.stroke({ width: 0.035, color: 0x56595d, alpha: 0.75, join: 'round' });
+    g.stroke({ width: 0.035, color: 0x5a4433, alpha: 0.75, join: 'round' });
     for (const f of forks) {
       const d2 = dir + (rand() < 0.5 ? 1 : -1) * (0.6 + rand() * 0.6);
       g.moveTo(f.x, f.y)
         .lineTo(f.x + Math.cos(d2) * (0.3 + rand() * 0.5), f.y + Math.sin(d2) * (0.3 + rand() * 0.5))
-        .stroke({ width: 0.025, color: 0x56595d, alpha: 0.65 });
+        .stroke({ width: 0.025, color: 0x5a4433, alpha: 0.65 });
     }
   }
   // A faint, worn ring where the fighters' circle was once marked in the sand.
-  g.circle(cx, cy, R * 0.52).stroke({ width: 0.12, color: 0xd9c8a0, alpha: 0.1 });
+  g.circle(cx, cy, R * 0.52).stroke({ width: 0.12, color: 0xdfbd7d, alpha: 0.1 });
   return g;
 }
 

@@ -2,6 +2,12 @@
 
 Persistent record of project state. Update after every meaningful piece of work (`/session-checkpoint`). **Never mark unverified work complete.**
 
+## Batch 25/12/2026: painted light, hoods, Shroud without a mask (TD-416)
+- Richer colour, light, shadow and depth for fighters, animals, furniture, walls, floors and abilities, without a filter over the picture. Darker outlines. Three hood styles, all low. Shroud's mask is gone everywhere, also in the menu picture. Prismor's portrait shows shards instead of his weapon; Stacey's face is clear.
+- Files: `painted-light.ts`, `scene-light-filter.ts`, `floor-light.ts`, `figure-mesh.ts`, `iso-draw.ts`, `prism.ts`, `body-volume.ts`, arena views and arena colours, `beast-view.ts`, `bison-vfx.ts`, `ability-vfx.ts`, `portraits.ts`, `portrait-props.ts`, `scripts/models/`, `assets/models/`, `title-menu.webp`. Tests: `painted-light.test.ts`.
+- Not checked: a real phone, two real online players.
+- **Next:** Mimic's animals and the bison in 3D, then ability effects, furniture, arenas, menus.
+
 ## Batch 25/12/2026: portraits drawn faster
 - The 3D bodies made the picker's portraits slow without a GPU (1.7 s to 12.3 s for the whole roster), which failed two phone browser tests. Each read now draws only its own fighters, the bodies are fetched together, and cards fill a few at a time: 5.0 s, first cards after the first batch. Files: `portraits.ts`, `bootstrap.ts`, `front-end.spec.ts`.
 

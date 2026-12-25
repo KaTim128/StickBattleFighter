@@ -3053,7 +3053,7 @@ Follow-up (owner 17/12/2026): the player and the opponent each get a circle (gol
 
 Addition (owner, later on 25/12/2026): Mimic's old man has no muscles and no facial features: a plain round stickman head and plain limbs with only a white beard and long eyebrows.
 
-## TD-413: Graphic Black, one inked graphic-novel look for fighters, furniture and arenas (25/12/2026) — ACCEPTED
+## TD-413: Graphic Black, one inked graphic-novel look for fighters, furniture and arenas (25/12/2026) — palette, hatching and ink shadows superseded by TD-416
 
 **Context:** the owner asked for the hand-painted, inked look of a modern graphic novel over fighters, furniture and arena surfaces, inside the current renderer, with no change to gameplay, plus a pose of its own for every fighter's portrait.
 
@@ -3101,3 +3101,20 @@ Addition (owner, later on 25/12/2026): Mimic's old man has no muscles and no fac
 **Alternatives:** one file per item (more requests for 28 small models); hanging items on the hand bone (they would no longer follow the drawn lines exactly).
 
 **Trade-offs:** every fight loads the whole item file once. Thrown items in flight, Kenshiro's effects, the skeletons' swords and shields, chains and bow strings are still flat. Presentation only: protocol stays 131.
+
+## TD-416: Painted light: richer colour, light, shadow and depth (25/12/2026) — ACCEPTED
+
+**Context:** the owner asked for more contrast, saturation, lighting, shadow and depth in the whole game, by better light and materials and not by a global filter, with designs, animation and combat unchanged. Follow-ups: low hoods that differ from each other, darker outlines, a better Prismor portrait without his weapon, Stacey's face clear in hers, and no mask on Shroud.
+
+**Decision:**
+- `src/rendering/painted-light.ts` (was `graphic-black.ts`) holds one sun from the upper left: warm on the lit side, violet in the shade, so colours deepen in shadow instead of greying. Hatching and paper grain are gone. The outline is nearly black and heavier.
+- Fighters: cast shadow from the body itself plus a dark contact shadow. Furniture and walls: soft layered shadows, dark contact lines, own materials. Arena floors: `floor-light.ts` tones boards and slabs, adds wear, a pool of light and dark edges; drawn once.
+- `scene-light-filter.ts` only bends the air round heavy spells and shapes the light; it does not raise saturation or brightness over the picture.
+- Abilities: an additive glow layer, bright cores with a dark edge, and light on the floor under shots. Skipped at Low lighting.
+- Animals and the bison: richer hides, dark underside, sunlit back.
+- Hoods (`HOODS` in `scripts/models/parts.mjs`): Shroud's is tight and sharp, Necro's a faceted, ragged mourning hood, the Sorcerer's smooth with a gold band and a stone. All are low, and all are dark and empty inside. Shroud's white mask is gone from the model, the flat drawing, his ability icons, his lore text and the main menu picture; two red slits still burn in the hood while his Death Mark is charged (flat drawing only).
+- Portraits: Prismor raises floating shards; Stacey lifts her far arm.
+
+**Alternatives:** a saturation and contrast filter over the picture (ruled out by the owner; it also bleaches effects); real-time lights per arena (too slow on phones).
+
+**Trade-offs:** Mimic's animals, the bison, effects, furniture and arenas are still drawn flat with painted shading. Presentation only: protocol stays 131.

@@ -14,6 +14,7 @@ import {
 } from '../data/presentation/beast-bodies';
 import type { BeastPose } from './beast-pose';
 import { type Affine, Skeleton } from './beast-skeleton';
+import { vivid } from './painted-light';
 import { ISO_C, ISO_T } from './projection';
 
 /**
@@ -382,7 +383,7 @@ class Brush {
   }
 
   /** One tone along a chain, set above or below its middle. */
-  private band(slices: readonly Slice[], rise: number, high: number, wide: number, tone: Tone): void {
+  private band(slices: readonly Slice[], rise: number, high: number, wide: number, tone: Tone, alpha = 1): void {
     for (const s of slices)
       this.solid(
         this.bone(s.a, s.b, s.k),
@@ -391,7 +392,7 @@ class Brush {
         s.high * high,
         s.wide * wide,
       );
-    this.fill(tone);
+    this.fill(tone, alpha);
   }
 
   flesh({ slices, locks, flesh }: BuiltFlesh): void {
@@ -406,9 +407,18 @@ class Brush {
     this.fill(tones?.base ?? 'base');
     // The underside (shade, or a pale belly) and the light along the back: whichever is turned to the viewer goes on last.
     const upright = this.facing(this.bones[slices[Math.floor(slices.length / 2)]!.a]!, [0, 1, 0]) >= 0;
-    const below = () =>
+    const below = () => {
+      this.band(slices, -0.26, upright ? 0.62 : 0.72, 0.9, tones?.shade ?? 'shade', 0.4);
       this.band(slices, -0.5, upright ? 0.46 : 0.6, upright ? 0.8 : 0.72, under ?? tones?.shade ?? 'shade');
-    const above = () => this.band(slices, 0.42, 0.45, 0.62, tones?.light ?? 'light');
+      // No light reaches right under it.
+      if (upright) this.band(slices, -0.74, 0.22, 0.58, 'outline', 0.4);
+    };
+    const above = () => {
+      this.band(slices, 0.26, 0.6, 0.78, tones?.light ?? 'light', 0.45);
+      this.band(slices, 0.42, 0.45, 0.62, tones?.light ?? 'light');
+      // The sun along the top of the back and limbs.
+      this.band(slices, 0.62, 0.22, 0.34, 'lit', 0.6);
+    };
     if (upright) {
       below();
       above();
@@ -478,7 +488,7 @@ export function drawBeast(g: Graphics, d: BeastDrawing, flash: number): void {
   const { hide } = BEAST_BODIES[d.kind];
   skeleton.bend(d.pose, d.wide, d.tall);
   const ink = (tone: Tone): number => {
-    const colour = typeof tone === 'number' ? tone : hide[tone];
+    const colour = vivid(typeof tone === 'number' ? tone : hide[tone], 1.35);
     return flash > 0.01 ? whiter(colour, flash * 0.75) : colour;
   };
   const brush = new Brush(

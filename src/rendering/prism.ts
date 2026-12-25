@@ -1,6 +1,6 @@
 import type { Graphics } from 'pixi.js';
 import type { Point } from '../core/oriented-rect';
-import { INK, inked, inkStroke, paintFace } from './graphic-black';
+import { INK, inkStroke, paintFace, SUN, vivid } from './painted-light';
 
 export interface PrismLook {
   /** Faces turned towards the camera (south). */
@@ -38,10 +38,10 @@ export function drawPrism(g: Graphics, corners: readonly Point[], heightM: numbe
     if (ny <= 1e-6) continue;
     const nx = (q.y - p.y) * outward;
     g.poly([p.x, p.y, q.x, q.y, q.x, q.y - heightM, p.x, p.y - heightM]).fill({
-      color: nx > 1e-6 ? (look.side ?? look.front) : look.front,
+      color: vivid(nx > 1e-6 ? (look.side ?? look.front) : look.front),
       alpha: look.alpha ?? 1,
     });
-    if (inked && (look.alpha ?? 1) > 0.6) {
+    if ((look.alpha ?? 1) > 0.6) {
       const l = Math.hypot(q.x - p.x, q.y - p.y);
       const [a, b] = p.x < q.x ? [p, q] : [q, p];
       paintFace(
@@ -54,12 +54,20 @@ export function drawPrism(g: Graphics, corners: readonly Point[], heightM: numbe
         nx > 1e-6,
         1,
       );
-      inkStroke(g, a, b, INK.weight, 1, 0.4, 0.8);
-      if (look.edgeWidth !== 0) inkStroke(g, b, { x: b.x, y: b.y - heightM }, INK.weight * 0.6, 0.9, 0.7, 0.3);
+      inkStroke(g, a, b, INK.weight, 0.8, 0.5, 0.8);
+      if (look.edgeWidth !== 0) inkStroke(g, b, { x: b.x, y: b.y - heightM }, INK.weight * 0.6, 0.7, 0.7, 0.4);
     } else if (look.edgeWidth !== 0) g.stroke({ width: look.edgeWidth ?? 0.02, color: look.edge, alpha: 0.7 });
   }
   const top = corners.flatMap((p) => [p.x, p.y - heightM]);
-  g.poly(top).fill({ color: look.top, alpha: look.alpha ?? 1 });
+  g.poly(top).fill({ color: vivid(look.top), alpha: look.alpha ?? 1 });
   if (look.edgeWidth !== 0) g.stroke({ width: look.edgeWidth ?? 0.02, color: look.edge, alpha: 0.8 });
+  // The sun catches the near edges of the top.
+  for (let i = 0; i < n; i++) {
+    const [p, q] = [corners[i]!, corners[(i + 1) % n]!];
+    if (-(q.x - p.x) * outward <= 1e-6) continue;
+    g.moveTo(p.x, p.y - heightM)
+      .lineTo(q.x, q.y - heightM)
+      .stroke({ width: 0.018, color: SUN, alpha: ((q.y - p.y) * outward > 1e-6 ? 0.28 : 0.5) * (look.alpha ?? 1) });
+  }
   return g;
 }

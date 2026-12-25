@@ -1,7 +1,7 @@
 import type { Graphics } from 'pixi.js';
 import type { Point } from '../animation/skeleton';
 import type { BodyStyle } from '../characters/schema';
-import { INK, seeded } from './graphic-black';
+import { INK, seeded } from './painted-light';
 
 /** Where a posed fighter's hands and head are, in the drawing's metres: `near` is the arm on the viewer's side. */
 export interface PortraitHands {
@@ -186,6 +186,37 @@ function splat(g: Graphics, p: Point, r: number, colour: number, core: number, s
   for (const d of drops) g.circle(d.at.x, d.at.y, d.r).fill(colour);
   g.ellipse(p.x, p.y, r, r * 0.84).fill(colour);
   g.ellipse(p.x - r * 0.3, p.y - r * 0.3, r * 0.34, r * 0.2).fill(core);
+}
+
+type Facets = readonly [edge: number, dark: number, body: number, lit: number, glint: number];
+const SHARD: Facets = [0x0a0628, 0x2b34c8, 0x5a7bff, 0x9fe4ff, 0xffffff];
+/** The same crystal, far back in the gloom. */
+const SPIRE: Facets = [0x07041c, 0x140f4a, 0x221c78, 0x3a35a8, 0x6a78e0];
+
+/** A cut crystal standing on `at`, `long` high and `wide` across, leaning by `tilt` radians: three faces, each in its own light. */
+function shard(
+  g: Graphics,
+  at: Point,
+  long: number,
+  wide: number,
+  tilt: number,
+  [edge, dark, body, lit, glint]: Facets,
+): void {
+  const p = (x: number, y: number): [number, number] => [
+    at.x + x * wide * Math.cos(tilt) + y * long * Math.sin(tilt),
+    at.y + x * wide * Math.sin(tilt) - y * long * Math.cos(tilt),
+  ];
+  const [tip, left, right, foot] = [p(0.06, 1), p(-0.5, 0.68), p(0.5, 0.74), p(0, -0.06)];
+  const [footL, footR, neck, base] = [p(-0.34, 0.08), p(0.34, 0.1), p(-0.08, 0.62), p(-0.04, 0.02)];
+  g.poly([...tip, ...right, ...footR, ...foot, ...footL, ...left])
+    .fill(body)
+    .stroke({ width: 0.024, color: edge, join: 'round' });
+  g.poly([...tip, ...right, ...footR, ...foot, ...base, ...neck]).fill(dark);
+  g.poly([...tip, ...left, ...neck]).fill(lit);
+  g.moveTo(...tip)
+    .lineTo(...neck)
+    .lineTo(...base)
+    .stroke({ width: 0.009, color: glint, alpha: 0.85, join: 'round' });
 }
 
 /** What a fighter holds or summons in its portrait: its own power, so the picture says how it fights (owner, 25/12/2026). */
@@ -481,6 +512,36 @@ const PROPS: Partial<Record<BodyStyle, Draw>> = {
         0xe6fbff,
       );
   },
+  // Prismor: shards hanging over the open hand, and the great crystals he raises standing behind him.
+  crystal: (behind, g, { near }) => {
+    for (const [x, y, long, wide, tilt] of [
+      [-1.02, 0.95, 1.5, 0.26, -0.16],
+      [-0.72, 0.95, 1.05, 0.2, -0.3],
+      [0.3, 0.95, 1.35, 0.24, 0.14],
+      [0.02, 0.95, 0.95, 0.2, -0.05],
+    ] as const)
+      shard(behind, off(near, x, y), long, wide, tilt, SPIRE);
+    for (const [r, alpha] of [
+      [0.3, 0.05],
+      [0.24, 0.07],
+      [0.18, 0.1],
+      [0.12, 0.14],
+    ] as const)
+      g.circle(near.x + 0.04, near.y - 0.2, r).fill({ color: 0x39b6ff, alpha });
+    for (const [x, y, long, wide, tilt] of [
+      [-0.12, -0.1, 0.19, 0.065, -0.5],
+      [0.19, -0.1, 0.2, 0.07, 0.5],
+      [0.04, -0.08, 0.4, 0.13, 0.05],
+    ] as const)
+      shard(g, off(near, x, y), long, wide, tilt, SHARD);
+    for (const [x, y, r] of [
+      [-0.12, -0.36, 0.012],
+      [0.2, -0.4, 0.015],
+      [0.26, -0.2, 0.01],
+      [-0.03, -0.46, 0.01],
+    ] as const)
+      g.circle(near.x + x, near.y + y, r).fill(0xe6fbff);
+  },
   // Vesper: bats let loose from the raised hand.
   vampire: (_, g, { near }) => {
     for (const [x, y, k, tilt] of [
@@ -512,5 +573,5 @@ const LEAD_M = 0.13;
 export function drawPortraitProps(style: BodyStyle, behind: Graphics, front: Graphics, hands: PortraitHands): number {
   const draw = PROPS[style];
   draw?.(behind, front, hands);
-  return draw || style === 'crystal' ? LEAD_M : 0;
+  return draw ? LEAD_M : 0;
 }

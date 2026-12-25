@@ -211,7 +211,7 @@ function crowdShapes(): { body: GraphicsContext; arm: GraphicsContext } {
   return { body, arm };
 }
 
-const CROWD_COLOURS = [0x827d8b, 0x687183, 0x7a6862, 0x5d6b74, 0x75604e, 0x6a596e] as const;
+const CROWD_COLOURS = [0x8a7a9c, 0x5f7598, 0x93695a, 0x4f7280, 0x8d6844, 0x7d5682] as const;
 
 interface Spectator {
   readonly seed: number;
@@ -321,12 +321,16 @@ export function buildCage(arena: ArenaLayout): CageView {
   }
   // The lamps above pick out the middle; the corners stay dim.
   for (const [r, a] of [
-    [8.2, 0.05],
-    [6, 0.05],
-    [4, 0.06],
-    [2.2, 0.05],
+    [9, 0.03],
+    [8, 0.035],
+    [7, 0.035],
+    [6, 0.04],
+    [5, 0.04],
+    [4, 0.045],
+    [3, 0.045],
+    [2, 0.04],
   ] as const)
-    worn.circle(size / 2, size / 2, r).fill({ color: 0xffe2b0, alpha: a });
+    worn.circle(size / 2, size / 2, r).fill({ color: 0xffc67a, alpha: a });
   floor.addChild(worn);
 
   const front = new Container();

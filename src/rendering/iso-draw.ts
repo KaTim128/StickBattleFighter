@@ -1,5 +1,5 @@
 import type { Graphics } from 'pixi.js';
-import { INK, inked, inkStroke, paintFace, seeded } from './graphic-black';
+import { INK, inkStroke, paintFace, SHADOW, SOFT_CAST, SUN, seeded, shade, vivid } from './painted-light';
 import { ISO_T, iso } from './projection';
 
 /**
@@ -8,19 +8,13 @@ import { ISO_T, iso } from './projection';
  * Coordinates are WORLD metres relative to an anchor (the node's own position), so a drawing
  * can be built once and moved by its node.
  */
-const LIGHT_TOP = 1;
+const LIGHT_TOP = 1.1;
 /** The +y face (towards the viewer, left on screen) catches the light from the top-left. */
-const LIGHT_LEFT = 0.86;
+const LIGHT_LEFT = 0.93;
 /** The +x face (right on screen) is in shade. */
-const LIGHT_RIGHT = 0.68;
-const EDGE = inked ? INK.colour : 0x241d18;
+const LIGHT_RIGHT = 0.58;
 
-export function shade(colour: number, k: number): number {
-  const r = Math.min(255, Math.round(((colour >> 16) & 255) * k));
-  const g = Math.min(255, Math.round(((colour >> 8) & 255) * k));
-  const b = Math.min(255, Math.round((colour & 255) * k));
-  return (r << 16) | (g << 8) | b;
-}
+export { shade };
 
 /**
  * Surface material for blocks drawn inside `withMaterial` (owner, 13/11/2026: furniture in the
@@ -88,114 +82,109 @@ export function isoBlock(
   look: BlockLook,
 ): Graphics {
   const a = look.alpha ?? 1;
-  const edgeA = (look.edge ?? 0.45) * a;
+  const colour = vivid(look.colour);
   const left = [pt(x0, y1, z0), pt(x1, y1, z0), pt(x1, y1, z1), pt(x0, y1, z1)];
   const right = [pt(x1, y0, z0), pt(x1, y1, z0), pt(x1, y1, z1), pt(x1, y0, z1)];
-  const top = [pt(x0, y0, z1), pt(x1, y0, z1), pt(x1, y1, z1), pt(x0, y1, z1)];
-  g.poly(flat(left)).fill({ color: shade(look.colour, LIGHT_LEFT), alpha: a });
-  g.poly(flat(right)).fill({ color: shade(look.colour, LIGHT_RIGHT), alpha: a });
-  const h = z1 - z0;
-  if (inked && a > 0.6) {
-    inkedBlock(g, x0, y0, x1, y1, z0, z1, look, a);
+  g.poly(flat(left)).fill({ color: shade(colour, LIGHT_LEFT), alpha: a });
+  g.poly(flat(right)).fill({ color: shade(colour, LIGHT_RIGHT), alpha: a });
+  const [c0, c1, c2, c3] = [pt(x0, y0, z1), pt(x1, y0, z1), pt(x1, y1, z1), pt(x0, y1, z1)];
+  const topColour = look.top === undefined ? shade(colour, LIGHT_TOP) : vivid(look.top);
+  const edgeA = Math.min(1, (look.edge ?? 0.45) * 1.7) * a;
+  // Glass and other see-through things: just their faces and a bright rim.
+  if (a <= 0.6) {
+    g.poly(flat([c0, c1, c2, c3])).fill({ color: topColour, alpha: a });
+    if (edgeA > 0) {
+      for (const f of [left, right, [c0, c1, c2, c3]])
+        g.poly(flat(f)).stroke({ width: 0.018, color: INK.colour, alpha: edgeA * 0.6 });
+      g.moveTo(c3.x, c3.y)
+        .lineTo(c2.x, c2.y)
+        .lineTo(c1.x, c1.y)
+        .stroke({ width: 0.02, color: SUN, alpha: 0.6 * a });
+    }
     return g;
   }
-  if (a > 0.6 && h > 0.06) {
-    // Premium finish: light falls off down each side, the lit top of each side catches a sheen.
-    for (const [face, dark, sheen] of [
-      [left, 0.1, 0.08],
-      [right, 0.08, 0.04],
-    ] as const) {
-      const [b0, b1, t1, t0] = face as [P, P, P, P];
-      const at = (k: number): [P, P] => [
-        { x: b0.x + (t0.x - b0.x) * k, y: b0.y + (t0.y - b0.y) * k },
-        { x: b1.x + (t1.x - b1.x) * k, y: b1.y + (t1.y - b1.y) * k },
-      ];
-      const [m0, m1] = at(0.4);
-      g.poly(flat([b0, b1, m1, m0])).fill({ color: 0x000000, alpha: dark * a });
-      const [u0, u1] = at(0.88);
-      g.poly(flat([u0, u1, t1, t0])).fill({ color: 0xffffff, alpha: sheen * a });
-    }
-    surface(g, x0, y0, x1, y1, z0, z1, a, look.colour);
-  }
-  if (edgeA > 0) {
-    g.poly(flat(left)).stroke({ width: 0.022, color: EDGE, alpha: edgeA });
-    g.poly(flat(right)).stroke({ width: 0.022, color: EDGE, alpha: edgeA });
-  }
-  // The near vertical corner (where the two visible sides meet) catches the light.
-  if (h > 0.06)
-    g.moveTo(pt(x1, y1, z0).x, pt(x1, y1, z0).y)
-      .lineTo(pt(x1, y1, z1).x, pt(x1, y1, z1).y)
-      .stroke({ width: 0.014, color: 0xffffff, alpha: 0.28 * a });
-  if (!look.noAo && h > 0.12 && z0 === 0) {
-    // Ambient occlusion: the sides darken just above the floor.
-    const ao = Math.min(0.22, h * 0.35);
-    g.poly(flat([pt(x0, y1, 0), pt(x1, y1, 0), pt(x1, y1, ao), pt(x0, y1, ao)])).fill({
-      color: 0x000000,
-      alpha: 0.14 * a,
-    });
-    g.poly(flat([pt(x1, y0, 0), pt(x1, y1, 0), pt(x1, y1, ao), pt(x1, y0, ao)])).fill({
-      color: 0x000000,
-      alpha: 0.14 * a,
-    });
-  }
-  g.poly(flat(top)).fill({ color: look.top ?? shade(look.colour, LIGHT_TOP * 1.06), alpha: a });
-  if (edgeA > 0) g.poly(flat(top)).stroke({ width: 0.018, color: EDGE, alpha: edgeA });
-  // Bevel: light catches the top's front edges.
-  const [t0, t1, t2, t3] = top as [P, P, P, P];
-  g.moveTo(t3.x, t3.y)
-    .lineTo(t2.x, t2.y)
-    .lineTo(t1.x, t1.y)
-    .stroke({ width: 0.02, color: 0xffffff, alpha: 0.35 * a });
-  g.moveTo(t0.x, t0.y)
-    .lineTo(t3.x, t3.y)
-    .stroke({ width: 0.015, color: 0xffffff, alpha: 0.18 * a });
-  return g;
-}
-
-/**
- * The inked finish (TD-413): painted tones on the two sides, the right one in heavy shadow, and brush strokes only where an artist would press: under an
- * overhang, along the floor, down the corner away from the light and part of the way along the top.
- */
-function inkedBlock(
-  g: Graphics,
-  x0: number,
-  y0: number,
-  x1: number,
-  y1: number,
-  z0: number,
-  z1: number,
-  look: BlockLook,
-  a: number,
-): void {
   const h = z1 - z0;
-  const rng = seeded(x0, y0, z0, x1, z1);
-  const bold = Math.min(INK.weight, 0.012 + Math.min(h, x1 - x0, y1 - y0) * 0.12);
+  const bold = Math.min(INK.weight, 0.01 + Math.min(h, x1 - x0, y1 - y0) * 0.1);
   if (h > 0.06) {
     surface(g, x0, y0, x1, y1, z0, z1, a, look.colour);
     paintFace(g, face.left(y1), x0, x1, z0, z1, false, a);
     paintFace(g, (u, v) => pt(x1, y1 + y0 - u, v), y0, y1, z0, z1, true, a);
+    // Light bounced off the floor warms the foot of the shaded side.
+    g.poly(flat([pt(x1, y0, z0), pt(x1, y1, z0), pt(x1, y1, z0 + h * 0.3), pt(x1, y0, z0 + h * 0.3)])).fill({
+      color: 0xffa860,
+      alpha: 0.05 * a,
+    });
+    if (!look.noAo && h > 0.12 && z0 === 0) {
+      // Where it stands on the floor no light gets in.
+      const ao = Math.min(0.07, h * 0.2);
+      for (const f of [
+        [pt(x0, y1, 0), pt(x1, y1, 0), pt(x1, y1, ao), pt(x0, y1, ao)],
+        [pt(x1, y0, 0), pt(x1, y1, 0), pt(x1, y1, ao), pt(x1, y0, ao)],
+      ])
+        g.poly(flat(f)).fill({ color: SHADOW, alpha: 0.3 * a });
+    }
   }
-  const [c0, c1, c2, c3] = [pt(x0, y0, z1), pt(x1, y0, z1), pt(x1, y1, z1), pt(x0, y1, z1)];
-  g.poly(flat([c0, c1, c2, c3])).fill({ color: look.top ?? shade(look.colour, LIGHT_TOP * 1.08), alpha: a });
-  // The top falls away a little toward its far corner.
-  g.poly(flat([c0, c1, pt(x1, y0 + (y1 - y0) * 0.4, z1)])).fill({ color: INK.colour, alpha: 0.07 * a });
-  if ((look.edge ?? 0.45) <= 0) return;
-  // Floor line and underside, then the shadowed outer edge, then broken strokes on the lit ones.
-  inkStroke(g, pt(x0, y1, z0), pt(x1, y1, z0), bold * 1.25, a, 0.35, 0.9);
-  inkStroke(g, pt(x1, y1, z0), pt(x1, y0, z0), bold * 1.25, a, 0.9, 0.3);
-  inkStroke(g, pt(x1, y0, z0), pt(x1, y0, z1), bold * 0.9, a, 0.7, 0.3);
-  inkStroke(g, pt(x0, y1, z0), pt(x0, y1, z1), bold * 0.6, 0.9 * a, 0.7, 0.2);
-  inkStroke(g, c1, c2, bold * 0.7, 0.95 * a, 0.3, 0.7);
-  inkStroke(g, c2, c3, bold * 0.6, 0.9 * a, 0.8, 0.15);
-  const gone = 0.35 + rng() * 0.4;
-  inkStroke(g, c0, { x: c0.x + (c1.x - c0.x) * gone, y: c0.y + (c1.y - c0.y) * gone }, bold * 0.4, 0.8 * a);
-  inkStroke(
-    g,
-    c3,
-    { x: c3.x + (c0.x - c3.x) * (1 - gone * 0.5), y: c3.y + (c0.y - c3.y) * (1 - gone * 0.5) },
-    bold * 0.4,
-    0.8 * a,
-  );
+  g.poly(flat([c0, c1, c2, c3])).fill({ color: topColour, alpha: a });
+  topLight(g, x0, y0, x1, y1, z1, a);
+  if (edgeA <= 0) return g;
+  // Contours, heaviest on the floor and away from the sun; then the sun along the near top edges and down the near corner.
+  inkStroke(g, pt(x0, y1, z0), pt(x1, y1, z0), bold * 1.2, edgeA, 0.5, 0.9);
+  inkStroke(g, pt(x1, y1, z0), pt(x1, y0, z0), bold * 1.2, edgeA, 0.9, 0.5);
+  inkStroke(g, pt(x1, y0, z0), pt(x1, y0, z1), bold * 0.9, edgeA, 0.8, 0.5);
+  inkStroke(g, pt(x0, y1, z0), pt(x0, y1, z1), bold * 0.6, 0.85 * edgeA, 0.8, 0.5);
+  inkStroke(g, c0, c1, bold * 0.5, 0.75 * edgeA, 0.5, 0.8);
+  inkStroke(g, c3, c0, bold * 0.45, 0.65 * edgeA, 0.5, 0.5);
+  const thin = Math.min(0.02, 0.008 + Math.min(h, x1 - x0) * 0.03);
+  g.moveTo(c3.x, c3.y)
+    .lineTo(c2.x, c2.y)
+    .stroke({ width: thin, color: SUN, alpha: 0.62 * a, cap: 'round' });
+  g.moveTo(c2.x, c2.y)
+    .lineTo(c1.x, c1.y)
+    .stroke({ width: thin, color: SUN, alpha: 0.4 * a, cap: 'round' });
+  if (h > 0.06) {
+    const foot = pt(x1, y1, z0 + h * 0.35);
+    g.moveTo(foot.x, foot.y)
+      .lineTo(c2.x, c2.y)
+      .stroke({ width: thin * 0.8, color: SUN, alpha: 0.3 * a, cap: 'round' });
+  }
+  return g;
+}
+
+/** Sun on a flat top: it falls away toward the far corner, and polished tops hold a slanting band of sky. */
+function topLight(g: Graphics, x0: number, y0: number, x1: number, y1: number, z: number, a: number): void {
+  const [w, d] = [x1 - x0, y1 - y0];
+  if (w * d < 0.015) return;
+  for (const k of [0.75, 0.5, 0.28])
+    g.poly(flat([pt(x1 - w * k, y0, z), pt(x1, y0, z), pt(x1, y0 + d * k, z)])).fill({
+      color: SHADOW,
+      alpha: 0.05 * a,
+    });
+  for (const k of [0.8, 0.45])
+    g.poly(flat([pt(x0, y1 - d * k, z), pt(x0, y1, z), pt(x0 + w * k, y1, z)])).fill({ color: SUN, alpha: 0.07 * a });
+  const gloss =
+    material === 'metal' || material === 'ceramic' || material === 'glass'
+      ? 0.2
+      : material === 'plastic'
+        ? 0.13
+        : material === 'wood'
+          ? 0.08
+          : 0;
+  if (gloss > 0 && w * d > 0.05)
+    for (const [from, to, k] of [
+      [0.22, 0.4, 1],
+      [0.46, 0.51, 0.8],
+    ] as const)
+      g.poly(
+        flat([
+          pt(x0 + w * from, y0, z),
+          pt(x0 + w * to, y0, z),
+          pt(x0 + w * to * 0.72, y1, z),
+          pt(x0 + w * from * 0.5, y1, z),
+        ]),
+      ).fill({
+        color: 0xffffff,
+        alpha: gloss * k * a,
+      });
 }
 
 /** Material detail on a block's two visible sides and top (inside `withMaterial`). */
@@ -245,20 +234,28 @@ function surface(
   if (m === 'wood') {
     // Grain running along each face, gently wavy, with the odd knot.
     const rows = Math.max(2, Math.round(h / 0.09));
+    // Boards differ a little in colour, as cut wood does.
+    if (h > 0.2)
+      for (let i = 0; i < rows; i += 2) {
+        const [z, up] = [z0 + (h * i) / rows, z0 + (h * (i + 1)) / rows];
+        const warm = hash(i, w) > 0.5;
+        g.poly(flat([pt(x0, y1, z), pt(x1, y1, z), pt(x1, y1, up), pt(x0, y1, up)])).fill({
+          color: warm ? 0xc9752a : 0x3a1c0c,
+          alpha: 0.09 * a,
+        });
+      }
     for (let i = 1; i < rows; i++) {
       const z = z0 + (h * i) / rows + (hash(i, x0) - 0.5) * 0.03;
       const wob = (hash(i, y0) - 0.5) * 0.025;
-      line(pt(x0 + 0.02, y1, z), pt((x0 + x1) / 2, y1, z + wob), 0.006, 0x3a2412, 0.22);
-      line(pt((x0 + x1) / 2, y1, z + wob), pt(x1 - 0.02, y1, z - wob * 0.5), 0.006, 0x3a2412, 0.22);
-      if (d > 0.12) line(pt(x1, y0 + 0.02, z), pt(x1, y1 - 0.02, z + wob), 0.005, 0x3a2412, 0.18);
+      line(pt(x0 + 0.02, y1, z), pt((x0 + x1) / 2, y1, z + wob), 0.007, 0x33180a, 0.34);
+      line(pt((x0 + x1) / 2, y1, z + wob), pt(x1 - 0.02, y1, z - wob * 0.5), 0.007, 0x33180a, 0.34);
+      if (d > 0.12) line(pt(x1, y0 + 0.02, z), pt(x1, y1 - 0.02, z + wob), 0.006, 0x33180a, 0.3);
     }
     if (w > 0.3 && d > 0.2)
       for (let i = 1; i < 5; i++) {
         const y = y0 + (d * i) / 5;
-        line(pt(x0 + 0.03, y, z1), pt(x1 - 0.03, y + (hash(i, z1) - 0.5) * 0.04, z1), 0.005, 0x3a2412, 0.16);
+        line(pt(x0 + 0.03, y, z1), pt(x1 - 0.03, y + (hash(i, z1) - 0.5) * 0.04, z1), 0.006, 0x33180a, 0.26);
       }
-  } else if (inked && m !== 'fabric' && m !== 'stone') {
-    // Painted metal and plastic have no shine: their scuffs come with the inked faces.
   } else if (m === 'metal') {
     // Brushed streaks down the sides and a specular strip near the lit edge.
     const n = Math.max(3, Math.round(w / 0.06));
@@ -266,12 +263,26 @@ function surface(
       const x = x0 + (w * i) / n;
       line(pt(x, y1, z0 + 0.02), pt(x, y1, z1 - 0.02), 0.004, 0xffffff, 0.06 + 0.05 * hash(i, x0));
     }
-    const sx = x0 + w * 0.18;
-    line(pt(sx, y1, z0 + h * 0.08), pt(sx, y1, z1 - h * 0.06), Math.min(0.03, w * 0.08), 0xffffff, 0.16);
+    // It mirrors the bright sky in upright bands, the dark horizon between them.
+    for (const [u, wide, colour, alpha] of [
+      [0.16, 0.1, 0xffffff, 0.3],
+      [0.27, 0.035, 0xffffff, 0.22],
+      [0.5, 0.16, SHADOW, 0.16],
+      [0.78, 0.07, 0xdcebff, 0.18],
+    ] as const)
+      line(pt(x0 + w * u, y1, z0 + 0.02), pt(x0 + w * u, y1, z1 - 0.02), Math.min(0.12, w * wide), colour, alpha);
+    line(pt(x1, y0 + d * 0.3, z0 + 0.02), pt(x1, y0 + d * 0.3, z1 - 0.02), Math.min(0.06, d * 0.08), 0xbcd4ff, 0.2);
   } else if (m === 'plastic' || m === 'ceramic') {
     // A soft glossy sheen across the upper part of the lit side.
     const zs = z0 + h * 0.7;
-    line(pt(x0 + w * 0.12, y1, zs), pt(x1 - w * 0.25, y1, zs + h * 0.08), Math.min(0.05, h * 0.18), 0xffffff, 0.12);
+    line(pt(x0 + w * 0.12, y1, zs), pt(x1 - w * 0.25, y1, zs + h * 0.08), Math.min(0.07, h * 0.2), 0xffffff, 0.24);
+    line(
+      pt(x0 + w * 0.12, y1, zs - h * 0.16),
+      pt(x0 + w * 0.42, y1, zs - h * 0.13),
+      Math.min(0.025, h * 0.07),
+      0xffffff,
+      0.18,
+    );
   } else if (m === 'fabric') {
     // A fine weave: faint crossing threads.
     const n = Math.max(3, Math.round(w / 0.05));
@@ -294,42 +305,52 @@ function surface(
   }
 }
 
-/** How far a shadow reaches and how dark it is: one hard-edged shape of ink, or three soft ones without the inked look. */
-const castTones = (reach: number): readonly (readonly [number, number])[] =>
-  inked
-    ? [[reach * 0.62, INK.castAlpha]]
-    : [
-        [reach, 0.07],
-        [reach * 0.6, 0.08],
-        [reach * 0.25, 0.1],
-      ];
-
-/** A soft drop shadow for a footprint: light from the top-left, so it falls down and to the right. */
+/** A soft drop shadow for a footprint: light from the top-left, so it falls down and to the right, darkest where the thing touches the floor. */
 export function isoShadow(g: Graphics, x0: number, y0: number, x1: number, y1: number, heightM: number): Graphics {
-  const reach = Math.min(0.9, 0.12 + heightM * 0.35);
-  for (const [grow, alpha] of castTones(reach)) {
+  const reach = Math.min(1.1, 0.14 + heightM * 0.42);
+  for (const [k, alpha] of SOFT_CAST) {
+    const grow = reach * k;
     g.poly(
       flat([
         pt(x0, y0, 0),
-        pt(x1 + grow, y0 + grow * 0.3, 0),
-        pt(x1 + grow, y1 + grow, 0),
-        pt(x0 + grow * 0.3, y1 + grow, 0),
+        pt(x1 + grow * 0.7, y0 + grow * 0.1, 0),
+        pt(x1 + grow, y0 + grow * 0.35, 0),
+        pt(x1 + grow, y1 + grow * 0.75, 0),
+        pt(x1 + grow * 0.75, y1 + grow, 0),
+        pt(x0 + grow * 0.35, y1 + grow, 0),
+        pt(x0 + grow * 0.1, y1 + grow * 0.7, 0),
         pt(x0, y1, 0),
       ]),
-    ).fill({ color: inked ? INK.colour : 0x1a120a, alpha });
+    ).fill({ color: SHADOW, alpha });
   }
+  for (const near of [0.07, 0.035])
+    g.poly(
+      flat([
+        pt(x0 - near, y0 - near, 0),
+        pt(x1 + near, y0 - near, 0),
+        pt(x1 + near, y1 + near, 0),
+        pt(x0 - near, y1 + near, 0),
+      ]),
+    ).fill({
+      color: SHADOW,
+      alpha: 0.2,
+    });
   return g;
 }
 
 /** A soft cast shadow for a round object (vase, pot, post): a long ellipse that falls down and to the right like the box shadow. */
 export function isoRoundShadow(g: Graphics, radiusM: number, heightM: number): Graphics {
-  const reach = Math.min(0.9, 0.12 + heightM * 0.35);
+  const reach = Math.min(1.1, 0.14 + heightM * 0.42);
   const c = pt(0, 0, 0);
-  for (const [grow, alpha] of castTones(reach))
+  for (const [k, alpha] of SOFT_CAST) {
+    const grow = reach * k;
     g.ellipse(c.x + grow * 0.6, c.y + grow * 0.35, radiusM + grow * 0.7, (radiusM + grow * 0.25) * ISO_T).fill({
-      color: inked ? INK.colour : 0x1a120a,
+      color: SHADOW,
       alpha,
     });
+  }
+  for (const near of [0.07, 0.035])
+    g.ellipse(c.x, c.y, radiusM + near, (radiusM + near) * ISO_T).fill({ color: SHADOW, alpha: 0.2 });
   return g;
 }
 
@@ -371,17 +392,15 @@ export function isoCylinder(
   // A floor circle of radius r projects to an ellipse r wide and r·T tall.
   const rx = r;
   const ry = r * ISO_T;
+  // Round light: the sun left of the middle, turning into shade on the right with a little sky at the very edge.
   const lit = (k: number): number =>
-    inked
-      ? k < 0.3
-        ? 1.02 - 0.12 * Math.abs(k + 0.4)
-        : 0.5
-      : Math.min(1.12, Math.max(0.5, 0.62 + 0.5 * (1 - ((k + 0.45) / 1.45) ** 2)));
+    0.5 + 0.68 * Math.max(0, 1 - ((k + 0.38) / 1.25) ** 2) + 0.14 * Math.max(0, (k - 0.8) / 0.2);
+  colour = vivid(colour);
   g.ellipse(b.x + 0.04, b.y + 0.02, rx * 1.25, ry * 1.25).fill({ color: 0x0a0806, alpha: 0.18 * alpha });
   g.ellipse(b.x, b.y, rx, ry).fill({ color: shade(colour, 0.6), alpha });
   // Shared barrel finish: curved bands lit from the upper left, a dark seam between neighbours,
   // trim rings near the foot and rim, and a bright rim.
-  const bands = Math.max(5, Math.min(9, Math.round(r / 0.04)));
+  const bands = Math.max(8, Math.min(16, Math.round(r / 0.022)));
   for (let i = 0; i < bands; i++) {
     const s0 = Math.sin(-Math.PI / 2 + (Math.PI * i) / bands);
     const s1 = Math.sin(-Math.PI / 2 + (Math.PI * (i + 1)) / bands);
@@ -395,11 +414,11 @@ export function isoCylinder(
       b.y + arc(s1),
       b.x + rx * s0,
       b.y + arc(s0),
-    ]).fill({ color: shade(colour, lit((s0 + s1) / 2) * (0.96 + (0.08 * ((i * 7) % 3)) / 2)), alpha });
-    if (i > 0)
+    ]).fill({ color: shade(colour, lit((s0 + s1) / 2)), alpha });
+    if (i % 2 === 1)
       g.moveTo(b.x + rx * s0, t.y + arc(s0))
         .lineTo(b.x + rx * s0, b.y + arc(s0))
-        .stroke({ width: 0.008, color: 0x000000, alpha: 0.18 * alpha });
+        .stroke({ width: 0.006, color: SHADOW, alpha: 0.12 * alpha });
   }
   if (h > 0.12 && alpha > 0.6)
     for (const k of [0.06, 0.94]) {
@@ -412,43 +431,45 @@ export function isoCylinder(
       }
       g.stroke({ width: 0.012, color: 0x000000, alpha: 0.22 * alpha });
     }
-  if (inked && alpha > 0.6) {
-    // Ink down the side away from the light with hatching at its edge, a heavy line on the floor and a lighter one round the rim.
-    const rng = seeded(cx, cy, r, h);
-    const arcY = (s: number): number => ry * Math.sqrt(Math.max(0, 1 - s * s));
-    const side = (s: number, k: number): P => ({ x: b.x + rx * s, y: b.y + arcY(s) + (t.y - b.y) * k });
-    g.poly(flat([side(0.62, 0), side(0.82, 0), side(1, 0), side(1, 1), side(0.86, 0.96), side(0.74, 0.4)])).fill({
-      color: INK.colour,
-      alpha: 0.75,
-    });
-    if (h > 0.12)
-      for (let i = 0; i < Math.min(9, h / 0.06); i++) {
-        const k = 0.05 + (i * 0.06) / h;
-        if (k < 0.9) inkStroke(g, side(0.72, k), side(0.28 + rng() * 0.2, k + 0.05), 0.011, 0.8, 1, 0.1);
-      }
-    const bold = Math.min(INK.weight, 0.01 + r * 0.09);
-    for (let i = 0; i < 8; i++) {
-      const [s0, s1] = [-1 + i / 4, -1 + (i + 1) / 4];
-      inkStroke(g, side(s0, 0), side(s1, 0), bold * (0.5 + i * 0.1), 1, 0.8, 0.9);
-      inkStroke(g, side(s0, 1), side(s1, 1), bold * (0.25 + i * 0.07), 0.9, 0.8, 0.9);
+  const arcY = (k: number): number => ry * Math.sqrt(Math.max(0, 1 - k * k));
+  const side = (k: number, up: number): P => ({ x: b.x + rx * k, y: b.y + arcY(k) + (t.y - b.y) * up });
+  if (alpha > 0.6) {
+    // Shade gathers at its foot; a glint runs down the sunny side, brighter on polished things.
+    for (const up of [0.4, 0.24, 0.1]) {
+      const band: P[] = [];
+      for (let i = 0; i <= 10; i++) band.push(side(-1 + i / 5, 0));
+      for (let i = 10; i >= 0; i--) band.push(side(-1 + i / 5, up));
+      g.poly(flat(band)).fill({ color: SHADOW, alpha: 0.1 });
     }
-    inkStroke(g, side(1, 0), side(1, 1), bold, 1, 0.8, 0.3);
-    inkStroke(g, side(-1, 0), side(-1, 1), bold * 0.5, 0.9, 0.5, 0.2);
-    g.ellipse(t.x, t.y, rx, ry).fill({ color: shade(colour, 1.08), alpha });
-    return g;
+    const gloss =
+      material === 'metal' || material === 'ceramic' || material === 'glass'
+        ? 0.42
+        : material === 'plastic'
+          ? 0.3
+          : 0.14;
+    const [g0, g1] = [side(-0.5, 0.12), side(-0.5, 0.9)];
+    g.moveTo(g0.x, g0.y)
+      .lineTo(g1.x, g1.y)
+      .stroke({ width: rx * 0.16, color: 0xffffff, alpha: gloss, cap: 'round' });
   }
-  g.moveTo(b.x - rx, b.y)
-    .lineTo(t.x - rx, t.y)
-    .moveTo(b.x + rx, b.y)
-    .lineTo(t.x + rx, t.y)
-    .stroke({ width: 0.018, color: EDGE, alpha: 0.5 * alpha });
+  const bold = Math.min(INK.weight, 0.008 + r * 0.07);
+  const edge = 0.75 * alpha;
+  for (let i = 0; i < 8; i++) {
+    const [k0, k1] = [-1 + i / 4, -1 + (i + 1) / 4];
+    inkStroke(g, side(k0, 0), side(k1, 0), bold * (0.5 + i * 0.1), edge, 0.8, 0.9);
+  }
+  inkStroke(g, side(1, 0), side(1, 1), bold, edge, 0.8, 0.5);
+  inkStroke(g, side(-1, 0), side(-1, 1), bold * 0.5, edge * 0.85, 0.6, 0.4);
   g.ellipse(t.x, t.y, rx, ry)
-    .fill({ color: shade(colour, 1.1), alpha })
-    .stroke({ width: 0.018, color: EDGE, alpha: 0.55 * alpha });
-  g.ellipse(t.x - rx * 0.12, t.y - ry * 0.08, rx * 0.7, ry * 0.7).stroke({
-    width: 0.01,
-    color: 0xffffff,
-    alpha: 0.22 * alpha,
-  });
+    .fill({ color: shade(colour, LIGHT_TOP), alpha })
+    .stroke({ width: bold * 0.5, color: INK.colour, alpha: edge * 0.7 });
+  g.ellipse(t.x - rx * 0.16, t.y + ry * 0.1, rx * 0.66, ry * 0.62).fill({ color: SUN, alpha: 0.12 * alpha });
+  // The near rim catches the sun.
+  g.moveTo(t.x - rx * 0.94, t.y + ry * 0.34);
+  for (let i = 1; i <= 8; i++) {
+    const k = -0.94 + (i / 8) * 1.5;
+    g.lineTo(t.x + rx * k, t.y + arcY(k));
+  }
+  g.stroke({ width: Math.min(0.018, 0.006 + r * 0.05), color: SUN, alpha: 0.55 * alpha, cap: 'round' });
   return g;
 }

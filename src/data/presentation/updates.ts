@@ -15,6 +15,17 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-25-painted-light',
+    date: '25/12/2026',
+    title: 'Richer colour, light and shadow',
+    items: [
+      'Fighters, animals, furniture and arenas have deeper colours, warmer light, softer shadows and darker outlines.',
+      'Abilities glow and light up the floor beneath them.',
+      'Necro, Shroud and the Sorcerer each have a hood of their own, closer to the head. Shroud no longer wears a mask.',
+      'Prismor and Stacey have new portraits.',
+    ],
+  },
+  {
     id: '2026-12-25-held-items-portraits',
     date: '25/12/2026',
     title: '3D weapons and new portraits',
@@ -46,9 +57,9 @@ export const UPDATES: readonly UpdateNote[] = [
   {
     id: '2026-12-25-inked-look',
     date: '25/12/2026',
-    title: 'A hand-inked look',
+    title: 'Hand-painted fighters and new poses',
     items: [
-      'Fighters, furniture and arenas now look painted and inked, like a graphic novel: muted colours, deep black shadows and paper grain.',
+      'Fighters, furniture and arenas look painted and outlined, like a graphic novel.',
       'Every fighter strikes a pose of their own in their picture, many with their power in hand: lightning, wind, cards, portals and more.',
       'Mimic is a plain, round-headed old man with a white beard and long eyebrows.',
       'The Ink Monster looms over its prey with its claws out, and has a short, solid tail.',

@@ -12,7 +12,7 @@
 import type { Graphics } from 'pixi.js';
 import type { BeamDelivery, MagicLook, SpellStyle } from '../abilities/ability-def';
 import type { Beam, Projectile } from '../abilities/ability-world';
-import { inkStroke, seeded } from '../rendering/graphic-black';
+import { inkStroke, seeded } from '../rendering/painted-light';
 import type { ChargeFx } from './ability-vfx';
 import { glyph } from './sorcerer-vfx';
 

@@ -19,7 +19,7 @@ export const CHAIN_CAGE: ArenaLayout = {
   fightStartGapM: 12,
   look: {
     background: 0x0b0a0c,
-    floor: 0x4a4744,
+    floor: 0x524437,
     floorLines: null,
     floorLineSpacingM: 2,
     wall: 0x55565c,

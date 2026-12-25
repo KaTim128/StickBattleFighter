@@ -40,8 +40,8 @@ export interface RuinedCityView {
   readonly buildings: Container;
 }
 
-const CONCRETE_TONES = [0xa7a297, 0x9b968b, 0xb2ada0, 0x8f8b82];
-const BRICK_TONES = [0x9a6f5c, 0x8c6553, 0xa57a64];
+const CONCRETE_TONES = [0xb0a488, 0xa3967b, 0xbdb093, 0x968a74];
+const BRICK_TONES = [0xa8634a, 0x985742, 0xb57052];
 const GLASS = 0x4a5c66;
 
 type At = (u: number, v: number) => { x: number; y: number };
@@ -380,7 +380,7 @@ function buildFloor(w: number, h: number, plan: GroundPlan): Container {
   // The avenue: a faded double yellow line down the middle, dashed white lane lines either side, stop lines at the crossing.
   const mid = (AVENUE.y0 + AVENUE.y1) / 2;
   for (const dy of [-0.18, 0.18]) paint.moveTo(0, mid + dy).lineTo(w, mid + dy);
-  paint.stroke({ width: 0.12, ...faded(0xd2b24a, 0.6) });
+  paint.stroke({ width: 0.12, ...faded(0xe8b930, 0.75) });
   for (const y of [AVENUE.y0 + 4, AVENUE.y1 - 4])
     for (let x = 0; x < w; x += 4) {
       if (r() < 0.25) continue; // worn away
@@ -492,7 +492,7 @@ function buildDecor(w: number, h: number, plan: GroundPlan): Container {
   root.label = 'ruined-decor';
   const r = rng(808);
   const g = new Graphics();
-  const greens = [0x4a7a3a, 0x5f8f45, 0x6f9a4c, 0x7c8f3e, 0x8a9a52];
+  const greens = [0x3f8030, 0x559a38, 0x6bab3f, 0x83a035, 0x98ab45];
   const tuft = (x: number, y: number, size: number): void => {
     const p = iso(x, y, 0);
     const blades = 4 + Math.floor(r() * 4);

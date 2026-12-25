@@ -122,9 +122,9 @@ export interface PremiumSkin {
   };
   /**
    * The sculpted head (drawn here): a flame crest, a bald brawler, a hood with glowing eyes, a hood
-   * and white mask, a mannequin egg; or 'own' (the view draws its head style).
+   * with nothing in it, a mannequin egg; or 'own' (the view draws its head style).
    */
-  readonly head: 'crest' | 'brute' | 'cowl' | 'mask' | 'egg' | 'gasmask' | 'own';
+  readonly head: 'crest' | 'brute' | 'cowl' | 'stalker' | 'egg' | 'gasmask' | 'own';
   /** A light panel slanting across the chest (owner, 13/11/2026, Titan: grey body, white chest). */
   readonly chestPanel?: number;
   /** Riftwalker's outfit and streaked head (rift-parts.ts). */
@@ -178,7 +178,12 @@ export interface PremiumSkin {
    * Necro's death cloak (owner reference, 20/12/2026): a wide cape from the shoulders behind him, deep purple with a darker inside and a glowing
    * violet edge, ending in a torn hem that stirs as he moves; a glowing brooch closes it at the throat and a buckled belt crosses the robe.
    */
-  readonly deathCloak?: { readonly cloth: number; readonly inside: number; readonly glow: number };
+  readonly deathCloak?: {
+    readonly cloth: number;
+    readonly inside: number;
+    readonly lining: number;
+    readonly glow: number;
+  };
   /** Mimic as himself: an old man's robe, trousers, sandals, brows and beard (elder-parts.ts). */
   readonly elder?: ElderClothes;
   /** The Sorcerer's flowing cloak, gilt fronts and hood (mage-parts.ts). */
@@ -641,13 +646,13 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
     // glowing hem, a brooch at the throat and a belt; no glowing core or veins, and no green.
     palette: {
       outline: 0x050308,
-      skin: 0x1d1426,
-      skinLit: 0x3a2a4f,
-      skinShade: 0x0c0812,
-      skinBack: 0x150e1c,
+      skin: 0x25123f,
+      skinLit: 0x482880,
+      skinShade: 0x0e0719,
+      skinBack: 0x190c2b,
       rim: 0xa66bff,
-      armour: 0x16101d,
-      armourLit: 0x352845,
+      armour: 0x1f0e36,
+      armourLit: 0x452377,
       armourEdge: 0x050308,
       seam: 0x7b3fc4,
       lava: 0xd6b4ff,
@@ -665,8 +670,8 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
       belt: true,
     },
     fire: { core: false, veins: false, fists: false },
-    garment: { hem: 'tattered', trim: 0x8a3fe0, cloth: [0x140b1c, 0x2d1a3d, 0x07040b] },
-    deathCloak: { cloth: 0x4a2278, inside: 0x12081c, glow: 0xa66bff },
+    garment: { hem: 'tattered', trim: 0x8a3fe0, cloth: [0x220d42, 0x3a1670, 0x0b0516] },
+    deathCloak: { cloth: 0x6a1cb0, inside: 0x1c0a34, lining: 0x8a24d8, glow: 0xa66bff },
     head: 'cowl',
   },
   // Sorcerer (owner, 24/12/2026, from his reference): a midnight-blue hooded cloak and long torn robe edged in gold, a teal stone at the throat, gilt
@@ -699,7 +704,7 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
     },
     fire: { core: false, veins: false, fists: false },
     garment: { hem: 'tattered', trim: 0xd9ac4a, cloth: [0x111a3c, 0x233463, 0x070b1c] },
-    mageRobe: { cloth: 0x16214c, inside: 0x03040b, trim: 0xd9ac4a, sash: 0x6e1f4e, gem: 0x2ee6d6 },
+    mageRobe: { cloth: 0x182c80, inside: 0x03040b, trim: 0xd9ac4a, sash: 0x6e1f4e, gem: 0x2ee6d6 },
     handGlow: 0x7fd8ff,
     head: 'own',
   },
@@ -748,7 +753,7 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
     head: 'own',
   },
   // Masked stalker: a black bodysuit with a crimson rim light, black leather armour with crimson
-  // seams and veins, a tattered black cloak from the belt, and the white mask under a hood.
+  // seams and veins, a tattered black cloak from the belt, and an empty hood.
   cloak: {
     palette: {
       outline: 0x050507,
@@ -777,8 +782,8 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
       belt: true,
     },
     fire: { core: false, veins: true, fists: false },
-    garment: { hem: 'tattered', trim: 0x8c1018 },
-    head: 'mask',
+    garment: { hem: 'tattered', trim: 0xc4121e, cloth: [0x300410, 0x3a0418, 0x0b0305] },
+    head: 'stalker',
   },
   // Chemical-warfare soldier (Vexoris, 19/11/2026, spec B1): a worn olive jacket and trousers, dark
   // leather straps and pouches, gloves and boots, toxic-green glowing details, and a gas mask for a face.
@@ -1536,7 +1541,7 @@ export interface PremiumDrawState {
   readonly headRadius: number;
   /** 0..1 how fast it moves (a flame crest streams back). */
   readonly motion: number;
-  /** 0..1 red glow in a mask's eyes (Shroud's charged Death Mark). */
+  /** 0..1 red eyes in the dark of a hood (Shroud's charged Death Mark). */
   readonly eyeGlow?: number;
   /** A temporary tint over the whole body (a fury buff flushing red), 0..1. */
   readonly tint?: { readonly colour: number; readonly k: number };
@@ -1640,8 +1645,8 @@ function sleeveQuad(g: Graphics, p: Point, q: Point, ra: number, rb: number, col
 }
 
 /** An oval centred at c, its long axis along (ux, uy), half-lengths a (along) and b (across). */
-/** The mask's lean (its oval axes): a little forward, so the face tips down. */
-const MASK_TILT = 0.34;
+/** The lean of a hood's opening (its oval axes): a little forward, so it tips down. */
+const HOOD_TILT = 0.34;
 /** The widest build whose outline grows with its bulk: broader fighters keep this outline so every outline looks the same. */
 const OUTLINE_BULK_CAP = 1.15;
 
@@ -1835,7 +1840,7 @@ export class PremiumModel {
     // A heavy build's head is drawn after the arms so a shoulder or fist never hides it.
     const lateHead = this.skin.heavyBuild === true;
     if (!lateHead && (hs === 'crest' || hs === 'brute')) this.head(g, fire, s, hs);
-    else if (hs === 'cowl' || hs === 'mask') this.hooded(g, fire, s, hs);
+    else if (hs === 'cowl' || hs === 'stalker') this.hooded(g, fire, s, hs);
     else if (hs === 'egg') this.egg(g, s);
     else if (hs === 'gasmask') this.gasMask(g, fire, s);
     else {
@@ -5884,7 +5889,7 @@ export class PremiumModel {
   }
 
   /**
-   * Necro's hood (owner reference, 20/12/2026): a large deep-black hood rising to a tall point that sweeps back, falling in a heavy drape behind
+   * Necro's hood (owner reference, 20/12/2026): a heavy hood, low on the head (owner, 25/12/2026: never tall) with a small point, falling in a heavy drape behind
    * the neck, with a thick front lip round a hollow that faces forward. Violet rim light runs along the crown and the front lip, and the hollow is
    * empty darkness deepening inward: no eyes, mouth or bones.
    */
@@ -5904,15 +5909,15 @@ export class PremiumModel {
     };
     // The tip stirs a little as he moves.
     const sway = Math.sin(this.st.t * 2.4) * 0.06 - this.st.motion * 0.18;
-    const tip: [number, number] = [-0.85 + sway, -2.2];
+    const tip: [number, number] = [-0.55 + sway, -1.62];
     const hood = (grow: number): number[] => {
       const out: number[] = [];
       const o = grow / r;
       const q = (x: number, y: number): Point => at(x + Math.sign(x) * o, y + Math.sign(y) * o);
       out.push(q(-1.25, 1.2).x, q(-1.25, 1.2).y);
-      cubic(q(-1.25, 1.2), q(-1.55, 0.35), q(-1.4, -0.65), q(-1.0, -1.3), out); // the back, up to the crown
-      cubic(q(-1.0, -1.3), q(-0.9, -1.6), q(-0.9, -1.9), q(...tip), out); // up into the swept-back point
-      cubic(q(...tip), q(-0.45, -1.95), q(0.3, -1.6), q(0.85, -1.0), out); // down the front of the crown
+      cubic(q(-1.25, 1.2), q(-1.5, 0.6), q(-1.45, 0.1), q(-1.35, -0.35), out); // the back
+      cubic(q(-1.35, -0.35), q(-1.25, -0.85), q(-0.95, -1.35), q(...tip), out); // up to the low point
+      cubic(q(...tip), q(-0.1, -1.55), q(0.45, -1.35), q(0.85, -1.0), out); // down the front of the crown
       cubic(q(0.85, -1.0), q(0.97, -0.85), q(1.06, -0.72), q(1.06, -0.6), out); // to the brow
       cubic(q(1.06, -0.6), q(1.3, -0.2), q(1.24, 0.42), q(0.9, 1.0), out); // the front lip, down to the chin
       cubic(q(0.9, 1.0), q(0.6, 1.38), q(-0.35, 1.42), q(-1.25, 1.2), out); // under the chin, back to the drape
@@ -5922,7 +5927,7 @@ export class PremiumModel {
     g.poly(hood(0)).fill(this.c(this.P.armour));
     // Fold shading: darker toward the back.
     g.poly(
-      [at(-1.25, 1.2), at(-1.45, 0.2), at(-1.2, -0.9), at(-0.8, -1.6), at(-0.45, -0.3), at(-0.55, 1.0)].flatMap((p) => [
+      [at(-1.25, 1.2), at(-1.4, 0.2), at(-1.35, -0.6), at(-0.8, -1.1), at(-0.45, -0.3), at(-0.55, 1.0)].flatMap((p) => [
         p.x,
         p.y,
       ]),
@@ -5937,10 +5942,9 @@ export class PremiumModel {
     // Violet rim light along the crown, over the point and down the front: a soft wide band and a bright line.
     const crown = (): Graphics => {
       const pts: number[] = [];
-      const p0 = at(-1.0, -1.3);
+      const p0 = at(...tip);
       pts.push(p0.x, p0.y);
-      cubic(at(-1.0, -1.3), at(-0.9, -1.6), at(-0.9, -1.9), at(...tip), pts);
-      cubic(at(...tip), at(-0.45, -1.95), at(0.3, -1.6), at(0.85, -1.0), pts);
+      cubic(at(...tip), at(-0.1, -1.55), at(0.45, -1.35), at(0.85, -1.0), pts);
       cubic(at(0.85, -1.0), at(0.97, -0.85), at(1.06, -0.72), at(1.06, -0.6), pts);
       cubic(at(1.06, -0.6), at(1.3, -0.2), at(1.24, 0.42), at(0.9, 1.0), pts);
       g.moveTo(pts[0]!, pts[1]!);
@@ -6010,7 +6014,7 @@ export class PremiumModel {
 
   /**
    * A hood over the head: a peaked cowl with folds, a lit crown and a rim light. `cowl` hides a dark
-   * void with two glowing eyes; `mask` shows a white mask with dark eye hollows in the opening.
+   * void with two glowing eyes; `stalker` is Shroud's hood, dark and empty.
    */
   get animal(): PremiumSkin['animal'] {
     return this.skin.animal;
@@ -6041,7 +6045,7 @@ export class PremiumModel {
     return { robe, outline: this.c(this.P.outline), w, ow: this.ow, headRadius, t, motion };
   }
 
-  private hooded(g: Graphics, fire: Graphics, s: Skel, style: 'cowl' | 'mask'): void {
+  private hooded(g: Graphics, fire: Graphics, s: Skel, style: 'cowl' | 'stalker'): void {
     const r = this.st.headRadius * 1.15;
     const w = this.st.w;
     const h = s.head;
@@ -6053,11 +6057,11 @@ export class PremiumModel {
       return;
     }
     const shape: [number, number][] = [
-      [0.95, -0.55],
-      [0.55, -1.05],
-      [-0.25, -1.25],
-      [-1.0, -1.5],
-      [-0.95, -0.7],
+      [1.25, -0.62],
+      [0.6, -1.08],
+      [-0.3, -1.42],
+      [-0.8, -1.0],
+      [-1.1, -0.5],
       [-1.15, 0.1],
       [-1.05, 0.95],
       [-0.35, 1.25],
@@ -6072,10 +6076,10 @@ export class PremiumModel {
     g.poly(hood(w * 0.3)).fill(this.c(this.P.outline));
     g.poly(hood(0)).fill(this.c(this.P.armour));
     g.poly([
-      h.x - 1.0 * r,
-      h.y - 1.5 * r,
-      h.x - 0.95 * r,
-      h.y - 0.7 * r,
+      h.x - 0.8 * r,
+      h.y - 1.0 * r,
+      h.x - 1.1 * r,
+      h.y - 0.5 * r,
       h.x - 1.15 * r,
       h.y + 0.1 * r,
       h.x - 1.05 * r,
@@ -6088,7 +6092,7 @@ export class PremiumModel {
     g.moveTo(h.x - 0.2 * r, h.y - 1.15 * r)
       .quadraticCurveTo(h.x + 0.5 * r, h.y - 1.0 * r, h.x + 0.85 * r, h.y - 0.55 * r)
       .stroke({ width: r * 0.16, color: this.c(this.P.armourLit), alpha: 0.85, cap: 'round' });
-    g.moveTo(h.x - 0.98 * r, h.y - 1.38 * r)
+    g.moveTo(h.x - 1.06 * r, h.y - 0.45 * r)
       .lineTo(h.x - 1.08 * r, h.y + 0.85 * r)
       .stroke({ width: r * 0.08, color: this.c(this.P.rim), alpha: 0.5, cap: 'round' });
     for (const k of [0.25, 0.55]) {
@@ -6102,94 +6106,38 @@ export class PremiumModel {
         .moveTo(h.x + 0.95 * r, h.y - 0.5 * r)
         .quadraticCurveTo(h.x + 1.1 * r, h.y + 0.1 * r, h.x + 0.95 * r, h.y + 0.62 * r)
         .stroke({ width: r * 0.06, color: this.P.seam, alpha: 0.75, cap: 'round' });
-    this.maskInHood(g, fire, h, r, w);
+    this.emptyHood(g, fire, h, r, w);
   }
 
   /**
-   * Shroud's face (owner, 13/11/2026: "a clearly defined face opening, the mask filling it, curved
-   * outward, not a small flat sticker"): a deep opening cut in the hood with a lit lip round it and
-   * the hood's shadow falling across its top; the mask fills it and bulges outward, shaded from its
-   * lit crown to a dark rim, with a highlight on the brow and cheek. Tipped down a little.
+   * The opening of Shroud's hood: a lit lip round a deep, empty dark (owner, 25/12/2026: no mask). Only when his Death Mark is charged
+   * do two red slits burn in it.
    */
-  private maskInHood(g: Graphics, fire: Graphics, h: Point, r: number, w: number): void {
-    // Owner, 13/11/2026 (later): the mask sits inside the hood, never past its front edge, so the
-    // opening is set back from the hood's front (about 0.95 r) and the mask fills it within the lip.
+  private emptyHood(g: Graphics, fire: Graphics, h: Point, r: number, w: number): void {
     const oc = { x: h.x + 0.36 * r, y: h.y + 0.14 * r };
-    // The opening: outline, the hood's lit lip round it, then the dark recess.
-    oval(g, oc, MASK_TILT, 1, r * 0.76 + w * 0.1, r * 0.54 + w * 0.1, this.c(this.P.outline));
-    oval(g, oc, MASK_TILT, 1, r * 0.76, r * 0.54, this.c(this.P.armourLit));
-    oval(g, { x: oc.x + r * 0.02, y: oc.y + r * 0.02 }, MASK_TILT, 1, r * 0.69, r * 0.48, this.c(0x050407));
-    // The mask fills the opening, just inside the lip.
-    const mc = { x: oc.x + r * 0.04, y: oc.y + r * 0.04 };
-    const mw = r * 0.64;
-    const mh = r * 0.45;
-    const bone = 0xeeeae1;
-    oval(g, mc, MASK_TILT, 1, mw + w * 0.1, mh + w * 0.1, this.c(0x111114));
-    // Curved surface: a dark rim, then lighter layers stepping toward the lit upper front.
-    oval(g, mc, MASK_TILT, 1, mw, mh, this.c(0x9d978b));
-    oval(g, { x: mc.x + r * 0.03, y: mc.y - r * 0.03 }, MASK_TILT, 1, mw * 0.9, mh * 0.88, this.c(0xc9c4b8));
-    oval(g, { x: mc.x + r * 0.06, y: mc.y - r * 0.06 }, MASK_TILT, 1, mw * 0.76, mh * 0.74, this.c(bone));
-    oval(g, { x: mc.x + r * 0.09, y: mc.y - r * 0.1 }, MASK_TILT, 1, mw * 0.5, mh * 0.45, this.c(0xfbf9f4), 0.85);
-    // (The mask's long axis runs down the face: `mw` is its half-height, `mh` its half-width.)
-    // The hood's overhang shades the top of the mask: a band across its crown.
-    oval(
-      g,
-      { x: mc.x - mw * MASK_TILT * 0.8, y: mc.y - mw * 0.82 },
-      1,
-      -MASK_TILT,
-      mh * 0.9,
-      mw * 0.24,
-      this.c(0x050407),
-      0.5,
-    );
-    // Specular highlights: a glint across the brow and a softer one on the cheek, where it curves out.
-    oval(g, { x: mc.x + r * 0.1, y: mc.y - r * 0.3 }, 1, -MASK_TILT, r * 0.16, r * 0.05, 0xffffff, 0.85);
-    oval(g, { x: mc.x + r * 0.3, y: mc.y + r * 0.22 }, 1, -MASK_TILT, r * 0.08, r * 0.045, 0xffffff, 0.5);
-    // Eye opening after the owner's reference (13/11/2026), as a sharp slanted slit (20/11/2026), pointed and dipped low
-    // at the inner corner by the nose, so the blank face scowls. A profile shows ONE eye: the far one is not drawn.
-    const k0 = 1.15;
-    for (const [dx, k, dir] of [[0.12, 1, 1]] as const) {
-      const cx = mc.x + dx * r;
-      const cy = mc.y - r * 0.08;
-      const kk = k * k0;
-      // Owner, 20/11/2026: a slim slit.
-      const half = r * 0.22 * 0.7 * kk;
-      const inner = cx + dir * half;
-      const outer = cx - dir * half;
-      // Owner, 20/11/2026: the eyes are sharp, narrow slits, rectangular and slanted (a parallelogram with hard
-      // corners), the inner end low by the nose so the mask scowls, not rounded almonds.
-      const hole = [
-        outer,
-        cy - r * 0.13 * kk,
-        inner + dir * half * 0.12,
-        cy - r * 0.01 * kk,
-        inner + dir * half * 0.12,
-        cy + r * 0.1 * kk,
-        outer,
-        cy - r * 0.01 * kk,
+    oval(g, oc, HOOD_TILT, 1, r * 0.76 + w * 0.1, r * 0.54 + w * 0.1, this.c(this.P.outline));
+    oval(g, oc, HOOD_TILT, 1, r * 0.76, r * 0.54, this.c(this.P.seam ?? this.P.armourLit));
+    oval(g, { x: oc.x + r * 0.02, y: oc.y + r * 0.02 }, HOOD_TILT, 1, r * 0.7, r * 0.48, this.c(0x050307));
+    const glow = Math.min(1, this.st.eyeGlow ?? 0);
+    if (glow <= 0.01) return;
+    for (const [x, half] of [
+      [0.02, 0.17],
+      [0.34, 0.1],
+    ] as const) {
+      const [cx, cy] = [oc.x + x * r, oc.y - 0.06 * r];
+      const slit = (grow: number): number[] => [
+        cx - half * grow * r,
+        cy - 0.13 * grow * r,
+        cx + half * grow * r,
+        cy - 0.01 * grow * r,
+        cx + half * grow * r,
+        cy + 0.07 * grow * r,
+        cx - half * grow * r,
+        cy - 0.03 * grow * r,
       ];
-      // A shadow round the hole gives the cut depth through the curved shell, then the hollow.
-      g.poly(hole.map((v, i) => (i % 2 ? cy + (v - cy) * 1.35 : cx + (v - cx) * 1.15))).fill({
-        color: this.c(0x8e897e),
-        alpha: 0.6,
-      });
-      g.poly(hole).fill(this.c(0x050506));
-      const glow = this.st.eyeGlow ?? 0;
-      if (glow > 0.01) {
-        // Death Mark charged (owner, 20/11/2026): the slits burn red.
-        g.poly(hole).fill({ color: 0xff1c1c, alpha: Math.min(1, glow) });
-        fire.poly(hole.map((v, i) => (i % 2 ? cy + (v - cy) * 2.2 : cx + (v - cx) * 1.7))).fill({
-          color: 0xff2a2a,
-          alpha: 0.4 * glow,
-        });
-      }
+      g.poly(slit(1)).fill({ color: 0xff1c1c, alpha: glow });
+      fire.poly(slit(1.7)).fill({ color: 0xff2a2a, alpha: 0.4 * glow });
     }
-    g.circle(mc.x + r * 0.3, mc.y + r * 0.16, r * 0.028).fill(0x2a2a30);
-    g.circle(mc.x + r * 0.36, mc.y + r * 0.15, r * 0.024).fill(0x2a2a30);
-    // The mouth is one flat, straight, horizontal line (owner, 20/11/2026), not a smile.
-    g.moveTo(mc.x + r * 0.15, mc.y + r * 0.42)
-      .lineTo(mc.x + r * 0.37, mc.y + r * 0.42)
-      .stroke({ width: r * 0.05, color: 0x1a1a1e, cap: 'butt' });
   }
 
   /** A mannequin's head: a smooth egg with a seam round it and a soft highlight. */

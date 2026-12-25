@@ -20,6 +20,7 @@ import { arcPath } from '../rendering/arc-path';
 import { graphicsDetail } from '../rendering/graphics-quality';
 import { wipe } from '../rendering/graphics-wipe';
 import { drawKama } from '../rendering/kama-blade';
+import { shade } from '../rendering/painted-light';
 import { ISO_T, iso, isoAngle } from '../rendering/projection';
 import { drawBoomerang, drawNet, drawSpear, drawTomahawk } from '../rendering/thrown-weapons';
 import { cheerProjectile, drawHearts, type HeartView } from './cheer-vfx';
@@ -553,9 +554,23 @@ function stretches(beams: readonly Beam[] | undefined): readonly Beam[] {
 /** How high the sky it falls from is, metres. */
 const HAIL_SKY_M = 7;
 
+/** The rings of a soft light, widest first: share of its reach, strength. */
+const SHINE = [
+  [1, 0.018],
+  [0.89, 0.024],
+  [0.78, 0.03],
+  [0.67, 0.038],
+  [0.56, 0.046],
+  [0.45, 0.054],
+  [0.34, 0.062],
+  [0.23, 0.07],
+] as const;
+
 export class AbilityVfx {
   readonly floor = new Graphics();
   readonly air = new Graphics();
+  /** Light the energy gives off, added to whatever is behind it. */
+  private readonly glow = new Graphics();
   private readonly particles: Particle[] = [];
   private readonly rings: Ring[] = [];
   /** Gust Impact's wind cocoons where shots have landed. */
@@ -582,6 +597,8 @@ export class AbilityVfx {
   constructor() {
     this.floor.label = 'vfx-floor';
     this.air.label = 'vfx-air';
+    this.glow.label = 'vfx-glow';
+    this.glow.blendMode = 'add';
     for (let i = 0; i < MAX_PARTICLES; i++) {
       this.particles.push({
         live: false,
@@ -608,6 +625,7 @@ export class AbilityVfx {
   attach(floor: Container, world: Container, actors: Container): void {
     floor.addChild(this.floor);
     world.addChildAt(this.air, world.getChildIndex(actors) + 1);
+    world.addChildAt(this.glow, world.getChildIndex(this.air) + 1);
     // The coils of the Ink Serpent round a fighter are drawn among the fighters themselves, so some pass behind and some in front.
     actors.addChild(this.inkBack, this.inkFront);
     this.actorsLayer = actors;
@@ -791,6 +809,7 @@ export class AbilityVfx {
   destroy(): void {
     this.floor.destroy();
     this.air.destroy();
+    this.glow.destroy();
   }
 
   /**
@@ -1602,6 +1621,7 @@ export class AbilityVfx {
     // `g` draws in the air at projected points (P), heights straight up the screen.
     const f = this.floor.clear();
     const g = this.air.clear();
+    wipe(this.glow);
     const t = this.timeS;
     const P = iso;
 
@@ -2662,9 +2682,15 @@ export class AbilityVfx {
       f.moveTo(b.from.x, b.from.y)
         .lineTo(b.to.x, b.to.y)
         .stroke({ width: w * 1.6, color: pal.deep, alpha: 0.25 * amount, cap: 'round' });
+      if (graphicsDetail().lighting !== 'low')
+        for (const [wide, alpha] of SHINE)
+          this.glow
+            .moveTo(a0.x, a0.y)
+            .lineTo(a1.x, a1.y)
+            .stroke({ width: w * 4 * wide, color: pal.hot, alpha: alpha * amount, cap: 'round' });
       for (const [colour, k, alpha] of [
-        [pal.deep, 1.5, 0.3],
-        [pal.hot, 1.0, 0.75],
+        [shade(pal.deep, 0.45), 1.16, 0.85],
+        [pal.hot, 1.0, 0.95],
         [pal.bright, 0.62, 0.9],
         [pal.core, 0.28, 1],
       ] as const) {
@@ -2813,6 +2839,7 @@ export class AbilityVfx {
       const k = fl.ageS / fl.lifeS;
       const r = fl.r * (1 - k * 0.5);
       const c = P(fl.x, fl.y, fl.z);
+      this.shine(c.x, c.y, r * 2.4, fl.colour, 1.4 * (1 - k));
       g.circle(c.x, c.y, r).fill({ color: fl.colour, alpha: 0.55 * (1 - k) });
       g.circle(c.x, c.y, r * 0.5).fill({ color: 0xffffff, alpha: 0.95 * (1 - k) });
       g.moveTo(c.x - r * 1.6, c.y)
@@ -2870,22 +2897,31 @@ export class AbilityVfx {
    * layered body, white centre, small flickering tongues and, if `shimmer`, wavering heat rings.
    */
   private core(g: Graphics, x: number, y: number, r: number, pal: Palette, t: number, shimmer: boolean): void {
-    g.circle(x, y, r * 2.6).fill({ color: pal.deep, alpha: 0.18 });
-    g.circle(x, y, r * 1.7).fill({ color: pal.hot, alpha: 0.45 });
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * Math.PI * 2 + t * 4;
-      const len = r * (0.9 + 0.5 * Math.abs(Math.sin(t * 17 + i * 1.7)));
-      g.moveTo(x + Math.cos(a + 0.35) * r * 0.8, y + Math.sin(a + 0.35) * r * 0.8)
-        .quadraticCurveTo(
-          x + Math.cos(a) * (r + len),
-          y + Math.sin(a) * (r + len) - len * 0.4,
-          x + Math.cos(a - 0.35) * r * 0.8,
-          y + Math.sin(a - 0.35) * r * 0.8,
-        )
-        .fill({ color: pal.bright, alpha: 0.8 });
+    this.shine(x, y, r * 3.2, pal.hot, 1);
+    g.circle(x, y, r * 1.7).fill({ color: pal.hot, alpha: 0.4 });
+    // Dark edges first, so the core stands out on a pale floor as well as a dark one.
+    const dark = shade(pal.deep, 0.45);
+    for (const [colour, wide, alpha] of [
+      [dark, 0.045, 0.85],
+      [pal.hot, 0, 1],
+    ] as const) {
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2 + t * 4;
+        const len = r * (0.9 + 0.5 * Math.abs(Math.sin(t * 17 + i * 1.7))) + wide * 1.4;
+        const open = 0.35 + (wide * 0.8) / r;
+        g.moveTo(x + Math.cos(a + open) * r * 0.8, y + Math.sin(a + open) * r * 0.8)
+          .quadraticCurveTo(
+            x + Math.cos(a) * (r + len),
+            y + Math.sin(a) * (r + len) - len * 0.4,
+            x + Math.cos(a - open) * r * 0.8,
+            y + Math.sin(a - open) * r * 0.8,
+          )
+          .fill({ color: colour, alpha });
+      }
+      g.circle(x, y, r + wide * 0.6).fill({ color: colour, alpha });
     }
-    g.circle(x, y, r).fill({ color: pal.bright, alpha: 0.95 });
-    g.circle(x, y, r * 0.58).fill({ color: pal.core, alpha: 1 });
+    g.circle(x - r * 0.06, y - r * 0.06, r * 0.84).fill({ color: pal.bright, alpha: 0.95 });
+    g.circle(x, y, r * 0.52).fill({ color: pal.core, alpha: 1 });
     g.circle(x - r * 0.15, y - r * 0.15, r * 0.25).fill({ color: 0xffffff, alpha: 0.95 });
     if (shimmer) {
       for (let i = 0; i < 2; i++) {
@@ -2897,6 +2933,12 @@ export class AbilityVfx {
         });
       }
     }
+  }
+
+  /** Light spreading softly from (x, y), `r` metres out. */
+  private shine(x: number, y: number, r: number, colour: number, k: number): void {
+    if (graphicsDetail().lighting === 'low') return;
+    for (const [wide, alpha] of SHINE) this.glow.circle(x, y, r * wide).fill({ color: colour, alpha: alpha * k });
   }
 
   /** Geargrind's Auto Repair engine and its cable. */
@@ -3625,6 +3667,9 @@ export class AbilityVfx {
     const pal = look.palette;
     const radius = p.def.delivery.type === 'projectile' ? p.def.delivery.radiusM : 0.3;
     f.circle(p.x, p.y, radius * 0.9).fill({ color: 0x000000, alpha: 0.25 });
+    // Energy lights the floor it passes over.
+    if (!look.flight?.thrown && !look.flight?.bullet && !look.flight?.needle && !look.flight?.jar)
+      for (const [wide, alpha] of SHINE) f.circle(p.x, p.y, radius * 3 * wide).fill({ color: pal.hot, alpha });
     if (look.spell) {
       this.spells.shot(f, g, P, p, look, t);
       return;

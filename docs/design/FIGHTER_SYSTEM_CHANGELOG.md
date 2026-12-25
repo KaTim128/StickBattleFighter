@@ -4,6 +4,7 @@ Changes to fighter statistics, abilities, combat mechanics, status effects and f
 
 | Date | Change | Files | Why | Tests |
 |---|---|---|---|---|
+| 25/12/2026 | Painted light, darker outline, richer dyes; three different low hoods; Shroud without his mask; Prismor and Stacey portraits (TD-416). No numbers changed | `painted-light.ts`, `scripts/models/parts.mjs`, `roster.mjs`, `premium-model.ts`, `portraits.ts`, `ability-icons.ts` | Owner | `painted-light.test.ts`, `shroud.test.ts` |
 | 25/12/2026 | Held items as solid models on the same lines as before; portraits reframed and relit; Dr. Pulse's two sharp fingers (TD-415). No numbers changed | `scripts/models/props.mjs`, `figure3d/held-items.ts`, `prop-rack.ts`, `stickman-view.ts`, `portraits.ts`, `portrait-props.ts` | Owner | `held-items.test.ts` |
 | 25/12/2026 | Sorcerer: own cast, shot, trail, burst and floor mark for each spell; both hands glow on the selection screen; numbers unchanged (TD-414) | `spell-vfx.ts`, `spell-poses.ts`, `sorcerer.ts`, `mage-parts.ts`, `select-stances.ts` | Owner | `spell-vfx.test.ts` |
 | 25/12/2026 | Inked graphic-novel look and a portrait pose for every fighter; Mimic plain and round-headed (TD-413) | `src/rendering/graphic-black.ts`, `graphic-black-filter.ts`, `iso-draw.ts`, `prism.ts`, `figure3d/figure-mesh.ts`, `portraits.ts` |

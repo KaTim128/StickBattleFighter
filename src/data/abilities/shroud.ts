@@ -3,7 +3,7 @@ import { chargeFor } from '../../abilities/ultimate-charge';
 
 /**
  * Shroud's kit (owner, 12/11/2026; Bloodfade and the three-stab Stalker Lunge 13/11/2026): an
- * original masked slasher who hunts with a knife. Cuts bleed; he stabs and springs away, lunges in
+ * original hooded slasher who hunts with a knife. Cuts bleed; he stabs and springs away, lunges in
  * with three quick stabs, appears behind them and, in his ultimate,
  * Hunting Frenzy, puts the lights out on them and cuts faster and bloodier. Values are PROVISIONAL (OQ-05) and balanced by the
  * fighter ratings test (REQ-ABL-16).

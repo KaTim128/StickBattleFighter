@@ -1,16 +1,16 @@
 import { Filter, GlProgram, type PointData, UniformGroup } from 'pixi.js';
-import { INK, INK_GLSL } from './graphic-black';
 
 /**
- * The whole scene as a printed page (TD-413): colours pulled toward an overcast, weathered palette, blacks made ink, and paper grain that is fixed to the
- * arena, so it stays put when the camera moves. One pass with a handful of sums and no blur, so it is affordable on phones; Low lighting leaves it out.
+ * The light over the whole view (TD-416): a warm key from the upper left that sinks into cooler air toward the edges, so the fight in the middle stands out
+ * from its surroundings, and the bends great spells put in the air. Colours are otherwise left as they were painted. One pass with a handful of sums and no
+ * blur, so it is affordable on phones; Low lighting leaves it out.
  */
 /** How many bends in the air are shown at once. */
 const BENDS = 3;
 
 const VERTEX = `
 in vec2 aPosition;
-out vec2 vTextureCoord; out vec2 vScreen; out vec2 vTexel;
+out vec2 vTextureCoord; out vec2 vScreen; out vec2 vTexel; out vec2 vView;
 uniform vec4 uInputSize; uniform vec4 uOutputFrame; uniform vec4 uOutputTexture;
 void main() {
   vec2 p = aPosition * uOutputFrame.zw + uOutputFrame.xy;
@@ -20,13 +20,13 @@ void main() {
   gl_Position = vec4(p, 0.0, 1.0);
   vTextureCoord = aPosition * (uOutputFrame.zw * uInputSize.zw);
   vTexel = uInputSize.zw;
+  vView = aPosition * 2.0 - 1.0;
 }`;
 
 const FRAGMENT = `
-in vec2 vTextureCoord; in vec2 vScreen; in vec2 vTexel;
+in vec2 vTextureCoord; in vec2 vScreen; in vec2 vTexel; in vec2 vView;
 uniform sampler2D uTexture; uniform vec3 uCamera; uniform vec4 uBends[${BENDS}];
 out vec4 finalColor;
-${INK_GLSL}
 void main() {
   // Great spells bend the air: the picture is pushed outwards (or drawn in) along a ring.
   vec2 push = vec2(0.0);
@@ -41,20 +41,14 @@ void main() {
   vec4 t = texture(uTexture, vTextureCoord - push * vTexel);
   if (t.a < 0.004) { finalColor = t; return; }
   vec3 c = t.rgb / t.a;
-  float hi = max(max(c.r, c.g), c.b), sat = hi - min(min(c.r, c.g), c.b);
-  // Bright, strong colour is an ability or a warning: it keeps most of its colour.
-  c = inkMute(c, ${INK.mute.toFixed(2)} * (1.0 - 0.75 * smoothstep(0.45, 0.8, sat) * smoothstep(0.6, 0.95, hi)));
-  float l = dot(c, vec3(0.3, 0.55, 0.15));
-  c = mix(c, c * vec3(1.03, 1.0, 0.94), smoothstep(0.3, 0.8, l));
-  c = mix(c, PAPER * hi, 0.35 * smoothstep(0.82, 1.0, l));
-  c = max(mix(INK, c, smoothstep(0.0, 0.14, l)), INK * 0.98);
-  vec2 at = (vScreen - uCamera.xy) / uCamera.z;
-  float fibre = inkNoise(vec3(at * vec2(38.0, 61.0), 1.0)) * 0.6 + inkNoise(vec3(at * 9.0, 7.0)) * 0.4 - 0.5;
-  c *= 1.0 + fibre * ${(INK.grain * 2.4).toFixed(3)};
+  // The light falls from the upper left of the view and the far corner sinks into cooler air, so the fight in the middle stands out from its surroundings.
+  float open_ = 1.0 - smoothstep(0.55, 1.5, length(vView * vec2(0.8, 0.9)));
+  float key = clamp(0.5 - dot(vView, vec2(0.32, 0.38)), 0.0, 1.0);
+  c *= mix(vec3(0.74, 0.74, 0.86), mix(vec3(0.95, 0.96, 1.02), vec3(1.08, 1.045, 0.985), key), open_);
   finalColor = vec4(clamp(c, 0.0, 1.0) * t.a, t.a);
 }`;
 
-export class GraphicBlackFilter extends Filter {
+export class SceneLightFilter extends Filter {
   private readonly camera: UniformGroup;
 
   constructor() {
@@ -63,7 +57,7 @@ export class GraphicBlackFilter extends Filter {
       uBends: { value: new Float32Array(BENDS * 4), type: 'vec4<f32>', size: BENDS },
     });
     super({
-      glProgram: GlProgram.from({ vertex: VERTEX, fragment: FRAGMENT, name: 'graphic-black' }),
+      glProgram: GlProgram.from({ vertex: VERTEX, fragment: FRAGMENT, name: 'scene-light' }),
       resources: { cameraUniforms: camera },
       antialias: 'on',
       resolution: 'inherit',

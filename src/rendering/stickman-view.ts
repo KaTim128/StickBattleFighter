@@ -9,7 +9,7 @@ import { BLOB_SHADOW, blobShadowSize } from './blob-shadow';
 import { drawBodyNet } from './body-net';
 import { castPoseShadow, drawPartVolume, type VolumePart } from './body-volume';
 import { drawGnarledStaff } from './elder-parts';
-import { FigureFists, FigureMesh, type PropMesh } from './figure3d/figure-mesh';
+import { FigureCast, FigureFists, FigureMesh, type PropMesh } from './figure3d/figure-mesh';
 import { figureModel } from './figure3d/figure-model';
 import { depthBeside } from './figure3d/figure-pose';
 import {
@@ -27,13 +27,13 @@ import {
 } from './figure3d/held-items';
 import { PROPS, PropRack } from './figure3d/prop-rack';
 import { drawRabbit } from './figure3d/rabbit-pose';
-import { INK, inked } from './graphic-black';
 import { graphicsDetail } from './graphics-quality';
 import { wipe } from './graphics-wipe';
 import { drawInkBow, drawInkBrush, drawInkDrips, drawInkSpear, drawInkSword, INK_SWORD_LIFT_RAD } from './ink-props';
 import { drawKama } from './kama-blade';
 import { drawWand, drawWandGlint, WAND_LENGTH_M } from './magix-parts';
 import { MagmaModel } from './magma-model';
+import { SHADOW } from './painted-light';
 import type { Part, Shape } from './person-shapes';
 import { drawPerson } from './person-view';
 import { PREMIUM_SKINS, type PremiumDrawState, PremiumModel, type PremiumSkin } from './premium-model';
@@ -76,7 +76,7 @@ function customised(base: PremiumSkin, look: StickmanLook): PremiumSkin {
 /** The head fields of a skin with every facial feature taken away (eyes, a mask's slits, a gas mask). */
 function featurelessHead(skin: PremiumSkin): Partial<PremiumSkin> {
   const { eye: _eye, psyEye: _psyEye, ...rest } = skin;
-  return { ...rest, head: skin.head === 'mask' || skin.head === 'gasmask' ? 'egg' : skin.head };
+  return { ...rest, head: skin.head === 'stalker' || skin.head === 'gasmask' ? 'egg' : skin.head };
 }
 
 export interface StickmanLook {
@@ -140,8 +140,14 @@ const SAYA_NEAR_M = 0.14;
 const ELDER_LEAN_RAD = 0.14;
 /** How far his shoulders round over and his hips tuck under them in the 3D figure, radians: a hunch, not a bow. */
 const ELDER_STOOP_RAD = 0.3;
-/** The inked look's one hard spot of shadow under the feet: size, darkness. */
-const INK_SPOT = [[0.72, INK.castAlpha]] as const;
+/** The shade a body gathers on the floor under itself, from the faint edge to the dark middle: size, darkness. */
+const SOFT_SPOT = [
+  [1.3, 0.05],
+  [1.1, 0.06],
+  [0.9, 0.07],
+  [0.7, 0.08],
+  [0.5, 0.09],
+] as const;
 const CANE_SWING_M = 0.85;
 
 /** Inkmaster's brush: held across the body, the bristles up and forward (counter-clockwise on screen). */
@@ -410,6 +416,8 @@ export class StickmanView {
   private readonly magma: MagmaModel | null;
   /** The real 3D body, when this look has one (TD-411). Low lighting keeps the flat drawing. */
   private solid: FigureMesh | null = null;
+  /** The 3D body's own shadow on the floor. */
+  private cast: FigureCast | null = null;
   /** Flat drawing behind the 3D body: ink pools, streaming ink, a tail. */
   private readonly under = new Graphics();
   /** Its fists again, drawn over the weapon they hold. */
@@ -481,6 +489,8 @@ export class StickmanView {
     if (!model) return;
     this.solid = new FigureMesh(model);
     this.fists = new FigureFists(this.solid);
+    this.cast = new FigureCast(this.solid);
+    this.scaled.addChildAt(this.cast, this.scaled.getChildIndex(this.shadow) + 1);
     const at = this.figure.getChildIndex(this.body);
     this.figure.addChildAt(this.under, at);
     this.figure.addChildAt(this.solid, at + 1);
@@ -687,16 +697,8 @@ export class StickmanView {
         .fill({ color: 0x000000, alpha: BLOB_SHADOW.ringAlpha });
       this.shadow.ellipse(0, 0.02, blob.rx, blob.ry).fill({ color: 0x000000, alpha: BLOB_SHADOW.coreAlpha });
     }
-    const soft = [
-      [1.25, 0.08],
-      [1, 0.1],
-      [0.7, 0.14],
-    ] as const;
-    for (const [k, a] of blob ? [] : inked ? INK_SPOT : soft) {
-      this.shadow
-        .ellipse(0.06, 0.03, 0.42 * shrink * k, 0.17 * shrink * k)
-        .fill({ color: inked ? INK.colour : 0x1a120a, alpha: a * shrink });
-    }
+    for (const [k, a] of blob ? [] : SOFT_SPOT)
+      this.shadow.ellipse(0.05, 0.03, 0.42 * shrink * k, 0.17 * shrink * k).fill({ color: SHADOW, alpha: a * shrink });
     // 2 vs 2 (owner, 30/11/2026): a small team ring on the floor, blue for your side and red for the opponents.
     if (this.teamRing) {
       const { colour, strong } = this.teamRing;
@@ -723,20 +725,21 @@ export class StickmanView {
     }
     // The pose itself falls on the floor (2.5D): fainter the higher the figure is.
     const { shadow: shadowLevel, lighting } = graphicsDetail();
-    if (!blob && shadowLevel !== 'low' && !this.premium?.animal)
+    const cast3d = this.solid !== null && lighting !== 'low' && this.batForm < 0.5;
+    if (!blob && shadowLevel !== 'low' && !cast3d && !this.premium?.animal)
       castPoseShadow(
         this.shadow,
         s,
         facing,
         this.look.limbWidthM,
         Math.max(0, heightM - this.floorM) / this.size + ANKLE_CLEARANCE_M,
-        (inked ? INK.castAlpha : shadowLevel === 'high' ? 0.4 : 0.3) * shrink,
+        (shadowLevel === 'high' ? 0.4 : 0.3) * shrink,
       );
     // High graphics: a tight dark contact shadow right under the feet, so the figure sits on the ground rather than hovering over a soft shadow.
     if (!blob && shadowLevel === 'high' && shrink > 0.05)
       this.shadow
         .ellipse(0.05, 0.03, this.look.limbWidthM * 2.6, this.look.limbWidthM * 0.9)
-        .fill({ color: 0x000000, alpha: 0.3 * shrink });
+        .fill({ color: SHADOW, alpha: 0.3 * shrink });
     this.drawAura();
     // A spin shows as the body turning edge-on and round again (the figure's width follows the cosine of the turn).
     this.figure.scale.x = facing * spinWidth(this.spinAngle);
@@ -922,6 +925,17 @@ export class StickmanView {
       this.fists.near = this.held !== 'staff' || this.castItem !== null;
       this.fists.far =
         this.held === 'staff' || this.held === 'pistols' || this.held === 'katana' || this.held === 'brush' || crystals;
+    }
+    if (this.cast) {
+      this.cast.visible = this.in3d && shadowLevel !== 'low' && !blob;
+      if (this.cast.visible) {
+        this.figure.updateLocalTransform();
+        this.cast.placed.copyFrom(this.figure.localTransform);
+        this.cast.y = this.shadow.y;
+        this.cast.placed.ty -= this.cast.y;
+        this.cast.layers = shadowLevel === 'high' ? 3 : 2;
+        this.cast.dark = (shadowLevel === 'high' ? 0.86 : 0.74) * shrink * (1 - flame) * this.figure.alpha;
+      }
     }
     if (solid) {
       solid.alpha = 1 - flame;
@@ -1464,11 +1478,11 @@ export class StickmanView {
       hx - r * 1.2,
       hy - r * 0.4,
       hx - r * 0.85,
-      hy - r * 1.35,
+      hy - r * 1.2,
       hx - r * 0.55,
-      hy - r * 2.05,
+      hy - r * 1.42,
       hx - r * 0.05,
-      hy - r * 1.5,
+      hy - r * 1.4,
       hx + r * 0.65,
       hy - r * 1.05,
       hx + r * 1.15,
@@ -1487,7 +1501,7 @@ export class StickmanView {
     });
     // Light along the top of the hood, shadow down its back.
     g.moveTo(hx - r * 0.7, hy - r * 1.1)
-      .lineTo(hx - r * 0.1, hy - r * 1.4)
+      .lineTo(hx - r * 0.1, hy - r * 1.28)
       .lineTo(hx + r * 0.55, hy - r * 0.95)
       .stroke({ width: r * 0.12, color: toward(colour, 0xffffff, 0.3), alpha: 0.6, cap: 'round', join: 'round' });
   }
@@ -2089,7 +2103,10 @@ export class StickmanView {
     if (solid) {
       // The flames stand behind the skull, their front licks and embers over it.
       this.skullFlames(g, head, r, flare, 1);
-      this.fire.circle(head.x, head.y - r * 0.6, r * 2.2).fill({ color: violet, alpha: (0.07 + 0.15 * m) * pulse });
+      for (let i = 0; i < 6; i++)
+        this.fire
+          .circle(head.x, head.y - r * 0.6, r * (2.7 - i * 0.3))
+          .fill({ color: violet, alpha: (0.025 + 0.045 * m) * pulse });
       layStaff(solid, butt, Math.atan2(uy, ux), { x: head.x, y: head.y - r * 0.1 }, Math.sin(t * 1.3) * 0.03);
       this.skullFront(head, r, flare);
       return;
@@ -2305,11 +2322,12 @@ export class StickmanView {
     const t = this.clockS;
     const front = scale < 1;
     const layers = front
-      ? ([[0xc58bff, 0.45, 0.6]] as const)
+      ? ([[0x9b4dff, 0.4, 0.6]] as const)
       : ([
-          [0x3a0f6e, 1, 1],
-          [0x7a2fd6, 0.92, 0.72],
-          [0xc58bff, 0.9, 0.42],
+          [0x14052a, 1, 1.09],
+          [0x4a0fa0, 1, 1],
+          [0x8a2bf0, 0.95, 0.72],
+          [0xd08bff, 0.92, 0.42],
         ] as const);
     for (const [colour, alpha, k] of layers) {
       // The body of the fire: a rounded mass the skull sits in.
@@ -2325,7 +2343,8 @@ export class StickmanView {
         const flick = (1 + 0.18 * Math.sin(t * 11 + ph * 2)) * flare * scale;
         const bw = w * r * k;
         const bx = head.x + dx * r * (front ? 0.6 : 0.85) * k;
-        const by = head.y - r * (front ? 0.6 : 0.2);
+        // The front licks start along the crown, so no hard line cuts across the bone.
+        const by = head.y - r * (front ? 0.98 - 0.22 * dx * dx : 0.2);
         const tipX = bx + sway * 1.8 - r * 0.2;
         const tipY = by - h * r * flick * (0.55 + 0.45 * k);
         // Full, rounded sides that pinch to a curling tip.
@@ -2346,7 +2365,7 @@ export class StickmanView {
             bx + bw,
             by,
           )
-          .closePath()
+          .quadraticCurveTo(bx, by + bw * (front ? 0.5 : 1.6), bx - bw, by)
           .fill({ color: colour, alpha });
       }
     }

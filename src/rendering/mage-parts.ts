@@ -169,8 +169,9 @@ export function drawMageHands(fire: Graphics, s: Skel, w: number, t: number, col
     const k = casting ? 1 : 0.62;
     const way = casting ? 1 : -1;
     const beat = 0.88 + 0.12 * Math.sin(t * 3.4 + n * 2);
-    fire.circle(h.x, h.y, w * 2.7 * k * beat).fill({ color: colour, alpha: 0.1 });
-    fire.circle(h.x, h.y, w * 1.7 * k * beat).fill({ color: colour, alpha: 0.2 });
+    // A light that fades out softly: many faint rings, never one flat disc.
+    for (let i = 0; i < 6; i++)
+      fire.circle(h.x, h.y, w * (2.7 - i * 0.4) * k * beat).fill({ color: colour, alpha: 0.03 + i * 0.016 });
     for (let i = 0; i < 2; i++) {
       const from = way * t * 3.1 + i * Math.PI;
       const at = (u: number): Point => {

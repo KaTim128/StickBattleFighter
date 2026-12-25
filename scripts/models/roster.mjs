@@ -4,6 +4,7 @@ import {
   belt,
   boots,
   cape,
+  facet,
   feather,
   feet,
   hangs,
@@ -95,8 +96,7 @@ export function fighter(style, skin, look, bones, { helm = look.head } = {}) {
   const glow = c.seam ? S.glow(c.seam) : null;
   const seam = glow ?? null;
   const cloth = skin.garment?.cloth ?? skin.robe?.cloth;
-  const dim = skin.deathCloak ? 0.45 : 1;
-  const clothPaint = cloth ? S.cloth(tone(cloth[0]).map((x, i) => dim * mix(x, tone(cloth[1])[i], 0.35))) : null;
+  const clothPaint = cloth ? S.cloth(tone(cloth[0]).map((x, i) => mix(x, tone(cloth[1])[i], 0.35))) : null;
   const hemTrim = skin.garment?.trim ?? skin.robe?.trim;
   const hem = hemTrim ? (P.seam === hemTrim ? S.glow(tone(hemTrim)) : S.cloth(tone(hemTrim))) : undefined;
   const clothed = skin.torsoCloth || skin.robe || skin.elder || ['cloth'].includes(skinKind);
@@ -108,15 +108,19 @@ export function fighter(style, skin, look, bones, { helm = look.head } = {}) {
 
   // ---- what covers the body: cloth over the trunk, the legs and the arms
   const trouser = gear.legs !== 'none' || skin.elder || skin.robe;
-  const legs = skin.pants
-    ? S.cloth(tone(skin.pants.cloth))
-    : skin.elder
-      ? S.cloth(tone(skin.elder.trousers))
-      : skin.robe
-        ? S.cloth(tone(skin.robe.panel))
-        : trouser && gear.legs === 'trousers'
-          ? paintOf(armourKind, c.armour)
-          : flesh;
+  // Shorts in the skirt's own colour, so nothing pale shows where a hip or thigh presses against it.
+  const shorts = skin.cheer && S.cloth(tone(skin.cheer.skirtShade));
+  const legs = shorts
+    ? (p, n) => (p[1] > j.pelvis[1] - 0.235 ? shorts : flesh)(p, n)
+    : skin.pants
+      ? S.cloth(tone(skin.pants.cloth))
+      : skin.elder
+        ? S.cloth(tone(skin.elder.trousers))
+        : skin.robe
+          ? S.cloth(tone(skin.robe.panel))
+          : trouser && gear.legs === 'trousers'
+            ? paintOf(armourKind, c.armour)
+            : flesh;
   const topCloth = skin.elder
     ? S.cloth(tone(skin.elder.robe))
     : skin.robe
@@ -131,6 +135,7 @@ export function fighter(style, skin, look, bones, { helm = look.head } = {}) {
     if (skin.cheer) {
       // A crop top over a bare waist.
       const top = p[1] > chestY - 0.165 && p[1] < chestY + 0.045;
+      if (p[1] < j.pelvis[1] + 0.05) return shorts(p);
       return top ? S.cloth(tone(p[1] < chestY - 0.15 ? skin.cheer.trim : skin.cheer.top))(p) : flesh(p, n);
     }
     if (skin.elder && front(p, 0.012) && p[1] > waist) return S.cloth(tone(skin.elder.robeShade))(p);
@@ -208,7 +213,7 @@ export function fighter(style, skin, look, bones, { helm = look.head } = {}) {
     if (!skin.noLegs)
       m.body([...of(`th${s.k}`, `sh${s.k}`), ...bulky], cell, (p, n) => {
         // Short trunks stop above the knee.
-        if (gear.legs === 'trunks') return p[1] > s.knee[1] + 0.12 ? armour(p, n) : flesh(p, n);
+        if (gear.legs === 'trunks' && !shorts) return p[1] > s.knee[1] + 0.12 ? armour(p, n) : flesh(p, n);
         if (
           skin.riftSuit &&
           p[2] * s.z > s.hip[2] * s.z + 0.03 &&
@@ -382,7 +387,8 @@ export function fighter(style, skin, look, bones, { helm = look.head } = {}) {
   if (skin.cape) cape(m, j, S.cloth(tone(skin.cape.cloth)), { lining: S.cloth(tone(skin.cape.lining)), torn: 0.05, k });
   if (skin.deathCloak)
     cape(m, j, S.cloth(tone(skin.deathCloak.cloth)), {
-      lining: S.glow(tone(0x7b3fd0)),
+      lining: S.cloth(tone(skin.deathCloak.lining)),
+      hem: S.glow(tone(skin.deathCloak.glow)),
       torn: 0.22,
       flare: 0.4,
       to: 0.05,
@@ -411,6 +417,13 @@ export function fighter(style, skin, look, bones, { helm = look.head } = {}) {
     hem,
   });
   extras(m, j, skin, { c, S, k, seam, bones });
+  if (style === 'crystal') {
+    // Every vertex of a cut face shines the same way, so the body is all flat planes.
+    const cuts = new Map();
+    const cutOf = (v) => `${v[4][0]} ${facet(v[0], 0.085).id}`;
+    for (const v of m.v) cuts.set(cutOf(v), addv(cuts.get(cutOf(v)) ?? [0, 0, 0], v[1]));
+    for (const v of m.v) v[1] = norm(addv(v[1], norm(cuts.get(cutOf(v))), 2.6));
+  }
   return m.file({ rest: bones, build: k });
 }
 
@@ -755,40 +768,23 @@ function head(m, j, bones, skin, { paintOf, own, c, S, flesh, armour, seam, styl
   const around = (yaw, pitch, r = 1) =>
     at(Math.cos(yaw) * Math.cos(pitch) * r, Math.sin(pitch) * r, Math.sin(yaw) * Math.cos(pitch) * r);
   if (style === 'cloak' || skin.head === 'cowl' || skin.mageRobe) {
-    const cloth = S.cloth(
-      tone(skin.mageRobe?.cloth ?? skin.garment.cloth?.[1] ?? 0x1e1e24).map((x) => x * (skin.deathCloak ? 0.4 : 1)),
-    );
-    hood(
-      m,
-      j,
-      cloth,
-      skin.mageRobe ? S.steel(tone(skin.mageRobe.trim)) : seam ? S.glow(tone(skin.garment.trim)) : cloth,
-      {
-        r: bones.headRadius * 1.24,
-        peak: skin.mageRobe ? 0.07 : 0.16,
-        wide: skin.head === 'mask' ? 1.02 : 0.8,
-      },
-    );
-    if (skin.head === 'mask') {
-      // A white mask with two slits.
-      m.ball(B.head, addv(h, [0.03, -0.01, 0]), R * 0.98, S.bone([0.93, 0.92, 0.9]), {
-        dir: [1, 0, 0],
-        from: 0.5,
-        rows: 10,
-        around: 26,
+    const cloth = S.cloth(tone(skin.mageRobe?.cloth ?? skin.garment.cloth?.[1] ?? 0x1e1e24));
+    const gilt = skin.mageRobe && S.steel(tone(skin.mageRobe.trim));
+    hood(m, j, cloth, gilt ?? (seam ? S.glow(tone(skin.garment.trim)) : cloth), {
+      cut: skin.head === 'stalker' ? 'assassin' : skin.mageRobe ? 'regal' : 'necromancer',
+      headRadius: bones.headRadius,
+      wide: skin.head === 'stalker' ? 1.02 : skin.mageRobe ? 0.8 : 0.95,
+      band: gilt,
+    });
+    // The stone that closes the gold band at the brow.
+    if (gilt)
+      m.ball(B.head, at(1.12, 0.93, 0), R * 0.13, S.glow(tone(skin.mageRobe.gem)), {
+        group: 'trim',
+        rows: 6,
+        around: 12,
       });
-      for (const z of [-1, 1])
-        tube(
-          m,
-          () => B.head,
-          [around(0.16 * z, 0.14, 1.03), around(0.3 * z, 0.17, 1.03), around(0.5 * z, 0.26, 1.02)].map((q) =>
-            addv(q, [0.026, -0.01, 0]),
-          ),
-          0.0085,
-          () => ({ colour: [0.01, 0.01, 0.01], mat: [0.4, 0, 0, 0] }),
-          'trim',
-        );
-    } else m.ball(B.head, h, R * 0.82, () => ({ colour: [0.012, 0.01, 0.02], mat: [1, 0, 0, 0] }), { rows: 12 });
+    // Nothing shows inside a hood: no face and no mask (Shroud's was taken off, owner 25/12/2026).
+    m.ball(B.head, h, R * 0.82, () => ({ colour: [0.006, 0.004, 0.012], mat: [1, 0, 0.8, 0] }), { rows: 12 });
     return;
   }
   const mark = skin.palette;

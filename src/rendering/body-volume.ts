@@ -1,5 +1,5 @@
 import type { Graphics } from 'pixi.js';
-import { INK, inked } from './graphic-black';
+import { SHADOW } from './painted-light';
 
 /**
  * 2.5D volume for every stickman (owner, 20/12/2026: "more convincing 2.5D, not flat drawings"). Two presentation-only passes read the solved skeleton, so they work
@@ -43,7 +43,7 @@ export function castPoseShadow(
   alpha: number,
 ): void {
   if (alpha <= 0.005) return;
-  const ink = inked ? INK.colour : 0x120c06;
+  const ink = SHADOW;
   const at = (p: P): P => {
     const h = Math.max(0, -p.y + liftM);
     return { x: p.x * facing + h * THROW_X, y: 0.02 + h * THROW_Y };

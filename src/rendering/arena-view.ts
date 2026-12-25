@@ -5,6 +5,7 @@ import { kindOf } from '../data/objects/props';
 import { buildCage } from './cage-view';
 import { buildColosseum } from './colosseum-view';
 import { DoorView } from './door-view';
+import { buildFloorLight, buildFloorTones } from './floor-light';
 import { graphicsDetail, LOW_ANIMATION_STEP_S } from './graphics-quality';
 import { buildGround } from './ground-view';
 import { face, faceQuad, isoBlock, shade, withMaterial } from './iso-draw';
@@ -379,6 +380,7 @@ export function buildArenaView(arena: ArenaLayout): ArenaView {
     }
     floorLayer.addChild(zone);
   }
+  floorLayer.addChild(buildFloorTones(arena));
   if (arena.floorMarks?.length) floorLayer.addChild(drawFloorMarks(arena.floorMarks));
   // Contact shadows (a cut-away house): a soft dark band on the floor along the foot of every wall, falling to the side away from the light (north-west),
   // so walls sit on the floor instead of floating over it.
@@ -399,17 +401,6 @@ export function buildArenaView(arena: ArenaLayout): ArenaView {
     }
     floorLayer.addChild(shadows);
   }
-  // Ambient occlusion where the floor meets the back walls: two thin bands (cheap: no full-floor overdraw).
-  const ao = new Graphics()
-    .rect(0, 0, w, 0.45)
-    .fill({ color: 0x000000, alpha: 0.06 })
-    .rect(0, 0, 0.45, h)
-    .fill({ color: 0x000000, alpha: 0.06 })
-    .rect(0, 0, w, 0.18)
-    .fill({ color: 0x000000, alpha: 0.07 })
-    .rect(0, 0, 0.18, h)
-    .fill({ color: 0x000000, alpha: 0.07 });
-  if (!arena.round) floorLayer.addChild(ao);
   // Sunlight through the glass (owner, 10/12/2026): a soft bright slant of daylight falls from every pane across the floor, towards the south-east
   // (away from the sun, which stands to the north-west), so the light is the same everywhere along the windows.
   if (look.daylight && arena.glass) {
@@ -417,16 +408,16 @@ export function buildArenaView(arena: ArenaLayout): ArenaView {
     const slant = 2.6;
     const reach = 3.6;
     for (const [a, b] of arena.glass.north) {
-      sunlight.poly([a, 0, b, 0, b + slant, reach, a + slant, reach]).fill({ color: 0xfff6dc, alpha: 0.16 });
+      sunlight.poly([a, 0, b, 0, b + slant, reach, a + slant, reach]).fill({ color: 0xffe9b8, alpha: 0.24 });
       sunlight
         .poly([a + 0.3, 0, b - 0.3, 0, b - 0.3 + slant * 0.6, reach * 0.6, a + 0.3 + slant * 0.6, reach * 0.6])
-        .fill({ color: 0xffffff, alpha: 0.1 });
+        .fill({ color: 0xfff4d8, alpha: 0.16 });
     }
     for (const [a, b] of arena.glass.west) {
-      sunlight.poly([0, a, 0, b, reach, b + slant, reach, a + slant]).fill({ color: 0xfff6dc, alpha: 0.16 });
+      sunlight.poly([0, a, 0, b, reach, b + slant, reach, a + slant]).fill({ color: 0xffe9b8, alpha: 0.24 });
       sunlight
         .poly([0, a + 0.3, 0, b - 0.3, reach * 0.6, b - 0.3 + slant * 0.6, reach * 0.6, a + 0.3 + slant * 0.6])
-        .fill({ color: 0xffffff, alpha: 0.1 });
+        .fill({ color: 0xfff4d8, alpha: 0.16 });
     }
     floorLayer.addChild(sunlight);
   }
@@ -441,6 +432,8 @@ export function buildArenaView(arena: ArenaLayout): ArenaView {
     floorLayer.addChild(ruined.floor);
     world.addChildAt(ruined.decor, world.getChildIndex(floorLayer) + 1);
   }
+
+  floorLayer.addChild(buildFloorLight(arena, tokyo !== null));
 
   // Rugs and other floor decals lie under everything that stands.
   for (const p of arena.props) if (kindOf(p.kind).decal) floorLayer.addChild(buildPropView(p));
@@ -558,7 +551,7 @@ export function buildArenaView(arena: ArenaLayout): ArenaView {
               (p) => [p.x, p.y],
             ),
           ])
-          .fill({ color: 0xffffff, alpha: 0.1 });
+          .fill({ color: 0xfff4d8, alpha: 0.16 });
       }
       const n = Math.max(1, Math.round(length / 1.6));
       for (let i = 0; i <= n; i++) {

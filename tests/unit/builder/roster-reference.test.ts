@@ -37,7 +37,7 @@ describe('roster reference (every new stickman follows the existing fighters)', 
     for (const body of ['rotten', 'ghoul', 'shambler']) {
       const minion = PREMIUM_SKINS[body]!;
       expect(minion.eye).toBeUndefined();
-      expect(minion.head === 'cowl' || minion.head === 'mask').toBe(false);
+      expect(minion.head === 'cowl' || minion.head === 'stalker').toBe(false);
       expect('eyes' in minion).toBe(false);
     }
     const gutrot = lib.characters.gutrot!;

@@ -10,7 +10,7 @@
 
 **The flat drawing still shows** when lighting is Low, while a body is loading or fails to load, for custom looks (Builder parts, changed colours), and for the styles in `FLAT` (`scripts/models/bake.mjs`): only the Bohemeth skeleton.
 
-The painted light, hatching and brushed outline come from `../graphic-black.ts` (TD-413).
+The painted light and the outline come from `../painted-light.ts` (TD-416).
 
 ## Changing or adding a body
 
