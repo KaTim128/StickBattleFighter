@@ -1,0 +1,1591 @@
+/** Builds a fighter's 3D body from the look the game already stores for it (`PREMIUM_SKINS` in `src/rendering/premium-model.ts`). */
+import {
+  arc,
+  belt,
+  boots,
+  cape,
+  feather,
+  feet,
+  hangs,
+  heels,
+  hood,
+  kneeGuards,
+  SURFACE,
+  shell,
+  shoulderGuards,
+  skirt,
+  spike,
+  tone,
+  tube,
+} from './parts.mjs';
+import { athlete, B, BONES, rest } from './person.mjs';
+import { addv, cap, cracks, ell, fbm, lerp3, Model, mix, norm, reseed, smooth, sub } from './solid.mjs';
+
+/** Across the view: a flat thing with this width direction is seen full on. */
+const ACROSS = [0.83, 0, -0.56];
+
+/** What each body is made of, where the stored look does not say: the skin's surface and the armour's. */
+const MADE_OF = {
+  muscle: ['plate', 'plate'],
+  rotten: ['rot', 'leather'],
+  stone: ['stone', 'stone'],
+  shambler: ['rot', 'cloth'],
+  halfDead: ['rot', 'cloth'],
+  mechanic: ['plate', 'steel'],
+  crystal: ['crystal', 'crystal'],
+  ink: ['ink', 'ink'],
+  inkclone: ['ink', 'ink'],
+  inkbeast: ['ink', 'ink'],
+  weathered: ['bronze', 'plate'],
+  solid: ['skin', 'plate'],
+  sonic: ['plate', 'steel'],
+  temporal: ['plate', 'steel'],
+  samurai: ['cloth', 'plate'],
+  winged: ['skin', 'steel'],
+  soldier: ['cloth', 'leather'],
+  cloak: ['cloth', 'leather'],
+  psychic: ['ink', 'ink'],
+  rift: ['cloth', 'plate'],
+  bohemeth: ['rust', 'cloth'],
+  magix: ['cloth', 'leather'],
+  gunslinger: ['cloth', 'leather'],
+  doctor: ['skin', 'cloth'],
+  robe: ['cloth', 'leather'],
+  sorcerer: ['cloth', 'leather'],
+};
+
+export function fighter(style, skin, look, bones, { helm = look.head } = {}) {
+  reseed(style.length * 7 + 3);
+  const { palette: P, gear } = skin;
+  const c = Object.fromEntries(
+    Object.entries(P)
+      .filter(([, v]) => typeof v === 'number')
+      .map(([k, v]) => [k, tone(v)]),
+  );
+  const [skinKind, armourKind] = MADE_OF[style] ?? ['skin', 'leather'];
+  const S = {
+    ...SURFACE,
+    /** Metal with rust eating into it. */
+    bronze: (col) => {
+      const w = skin.wear;
+      const [rust, dark] = [tone(w.rust), tone(w.rustDark)];
+      return (p) => {
+        const k = smooth(0.5, 0.62, fbm(p, 9));
+        const d = smooth(0.62, 0.72, fbm(addv(p, [3, 3, 3]), 13));
+        return {
+          colour: col.map((x, i) => mix(mix(x * 1.15, rust[i], k), dark[i], d)),
+          mat: [mix(0.34, 0.85, k), mix(0.8, 0.1, k), 0, 0],
+        };
+      };
+    },
+    rust: (col) => (p) => ({
+      colour: col.map((x) => x * mix(0.65, 1.3, fbm(p, 12)) * mix(0.55, 1, smooth(0, 0.08, cracks(p, 5)))),
+      mat: [0.62, 0, 0, 0],
+    }),
+  };
+  const paintOf = (kind, col) => (S[kind] ?? S.skin)(col);
+  const j = rest(bones);
+  const m = new Model(BONES);
+  // How thick he is, from the stored build: a slim stickman keeps enough body to carry a shape.
+  const k = mix(0.42, 1, Math.min(1.5, (look.limbWidthM * skin.bulk) / 0.112)) * (skin.ink === 'beast' ? 1.22 : 1);
+  // Weathered skin takes the darker half of its stored shades: the 3D light is brighter than the drawn one was.
+  const flesh = paintOf(skinKind, skin.tribal ? lerp3(c.skin, c.skinShade, 0.75) : c.skin);
+  const armour = paintOf(armourKind, c.armour);
+  const trimMetal = S.steel(c.armourLit);
+  const glow = c.seam ? S.glow(c.seam) : null;
+  const seam = glow ?? null;
+  const cloth = skin.garment?.cloth ?? skin.robe?.cloth;
+  const dim = skin.deathCloak ? 0.45 : 1;
+  const clothPaint = cloth ? S.cloth(tone(cloth[0]).map((x, i) => dim * mix(x, tone(cloth[1])[i], 0.35))) : null;
+  const hemTrim = skin.garment?.trim ?? skin.robe?.trim;
+  const hem = hemTrim ? (P.seam === hemTrim ? S.glow(tone(hemTrim)) : S.cloth(tone(hemTrim))) : undefined;
+  const clothed = skin.torsoCloth || skin.robe || skin.elder || ['cloth'].includes(skinKind);
+  const softness = skin.elder ? -1 : clothed || skin.cheer ? Math.min(0.3, skin.muscle) : skin.muscle;
+  const parts = athlete(j, skin.cheer ? k * 0.84 : k, 0, softness);
+  const of = (...names) => parts.filter((q) => names.includes(BONES[q.bone]));
+  const cell = 0.0165;
+  const stout = skin.heavyBuild ? 1.25 : skin.muscle > 1.2 ? 1.08 : skin.ink === 'beast' ? 1.12 : 0;
+
+  // ---- what covers the body: cloth over the trunk, the legs and the arms
+  const trouser = gear.legs !== 'none' || skin.elder || skin.robe;
+  const legs = skin.pants
+    ? S.cloth(tone(skin.pants.cloth))
+    : skin.elder
+      ? S.cloth(tone(skin.elder.trousers))
+      : skin.robe
+        ? S.cloth(tone(skin.robe.panel))
+        : trouser && gear.legs === 'trousers'
+          ? paintOf(armourKind, c.armour)
+          : flesh;
+  const topCloth = skin.elder
+    ? S.cloth(tone(skin.elder.robe))
+    : skin.robe
+      ? S.cloth(tone(skin.robe.cloth[0]))
+      : skin.torsoCloth
+        ? S.cloth(tone(skin.torsoCloth))
+        : null;
+  const waist = j.pelvis[1] + 0.03;
+  const chestY = j.chest[1];
+  const front = (p, w) => p[0] > 0.02 && Math.abs(p[2]) < w;
+  const trunk = (p, n) => {
+    if (skin.cheer) {
+      // A crop top over a bare waist.
+      const top = p[1] > chestY - 0.165 && p[1] < chestY + 0.045;
+      return top ? S.cloth(tone(p[1] < chestY - 0.15 ? skin.cheer.trim : skin.cheer.top))(p) : flesh(p, n);
+    }
+    if (skin.elder && front(p, 0.012) && p[1] > waist) return S.cloth(tone(skin.elder.robeShade))(p);
+    if (skin.chestPanel && !skin.pelvisBall && p[1] > waist && front(p, 0.012 + (p[1] - waist) * 0.14))
+      return S.cloth(tone(skin.chestPanel))(p);
+    if (skin.robe && p[1] > waist && front(p, 0.014)) return S.cloth(tone(skin.robe.trim))(p);
+    if (
+      skin.riftSuit &&
+      c.seam &&
+      Math.abs(Math.abs(p[2]) - 0.055 - (chestY - p[1]) * 0.12) < 0.006 &&
+      p[0] > 0 &&
+      p[1] > waist
+    )
+      return S.glow(c.seam)(p);
+    if (c.seam && skin.fire.veins && smooth(0.02, 0, cracks(p, 4)) > 0.5 && fbm(p, 4) > 0.55) return S.glow(c.seam)(p);
+    if (p[1] < waist && trouser) return legs(p, n);
+    return (topCloth ?? flesh)(p, n);
+  };
+  const heavy = skin.belly
+    ? [
+        // A sagging belly and a hump of shoulders.
+        ell(B.pelvis, [0.1, waist + 0.1, 0], [0.2, 0.2, 0.21], 0.08),
+        ell(B.chest, addv(j.chest, [-0.06, 0.03, 0]), [0.15, 0.13, 0.22], 0.08),
+      ]
+    : [];
+  const trunkParts = [...of('pelvis', 'chest'), ...heavy];
+  if (skin.cheer)
+    for (const z of [-1, 1])
+      trunkParts.push(ell(B.chest, [0.07, chestY - 0.078, 0.046 * z], [0.064, 0.062, 0.056], 0.03));
+  const patch = skin.slimed && tone(skin.slimed.patch);
+  m.body(trunkParts, cell, (p, n) => {
+    const q = trunk(p, n);
+    if (skin.belly && p[1] > waist) {
+      // Split skin over raw flesh, and slime blotches.
+      const e = tone(skin.belly.exposed);
+      const t = smooth(0.61, 0.66, fbm(addv(p, [2, 1, 5]), 6));
+      const s = smooth(0.56, 0.62, fbm(p, 8));
+      return {
+        colour: q.colour.map((x, i) => mix(mix(x, patch[i], s * 0.6), e[i], t)),
+        mat: [mix(q.mat[0], 0.25, Math.max(s, t)), 0, 0, 0],
+      };
+    }
+    return q;
+  });
+
+  const sleeve = skin.elder
+    ? S.cloth(tone(skin.elder.robe))
+    : skin.robe
+      ? S.cloth(tone(skin.robe.cloth[0]))
+      : skin.torsoCloth
+        ? S.cloth(tone(skin.torsoCloth))
+        : flesh;
+  const glove = c.hand && !skin.tribal ? paintOf(skin.garment?.hem === 'coat' ? 'skin' : armourKind, c.hand) : null;
+  for (const s of [j.N, j.F]) {
+    const wrist = s.hand[1] + 0.028;
+    const machine = skin.machineArm && s === j.N;
+    m.body(of(`ua${s.k}`, `fa${s.k}`, `ha${s.k}`), cell * 0.92, (p, n) => {
+      if (machine) {
+        const t = tone(skin.machineArm.steel);
+        const y = (s.shoulder[1] - p[1]) * 22;
+        return Math.abs((y % 1) - 0.5) > 0.44 ? S.glow(tone(skin.machineArm.stripe))(p) : S.steel(t)(p);
+      }
+      if (p[1] < wrist) return (glove ?? flesh)(p, n);
+      if (skin.riftSuit && Math.abs(p[2] - s.hand[2] - 0.043 * s.z * k) < 0.008 && Math.abs(p[0]) < 0.007)
+        return S.glow(c.seam)(p);
+      return sleeve(p, n);
+    });
+    // A very heavy build stands on pillars, not a runner's legs.
+    const bulky = stout
+      ? [
+          cap(B[`th${s.k}`], lerp3(s.hip, s.knee, 0.12), s.knee, 0.125 * stout, 0.108 * stout, 0.05),
+          cap(B[`sh${s.k}`], s.knee, s.ankle, 0.108 * stout, 0.098 * stout, 0.05),
+        ]
+      : [];
+    if (!skin.noLegs)
+      m.body([...of(`th${s.k}`, `sh${s.k}`), ...bulky], cell, (p, n) => {
+        // Short trunks stop above the knee.
+        if (gear.legs === 'trunks') return p[1] > s.knee[1] + 0.12 ? armour(p, n) : flesh(p, n);
+        if (
+          skin.riftSuit &&
+          p[2] * s.z > s.hip[2] * s.z + 0.03 &&
+          Math.abs(p[0] - Math.sin(p[1] * 14) * 0.012) < 0.0075
+        )
+          return S.glow(c.seam)(p);
+        if (gear.feet === 'bare' && gear.legs === 'trousers' && p[1] < 0.13 + 0.05 * fbm(p, 20)) return flesh(p, n);
+        return legs(p, n);
+      });
+    if (skin.fourArms) {
+      const drop = [0, -(bones.lowerArms ?? 0.17), 0];
+      const suffix = s.k === 'F' ? 'F' : '';
+      const swap = {
+        [B[`ua${s.k}`]]: B[`lua${suffix}`],
+        [B[`fa${s.k}`]]: B[`lfa${suffix}`],
+        [B[`ha${s.k}`]]: B[`lha${suffix}`],
+      };
+      m.body(
+        of(`ua${s.k}`, `fa${s.k}`, `ha${s.k}`).map((q) =>
+          q.p
+            ? { ...q, bone: swap[q.bone], p: addv(q.p, drop) }
+            : { ...q, bone: swap[q.bone], a: addv(q.a, drop), b: addv(q.b, drop) },
+        ),
+        cell,
+        flesh,
+      );
+    }
+    if (gear.bracers) shell(m, B[`fa${s.k}`], s.elbow, s.hand, [0.34, 0.9], [0.058 * k, 0.046 * k], armour, seam);
+    if (gear.shinGuards) shell(m, B[`sh${s.k}`], s.knee, s.ankle, [0.26, 0.92], [0.064 * k, 0.052 * k], armour, seam);
+    if (gear.joints)
+      for (const [bone, at, r] of [
+        [B[`fa${s.k}`], s.elbow, 0.056],
+        [B[`sh${s.k}`], s.knee, 0.066],
+      ])
+        m.ball(bone, at, r * k, paintOf(armourKind, c.armour), { rows: 9, around: 16 });
+  }
+  if (gear.shoulder !== 'none') shoulderGuards(m, j, armour, seam ?? trimMetal, k);
+  if (gear.kneeGuards) kneeGuards(m, j, armour, seam ?? trimMetal, k);
+  if (gear.belt && !skin.robe && !skin.elder && !skin.tribal) belt(m, j, armour, seam ?? trimMetal, k);
+  if (!skin.noLegs) {
+    if (skin.elder) {
+      feet(m, j, S.cloth(tone(skin.elder.sock)), 0.95);
+      // Dark sandals: a sole and a strap over the sock.
+      for (const s of [j.N, j.F]) {
+        const wood = S.leather(tone(skin.elder.sandal));
+        const [x, y, z] = s.ankle;
+        m.body(
+          [cap(B[`ft${s.k}`], [x - 0.045, y - 0.052, z], [x + 0.14, y - 0.052, z], 0.05, 0.05, 0.02)],
+          0.0105,
+          wood,
+          { clip: (d, _x, yy) => Math.max(d, Math.abs(yy - (y - 0.05)) - 0.013) },
+        );
+        tube(
+          m,
+          () => B[`ft${s.k}`],
+          arc([x + 0.08, y - 0.045, z - 0.055], [x + 0.055, y + 0.055, z], [x + 0.08, y - 0.045, z + 0.055], 8),
+          0.0105,
+          wood,
+        );
+      }
+    } else if (skin.cheer) {
+      heels(m, j, S.leather(tone(0xd8184f)), skin.heelM);
+    } else if (gear.feet === 'boots') {
+      const cuffed = gear.shinGuards || gear.legs === 'trousers' || skin.garment || skin.riftSuit;
+      const boot = skin.pelvisBall ? armour : cuffed ? S.leather(c.armour.map((x) => x * 0.8)) : armour;
+      boots(m, j, boot, seam ?? S.leather(c.armourEdge), stout ? 1.4 * stout : mix(0.85, 1.05, k - 0.4));
+    } else feet(m, j, skin.robe ? S.cloth(tone(skin.robe.panel)) : gear.legs === 'none' || trouser ? flesh : legs, 1);
+  }
+  if (skin.pelvisBall) m.ball(B.pelvis, addv(j.pelvis, [0, -0.02, 0]), 0.125 * k, armour, { rows: 12 });
+  if (skin.pelvisBall && skin.chestPanel)
+    m.body(
+      [ell(B.chest, [0.085 * k, chestY - 0.1, 0], [0.06, 0.1, 0.09], 0.02)],
+      0.014,
+      S.steel(tone(skin.chestPanel)),
+    );
+
+  // ---- cloth
+  if (skin.robe) {
+    const r = skin.robe;
+    const stripes = (p, n, u, v) => {
+      const front2 = v < 0.045 || v > 0.955;
+      if (front2) return S.cloth(tone(r.panel))(p);
+      const wave = Math.abs(u - 0.86 - Math.sin(v * 50) * 0.02) < 0.014;
+      return S.cloth(tone(wave || v < 0.07 || v > 0.93 ? r.trim : r.cloth[0]))(p);
+    };
+    const at = skirt(m, j, stripes, { flare: 0.21, k, trim: S.cloth(tone(r.trim)) });
+    // A painted wave curl low on each side.
+    for (const v0 of [0.22, 0.78]) {
+      const curl = Array.from({ length: 34 }, (_, i) => {
+        const a = (i / 33) * Math.PI * 4.6;
+        const q = 0.012 + 0.0052 * a;
+        const p = at(0.74 + (Math.sin(a) * q) / 0.8, v0 + (Math.cos(a) * q) / 2.6);
+        return addv(p, norm([p[0], 0, p[2]]), 0.004);
+      });
+      tube(m, (t) => hangs(0, 0, curl[Math.round(t * 33)]), curl, 0.0085, S.cloth(tone(r.trim)), 'trim', 5);
+    }
+    // The sash hangs in two tails down the front.
+    for (const [z, len] of [
+      [0.03, 0.44],
+      [-0.035, 0.34],
+    ])
+      feather(
+        m,
+        B.clA,
+        [0.125 * k, j.pelvis[1] + 0.04, z],
+        [0.215, j.pelvis[1] - len, z * 2.2],
+        0.036,
+        ACROSS,
+        S.cloth(tone(r.sash)),
+      );
+    belt(m, j, S.cloth(tone(r.sash)), S.cloth(tone(r.sashEdge)), k * 1.02, 0.075);
+    for (const s of [j.N, j.F]) sleeveOf(m, s, S.cloth(tone(r.cloth[0])), S.cloth(tone(r.trim)), k);
+  } else if (skin.elder) {
+    const e = skin.elder;
+    belt(m, j, S.cloth(tone(e.sash)), S.steel(tone(e.gold)), k * 1.05, 0.07);
+    for (const s of [j.N, j.F]) sleeveOf(m, s, S.cloth(tone(e.robe)), S.cloth(tone(e.robeShade)), k * 0.95);
+    // Baggy trousers, gathered at the ankle.
+    for (const s of [j.N, j.F])
+      m.body(
+        [
+          cap(B[`th${s.k}`], lerp3(s.hip, s.knee, 0.1), s.knee, 0.095, 0.098, 0.05),
+          cap(B[`sh${s.k}`], s.knee, lerp3(s.knee, s.ankle, 0.8), 0.098, 0.062, 0.05),
+        ],
+        cell,
+        (p) =>
+          S.cloth(
+            tone(Math.abs(Math.sin(Math.atan2(p[2] - s.hip[2], p[0]) * 5)) > 0.93 ? e.trousersShade : e.trousers),
+          )(p),
+      );
+  } else if (skin.garment) {
+    const g = skin.garment;
+    const base = clothPaint ?? S.cloth(c.armour);
+    skirt(m, j, base, {
+      flare: g.hem === 'robe' ? 0.2 : 0.18,
+      open: g.hem === 'coat' ? 0.75 : 0,
+      torn: g.hem === 'tattered' ? 0.1 : 0,
+      trim: hem,
+      k,
+      to: g.hem === 'coat' ? 0.16 : 0.07,
+    });
+    if (g.hem === 'coat' || skin.robeSleeves) lapels(m, j, base, hem, k);
+  }
+  if (skin.cheer) {
+    const h = skin.cheer;
+    skirt(m, j, (p, _n, _u, v) => S.cloth(tone(Math.floor(v * 22) % 2 ? h.skirt : h.skirtShade))(p), {
+      to: j.pelvis[1] - 0.26,
+      flare: 0.172,
+      short: true,
+      k: k * 0.98,
+      folds: 11,
+      depth: 0.12,
+      trim: S.cloth(tone(h.trim)),
+      top: 0.045,
+    });
+  }
+  if (skin.tassets) {
+    const t = skin.tassets;
+    // Lacquered plates over the hips, in rows with gilt lines.
+    skirt(
+      m,
+      j,
+      (p, _n, u, v) => {
+        const row = (u * 4) % 1;
+        const line = row > 0.86 || Math.abs(((v * 12) % 1) - 0.5) > 0.46;
+        return line ? S.steel(tone(t.trim).map((x) => x * 0.8))(p) : S.plate(tone(t.cloth))(p);
+      },
+      { to: j.pelvis[1] - 0.24, flare: 0.17, k, folds: 6, depth: 0.05, trim: S.steel(tone(t.trim)) },
+    );
+  }
+  if (skin.tribal) tribal(m, j, skin.tribal, S, k, bones);
+  if (skin.cape) cape(m, j, S.cloth(tone(skin.cape.cloth)), { lining: S.cloth(tone(skin.cape.lining)), torn: 0.05, k });
+  if (skin.deathCloak)
+    cape(m, j, S.cloth(tone(skin.deathCloak.cloth)), {
+      lining: S.glow(tone(0x7b3fd0)),
+      torn: 0.22,
+      flare: 0.4,
+      to: 0.05,
+      k,
+    });
+  if (skin.mageRobe) {
+    const r = skin.mageRobe;
+    cape(m, j, S.cloth(tone(r.cloth)), { lining: S.cloth(tone(r.inside)), flare: 0.4, wide: 1.6, to: 0.05, k });
+    belt(m, j, S.cloth(tone(r.sash)), S.glow(tone(r.gem)), k * 1.03, 0.055);
+    for (const s of [j.N, j.F]) sleeveOf(m, s, S.cloth(tone(r.cloth)), S.steel(tone(r.trim)), k);
+    m.ball(B.chest, [0.115 * k, chestY - 0.01, 0], 0.024, S.glow(tone(r.gem)), { group: 'trim', rows: 8, around: 14 });
+    m.ring(B.chest, [0.112 * k, chestY - 0.01, 0], [1, 0.1, 0], 0.031, 0.006, S.steel(tone(r.trim)));
+  }
+
+  head(m, j, bones, skin, {
+    paintOf: (col) => paintOf(skinKind, col),
+    own: skin.head === 'own' ? tone(look.limb) : null,
+    c,
+    S,
+    flesh,
+    armour,
+    seam,
+    trimMetal,
+    style,
+    helm,
+    hem,
+  });
+  extras(m, j, skin, { c, S, k, seam, bones });
+  return m.file({ rest: bones, build: k });
+}
+
+/** A wide sleeve that hangs open at the wrist. */
+function sleeveOf(m, s, paint, trim, k) {
+  const at = (u, v) => {
+    const a = v * Math.PI * 2;
+    const r = mix(0.052 * k + 0.012, 0.088, u ** 1.6);
+    const y = mix(s.elbow[1] + 0.06, s.hand[1] + 0.045, u);
+    return [Math.cos(a) * r - 0.035 * u * u, y, s.elbow[2] + Math.sin(a) * r * 0.8];
+  };
+  m.sheet(
+    at,
+    8,
+    16,
+    (u) => (u < 0.25 ? [B[`ua${s.k}`], B[`fa${s.k}`], 0.6 - u * 2] : [B[`fa${s.k}`], B[`fa${s.k}`], 1]),
+    (p, _n, u) => (u > 0.88 ? trim(p) : paint(p)),
+    { flip: true },
+  );
+}
+
+/** The fronts of a coat over the chest and its collar. */
+function lapels(m, j, paint, trim, k) {
+  const y = j.chest[1];
+  const at = (u, v) => {
+    // Round the back from one front edge to the other.
+    const open = mix(0.34, 0.5, 1 - u);
+    const a = mix(open, Math.PI * 2 - open, v);
+    const rx = mix(0.075, mix(0.128, 0.118, u), smooth(0, 0.24, u)) * k + 0.012;
+    const rz = mix(0.075, mix(0.168, 0.135, u), smooth(0, 0.24, u)) * k + 0.012;
+    return [Math.cos(a) * rx, mix(y + 0.085, j.pelvis[1] + 0.045, u), Math.sin(a) * rz];
+  };
+  m.sheet(
+    at,
+    12,
+    32,
+    (u) => (u < 0.55 ? [B.chest, B.chest, 1] : [B.chest, B.pelvis, 1 - (u - 0.55) * 1.9]),
+    (p, _n, _u, v) => (trim && (v < 0.035 || v > 0.965) ? trim(p) : paint(p)),
+    { flip: true },
+  );
+}
+
+/** A hunter's dress: headband, feathers, a mantle and a loincloth. */
+function tribal(m, j, t, S, k, bones) {
+  const c = j.head;
+  const R = bones.headRadius;
+  // The headband, with a pale zigzag woven through it.
+  const band = [0.08, 1, 0];
+  m.lathe(
+    B.head,
+    addv(c, [0, R * 0.3, 0]),
+    band,
+    [
+      [-0.026, R * 0.97],
+      [-0.024, R * 1.035],
+      [0, R * 1.03],
+      [0.024, R * 0.985],
+      [0.026, R * 0.93],
+    ],
+    (p) => {
+      const y = (p[1] - c[1] - R * 0.3) / 0.026;
+      const a = (Math.atan2(p[2] - c[2], p[0] - c[0]) / Math.PI) * 9;
+      const zig = Math.abs(a - Math.floor(a) - 0.5) * 2 - 0.5;
+      return S.cloth(tone(Math.abs(y - zig) < 0.28 ? t.feathers[1] : t.band))(p);
+    },
+    { around: 120 },
+  );
+  const n = t.junior ? 3 : 9;
+  for (let i = 0; i < n; i++) {
+    const a = (i / (n - 1) - 0.5) * (t.junior ? 1 : 2.6);
+    const from = addv(c, [-R * 0.55, R * 0.42, Math.sin(a) * R * 0.75]);
+    const to = addv(from, [
+      -0.12 - 0.05 * Math.cos(a),
+      (t.junior ? 0.22 : 0.25) * Math.cos(a * 0.62) + 0.03,
+      Math.sin(a) * 0.2,
+    ]);
+    const col = tone(t.feathers[i % 3]);
+    feather(m, B.head, from, to, 0.034, ACROSS, (p, _n, u) => S.cloth(u > 0.8 ? tone(0x2a1a12) : col)(p));
+  }
+  // Knotted ends of the band.
+  for (const z of [-1, 1])
+    tube(
+      m,
+      () => B.head,
+      arc(
+        addv(c, [-R * 0.95, R * 0.26, 0.012 * z]),
+        addv(c, [-R * 1.5, R * 0.1, 0.03 * z]),
+        addv(c, [-R * 1.6, -R * 0.5, 0.05 * z]),
+        8,
+      ),
+      (u) => 0.012 * (1.1 - u * 0.6),
+      S.cloth(tone(t.band)),
+    );
+  if (!t.junior) {
+    // Two rows of long feathers, laid from the neck out over the shoulders.
+    for (const [row, r0, r1, y0, y1] of [
+      [0, 0.1, 0.3, 0.05, -0.2],
+      [1, 0.055, 0.235, 0.095, -0.06],
+    ])
+      for (let i = 0; i < 20 - row * 5; i++) {
+        const a = (i / (20 - row * 5)) * Math.PI * 2 + row * 0.2;
+        const at = (r, y) => [Math.cos(a) * r * 0.74 * k ** 0.3, j.chest[1] + y, Math.sin(a) * r * 1.08];
+        const col = tone(i % 3 === 1 ? t.mantleShade : t.mantle);
+        feather(
+          m,
+          B.chest,
+          at(r0, y0),
+          at(r1, y1 - 0.02 * (i % 2)),
+          0.044,
+          [-Math.sin(a), 0, Math.cos(a)],
+          (p, _n, u) => S.cloth(u > 0.82 ? tone(0x4a2c18) : col)(p),
+        );
+      }
+  }
+  // The hide loincloth: a patterned front flap turned toward the near hip, where the picture shows it, and a plain one behind.
+  const waistY = j.pelvis[1] + 0.05;
+  for (const [mid, half, len, bone] of [
+    [0.95, 0.54, 0.5, B.clA],
+    [0.95 + Math.PI, 0.55, 0.32, B.clB],
+  ]) {
+    const main = bone === B.clA;
+    const at = (u, v) => {
+      const a = mid + (v - 0.5) * 2 * half * (1 + 0.12 * u);
+      // It clears the thighs, so a striding leg swings under it.
+      const r = 0.13 * k + 0.02 + 0.11 * Math.min(1, u * 3.5) + u * 0.03 + Math.sin(v * 19) * 0.004 * u;
+      return [Math.cos(a) * r, waistY - u * len * (1 - 0.36 * Math.abs(v - 0.5)), Math.sin(a) * r * 1.12];
+    };
+    const paint = (p, _n, u, v) => {
+      const w = Math.abs(v - 0.5) * 2;
+      const [red, dark] = [tone(t.clothTrim), tone(0x4a2a14)];
+      const bend = u - (0.42 - 0.2 * w);
+      const mark = Math.abs(u - 0.2) * 3.2 + w * 1.5;
+      const col =
+        u > 0.9
+          ? tone(Math.floor(v * 26) % 3 === 1 ? 0x8a5a2a : Math.floor(v * 26) % 3 === 2 ? 0x5a3a1c : t.cloth)
+          : main && bend > 0.06 && bend < 0.17
+            ? red
+            : main && bend > 0.21 && bend < 0.25
+              ? dark
+              : main && mark < 0.34 && mark > 0.12
+                ? red
+                : w > 0.86 && Math.floor(u * 16) % 2
+                  ? tone(0x6a4018)
+                  : tone(t.cloth).map((x) => x * (main ? 1 : 0.8));
+      return S.cloth(col)(p);
+    };
+    m.sheet(at, 26, 26, (u) => [B.pelvis, bone, 1 - u * 0.75], paint);
+  }
+  // A rope belt: two strands twisted round the waist, knotted at the near hip with two frayed tails.
+  const rope = S.cloth(tone(0xb98a4e));
+  const round = (a, lift, r = 0.142 * k) => [Math.cos(a) * r, waistY + lift, Math.sin(a) * r * 1.1];
+  for (const f of [0, Math.PI])
+    tube(
+      m,
+      () => B.pelvis,
+      Array.from({ length: 73 }, (_, i) => {
+        const a = (i / 72) * Math.PI * 2;
+        return round(a, Math.sin(a * 11 + f) * 0.011, 0.142 * k + Math.cos(a * 11 + f) * 0.008);
+      }),
+      0.0125,
+      rope,
+      'solid',
+      6,
+    );
+  m.ball(B.pelvis, round(1.5, 0, 0.158 * k), 0.027, rope, { rows: 7, around: 10 });
+  for (const [d, len] of [
+    [-0.12, 0.17],
+    [0.14, 0.13],
+  ])
+    tube(
+      m,
+      (u) => [B.pelvis, B.clA, 1 - u * 0.7],
+      arc(round(1.5, 0, 0.165 * k), round(1.5 + d, -len * 0.5, 0.19 * k), round(1.5 + d * 1.6, -len, 0.2 * k), 5),
+      (u) => 0.01 + u * 0.004,
+      rope,
+      'solid',
+      6,
+    );
+  // Leather wraps with crossed straps round the forearms and shins, and one fitted leather guard over each shoulder with feathers under its edge.
+  const wrap = (from, d, L) => (p) => {
+    const y = ((p[1] - from[1]) / (d[1] * L)) * 3;
+    const a = Math.atan2(p[2] - from[2], p[0] - from[0]) / Math.PI;
+    const near = (x) => Math.abs((((x % 1) + 1) % 1) - 0.5) < 0.11;
+    return near(y + a) || near(y - a) ? S.leather(tone(0x1d1008))(p) : S.leather(tone(0x5e3a1b))(p);
+  };
+  for (const s of [j.N, j.F]) {
+    for (const [bone, a, b, t0, t1, r0, r1] of [
+      [B[`fa${s.k}`], s.elbow, s.hand, 0.2, 0.86, 0.056, 0.045],
+      [B[`sh${s.k}`], s.knee, s.ankle, 0.42, 0.94, 0.062, 0.05],
+    ])
+      shell(
+        m,
+        bone,
+        a,
+        b,
+        [t0, t1],
+        [r0 * k ** 0.6, r1 * k ** 0.6],
+        wrap(a, norm(sub(b, a)), Math.hypot(...sub(b, a))),
+      );
+    if (t.junior) continue;
+    const upper = B[`ua${s.k}`];
+    const down = lerp3(s.shoulder, s.elbow, 0.42);
+    for (let i = 0; i < 7; i++) {
+      const a = s.z * Math.PI * (0.5 + (i / 6 - 0.5) * 1.15);
+      const out = [Math.cos(a), 0, Math.sin(a)];
+      feather(
+        m,
+        upper,
+        addv(addv(down, out, 0.05 * k), [0, 0.02, 0]),
+        addv(addv(down, out, 0.075 * k), [0, -0.12 - 0.015 * (i % 2), 0]),
+        0.027,
+        [-out[2], 0, out[0]],
+        (p, _n, u) => S.cloth(u > 0.84 ? tone(0x4a2c18) : tone(i % 3 === 1 ? 0xd98f6c : t.mantle))(p),
+      );
+    }
+    m.body(
+      [
+        ell(upper, addv(s.shoulder, [0, 0.002, 0.012 * s.z]), [0.082 * k, 0.078 * k, 0.078 * k], 0.03),
+        cap(upper, s.shoulder, lerp3(s.shoulder, s.elbow, 0.4), 0.074 * k, 0.056 * k, 0.03),
+      ],
+      0.013,
+      (p) => S.leather(tone(Math.abs(p[1] - down[1] - 0.012) < 0.007 ? 0x1d1008 : 0x553418))(p),
+    );
+  }
+}
+
+/** A narrow, angry eye of light, following the round of the head. */
+function eyeSlit(m, S, around, colour) {
+  tube(
+    m,
+    () => B.head,
+    [around(0.2, 0.02, 1.0), around(0.45, 0.08, 1.005), around(0.78, 0.24, 0.995)],
+    (t) => 0.021 * Math.sin(Math.PI * Math.min(0.97, 0.12 + t * 0.85)),
+    S.glow(tone(colour)),
+    'trim',
+  );
+}
+
+/** The ink monster's dragon head: long snout, hinged jaw full of teeth, great swept-back horns, white eyes and whiskers. */
+function beastHead(m, S, at, R) {
+  const [ink, lit, pale] = [S.ink([0.045, 0.045, 0.06]), S.ink([0.17, 0.17, 0.22]), S.bone([0.95, 0.93, 0.87])];
+  const r = (...v) => v.map((x) => x * R);
+  m.body(
+    [
+      ell(B.head, at(0, 0.05, 0), r(1.1, 1.0, 0.92), 0.03),
+      cap(B.head, at(0.55, 0.02, 0), at(1.55, 0.0, 0), 0.5 * R, 0.27 * R, 0.05),
+      ell(B.head, at(1.62, 0.12, 0), r(0.28, 0.24, 0.3), 0.03),
+      // Heavy brows over the eyes, and cheeks behind the jaw.
+      ...[-1, 1].flatMap((z) => [
+        cap(B.head, at(0.05, 0.55, 0.62 * z), at(0.95, 0.36, 0.42 * z), 0.2 * R, 0.13 * R, 0.02),
+        ell(B.head, at(0.15, -0.35, 0.55 * z), r(0.42, 0.34, 0.28), 0.04),
+      ]),
+    ],
+    0.012,
+    (p, n) => (n[1] > 0.75 && p[0] > at(0.1, 0, 0)[0] ? lit(p, n) : ink(p, n)),
+  );
+  m.body(
+    [
+      cap(B.jaw, at(0.1, -0.5, 0), at(1.45, -0.62, 0), 0.32 * R, 0.17 * R, 0.04),
+      ell(B.jaw, at(1.45, -0.55, 0), r(0.2, 0.16, 0.24), 0.02),
+    ],
+    0.011,
+    ink,
+  );
+  m.ball(B.head, at(0.75, -0.3, 0), 0.34 * R, S.skin(tone(0x5a1212)), { rows: 8, around: 14 });
+  for (const z of [-1, 1]) {
+    // Long fangs among shorter teeth, in both rows.
+    for (let i = 0; i < 6; i++) {
+      const x = 0.68 + i * 0.19;
+      const w = (0.36 - i * 0.027) * z;
+      const long = i % 2 === 0;
+      const up = at(x, -0.24, w);
+      spike(
+        m,
+        B.head,
+        up,
+        addv(up, r(0.03, long ? -0.22 : -0.12, 0)),
+        addv(up, r(0, long ? -0.46 : -0.24, 0)),
+        0.075 * R,
+        pale,
+      );
+      const low = at(x + 0.09, -0.46, w * 0.86);
+      spike(
+        m,
+        B.jaw,
+        low,
+        addv(low, r(-0.02, long ? 0.18 : 0.1, 0)),
+        addv(low, r(0, long ? 0.36 : 0.2, 0)),
+        0.065 * R,
+        pale,
+      );
+    }
+    // The great horns with a pale ridge, and a smaller pair in front of them.
+    const horn = arc(at(-0.2, 0.75, 0.4 * z), at(-1.3, 2.7, 0.75 * z), at(-3.0, 1.35, 1.0 * z), 16);
+    tube(
+      m,
+      () => B.head,
+      horn,
+      (t) => R * 0.28 * (1 - t) ** 0.75 + 0.002,
+      ink,
+      'solid',
+      10,
+    );
+    tube(
+      m,
+      () => B.head,
+      horn.map((p, i) => addv(p, r(0.02, 0.27 * (1 - i / 16) ** 0.75, 0.06 * z))),
+      (t) => R * 0.05 * (1 - t),
+      lit,
+      'trim',
+      6,
+    );
+    spike(m, B.head, at(0.1, 0.7, 0.5 * z), at(-0.25, 1.1, 0.66 * z), at(-0.65, 1.3, 0.8 * z), 0.13 * R, lit);
+    // The eye: white, narrow and angry, with no pupil.
+    tube(
+      m,
+      () => B.head,
+      [at(0.42, 0.14, 0.82 * z), at(0.68, 0.2, 0.7 * z), at(0.93, 0.13, 0.52 * z)],
+      (t) => R * 0.125 * Math.sin(Math.PI * Math.min(0.96, 0.1 + t * 0.86)),
+      S.glow(tone(0xe4f1ff)),
+      'trim',
+    );
+    m.ball(B.head, at(1.78, 0.22, 0.16 * z), 0.06 * R, lit, { group: 'trim', rows: 6, around: 10 });
+    // Whiskers, long and drifting.
+    for (const y of [0, 1])
+      tube(
+        m,
+        (t) => [B.hair, B.head, Math.min(1, t * 2)],
+        arc(at(1.1, -0.15 - y * 0.15, 0.4 * z), at(0.2, 0.1 - y * 0.7, 1.35 * z), at(-1.5, 0.6 - y * 1.9, 1.5 * z), 14),
+        (t) => R * 0.075 * (1 - t) + 0.0015,
+        ink,
+        'solid',
+        6,
+      );
+  }
+}
+
+function head(m, j, bones, skin, { paintOf, own, c, S, flesh, armour, seam, style }) {
+  const h = j.head;
+  const R = bones.headRadius * 0.97;
+  const at = (x, y, z) => [h[0] + x * R, h[1] + y * R, h[2] + z * R];
+  const around = (yaw, pitch, r = 1) =>
+    at(Math.cos(yaw) * Math.cos(pitch) * r, Math.sin(pitch) * r, Math.sin(yaw) * Math.cos(pitch) * r);
+  if (style === 'cloak' || skin.head === 'cowl' || skin.mageRobe) {
+    const cloth = S.cloth(
+      tone(skin.mageRobe?.cloth ?? skin.garment.cloth?.[1] ?? 0x1e1e24).map((x) => x * (skin.deathCloak ? 0.4 : 1)),
+    );
+    hood(
+      m,
+      j,
+      cloth,
+      skin.mageRobe ? S.steel(tone(skin.mageRobe.trim)) : seam ? S.glow(tone(skin.garment.trim)) : cloth,
+      {
+        r: bones.headRadius * 1.24,
+        peak: skin.mageRobe ? 0.07 : 0.16,
+        wide: skin.head === 'mask' ? 1.02 : 0.8,
+      },
+    );
+    if (skin.head === 'mask') {
+      // A white mask with two slits.
+      m.ball(B.head, addv(h, [0.03, -0.01, 0]), R * 0.98, S.bone([0.93, 0.92, 0.9]), {
+        dir: [1, 0, 0],
+        from: 0.5,
+        rows: 10,
+        around: 26,
+      });
+      for (const z of [-1, 1])
+        tube(
+          m,
+          () => B.head,
+          [around(0.16 * z, 0.14, 1.03), around(0.3 * z, 0.17, 1.03), around(0.5 * z, 0.26, 1.02)].map((q) =>
+            addv(q, [0.026, -0.01, 0]),
+          ),
+          0.0085,
+          () => ({ colour: [0.01, 0.01, 0.01], mat: [0.4, 0, 0, 0] }),
+          'trim',
+        );
+    } else m.ball(B.head, h, R * 0.82, () => ({ colour: [0.012, 0.01, 0.02], mat: [1, 0, 0, 0] }), { rows: 12 });
+    return;
+  }
+  const mark = skin.palette;
+  const headPaint =
+    skin.magic === 'magician'
+      ? S.bone([0.97, 0.96, 0.93])
+      : style === 'gunslinger'
+        ? S.skin(tone(mark.hand))
+        : style === 'hunter' || skin.tribal
+          ? flesh
+          : skin.surgeon || skin.elder
+            ? S.skin(c.skin)
+            : own
+              ? paintOf(own)
+              : flesh;
+  const drip = skin.slimed && tone(skin.slimed.drip);
+  const headFrom = m.v.length;
+  m.ball(
+    B.head,
+    h,
+    R,
+    (p, n) => {
+      const q = headPaint(p, n);
+      if (drip) {
+        const a = Math.atan2(p[2] - h[2], p[0] - h[0]);
+        const t = smooth(-0.02, 0.02, (p[1] - h[1]) / R - 0.15 + 0.35 * Math.sin(a * 5) * Math.sin(a * 3 + 1));
+        return { colour: q.colour.map((x, i) => mix(x, drip[i], t)), mat: [mix(q.mat[0], 0.18, t), 0, 0, 0] };
+      }
+      if (skin.riftSuit && Math.abs(p[2] - h[2] - Math.sin((p[1] - h[1]) * 40) * 0.012 - 0.03) < 0.016 && p[0] > h[0])
+        return S.glow(c.seam)(p);
+      return q;
+    },
+    { rows: 24, around: 36 },
+  );
+  // A mannequin's head is an egg, not a ball.
+  if (skin.head === 'egg')
+    for (let i = headFrom; i < m.v.length; i++) {
+      const q = m.v[i][0];
+      q[1] = h[1] + (q[1] - h[1]) * 1.2;
+      q[0] = h[0] + (q[0] - h[0]) * (1 + ((q[1] - h[1]) / R) * 0.07);
+      q[2] *= 0.94;
+    }
+  if (skin.head === 'gasmask') {
+    const rubber = S.leather([0.09, 0.09, 0.08]);
+    m.ball(B.head, h, R * 1.05, rubber, { dir: [0.98, -0.3, 0], from: 0.56, rows: 10, around: 28 });
+    m.ball(B.head, h, R * 1.09, S.leather(tone(0x3b4a28)), { dir: [-0.12, 1, 0], from: 0.46, rows: 10, around: 30 });
+    m.ring(B.head, addv(h, [0, R * 0.12, 0]), [-0.12, 1, 0], R * 1.09, 0.012, S.leather(tone(0x2a361c)), {
+      group: 'solid',
+    });
+    for (const z of [-1, 1]) {
+      const e = around(0.46 * z, 0.08, 1.05);
+      const d = norm(addv(e, h, -1));
+      m.ball(B.head, e, 0.034, S.glow(tone(0x7dff3a)), { dir: d, from: 0.5, group: 'trim', rows: 6, around: 14 });
+      m.ring(B.head, e, d, 0.036, 0.0085, S.steel([0.25, 0.25, 0.24]));
+      const f = around(0.5 * z, -0.5, 1.06);
+      m.lathe(
+        B.head,
+        f,
+        norm(addv(f, h, -1)),
+        [
+          [0, 0],
+          [0, 0.034],
+          [0.05, 0.034],
+          [0.056, 0.026],
+          [0.056, 0],
+        ],
+        S.steel([0.2, 0.21, 0.19]),
+        { around: 16 },
+      );
+    }
+  }
+  if (skin.eye) {
+    const pts = [around(0.22, 0.02, 1.0), around(0.42, 0.1, 1.0), around(0.66, 0.2, 1.0)];
+    tube(
+      m,
+      () => B.head,
+      pts,
+      (t) => 0.02 * (1 - t * 0.75),
+      S.glow(tone(skin.eye)),
+      'trim',
+    );
+  }
+  if (skin.psyEye) {
+    m.ball(B.head, around(0.42, 0.12, 0.96), 0.03, S.glow(tone(skin.psyEye)), { group: 'trim', rows: 8, around: 14 });
+  }
+  if (skin.glasses) {
+    for (const z of [-1, 1]) {
+      const e = around(0.36 * z, 0.1, 1.01);
+      const d = norm(addv(e, h, -1));
+      m.ball(B.head, e, 0.036, () => ({ colour: tone(skin.glasses.lens), mat: [0.08, 0.3, 0, 0] }), {
+        dir: d,
+        from: 0.62,
+        group: 'trim',
+        rows: 4,
+        around: 16,
+      });
+      m.ring(B.head, addv(e, d, 0.004), d, 0.038, 0.0065, S.steel(tone(skin.glasses.frame)));
+      tube(
+        m,
+        () => B.head,
+        [around(0.7 * z, 0.12, 1.03), around(1.2 * z, 0.14, 1.03), around(1.7 * z, 0.1, 1.03)],
+        0.005,
+        S.steel(tone(skin.glasses.frame)),
+        'trim',
+      );
+    }
+  }
+  if (skin.surgeon) {
+    const g = skin.surgeon;
+    // The pleated mask over the lower face, its straps, and the round mirror on its band.
+    const mask = (u, v) =>
+      around(mix(-0.95, 0.95, v), mix(0.02, -0.92, u), 1.035 + 0.05 * Math.sin(Math.PI * u) * Math.cos((v - 0.5) * 3));
+    m.sheet(
+      mask,
+      10,
+      14,
+      () => [B.head, B.head, 1],
+      (p, _n, u) => S.cloth(tone(Math.abs(((u * 4) % 1) - 0.5) > 0.42 ? 0x3d9a93 : 0x5cc4bb))(p),
+      { flip: true },
+    );
+    for (const z of [-1, 1])
+      for (const y of [-0.02, -0.62])
+        tube(
+          m,
+          () => B.head,
+          [around(0.95 * z, y, 1.02), around(1.35 * z, y * 0.6, 1.02), around(1.75 * z, -0.1, 1.02)],
+          0.0045,
+          S.cloth(tone(g.maskShade)),
+          'trim',
+        );
+    m.ring(B.head, addv(h, [0, R * 0.48, 0]), [0.1, 1, 0], R * 0.9, 0.0125, S.leather(tone(g.band)), {
+      group: 'solid',
+    });
+    const e = around(0.32, 0.55, 1.08);
+    const d = norm([1, 0.35, 0.3]);
+    m.ball(B.head, addv(e, d, 0.03), 0.06, S.steel(tone(g.mirror)), { dir: d, from: 0.62, rows: 5, around: 22 });
+    m.ring(B.head, addv(e, d, 0.068), d, 0.05, 0.006, S.steel(tone(g.band)));
+  }
+  if (skin.helm) {
+    const g = skin.helm;
+    const [bowl, gilt] = [S.plate(tone(g.armour)), S.steel(tone(g.trim))];
+    m.ball(B.head, addv(h, [0, R * 0.08, 0]), R * 1.12, bowl, { dir: [-0.05, 1, 0], from: 0.5, rows: 11, around: 32 });
+    m.ring(B.head, addv(h, [0, R * 0.1, 0]), [-0.05, 1, 0], R * 1.13, 0.011, gilt);
+    // The neck guard: three flared lames round the back and sides.
+    for (let i = 0; i < 3; i++) {
+      const lame = (u, v) => {
+        const a = mix(0.75, Math.PI * 2 - 0.75, v);
+        const r = R * (1.1 + i * 0.13 + u * 0.16);
+        return addv(h, [Math.cos(a) * r, R * (0.1 - i * 0.2 - u * 0.26), Math.sin(a) * r]);
+      };
+      m.sheet(
+        lame,
+        3,
+        26,
+        () => [B.head, B.head, 1],
+        (p, _n, u) => (u > 0.8 ? gilt(p) : S.plate(tone(0x6a1520))(p)),
+        { flip: true },
+      );
+    }
+    // The brow peak and the crescent.
+    const peak = (u, v) => {
+      const a = (v - 0.5) * 1.8;
+      const r = R * (1.12 + u * 0.3 * Math.cos(a));
+      return addv(h, [Math.cos(a) * r, R * (0.14 + u * 0.03), Math.sin(a) * r]);
+    };
+    m.sheet(peak, 3, 14, () => [B.head, B.head, 1], bowl);
+    for (const z of [-1, 1]) {
+      const a = addv(h, [R * 1.05, R * 0.5, 0.012 * z]);
+      spike(
+        m,
+        B.head,
+        a,
+        addv(h, [R * 1.25, R * 0.95, R * 0.95 * z]),
+        addv(h, [R * 1.0, R * 2.05, R * 0.75 * z]),
+        0.017,
+        gilt,
+      );
+    }
+    m.ball(B.head, addv(h, [R * 1.08, R * 0.5, 0]), 0.022, gilt, { rows: 7, around: 12 });
+    // Eyes burning under the brow.
+    m.ball(B.head, h, R * 1.02, S.leather([0.03, 0.02, 0.02]), { dir: [1, -0.32, 0], from: 0.62, rows: 8, around: 24 });
+  }
+  if (skin.crown) {
+    const cr = S.crystal(tone(skin.crown.body));
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * Math.PI * 2;
+      const tall = i % 2 ? 0.1 : 0.16;
+      const d = [Math.cos(a) * 0.62, 0.78, Math.sin(a) * 0.62];
+      const from = addv(h, d, R * 0.95);
+      prism(m, B.head, from, addv(from, norm([d[0] * 0.8, 1, d[2] * 0.8]), tall), 0.024, cr);
+    }
+  }
+  if (skin.hair) {
+    const hair = [S.cloth(tone(skin.hair.colour)), S.cloth(tone(skin.hair.shade)), S.cloth(tone(0x6f9a4a))];
+    for (let i = 0; i < 26; i++) {
+      const a = 0.85 + (i / 25) * (Math.PI * 2 - 1.7);
+      const from = around(a, 1.05, 0.95);
+      const mid = around(a + 0.1 * Math.sin(i * 3), 0.25, 1.22);
+      const len = 1.5 + 0.7 * Math.abs(Math.sin(i * 2.7));
+      const to = addv(at(Math.cos(a) * 1.08, -len, Math.sin(a) * 1.08), [-0.02, 0, 0]);
+      tube(
+        m,
+        (t) => (t > 0.7 ? [B.head, B.chest, 0.75] : B.head),
+        arc(from, mid, to, 10),
+        (t) => 0.021 * (1 - t * 0.7) + 0.003,
+        hair[i % 3],
+        'solid',
+        6,
+      );
+    }
+    m.ball(B.head, h, R * 1.06, hair[1], { dir: [-0.42, 1, 0], from: 0.56, rows: 8, around: 22 });
+  }
+  if (skin.cheer) {
+    const g = skin.cheer;
+    const hair = (p) => S.cloth(tone(fbm([p[0] * 3, p[1], p[2] * 3], 24) > 0.5 ? g.hair : g.hairShade))(p);
+    m.ball(B.head, h, R * 1.05, hair, { dir: [-0.62, 1, 0], from: 0.42, rows: 12, around: 28 });
+    for (const z of [-1, 1]) {
+      const root = around(Math.PI - 0.62 * -z, 0.78, 1.04);
+      const tail = arc(root, addv(root, [-0.2, 0.15, 0.06 * z]), addv(root, [-0.2, -0.42, 0.09 * z]), 14);
+      tube(
+        m,
+        (t) => [B.hair, B.head, Math.min(1, t * 6)],
+        tail,
+        (t) => 0.016 + 0.034 * Math.sin(Math.PI * Math.min(1, 0.15 + t * 0.82)),
+        hair,
+        'solid',
+        9,
+      );
+      for (const s of [-1, 1])
+        m.ball(B.head, addv(root, [0.002, 0.012, 0.027 * s]), 0.024, S.cloth(tone(g.ribbon)), { rows: 7, around: 12 });
+    }
+  }
+  if (skin.magic === 'magician') {
+    const [felt, band] = [S.cloth([0.07, 0.07, 0.09]), S.cloth(tone(0xb3263a))];
+    const top = addv(h, [-0.01, R * 0.62, 0]);
+    m.lathe(
+      B.head,
+      top,
+      [-0.08, 1, 0],
+      [
+        [0, 0],
+        [0, R * 1.42],
+        [0.012, R * 1.44],
+        [0.018, R * 1.38],
+        [0.02, R * 0.86],
+        [0.06, R * 0.84],
+        [0.24, R * 0.92],
+        [0.25, R * 0.88],
+        [0.25, 0],
+      ],
+      felt,
+      { around: 32 },
+    );
+    m.lathe(
+      B.head,
+      top,
+      [-0.08, 1, 0],
+      [
+        [0.022, R * 0.87],
+        [0.024, R * 0.885],
+        [0.062, R * 0.87],
+        [0.064, R * 0.85],
+      ],
+      band,
+      { around: 32 },
+    );
+    for (const z of [-1, 1])
+      tube(
+        m,
+        () => B.head,
+        arc(around(0.02 * z, -0.24, 1.02), around(0.3 * z, -0.34, 1.1), around(0.58 * z, -0.05, 1.06), 8),
+        (t) => 0.017 * (1 - t) + 0.003,
+        felt,
+      );
+    // A bow tie.
+    for (const z of [-1, 1])
+      m.ball(B.chest, addv(j.chest, [0.085, 0.045, 0.026 * z]), 0.022, band, { rows: 7, around: 12 });
+  }
+  if (skin.ink === 'master') {
+    const ink = S.ink([0.06, 0.06, 0.08]);
+    const pale = S.cloth(tone(0xf2eee3));
+    m.ball(B.head, h, R * 1.04, ink, { dir: [-0.5, 1, 0], from: 0.52, rows: 8, around: 24 });
+    // The topknot, bound with a white band and a long pale pin through it.
+    m.ball(B.head, at(-0.12, 1.22, 0), R * 0.4, ink, { rows: 10, around: 18 });
+    m.ring(B.head, at(-0.1, 0.99, 0), [-0.1, 1, 0], R * 0.3, R * 0.085, pale, { group: 'solid' });
+    tube(m, () => B.head, [at(-0.85, 1.2, 0.12), at(0.6, 1.32, 0.12)], R * 0.045, pale, 'solid', 7);
+    // The white stroke of his brow, on both sides.
+    for (const z of [-1, 1])
+      tube(
+        m,
+        () => B.head,
+        [around(0.22 * z, 0.3, 1.0), around(0.5 * z, 0.37, 1.0), around(0.8 * z, 0.33, 1.0)],
+        (t) => R * 0.05 * (0.4 + Math.sin(Math.PI * Math.min(1, t + 0.15))),
+        S.glow(tone(0xf2eee3)),
+        'trim',
+      );
+    // Two long ribbons streaming behind his head.
+    for (const z of [-1, 1])
+      tube(
+        m,
+        (t) => [B.hair, B.head, Math.min(1, t * 5)],
+        arc(at(-0.7, 0.85, 0.1 * z), at(-2.2, 1.0, 0.35 * z), at(-3.6, -0.7 - 0.25 * z, 0.5 * z), 14),
+        (t) => R * (0.05 + 0.1 * Math.sin(Math.PI * Math.min(1, t + 0.08))) * (1 - t * 0.7),
+        ink,
+      );
+  }
+  if (skin.ink === 'clone') {
+    // Faceless ink but for one slanted, shining slit each side, under a ragged crest streaming back.
+    const ink = S.ink([0.05, 0.05, 0.07]);
+    for (const [y, z] of [
+      [0.75, 0],
+      [0.55, 0.4],
+      [0.55, -0.4],
+      [0.25, 0.15],
+    ])
+      tube(
+        m,
+        (t) => [B.hair, B.head, Math.min(1, t * 3)],
+        arc(at(-0.3, y, z), at(-1.4, y + 0.35, z * 1.4), at(-2.5, y + 1.0 - Math.abs(z), z * 2), 12),
+        (t) => R * 0.21 * (1 - t) ** 0.8 + 0.002,
+        ink,
+      );
+    for (const z of [-1, 1]) eyeSlit(m, S, (yaw, pitch, r) => around(yaw * z, pitch, r), 0xdcecff);
+  }
+  if (skin.ink === 'beast') beastHead(m, S, (x, y, z) => at(x * 1.2, y * 1.2, z * 1.2), R * 1.2);
+  if (skin.elder) {
+    const e = skin.elder;
+    const hair = (p) => S.cloth(tone(fbm([p[0] * 2, p[1] * 0.5, p[2] * 2], 30) > 0.5 ? e.hair : e.hairShade))(p);
+    // His neck, held by the shoulders at one end and the head at the other, so the two never part however far he bends.
+    tube(
+      m,
+      (t) => [B.chest, B.head, 1 - t],
+      arc([-0.035, j.chest[1] - 0.05, 0], [-0.02, (j.chest[1] + h[1]) / 2, 0], at(0, -0.35, 0), 10),
+      (t) => 0.078 - 0.018 * t,
+      flesh,
+      'solid',
+      16,
+    );
+    // A plain round head with long brows hanging past the cheeks and a white beard: no other features.
+    for (const z of [-1, 1])
+      tube(
+        m,
+        () => B.head,
+        [
+          ...arc(around(0.1 * z, 0.26, 1.05), around(0.42 * z, 0.62, 1.12), around(0.8 * z, 0.1, 1.17), 9),
+          around(0.86 * z, -0.35, 1.22),
+          around(0.84 * z, -0.75, 1.36),
+          around(0.8 * z, -1.0, 1.62),
+        ],
+        (t) => 0.027 * (1 - t * 0.7),
+        hair,
+      );
+    tube(
+      m,
+      (t) => (t > 0.6 ? [B.head, B.chest, 0.85] : B.head),
+      arc(around(0, -0.5, 0.92), around(0, -0.85, 1.35), addv(around(0, -1.1, 1.15), [0.06, -0.29, 0]), 16),
+      (t) => 0.082 * (1 - t) ** 0.65 + 0.003,
+      hair,
+      'solid',
+      12,
+    );
+  }
+  if (armour && skin.wear && style === 'weathered')
+    tube(
+      m,
+      () => B.head,
+      [around(0.2, 0.75, 1.0), around(0.5, 0.35, 1.004), around(0.42, 0.1, 1.004), around(0.75, -0.25, 1.0)],
+      0.006,
+      S.bronze(tone(skin.wear.scratch)),
+      'trim',
+      5,
+    );
+}
+
+/** A crystal: a six-sided spar with a point. */
+function prism(m, bone, a, b, r, paint) {
+  const d = norm(addv(b, a, -1));
+  const L = Math.hypot(...addv(b, a, -1));
+  m.lathe(
+    bone,
+    a,
+    d,
+    [
+      [-0.01, r * 0.8],
+      [L * 0.62, r],
+      [L, 0.001],
+    ],
+    paint,
+    { around: 6 },
+  );
+}
+
+/** Things carried on the body: packs, wings, dials, rings, holsters. */
+function extras(m, j, skin, { S, k, seam, c, bones }) {
+  const y = j.chest[1];
+  if (skin.wings) {
+    const w = skin.wings;
+    const [a, b] = [S.cloth(tone(w.feather)), S.cloth(tone(w.featherShade))];
+    for (const z of [-1, 1]) {
+      const wing = z > 0 ? B.wgN : B.wgF;
+      const root = [-0.1, y - 0.03, 0.06 * z];
+      const elbow = [-0.36, y + 0.26, 0.24 * z];
+      const tip = [-0.62, y + 0.1, 0.42 * z];
+      tube(
+        m,
+        () => wing,
+        [
+          ...arc(root, addv(root, [-0.12, 0.2, 0.06 * z]), elbow, 7),
+          ...arc(elbow, addv(elbow, [-0.12, 0.05, 0.08 * z]), tip, 6).slice(1),
+        ],
+        (t) => 0.034 * (1 - t * 0.5),
+        a,
+      );
+      const along = (t) => (t < 0.55 ? lerp3(root, elbow, t / 0.55) : lerp3(elbow, tip, (t - 0.55) / 0.45));
+      for (const [n, len, wide, off, paint] of [
+        [13, 0.72, 0.052, 0, b],
+        [11, 0.44, 0.046, 0.016, a],
+        [9, 0.22, 0.04, 0.03, a],
+      ])
+        for (let i = 0; i < n; i++) {
+          const t = 0.08 + (i / (n - 1)) * 0.92;
+          const from = addv(along(t), [0.01, 0, off * z]);
+          const reach = len * (0.62 + 0.45 * t);
+          feather(
+            m,
+            wing,
+            from,
+            addv(from, norm([-0.25 - t * 0.75, -1 + t * 0.35, 0.22 * z]), reach),
+            wide,
+            [1, -0.3, 0.2 * z],
+            paint,
+          );
+        }
+    }
+  }
+  if (skin.backpack) {
+    const b = skin.backpack;
+    const from = m.v.length;
+    m.body(
+      [
+        {
+          bone: B.chest,
+          a: [-0.17, y - 0.02, -0.06],
+          b: [-0.17, y - 0.02, 0.06],
+          ra: 0.06,
+          rb: 0.06,
+          k: 0.03,
+          paint: 0,
+        },
+        {
+          bone: B.chest,
+          a: [-0.17, y - 0.24, -0.06],
+          b: [-0.17, y - 0.24, 0.06],
+          ra: 0.065,
+          rb: 0.065,
+          k: 0.03,
+          paint: 0,
+        },
+        ell(B.chest, [-0.17, y - 0.13, 0], [0.07, 0.16, 0.115], 0.03),
+      ],
+      0.014,
+      S.plate(tone(b.shell)),
+    );
+    for (const z of [-1, 1])
+      m.lathe(
+        B.chest,
+        [-0.24, y - 0.24, 0.045 * z],
+        [0, 1, 0],
+        [
+          [0, 0],
+          [0, 0.026],
+          [0.2, 0.026],
+          [0.22, 0.012],
+          [0.22, 0],
+        ],
+        S.glow(tone(b.trim)),
+        { around: 12 },
+      );
+    tube(
+      m,
+      () => B.chest,
+      [
+        [-0.18, y + 0.02, 0.07],
+        [-0.2, y + 0.16, 0.08],
+        [-0.21, y + 0.3, 0.085],
+      ],
+      0.006,
+      S.steel([0.4, 0.42, 0.45]),
+    );
+    m.ball(B.chest, [-0.21, y + 0.31, 0.085], 0.016, S.glow(tone(b.light)), { group: 'trim', rows: 7, around: 12 });
+    // Worn high and square, set toward the near shoulder so it is seen past his back.
+    for (let n = from; n < m.v.length; n++) {
+      const q = m.v[n][0];
+      q[0] = -0.12 + (q[0] + 0.12) * 1.35 - 0.02;
+      q[1] = y - 0.13 + (q[1] - y + 0.13) * 1.3;
+      q[2] = q[2] * 1.25 + 0.05;
+    }
+  }
+  if (skin.gauntlets)
+    for (const s of [j.N, j.F]) {
+      const at = lerp3(s.elbow, s.hand, 0.62);
+      const out = [0, 0, s.z];
+      const fa = B[`fa${s.k}`];
+      m.lathe(
+        fa,
+        addv(at, out, 0.03),
+        out,
+        [
+          [0, 0],
+          [0, 0.062],
+          [0.026, 0.066],
+          [0.032, 0.056],
+          [0.03, 0],
+        ],
+        S.steel(tone(skin.gauntlets.steel)),
+        { around: 24 },
+      );
+      m.ring(fa, addv(at, out, 0.062), out, 0.046, 0.007, S.glow(tone(skin.gauntlets.ring)));
+      m.ball(fa, addv(at, out, 0.056), 0.022, S.glow(tone(skin.soundGear.glow)), {
+        group: 'trim',
+        rows: 8,
+        around: 14,
+      });
+    }
+  if (skin.soundGear)
+    for (const s of [j.N, j.F]) {
+      const at = addv(s.shoulder, [0, 0.04, 0.055 * s.z]);
+      const d = norm([0.1, 0.55, 0.85 * s.z]);
+      m.lathe(
+        B.chest,
+        at,
+        d,
+        [
+          [0, 0],
+          [0, 0.072],
+          [0.024, 0.078],
+          [0.034, 0.062],
+          [0.03, 0],
+        ],
+        S.plate(tone(skin.soundGear.plate)),
+        { around: 6 },
+      );
+      m.ring(B.chest, addv(at, d, 0.034), d, 0.044, 0.006, S.glow(tone(skin.soundGear.glow)));
+    }
+  if (skin.clockDisc) {
+    const [bz, cy] = [S.steel(tone(skin.clockDisc.bronze)), S.glow(tone(skin.clockDisc.cyan))];
+    const at = [-0.26, y + 0.02, -0.12];
+    const d = norm([0.75, 0.1, 0.66]);
+    const [sx, sz] = [-0.66, 0.75].map((x) => x / Math.hypot(0.66, 0.75));
+    m.ring(B.chest, at, d, 0.37, 0.018, bz, { group: 'solid', around: 48 });
+    m.lathe(
+      B.chest,
+      addv(at, d, -0.012),
+      d,
+      [
+        [0, 0],
+        [0, 0.365],
+        [0.006, 0.365],
+        [0.006, 0],
+      ],
+      S.ink([0.07, 0.13, 0.13]),
+      { around: 48 },
+    );
+    m.ring(B.chest, at, d, 0.29, 0.006, cy, { around: 40 });
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      const q = [sx * Math.sin(a), Math.cos(a), sz * Math.sin(a)];
+      tube(m, () => B.chest, [addv(at, q, 0.3), addv(at, q, 0.35)], i % 3 ? 0.006 : 0.012, i % 3 ? bz : cy, 'trim', 6);
+    }
+    for (const [a, len] of [
+      [0.5, 0.25],
+      [2.4, 0.17],
+    ])
+      tube(
+        m,
+        () => B.chest,
+        [at, addv(at, [sx * Math.sin(a), Math.cos(a), sz * Math.sin(a)], len)],
+        (t) => 0.012 * (1 - t * 0.7),
+        cy,
+        'trim',
+        6,
+      );
+  }
+  if (skin.dial) {
+    const s = j.N;
+    const at = addv(lerp3(s.elbow, s.hand, 0.6), [0, 0, 0.04]);
+    m.lathe(
+      B.faN,
+      at,
+      [0, 0, 1],
+      [
+        [0, 0],
+        [0, 0.058],
+        [0.022, 0.06],
+        [0.028, 0.05],
+        [0.026, 0],
+      ],
+      S.steel(tone(skin.dial.bronze)),
+      { around: 24 },
+    );
+    m.ring(B.faN, addv(at, [0, 0, 0.029]), [0, 0, 1], 0.04, 0.005, S.glow(tone(skin.dial.cyan)));
+    tube(
+      m,
+      () => B.faN,
+      [addv(at, [0, 0.03, 0.03]), addv(at, [0, 0, 0.032]), addv(at, [0.02, -0.012, 0.03])],
+      0.004,
+      S.glow(tone(skin.dial.cyan)),
+      'trim',
+      6,
+    );
+  }
+  if (skin.halo) {
+    const at = [-0.22, y + 0.1, -0.12];
+    const [sx, sz] = [-0.66, 0.75];
+    m.ring(B.chest, at, [0.75, 0, 0.66], 0.4, 0.014, S.glow(tone(skin.halo.ring)), { around: 48 });
+    m.ring(B.chest, at, [0.72, 0.12, 0.66], 0.32, 0.007, S.glow(tone(skin.halo.glow)), { around: 44 });
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      prism(
+        m,
+        B.chest,
+        addv(at, [sx * Math.sin(a), Math.cos(a), sz * Math.sin(a)], 0.4),
+        addv(at, [sx * Math.sin(a), Math.cos(a), sz * Math.sin(a)], 0.47),
+        0.016,
+        S.glow(tone(skin.halo.ring)),
+      );
+    }
+  }
+  if (skin.fragments)
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2 + 0.4;
+      const at = [Math.cos(a) * 0.36, j.pelvis[1] - 0.05 + 0.18 * Math.sin(i * 2.2), Math.sin(a) * 0.36];
+      prism(m, B.pelvis, at, addv(at, [0.01, 0.075, 0]), 0.022, S.crystal(tone(skin.fragments.colour)));
+      prism(m, B.pelvis, at, addv(at, [-0.01, -0.05, 0]), 0.022, S.crystal(tone(skin.fragments.colour)));
+    }
+  if (skin.holsters)
+    for (const s of [j.N, j.F]) {
+      const h = addv(s.hip, [0.01, -0.02, 0.095 * s.z * k]);
+      const th = B[`th${s.k}`];
+      m.body(
+        [cap(th, h, addv(h, [-0.015, -0.13, 0]), 0.036, 0.024, 0.02)],
+        0.011,
+        S.leather(tone(skin.holsters.leather)),
+      );
+      m.body(
+        [cap(th, addv(h, [0.0, 0.03, 0]), addv(h, [-0.045, 0.075, 0]), 0.017, 0.019, 0.01)],
+        0.009,
+        S.steel(tone(skin.holsters.metal)),
+      );
+    }
+  if (skin.cape?.collar) {
+    // The stand-up collar: one solid piece round the back of the head, rising to a tall point at each front edge. The near edge stops short of his face.
+    const R = bones.headRadius;
+    const at = (thick) => (u, v) => {
+      const a = mix(1.85, Math.PI * 2 - 0.85, v);
+      const point = Math.abs(v * 2 - 1) ** 1.5;
+      const r = mix(0.115, R * (1.15 + 0.4 * point), u ** 0.8) + thick;
+      return [Math.cos(a) * r - 0.02, y + 0.03 + u * (0.14 + 0.29 * point), Math.sin(a) * r];
+    };
+    // White cuffs show at the wrists.
+    for (const s of [j.N, j.F]) {
+      shell(
+        m,
+        B[`fa${s.k}`],
+        s.elbow,
+        s.hand,
+        [0.7, 0.98],
+        [0.062 * k + 0.012, 0.066 * k + 0.012],
+        S.bone([0.96, 0.95, 0.93]),
+      );
+    }
+    const hang = () => [B.chest, B.chest, 1];
+    m.sheet(at(0.012), 8, 30, hang, S.cloth(tone(skin.cape.cloth)));
+    // Deep red: a paler lining reads as see-through against the arena.
+    m.sheet(at(0), 8, 30, hang, S.cloth(tone(skin.cape.lining).map((x) => x * 0.55)), { flip: true });
+    // A thick, stiff edge joins the two layers, so it stands as cloth and not as paper.
+    const lip = [
+      ...Array.from({ length: 8 }, (_, i) => at(0.006)(i / 8, 0)),
+      ...Array.from({ length: 31 }, (_, i) => at(0.006)(1, i / 30)),
+      ...Array.from({ length: 8 }, (_, i) => at(0.006)(1 - (i + 1) / 8, 1)),
+    ];
+    tube(m, () => B.chest, lip, 0.0105, S.cloth(tone(skin.cape.cloth)), 'solid', 8);
+    for (const z of [-1, 1])
+      m.ball(B.chest, addv(j.chest, [0.088, 0.035, 0.02 * z]), 0.021, S.cloth([0.95, 0.95, 0.95]), {
+        rows: 7,
+        around: 10,
+      });
+  }
+  if (skin.crown)
+    for (const s of [j.N, j.F])
+      for (let i = 0; i < 3; i++) {
+        const from = addv(s.shoulder, [0.02 - i * 0.03, 0.03, 0.04 * s.z]);
+        prism(
+          m,
+          B.chest,
+          from,
+          addv(from, norm([-0.2 + i * 0.15, 0.8, 0.8 * s.z]), 0.13 - i * 0.02),
+          0.024,
+          S.crystal(tone(skin.crown.body)),
+        );
+      }
+  if (skin.ink === 'beast') {
+    const ink = S.ink([0.045, 0.045, 0.06]);
+    // A short, heavy tail that sweeps down and curls up behind it, with spines along the top and a barbed tip. It swings with the hind leg.
+    const hip = j.pelvis[1];
+    const tail = [
+      ...arc([-0.06, hip + 0.04, 0], [-0.34, hip - 0.04, 0], [-0.52, hip - 0.24, 0], 10),
+      ...arc([-0.52, hip - 0.24, 0], [-0.74, hip - 0.46, 0], [-0.98, hip - 0.2, 0], 12).slice(1),
+    ];
+    const girth = (t) => 0.115 * (1 - t) ** 0.8 + 0.012;
+    const swing = (t) => [B.clB, B.pelvis, Math.max(0, t - 0.15) * 0.45];
+    tube(m, swing, tail, girth, ink, 'solid', 14);
+    for (let i = 3; i < tail.length - 2; i += 3) {
+      const [t, p, q] = [i / (tail.length - 1), tail[i], tail[i + 1]];
+      const d = norm([q[0] - p[0], q[1] - p[1], 0]);
+      const up = [d[1], -d[0], 0];
+      const long = 0.13 * (1 - t * 0.5);
+      const root = addv(p, up, girth(t) * 0.8);
+      tube(
+        m,
+        () => swing(t),
+        arc(root, addv(root, up, long * 0.6), addv(addv(root, up, long), d, long * 0.6), 6),
+        (v) => 0.032 * (1 - t * 0.4) * (1 - v) + 0.001,
+        ink,
+        'solid',
+        8,
+      );
+    }
+    const end = tail.at(-1);
+    for (const [dx, dy, dz] of [
+      [-0.12, 0.1, 0],
+      [-0.03, 0.13, 0.06],
+      [-0.03, 0.13, -0.06],
+    ])
+      tube(
+        m,
+        () => swing(1),
+        arc(end, addv(end, [dx * 0.7, dy * 0.3, dz]), addv(end, [dx, dy, dz]), 6),
+        (v) => 0.018 * (1 - v) + 0.001,
+        ink,
+        'solid',
+        8,
+      );
+    // Spines standing up from the shoulders and down the back.
+    for (let i = 0; i < 8; i++)
+      for (const z of i < 4 ? [-0.09, 0, 0.09] : [0]) {
+        const from = [-0.11 * k - 0.01, y + 0.06 - i * 0.075, z];
+        const tall = 0.24 * (1 - i * 0.08) * (z ? 0.8 : 1);
+        spike(
+          m,
+          i < 5 ? B.chest : B.pelvis,
+          from,
+          addv(from, [-tall * 0.45, tall * 0.35, z * 0.4]),
+          addv(from, [-tall * 0.75, tall, z]),
+          0.045,
+          ink,
+        );
+      }
+    // Three curved, pale claws on each hand and foot.
+    for (const s of [j.N, j.F])
+      for (const q of [-1, 0, 1]) {
+        const from = addv(s.hand, [0.03, -0.06, 0.036 * q]);
+        spike(
+          m,
+          B[`ha${s.k}`],
+          from,
+          addv(from, [0.045, -0.06, 0.012 * q]),
+          addv(from, [0.02, -0.15, 0.016 * q]),
+          0.02,
+          S.bone(tone(0xcfd6e2)),
+        );
+        const toe = [0.17, 0.0, s.hip[2] + 0.034 * q];
+        spike(
+          m,
+          B[`ft${s.k}`],
+          toe,
+          addv(toe, [0.05, 0.012, 0]),
+          addv(toe, [0.1, -0.035, 0]),
+          0.017,
+          S.bone(tone(0xcfd6e2)),
+        );
+      }
+  }
+  if (skin.riftSuit && seam) {
+    m.ring(B.chest, [0.108 * k, y - 0.09, 0], [1, 0, 0], 0.034, 0.008, seam);
+    for (const s of [j.N, j.F])
+      for (let i = 0; i < 2; i++) {
+        const from = addv(s.shoulder, [-0.02, 0.05, 0.05 * s.z]);
+        spike(
+          m,
+          B.chest,
+          from,
+          addv(from, [-0.06, 0.07, 0.05 * s.z]),
+          addv(from, [-0.13 - i * 0.05, 0.1 - i * 0.09, 0.07 * s.z]),
+          0.022,
+          S.plate(tone(0x1c3a66)),
+        );
+      }
+  }
+}

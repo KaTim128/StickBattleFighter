@@ -20,7 +20,6 @@ const AI: Record<string, string> = {
   'vesper-kit': 'vesper-ai',
   'rawa-kit': 'rawa-ai',
   'gunsmith-kit': 'gunsmith-ai',
-  'sickle-kit': 'sickle-wielder-ai',
   'aerion-kit': 'aerion-ai',
   'kenshiro-kit': 'kenshiro-ai',
   'psion-kit': 'psion-ai',

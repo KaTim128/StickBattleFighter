@@ -1,4 +1,5 @@
 import type { Graphics } from 'pixi.js';
+import { INK, inked } from './graphic-black';
 
 /**
  * 2.5D volume for every stickman (owner, 20/12/2026: "more convincing 2.5D, not flat drawings"). Two presentation-only passes read the solved skeleton, so they work
@@ -42,6 +43,7 @@ export function castPoseShadow(
   alpha: number,
 ): void {
   if (alpha <= 0.005) return;
+  const ink = inked ? INK.colour : 0x120c06;
   const at = (p: P): P => {
     const h = Math.max(0, -p.y + liftM);
     return { x: p.x * facing + h * THROW_X, y: 0.02 + h * THROW_Y };
@@ -57,10 +59,10 @@ export function castPoseShadow(
     const q = pts.map(at);
     g.moveTo(q[0]!.x, q[0]!.y);
     for (const p of q.slice(1)) g.lineTo(p.x, p.y);
-    g.stroke({ width: w, color: 0x120c06, alpha, cap: 'round', join: 'round' });
+    g.stroke({ width: w, color: ink, alpha, cap: 'round', join: 'round' });
   }
   const h = at(s.head);
-  g.ellipse(h.x, h.y, widthM * 0.95, widthM * 0.55).fill({ color: 0x120c06, alpha });
+  g.ellipse(h.x, h.y, widthM * 0.95, widthM * 0.55).fill({ color: ink, alpha });
 }
 
 /** Width at each point of a limb, as a multiple of the limb width. */

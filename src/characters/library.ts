@@ -223,13 +223,6 @@ import shroudCharacter from '../data/characters/shroud/character.json';
 import shroudEffects from '../data/characters/shroud/effects.json';
 import shroudMoveset from '../data/characters/shroud/moveset.json';
 import shroudStats from '../data/characters/shroud/stats.json';
-import sickleWielderAi from '../data/characters/sickle-wielder/ai.json';
-import sickleWielderAnimation from '../data/characters/sickle-wielder/animation-profile.json';
-import sickleWielderAudio from '../data/characters/sickle-wielder/audio.json';
-import sickleWielderCharacter from '../data/characters/sickle-wielder/character.json';
-import sickleWielderEffects from '../data/characters/sickle-wielder/effects.json';
-import sickleWielderMoveset from '../data/characters/sickle-wielder/moveset.json';
-import sickleWielderStats from '../data/characters/sickle-wielder/stats.json';
 import skeletonBruteAi from '../data/characters/skeleton-brute/ai.json';
 import skeletonBruteCharacter from '../data/characters/skeleton-brute/character.json';
 import skeletonBruteEffects from '../data/characters/skeleton-brute/effects.json';
@@ -353,7 +346,6 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     voltarCharacter,
     vesperCharacter,
     rawaCharacter,
-    sickleWielderCharacter,
     gunsmithCharacter,
     aerionCharacter,
     kenshiroCharacter,
@@ -406,7 +398,6 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     voltarAnimation,
     vesperAnimation,
     rawaAnimation,
-    sickleWielderAnimation,
     gunsmithAnimation,
     aerionAnimation,
     kenshiroAnimation,
@@ -447,7 +438,6 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     voltarMoveset,
     vesperMoveset,
     rawaMoveset,
-    sickleWielderMoveset,
     gunsmithMoveset,
     aerionMoveset,
     kenshiroMoveset,
@@ -495,7 +485,6 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     voltarStats,
     vesperStats,
     rawaStats,
-    sickleWielderStats,
     gunsmithStats,
     aerionStats,
     kenshiroStats,
@@ -545,7 +534,6 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     voltarEffects,
     vesperEffects,
     rawaEffects,
-    sickleWielderEffects,
     gunsmithEffects,
     aerionEffects,
     kenshiroEffects,
@@ -589,7 +577,6 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     voltarAudio,
     vesperAudio,
     rawaAudio,
-    sickleWielderAudio,
     gunsmithAudio,
     aerionAudio,
     kenshiroAudio,
@@ -634,7 +621,6 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     voltarAi,
     vesperAi,
     rawaAi,
-    sickleWielderAi,
     gunsmithAi,
     aerionAi,
     kenshiroAi,

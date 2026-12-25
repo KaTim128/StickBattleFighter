@@ -1,5 +1,6 @@
 import type { Graphics } from 'pixi.js';
 import type { Point } from '../core/oriented-rect';
+import { INK, inked, inkStroke, paintFace } from './graphic-black';
 
 export interface PrismLook {
   /** Faces turned towards the camera (south). */
@@ -40,7 +41,22 @@ export function drawPrism(g: Graphics, corners: readonly Point[], heightM: numbe
       color: nx > 1e-6 ? (look.side ?? look.front) : look.front,
       alpha: look.alpha ?? 1,
     });
-    if (look.edgeWidth !== 0) g.stroke({ width: look.edgeWidth ?? 0.02, color: look.edge, alpha: 0.7 });
+    if (inked && (look.alpha ?? 1) > 0.6) {
+      const l = Math.hypot(q.x - p.x, q.y - p.y);
+      const [a, b] = p.x < q.x ? [p, q] : [q, p];
+      paintFace(
+        g,
+        (u, v) => ({ x: a.x + ((b.x - a.x) * u) / l, y: a.y + ((b.y - a.y) * u) / l - v }),
+        0,
+        l,
+        0,
+        heightM,
+        nx > 1e-6,
+        1,
+      );
+      inkStroke(g, a, b, INK.weight, 1, 0.4, 0.8);
+      if (look.edgeWidth !== 0) inkStroke(g, b, { x: b.x, y: b.y - heightM }, INK.weight * 0.6, 0.9, 0.7, 0.3);
+    } else if (look.edgeWidth !== 0) g.stroke({ width: look.edgeWidth ?? 0.02, color: look.edge, alpha: 0.7 });
   }
   const top = corners.flatMap((p) => [p.x, p.y - heightM]);
   g.poly(top).fill({ color: look.top, alpha: look.alpha ?? 1 });

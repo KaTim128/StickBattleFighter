@@ -2,6 +2,9 @@
   "id": "ink-monster-animation",
   "extends": "base-stickman-animation",
   "states": {
+    "Idle": "proc.idle.looming",
+    "FightingStance": "proc.idle.looming",
+    "Turn": "proc.idle.looming",
     "Jab": "inkbeast.claw",
     "HeavyAttack": "inkbeast.bite"
   }

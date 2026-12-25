@@ -169,12 +169,6 @@ export const BOSS_PROFILES: Readonly<Record<string, BossProfile>> = {
     rules: { healthMultiplier: 0.75, speedMultiplier: 1.13, damageMultiplier: 1.15 },
     traits: { knockbackTaken: 1.6 },
   },
-  'sickle-wielder': {
-    strength: 'Quick sickles: faster swings and faster feet',
-    weakness: 'Less health, and a miss leaves it open longer',
-    rules: { healthMultiplier: 0.85, speedMultiplier: 1.13 },
-    traits: { pace: 1.12, whiffRecoveryS: 1.35 },
-  },
   vesper: {
     strength: 'Night stalker: faster and more agile than most bosses',
     weakness: 'Less health, and blows push it further',

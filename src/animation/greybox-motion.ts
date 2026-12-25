@@ -147,6 +147,7 @@ export type IdleStyle =
   | 'cheer'
   | 'tide'
   | 'prowl'
+  | 'looming'
   | 'reacher'
   | 'acupuncture'
   | 'hunter'
@@ -183,6 +184,7 @@ export function idleStyleFor(clipId: string | undefined): IdleStyle {
   if (clipId === 'proc.idle.cheer') return 'cheer';
   if (clipId === 'proc.idle.tide') return 'tide';
   if (clipId === 'proc.idle.prowl') return 'prowl';
+  if (clipId === 'proc.idle.looming') return 'looming';
   if (clipId === 'proc.idle.reacher') return 'reacher';
   if (clipId === 'proc.idle.acupuncture') return 'acupuncture';
   if (clipId === 'proc.idle.hunter') return 'hunter';
@@ -638,6 +640,43 @@ function prowlGait(phase: number, bones: BoneLengths, k: number, run: boolean): 
 }
 
 /**
+ * LOOMING (Ink Monster, owner 25/12/2026: "make its stance look intimidating and not blocking"): a wide, low stance bearing down on its prey, one claw raised to
+ * strike and the other hanging open and ready. Neither arm guards the face.
+ */
+export const LOOMING_STANCE = { lean: -20, pelvisM: 0.7, leadFootX: 0.32, rearFootX: -0.3 } as const;
+
+function loomingIdle(timeS: number, bones: BoneLengths): Pose {
+  const sway = Math.sin(timeS * TAU * 0.3);
+  const breath = 0.5 + 0.5 * Math.sin(timeS * TAU * 0.4);
+  const s = LOOMING_STANCE;
+  return {
+    lean: deg(s.lean + sway * 2 + breath * 3),
+    head: deg(6 + sway * 3),
+    armFront: armIk(0.12 + sway * 0.03, 0.46 - breath * 0.02, bones.upperArm, bones.foreArm),
+    armBack: armIk(0.4 + sway * 0.03, -0.24 - breath * 0.03, bones.upperArm, bones.foreArm),
+    legFront: legIk(s.leadFootX, s.pelvisM - 0.012 * breath, bones.thigh, bones.shin),
+    legBack: legIk(s.rearFootX, s.pelvisM + 0.012 * breath, bones.thigh, bones.shin),
+  };
+}
+
+/** Its stalk and its charge: heavy steps, the claws still out as it comes. */
+function loomingGait(phase: number, bones: BoneLengths, k: number, run: boolean): Pose {
+  return gaitPose(phase, bones, {
+    pelvisM: run ? 0.68 : 0.72,
+    bob: run ? 0.04 : 0.02,
+    leadX: 0.08,
+    rearX: -0.08,
+    reach: (run ? 0.42 : 0.28) * k,
+    lift: run ? 0.18 : 0.09,
+    lean: run ? -34 : -22,
+    sway: 4,
+    head: run ? 14 : 6,
+    arms: { lead: { x: 0.14, y: 0.42 }, rear: { x: 0.38, y: -0.14 }, swingX: run ? 0.16 : 0.1, swingY: 0.06 },
+    plant: 0.03,
+  });
+}
+
+/**
  * ROTTING (Gutrot, owner 10/12/2026): a huge dead weight. Hunched far forward over a heavy belly, the arms hanging almost to the knees, the feet wide and
  * planted; nothing bounces. A slow, wet breath lifts the shoulders and the head lolls.
  */
@@ -1054,6 +1093,7 @@ export function idlePose(timeS: number, bones: BoneLengths, style: IdleStyle = '
   if (style === 'tide') return tideIdle(timeS, bones);
   if (style === 'rift') return riftIdle(timeS, bones);
   if (style === 'prowl') return prowlIdle(timeS, bones);
+  if (style === 'looming') return loomingIdle(timeS, bones);
   // Goliath stands and fights exactly like the Training Dummy (owner, 03/12/2026): the boxer guard, and the boxer relaxed stand in `relaxedPose`.
   if (style === 'bruiser') return idlePose(timeS, bones, 'boxer');
   if (style === 'fourarm') return fourArmIdle(timeS, bones);
@@ -1288,6 +1328,7 @@ export function walkPose(
   if (style === 'acupuncture') return acupunctureWalkPose(phase, bones, k);
   if (style === 'hunter') return hunterWalkPose(phase, bones, k);
   if (style === 'prowl') return prowlGait(phase, bones, k, false);
+  if (style === 'looming') return loomingGait(phase, bones, k, false);
   if (style === 'magician') {
     // A strut with a flourish: high light steps, chest out, the wand arm sweeping up and out with each stride.
     return gaitPose(phase, bones, {
@@ -1462,6 +1503,7 @@ export function relaxedPose(timeS: number, bones: BoneLengths, style: IdleStyle 
     style === 'gunslinger' ||
     style === 'crawler' ||
     style === 'prowl' ||
+    style === 'looming' ||
     style === 'temporal' ||
     style === 'calligrapher' ||
     style === 'magician' ||
@@ -1892,6 +1934,7 @@ export function runPose(phase: number, bones: BoneLengths, style: IdleStyle = 'b
   if (style === 'crawler') return crawlerGait(phase, bones, 1, true);
   if (style === 'rift') return riftRunPose(phase, bones, false);
   if (style === 'prowl') return prowlGait(phase, bones, 1, true);
+  if (style === 'looming') return loomingGait(phase, bones, 1, true);
   return runningPose(phase, bones, runStyleFor(style, false));
 }
 
@@ -1902,6 +1945,7 @@ export function sprintPose(phase: number, bones: BoneLengths, style: IdleStyle =
   if (style === 'crawler') return crawlerGait(phase, bones, 1.2, true);
   if (style === 'rift') return riftRunPose(phase, bones, true);
   if (style === 'prowl') return prowlGait(phase, bones, 1.2, true);
+  if (style === 'looming') return loomingGait(phase, bones, 1.2, true);
   return runningPose(phase, bones, runStyleFor(style, true));
 }
 

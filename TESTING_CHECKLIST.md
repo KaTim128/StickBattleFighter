@@ -1424,3 +1424,22 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [ ] Each spell hits across the room; hands are weak; a hit breaks Cataclysm and the ultimate; a second press releases Cataclysm early (scene: `sorcerer.test.ts`)
 - [ ] The second press travels online (`online-sorcerer.test.ts`)
 - [ ] Human play-test: feel and balance against the roster, each AI difficulty, a real phone, two players online
+
+## 3D fighters (TD-411)
+
+- [ ] Ink Monster: horns, open toothed jaw, white eyes, whiskers, spines, claws, tail and ink; Kurojin's white band and ribbons (TD-412).
+- [ ] Mimic looks ahead, hunched and a little smaller than the others, in fights and in his portrait; Kamaw appears nowhere (TD-412).
+- [x] Fists and head land exactly on the original points and no joint comes apart, for every fighter in idle, walk, run, every strike and every ability (`figure3d.test.ts`)
+- [x] The head is level in every pose (`figure3d.test.ts`)
+- [x] Every body style has a baked model on the game's own bones, or is listed as flat (`figure3d.test.ts`)
+- [x] Kahrok: tomahawk in hand in idle, movement, all strikes, Spear Warriors; boomerang, net, spear, club and horn only during their own ability (side-by-side sheets, 25/12/2026)
+- [x] Magix's rabbit hops on four legs in a real fight (browser, 25/12/2026)
+- [ ] Frame rate on a real phone in 4v4 (owner check)
+
+## Graphic Black look (TD-413)
+- [x] `?graphicBlack=0` brings back the look from before (browser, 25/12/2026)
+- [x] Every fighter's portrait has its own pose, framed on the head (all portraits viewed, 25/12/2026)
+- [x] Office, House, Tokyo Streets and Ruined City keep fighters readable (browser, 25/12/2026)
+- [x] Strokes and scuffs come from the piece's own measurements, so they are the same every time (`graphic-black.test.ts`)
+- [x] Mimic's neck, Vesper's collar, the Ink Monster's eyes, tail and stance (browser, 25/12/2026)
+- [ ] Frame rate with the paper pass on a real phone (owner check)

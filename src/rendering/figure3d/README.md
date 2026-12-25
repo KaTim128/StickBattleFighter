@@ -1,0 +1,23 @@
+# 3D figures (TD-411)
+
+**Purpose:** draws fighters (and later animals and furniture) as real, lit 3D bodies inside the existing Pixi scene. Presentation only: the fight never reads it.
+
+- `figure-model.ts`: reads a baked body (`assets/models/<body style>.bin`), asks for one the first time it is needed and keeps it. Tests and the online server fetch none, so they draw the flat figure.
+- `load-models.ts`: fetches and unpacks the files in the browser. Every file in `assets/models/` is found by its name.
+- `figure-pose.ts`: turns the 2D skeleton the game already solves into 3D bones. Fists and head land exactly where that skeleton puts them; the head stays level.
+- `figure-mesh.ts`: the Pixi object that draws a body (outline, body, flames) with depth, and its fists again over a held weapon.
+- `rabbit-pose.ts`: Magix's rabbit, an animal with its own joints and hop (and its flat drawing).
+
+**The flat drawing still shows** when lighting is Low, while a body is loading or fails to load, for custom looks (Builder parts, changed colours), and for the styles in `FLAT` (`scripts/models/bake.mjs`): only the Bohemeth skeleton.
+
+The painted light, hatching and brushed outline come from `../graphic-black.ts` (TD-413).
+
+## Changing or adding a body
+
+1. Fighters are built from their stored look: `PREMIUM_SKINS` in `premium-model.ts` → `scripts/models/roster.mjs`, with shared pieces (skirts, hoods, boots, capes, feathers) in `parts.mjs`. A new option on a skin needs its shape there. Hand-made bodies (`inferno.mjs`, `rabbit.mjs`) are listed in `OWN` in `bake.mjs`.
+2. Run `node scripts/models/bake.mjs [style ...]` and commit the changed `.bin` files.
+3. Compare idle, walk, every strike and every ability with the flat figure side by side.
+4. Raise `STRIP_RENDERER_VERSION` (`strip-cache.ts`) so stored select-screen pictures are drawn again.
+5. Run `tests/unit/rendering/figure3d.test.ts`: it holds every joint of every fighter to the original movements.
+
+**Owner:** Rendering.

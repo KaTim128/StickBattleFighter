@@ -149,7 +149,7 @@ export const EFFECTS: Readonly<Record<string, EffectDef>> = {
     ring: { sizeM: 1.2, colour: 0xffb347 },
     mist: 3,
   },
-  // Sickle Wielder: swamp green flecks and a dull ring.
+  // A sickle's cut: swamp green flecks and a dull ring.
   'sickle-hit': { sparks: { count: 10, speedMps: 6, colour: 0xb6e06a }, ring: { sizeM: 0.5, colour: 0x6f8a3c } },
   'sickle-wave': {
     sparks: { count: 22, speedMps: 9, colour: 0xd6f08a },

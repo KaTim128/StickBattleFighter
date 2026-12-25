@@ -24,7 +24,6 @@ import { RAWA_KIT } from '../data/abilities/rawa';
 import { RESON_KIT } from '../data/abilities/reson';
 import { RIFTWALKER_KIT } from '../data/abilities/riftwalker';
 import { SHROUD_KIT } from '../data/abilities/shroud';
-import { SICKLE_WIELDER_KIT } from '../data/abilities/sickle-wielder';
 import { SORCERER_KIT } from '../data/abilities/sorcerer';
 import { VESPER_KIT } from '../data/abilities/vesper';
 import { VEXORIS_KIT } from '../data/abilities/vexoris';
@@ -52,7 +51,6 @@ export const ABILITY_KITS: Readonly<Record<string, AbilityKit>> = {
   'vesper-kit': VESPER_KIT,
   'rawa-kit': RAWA_KIT,
   'gunsmith-kit': GUNSMITH_KIT,
-  'sickle-kit': SICKLE_WIELDER_KIT,
   'aerion-kit': AERION_KIT,
   'kenshiro-kit': KENSHIRO_KIT,
   'chronos-kit': CHRONOS_KIT,

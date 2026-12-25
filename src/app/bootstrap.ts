@@ -121,6 +121,8 @@ import { loadPlayerName, savePlayerName } from '../progression/player-name';
 import { arenaThumbKey, renderArenaThumbnail } from '../rendering/arena-thumbnails';
 import { DebugOverlay } from '../rendering/debug-overlay';
 import { isLiteTier, readTierSignals, STRIP_FULL, STRIP_LITE } from '../rendering/device-tier';
+import { figuresReady } from '../rendering/figure3d/figure-model';
+import { enableFigureModels } from '../rendering/figure3d/load-models';
 import {
   graphicsDetail,
   resolveDetail,
@@ -350,6 +352,8 @@ function menuOpponents(): MenuOpponent[] {
   ];
 }
 
+/** The longest a fight waits for its fighters' 3D bodies, ms. */
+const FIGURE_WAIT_MS = 6000;
 /** Browser tests set this storage flag to reach the live scene in a production build. */
 /** The longest the countdown waits for its voice and pictures before starting anyway, ms. */
 const COUNTDOWN_WAIT_MAX_MS = 4000;
@@ -456,6 +460,8 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
     params.get('mode') === 'parkour' && !params.has('online')
       ? (courseById(params.get('scene') ?? '') ?? COURSES[0]!)
       : null;
+  // The fighters' 3D bodies are fetched as they are first drawn (TD-411).
+  enableFigureModels();
   // Renderer and physics download in parallel; physics is a separate .wasm (TD-023).
   const [app] = await Promise.all([createRenderSurface(container, GREYBOX_COLOURS.background), initPhysics()]);
   const viewport = () => ({ width: app.screen.width, height: app.screen.height });
@@ -657,6 +663,8 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
           },
         );
   if (!(await scenes.switchTo(() => scene))) throw new Error(`${scene.name} scene failed to load`);
+  // The fighters on screen asked for their 3D bodies: wait for those, but never longer than this on a slow connection (they then change over when it arrives).
+  await Promise.race([figuresReady(), new Promise((done) => setTimeout(done, FIGURE_WAIT_MS))]);
   // Fight arenas are drawn in the 2.5D view: keys and the joystick move along the screen (TD-045).
   if (scene instanceof FightArenaScene) intents.screenToWorld = (v) => screenDirToWorld(v.x, v.y);
   (scene instanceof FightArenaScene ? scene.floorLayer : scene.world)?.addChild(overlay.colliderLayer);

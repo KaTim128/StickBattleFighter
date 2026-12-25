@@ -50,9 +50,10 @@ describe('shared prop finish (barrel-level detail)', () => {
     expect(long).toBeGreaterThan(short * 1.5);
   });
 
+  // One hard-edged shape of ink since TD-413 (it was three soft rings).
   it('gives round props an elliptical cast shadow in place of the box one', () => {
-    expect(count((g) => isoRoundShadow(g, 0.2, 0.9))).toBe(6);
-    expect(count((g) => isoShadow(g, -0.2, -0.2, 0.2, 0.2, 0.9))).toBe(6);
+    expect(count((g) => isoRoundShadow(g, 0.2, 0.9))).toBe(2);
+    expect(count((g) => isoShadow(g, -0.2, -0.2, 0.2, 0.2, 0.9))).toBe(2);
   });
 
   it('draws no full ellipse across the body of a cylinder (its back half would show through)', () => {

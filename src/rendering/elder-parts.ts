@@ -1,6 +1,6 @@
 /**
- * Mimic as himself (owner, 25/12/2026, from his reference picture, drawn as a stickman): a bent, bald old man with long drooping brows, sunken eyes, gold rings
- * and a thin beard, in a loose white robe with wide sleeves, a dark sash, very wide purple trousers gathered at the ankle, white socks and sandals.
+ * Mimic as himself (owner, 25/12/2026, from his reference picture, drawn as a stickman): a bent, bald old man with a plain round head, long drooping brows
+ * and a white beard, in a loose white robe with wide sleeves, a dark sash, very wide purple trousers gathered at the ankle, white socks and sandals.
  */
 import type { Graphics } from 'pixi.js';
 import type { Point } from '../animation/skeleton';
@@ -270,55 +270,12 @@ export function drawElderHead(g: Graphics, s: Skel, d: ElderDraw): void {
   for (const x of [0.32, 0.55, 0.76])
     line(at(x, 1.0), at(x + 0.05 + blow * 0.4, 1.7), at(0.58 + blow * 0.85, 2.4), 0.06, wear.hairShade, 0.9);
 
-  const skull = [
-    at(-0.62, 0.55),
-    at(-1.02, 0.0),
-    at(-1.05, -0.95),
-    at(-0.1, -1.5),
-    at(0.95, -1.15),
-    at(1.1, -0.2),
-    at(1.02, 0.55),
-    at(0.72, 1.08),
-    at(0.1, 1.02),
-  ];
-  cloth(g, skull, d.skin, outline, d.ow);
-  // Shade down the back of the skull and in the hollow of the cheek; light on the crown.
-  line(at(-0.72, -0.85), at(-0.88, -0.2), at(-0.45, 0.5), 0.34, d.skinShade, 0.55);
-  line(at(0.12, 0.28), at(0.26, 0.6), at(0.28, 0.88), 0.2, d.skinShade, 0.7);
-  g.ellipse(at(0.12, -0.92).x, at(0.12, -0.92).y, r * 0.42, r * 0.17).fill({ color: 0xfff2dc, alpha: 0.4 });
-  for (const [y, half] of [
-    [-0.62, 0.4],
-    [-0.46, 0.46],
-  ] as const)
-    line(at(0.45 - half, y), at(0.45, y - 0.1), at(0.45 + half, y), 0.045, outline, 0.55);
+  // A plain round stickman's head (owner, 25/12/2026): no face, only the brows and the beard.
+  g.circle(s.head.x, s.head.y, r).fill(d.skin).stroke({ width: d.ow, color: outline });
+  line(at(-0.5, -0.6), at(-0.85, 0.05), at(-0.4, 0.62), 0.28, d.skinShade, 0.5);
+  g.ellipse(at(0.12, -0.55).x, at(0.12, -0.55).y, r * 0.36, r * 0.16).fill({ color: 0xfff2dc, alpha: 0.4 });
 
-  // The near ear, ringed with gold.
-  g.ellipse(at(-0.5, 0.08).x, at(-0.5, 0.08).y, r * 0.2, r * 0.36)
-    .fill(d.skin)
-    .stroke({ width: d.ow * 0.6, color: outline });
-  line(at(-0.55, -0.08), at(-0.38, 0.08), at(-0.52, 0.24), 0.06, d.skinShade);
-  for (const [x, y] of [
-    [-0.66, -0.12],
-    [-0.69, 0.06],
-  ] as const)
-    g.circle(at(x, y).x, at(x, y).y, r * 0.075).fill(wear.gold);
-  g.circle(at(-0.52, 0.56).x, at(-0.52, 0.56).y, r * 0.14).stroke({ width: r * 0.085, color: wear.gold });
-
-  // Dark hollows with a dull glint in each.
-  for (const [x, wide] of [
-    [0.2, 0.25],
-    [0.84, 0.18],
-  ] as const) {
-    g.ellipse(at(x, -0.06).x, at(x, -0.06).y, r * wide, r * 0.17).fill(0x1c1714);
-    g.circle(at(x + 0.06, -0.04).x, at(x + 0.06, -0.04).y, r * 0.05).fill(0xc9b89a);
-    line(at(x - wide, 0.16), at(x, 0.26), at(x + wide, 0.14), 0.05, outline, 0.6);
-  }
-  // A long nose with a ring, and a mouth turned down.
-  line(at(0.56, -0.05), at(0.66, 0.2), at(0.72, 0.36), 0.09, d.skinShade);
-  line(at(0.46, 0.4), at(0.66, 0.52), at(0.84, 0.38), 0.07, outline, 0.85);
-  g.circle(at(0.68, 0.53).x, at(0.68, 0.53).y, r * 0.09).stroke({ width: r * 0.065, color: wear.gold });
-  line(at(0.4, 0.82), at(0.64, 0.68), at(0.88, 0.8), 0.07, outline, 0.9);
-  // The brows, out from the bridge of the nose and hanging down each side.
+  // The brows, out from the middle of the forehead and hanging down each side.
   for (const [x0, x1, end] of [
     [0.44, -0.12, 1.5],
     [0.64, 1.12, 1.35],

@@ -29,6 +29,7 @@
     "outline": "#0d0b0a",
     "limbWidthM": 0.078,
     "outlineWidthM": 0.028,
+    "scale": 0.9,
     "spine": 0.5
   },
   "capabilities": {

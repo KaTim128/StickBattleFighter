@@ -388,26 +388,6 @@ export const SELECT_STANCES: Readonly<Record<string, SelectStance>> = {
     breath: { lean: 0.8, pelvis: 0.01, hands: 0.012 },
     idle: { weight: 0.03, head: 2.5, shoulder: 0.8, fidget: { x: 0.08, y: -0.07 } },
   },
-  // Kamaw (owner, 26/11/2026): a human ape on all fours, leaning far forward over bent legs, hips a little raised, the far hand planted on
-  // its knuckles, the sickle hand held forward at chest height, elbow bent back, the long chain hanging from it to the blade on the floor.
-  'sickle-wielder': {
-    title: 'The Mire Reaper',
-    style: 'Silat sickle fighter: low wide stance, quick stabs, a hook on a chain and a spinning chain finish',
-    // Winding up (owner, 26/11/2026): a deeper crouch so the torso leans forward only a little and the head sits up over the shoulders, facing
-    // the opponent; the sickle arm hangs down and back behind the body with the weapon trailing low, ready to swing forward.
-    pelvis: 0.36,
-    leadFoot: 0.3,
-    rearFoot: -0.3,
-    lean: -40,
-    head: 0,
-    front: { x: -0.34, y: 0.86 },
-    back: { x: 0.22, y: 0.985 },
-    turn: 0.55,
-    scale: 1.05,
-    backM: -0.2,
-    breath: { lean: 1.6, pelvis: 0.012, hands: 0.0 },
-    idle: { weight: 0.03, head: 3, shoulder: 1.5, sway: { x: -0.04, y: 0.02 } },
-  },
   // Rawa: a low, wide Silat stance: knees bent, weight sunk, the sabit hand forward and low, the rear hand open as a guard.
   rawa: {
     title: 'The Marsh Teacher',

@@ -4,6 +4,9 @@ Changes to fighter statistics, abilities, combat mechanics, status effects and f
 
 | Date | Change | Files | Why | Tests |
 |---|---|---|---|---|
+| 25/12/2026 | Inked graphic-novel look and a portrait pose for every fighter; Mimic plain and round-headed (TD-413) | `src/rendering/graphic-black.ts`, `graphic-black-filter.ts`, `iso-draw.ts`, `prism.ts`, `figure3d/figure-mesh.ts`, `portraits.ts` |
+| 25/12/2026 | Kamaw removed; ink creatures in 3D; details and dyes corrected; Mimic smaller and hunched (TD-412) | `scripts/models/roster.mjs`, `src/characters/` |
+| 25/12/2026 | All fighters drawn as 3D bodies, movements unchanged; Magix's rabbit becomes a real bunny; no eyes on Magix or Mimic (TD-411) | `src/rendering/figure3d/`, `scripts/models/`, `assets/models/`, `stickman-view.ts` | Owner | `figure3d.test.ts` |
 | 25/12/2026 | Mimic: forms with their own health, 15 s and three abilities each; shared cooldowns; new old-man body (TD-410). Protocol 129 | `beast-world.ts`, `ability-caster.ts`, `combatant.ts`, `mimic.ts`, `beast-moves.ts`, `elder-parts.ts` | Owner | `mimic.test.ts`, `online-mimic.test.ts`, `beasts.test.ts` |
 | 25/12/2026 | Sorcerer: Arcane Bolt's burst no longer floors; online get-ups no longer flicker (TD-409). Protocol 128 | `ability-world.ts`, `combatant.ts` | Owner | `sorcerer.test.ts`, `combatant.test.ts` |
 | 24/12/2026 | New fighter: Mimic (five animal forms built like Kahrok's bison, with their own gaits and attacks; Stolen Persona) (TD-406). Magix's Grand Illusion becomes a crowd of copies; Dr. Pulse's ultimate is Puncture Point (TD-407). Protocol 127 | `mimic.ts`, `beast-*.ts`, `scene-persona.ts`, `puncture.ts`, `magix.ts` | Owner briefs | `mimic.test.ts`, `online-mimic.test.ts`, `beasts.test.ts`, `puncture-point.test.ts`, `magix-illusion.test.ts` |

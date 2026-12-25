@@ -118,15 +118,12 @@ describe('roster', () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it('Kamaw is retired: not playable, not in the Admin Panel, but his data is still in the library', () => {
-    expect(playableFighters(BUILT_IN_LIBRARY).map((c) => c.id)).not.toContain('sickle-wielder');
-    expect(adminCharacters(BUILT_IN_LIBRARY).map((c) => c.id)).not.toContain('sickle-wielder');
-    expect(BUILT_IN_LIBRARY.characters['sickle-wielder']).toBeDefined();
+  it('Kamaw is gone: no trace of him is left in the library (owner, 25/12/2026)', () => {
+    expect(BUILT_IN_LIBRARY.characters['sickle-wielder']).toBeUndefined();
   });
 
   it('every character in the library is either playable, an admin entry, or the base template', () => {
     for (const c of Object.values(BUILT_IN_LIBRARY.characters)) {
-      if (c.id === 'sickle-wielder') continue; // retired
       const listed = adminCharacters(BUILT_IN_LIBRARY).some((a) => a.id === c.id);
       expect(listed || c.template === undefined, c.id).toBe(true);
     }

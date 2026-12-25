@@ -1,10 +1,13 @@
-import { type Application, Container, Rectangle } from 'pixi.js';
+import { type Application, Container, Graphics, Rectangle } from 'pixi.js';
 import { idlePose, idleStyleFor, relaxedPose } from '../animation/greybox-motion';
 import type { Pose } from '../animation/skeleton';
 import { solveSkeleton } from '../animation/skeleton';
 import { stancePose } from '../animation/stance';
+import type { BodyStyle } from '../characters/schema';
 import type { FighterDef } from '../data/fighters/fighter-def';
 import type { SelectStance } from '../data/presentation/select-stances';
+import { figuresReady } from './figure3d/figure-model';
+import { drawPortraitProps } from './portrait-props';
 import { PREMIUM_SKINS } from './premium-model';
 import { StickmanView } from './stickman-view';
 
@@ -29,25 +32,81 @@ interface Slot {
 
 const rad = (d: number): number => (d * Math.PI) / 180;
 
+type PortraitPose = Pick<Pose, 'armFront' | 'armBack'> & { readonly lean: number };
+/** The near arm's and the far arm's shoulder and elbow angles, and the lean of the back, degrees. */
+const hold = (f0: number, f1: number, b0: number, b1: number, lean: number): PortraitPose => ({
+  armFront: { root: rad(f0), bend: rad(f1) },
+  armBack: { root: rad(b0), bend: rad(b1) },
+  lean: rad(lean),
+});
+
 /**
  * The premium portrait pose: chest up and square, chin raised, fists clenched low in front of the
  * chest (never across the face), elbows out.
  */
-function heroPose(def: FighterDef): Pose {
+export function heroPose(def: FighterDef): Pose {
   const base = idlePose(0.2, def.bones);
   const body = def.effects.body ?? '';
-  // Each fighter strikes its own pose (redesign, owner 13/11/2026): the brawler squares up with fists low and
-  // ready, the mage holds the staff aside and raises a casting hand, the stalker lifts the knife
-  // beside the mask, the mannequin keeps a textbook guard; Inferno keeps his approved fists-up pose.
-  const poses: Record<string, Pick<Pose, 'armFront' | 'armBack'> & { lean?: number }> = {
-    muscle: { armFront: { root: rad(-5), bend: rad(75) }, armBack: { root: rad(-45), bend: rad(65) }, lean: rad(8) },
-    robe: { armFront: { root: rad(95), bend: rad(35) }, armBack: { root: rad(28), bend: rad(62) } },
-    cloak: { armFront: { root: rad(112), bend: rad(62) }, armBack: { root: rad(-30), bend: rad(60) }, lean: rad(-8) },
-    solid: { armFront: { root: rad(55), bend: rad(110) }, armBack: { root: rad(30), bend: rad(120) } },
-    // Kahrok: the tomahawk hand held out and low, so the upright blade stays clear of his face (owner, 22/12/2026).
-    hunter: { armFront: { root: rad(45), bend: rad(52) }, armBack: { root: rad(-25), bend: rad(110) } },
-    // Bohemeth: the upper pair raised and back, the lower pair low and forward, so the four fists do not hide the face.
-    bohemeth: { armFront: { root: rad(78), bend: rad(80) }, armBack: { root: rad(-70), bend: rad(90) }, lean: rad(-4) },
+  // Every fighter strikes a pose of its own, from how it fights (owner, 25/12/2026: no generic standing poses).
+  const poses: Record<string, PortraitPose> = {
+    // A fireball raised in one open hand, the other fist waiting.
+    magma: hold(32, 104, 58, 96, -2),
+    // One great arm flexed, chest out.
+    muscle: hold(62, 88, -46, 66, 10),
+    // Leaning back with open hands: hit me if you dare.
+    weathered: hold(56, 58, 74, 56, 12),
+    // Lurching forward, both hands groping for you.
+    rotten: hold(62, 18, 92, -14, -14),
+    // A fist raised out of broken ground.
+    stone: hold(34, 96, 60, 80, 2),
+    // One pom-pom high, one on the hip.
+    cheer: hold(152, 14, -42, 104, 5),
+    // Two fingers raised, the other hand finding the point.
+    doctor: hold(38, 124, 72, 30, -2),
+    // Bent over the staff in his hands, face clear of them.
+    elder: hold(34, 48, 26, 66, -7),
+    // Water drawn from the low hand to the high one.
+    tide: hold(22, 84, 82, 72, 2),
+    // The staff held aside.
+    robe: hold(95, 35, 28, 62, 4),
+    // The knife raised beside the mask.
+    cloak: hold(112, 62, -30, 60, -8),
+    // A textbook guard.
+    solid: hold(55, 110, 30, 120, 4),
+    // Tomahawk low and out, so the blade stays clear of his face.
+    hunter: hold(45, 52, -25, 110, 4),
+    // Both hands on the hilt at the end of the cut.
+    samurai: hold(52, 58, 38, 72, -4),
+    // A blade of crystal grown from the fist and raised.
+    crystal: hold(44, 118, 28, 128, 4),
+    // Both palms open under the stones he lifts.
+    psychic: hold(26, 92, 64, 84, 6),
+    // Time in the palm of his hand.
+    temporal: hold(34, 100, -30, 40, 3),
+    // The rocket arm fired.
+    mechanic: hold(70, 22, -34, 104, 2),
+    // A hand raised into the turning wind, wings wide.
+    winged: hold(-34, 34, 100, 72, 8),
+    // A toxic jar held up, the other hand back for the next.
+    soldier: hold(34, 92, -34, 84, -3),
+    // Lightning held between two open hands.
+    storm: hold(22, 86, 82, 78, -3),
+    // An open palm letting the wave go.
+    sonic: hold(60, 34, -32, 96, -6),
+    // One pistol up, one at the hip.
+    gunslinger: hold(66, 72, 34, 92, 5),
+    // The great brush across the body.
+    ink: hold(48, 54, 30, 70, -3),
+    // A fan of cards up, the wand pointed at you.
+    magix: hold(62, 34, 104, 36, 5),
+    // A clawed hand lifted, the cape hand back.
+    vampire: hold(86, 82, -50, 54, 5),
+    // Sickle up, roots answering.
+    kelp: hold(58, 72, -40, 60, -8),
+    // Palm out to open a portal.
+    rift: hold(72, 28, 20, 112, -2),
+    // Upper fists brought together in a thunderclap, lower pair braced.
+    bohemeth: hold(70, 74, 86, 60, -6),
   };
   const own = poses[body];
   return {
@@ -62,20 +121,22 @@ function heroPose(def: FighterDef): Pose {
   };
 }
 
+/** The body style a fighter is drawn with. */
+const bodyStyleOf = (def: FighterDef): BodyStyle =>
+  (def.effects.body === 'flame' || def.effects.body === 'magma') && !def.capabilities.usesFireEffects
+    ? 'solid'
+    : (def.effects.body ?? 'solid');
+
 /** The fighter's own view, drawn as in the arena. */
 function makeView(def: FighterDef): StickmanView {
   const view = new StickmanView(
     def.bones,
     def.look,
     def.effects.head === 'flame' && !def.capabilities.usesFireEffects ? 'round' : (def.effects.head ?? 'round'),
-    (def.effects.body === 'flame' || def.effects.body === 'magma') && !def.capabilities.usesFireEffects
-      ? 'solid'
-      : (def.effects.body ?? 'solid'),
+    bodyStyleOf(def),
     1,
     def.effects.held ?? null,
   );
-  // Kamaw's select pose shows his chain coiled beside him; in battle it is concealed.
-  view.chainShown = true;
   return view;
 }
 
@@ -92,11 +153,22 @@ function placeFighter(def: FighterDef): Slot {
   // Premium portraits: a relaxed, open stance so the face and chest are not hidden by the guard,
   // framed wider so the head, its crest and the shoulders all fit (head in the upper third).
   const pose = premium ? heroPose(def) : idlePose(0.2, def.bones);
+  const style = bodyStyleOf(def);
+  if (style === 'winged') view.wingSpread = 1;
+  if (style === 'crystal') view.weapon = { kind: 'longsword', form: 1 };
   view.draw(pose, 1, 0);
+  let lead = 0;
+  if (premium) {
+    const [behind, front] = [new Graphics(), new Graphics()];
+    lead = drawPortraitProps(style, behind, front, view.handsAt);
+    view.root.addChildAt(behind, 0);
+    view.root.addChild(front);
+  }
   // Centre on this fighter's own head (heights and stances differ), with the shoulders below it.
-  const head = solveSkeleton(pose, def.bones).head;
+  // Read off the view, which bends an old back further than the pose does.
+  const head = view.headAt;
   return premium
-    ? { view, cx: head.x + 0.02, cy: head.y + 0.24 * bodyK * roomK, frameM: 1.25 * bodyK * roomK }
+    ? { view, cx: head.x + 0.02 + lead, cy: head.y + 0.24 * bodyK * roomK, frameM: 1.25 * bodyK * roomK }
     : { view, cx: head.x + 0.08, cy: head.y + 0.2, frameM: FRAME_M };
 }
 
@@ -107,6 +179,7 @@ function placeFighter(def: FighterDef): Slot {
  */
 export async function renderPortraits(app: Application, defs: readonly FighterDef[]): Promise<string[]> {
   if (defs.length === 0) return [];
+  await figuresReady(defs.map(bodyStyleOf));
   const cell = Math.round(FRAME_M * PX_PER_M);
   const pitch = cell * 3; // gaps between windows keep a neighbour's staff or arm out of a portrait
   const sheet = new Container();
@@ -177,12 +250,11 @@ const PREMIUM: Readonly<Record<string, PremiumLook>> = {
   psychic: { deep: '#07040f', mid: '#1f1040', glow: '#8a4fe0', spark: '#e4d2ff', frame: '#c7a1ff' },
   // Inkmaster, Magix and Bohemeth join the premium portraits (owner, 25/11/2026: the same size and framing as the fighters before them).
   ink: { deep: '#040405', mid: '#1c1c24', glow: '#6d6d78', spark: '#f2eee3', frame: '#cfcabb' },
-  mimic: { deep: '#0b0712', mid: '#2f2140', glow: '#c99a4a', spark: '#f2ead8', frame: '#b89a6a' },
+  elder: { deep: '#0b0712', mid: '#2f2140', glow: '#c99a4a', spark: '#f2ead8', frame: '#b89a6a', roomK: 1.04 },
   sorcerer: { deep: '#05061a', mid: '#1c1f56', glow: '#2ee6d6', spark: '#ffdc7a', frame: '#e0b552' },
   magix: { deep: '#07040f', mid: '#2a1450', glow: '#b3263a', spark: '#ffe08a', frame: '#d9a6ff' },
   bohemeth: { deep: '#0a0402', mid: '#3a1a10', glow: '#e8540f', spark: '#ffc890', frame: '#c8855a' },
   gunslinger: { deep: '#140808', mid: '#5a2a14', glow: '#ff8a3a', spark: '#fff0c0', frame: '#ffb070' },
-  swamp: { deep: '#06100a', mid: '#1f3a14', glow: '#8fd04a', spark: '#e0ffb0', frame: '#8fd04a' },
   // Voltar (owner, 26/11/2026): a bright yellow backdrop, like the lightning it throws.
   storm: { deep: '#2a1d02', mid: '#9a6f08', glow: '#ffd21f', spark: '#fffbd0', frame: '#ffe066' },
   // Rawa (02/12/2026): a deep swamp green with pale moss light.
@@ -338,6 +410,7 @@ export async function renderIdleStrips(
 ): Promise<IdleStrip[]> {
   const out: IdleStrip[] = [];
   for (const [defIndex, def] of defs.entries()) {
+    await figuresReady([bodyStyleOf(def)]);
     const stance = stanceFor(def);
     let poseAt: (k: number, phase: number) => Pose;
     let spanS: number;

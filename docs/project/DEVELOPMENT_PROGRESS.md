@@ -2,6 +2,15 @@
 
 Persistent record of project state. Update after every meaningful piece of work (`/session-checkpoint`). **Never mark unverified work complete.**
 
+## Batch 25/12/2026: fighters in 3D, a real bunny (TD-411)
+
+- **Done:** every fighter, zombie and ally except the Bohemeth skeleton is a lit 3D body in fights, portraits and the select screen, driven by the original skeleton. Kahrok's tomahawk checked in all his moves. Heads level. Rabbit is an animal. No eyes on Magix or Mimic. Mimic's portrait has its backdrop back.
+- **Files:** `src/rendering/figure3d/`, `scripts/models/`, `assets/models/`, `stickman-view.ts`, `premium-model.ts`, `portraits.ts`, `bootstrap.ts`.
+- **Details (TD-412):** Ink Monster and ink clones in 3D; Kurojin's white band and ribbons; Stacey slim and without abs; darker dyes; Mimic hunched and smaller. Kamaw removed. Protocol 130.
+- **Inked look (TD-413):** `graphic-black.ts` paints fighters, shared furniture, walls and floor shadows; one scene filter adds the muted palette and paper grain; `?graphicBlack=0` shows the look from before. Every fighter has its own portrait pose. Still flat: held weapons, plants and ability effects.
+- **Still flat:** weapons in the hand, ability effects, Mimic's animals and the bison, furniture, arenas, the Bohemeth skeleton.
+- **Next:** the owner's inked graphic-novel restyle and unique portrait poses; then the bison and Mimic's animals in 3D, then held weapons; the Sorcerer visual brief (glow and per-ability effects) is queued.
+
 ## Batch 25/12/2026: Mimic's animals fight with their own bodies (TD-410)
 
 - **Done:** a weak old man; five animals with their own health, 15 s, attacks and three abilities each; cooldowns shared between animals. Design sheet `docs/design/fighters/mimic.md`. Protocol 129.

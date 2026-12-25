@@ -15,6 +15,29 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-25-inked-look',
+    date: '25/12/2026',
+    title: 'A hand-inked look',
+    items: [
+      'Fighters, furniture and arenas now look painted and inked, like a graphic novel: muted colours, deep black shadows and paper grain.',
+      'Every fighter strikes a pose of their own in their picture, many with their power in hand: lightning, wind, cards, portals and more.',
+      'Mimic is a plain, round-headed old man with a white beard and long eyebrows.',
+      'The Ink Monster looms over its prey with its claws out, and has a short, solid tail.',
+    ],
+  },
+  {
+    id: '2026-12-25-fighters-3d',
+    date: '25/12/2026',
+    title: 'Fighters in 3D',
+    items: [
+      'Fighters are now real 3D bodies with light, shade and an outline. Their moves, timing and hits are the same as before.',
+      "Magix's rabbit is a real bunny on four legs that hops at its target.",
+      'The Ink Monster, Kurojin, Mimic, Stacey, Reson and others have their original details and colours back.',
+      'Kamaw has left the game.',
+      'Set lighting to Low in the settings to go back to the flat look.',
+    ],
+  },
+  {
     id: '2026-12-25-mimic-forms',
     date: '25/12/2026',
     title: 'Mimic: five full animal forms',

@@ -66,3 +66,11 @@ Take the presentation from it, not the office layout.
 - Magic and impact effects follow `docs/design/MAGIC_VFX_STANDARD.md`: element-coloured, readable, short, never hiding the fighters.
 - Blood is dark red with directional sprays (Shroud).
 - Effects are presentation only and never decide hits.
+
+## Graphic Black: the inked look (25/12/2026, TD-413)
+- Colours are muted and overcast: weathered browns, slate greys, olive and ochre, off-white paper for lights, ink `#121010` for blacks.
+- One key light from the upper left. The lit side is warm and matt; the shadow side falls into solid ink.
+- Ink goes where a brush would press: under overhangs, along the floor, down the shadowed edge, where limbs overlap. Never an even line round every shape.
+- Hatching sits only where light turns to shadow, in clusters.
+- Floor shadows are one hard-edged shape. No soft blobs, no gloss, no neon halo.
+- Variation is seeded from the thing itself, so nothing flickers. All numbers live at the top of `src/rendering/graphic-black.ts`.

@@ -309,28 +309,6 @@ export const BRAIN_DESIGNS: Readonly<Record<string, BrainDesign>> = {
       ['a3', 'a1'],
     ],
   },
-  // Kamaw: a crawling predator. Rushes in low, snares and hooks runners, throws the sickle from range and spins up once the fight is on.
-  'sickle-wielder-ai': {
-    style: 'Crawling predator: slingshots in on the hook, rushes low, snares runners and spins into a human sickle.',
-    preferredRangeM: [0.8, 1.6],
-    movement: 'direct',
-    meleeBias: 0.75,
-    heavyBias: 0.35,
-    defence: 'dodge',
-    retreatBelowHp: 0.15,
-    hitAndRunS: 0.8,
-    tactics: {
-      a1: { role: 'gapClose', minM: 3, maxM: 9, weight: 1.2 },
-      a2: { role: 'poke', minM: 2.5, maxM: 8, weight: 1.1 },
-      a3: { role: 'gapClose', minM: 1.5, maxM: 6, weight: 1.2 },
-      a4: { role: 'control', minM: 2.5, maxM: 7, weight: 1.1 },
-      ult: { role: 'burst', minM: 0, maxM: 7, weight: 1.2, when: { selfHpBelow: 0.95 } },
-    },
-    combos: [
-      ['a4', 'a3'],
-      ['a2', 'a1'],
-    ],
-  },
   // Vesper: an elegant vampire skirmisher. Pokes with bat volleys, bites in close to heal, takes to the air when hurt, cages a target in a bat vortex, and
   // unleashes Bat Tempest once the fight is on.
   'vesper-ai': {

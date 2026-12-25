@@ -3030,3 +3030,44 @@ Follow-up (owner 17/12/2026): the player and the opponent each get a circle (gol
 - Decision: while an attacking ultimate is under way (`ultAttackS`), every enemy who is down has the knockdown timer held (`Combatant.holdDown`): no get-up, no invulnerability, no actions. One ultimate holds for at most 8 s. The matchup audit's 6 s held-too-long limit allows for those held seconds, as it already pauses for Time Stop. Rift Emergence's shelter is unaffected.
 - Alternative: only removing the get-up protection (they could still walk out of range).
 - Trade-off: a fallen enemy far from the ultimate is held too. Long-standing ultimates (pylons, masterpiece, cloud) and ones that do not strike are excluded.
+
+## TD-411: Fighters are drawn as real 3D bodies inside the 2D scene (25/12/2026) — ACCEPTED
+
+- **Context:** the owner approved turning the whole look into 3D from the Inferno and bison pictures, keeping the camera, the fighting movements and every gameplay number.
+- **Decision:** baked, skinned meshes (`assets/models/<body style>.bin`, built by `scripts/models/`) are drawn by our own Pixi `RenderContainer` through Pixi's WebGL encoder: outline, lit body, flames. The skeleton the game already solves drives the bones, with fists and head exactly on their original points, so animation, contact points and effects stay as they were. Bodies are fetched when first needed.
+- **Head:** always level and facing forward, as in the flat figure (owner, 25/12/2026).
+- **Animals:** a body may have its own gait instead of a stickman's skeleton. Magix's rabbit is the first (owner: "an actual bunny"). Magix and Mimic have no eyes (owner: they are stickmen).
+- **Fallback:** the flat drawing remains for Low lighting, custom looks, a body still loading, the server and tests, and the one style not modelled yet (`FLAT`: the Bohemeth skeleton).
+- **Alternatives:** three.js beside Pixi (second context, layering between fighters and scene lost); pre-rendered sprites (every pose of every fighter, far larger download).
+- **Trade-offs:** about 12 MB of bodies in the repository, of which a fight loads only its own fighters' (about 0.3 MB each). Weapons in the hand, ability effects, Mimic's animals, furniture and arenas are still flat; they follow in later phases.
+- **No protocol change:** presentation only.
+
+## TD-412: Kamaw removed; ink creatures and Mimic brought into 3D by their details (25/12/2026) — ACCEPTED
+
+- **Context:** the owner circled Kamaw ("should be removed from the game") and asked that every fighter's colours and details match his original drawing, the Ink Monster above all.
+- **Decision:** Kamaw's character data, kit, stance, brain, boss profile, body and own clips are deleted (this replaces the 26/11/2026 choice to keep a retired fighter's data). Shared mechanics he introduced (chains, flurries, sickle drawing) stay: Rawa, Goliath and Kahrok use them.
+- **Ink creatures:** the 3D body carries head, jaw, horns, spines and claws; the wet parts (pool, streaks, wisps, tail) are the original drawing, laid under and over the body. Two bones were added, a jaw and one for hair and ribbons.
+- **Mimic:** 0.9 of a fighter's size through the existing `rig.scale`, a rounded back (`stoop`) in place of a deep bow, head level. Portraits are framed on the head as drawn.
+- **Protocol 130:** the server's fighter library changed.
+
+Addition (owner, later on 25/12/2026): Mimic's old man has no muscles and no facial features: a plain round stickman head and plain limbs with only a white beard and long eyebrows.
+
+## TD-413: Graphic Black, one inked graphic-novel look for fighters, furniture and arenas (25/12/2026) — ACCEPTED
+
+**Context:** the owner asked for the hand-painted, inked look of a modern graphic novel over fighters, furniture and arena surfaces, inside the current renderer, with no change to gameplay, plus a pose of its own for every fighter's portrait.
+
+**Decision:**
+- One module, `src/rendering/graphic-black.ts`, holds the switch (`GRAPHIC_BLACK_PASS`, or `?graphicBlack=0` in the address), every tuning number (`INK`) and the shared strokes, hatching and shader helpers.
+- Fighters: two-tone light from one key light, ink pools, hatching only where light turns to shadow, matt paint, and a contour that is heavy on the shadow side and thin on the lit side. Noise is read from the body's resting surface, so nothing swims when it moves.
+- Furniture and walls: the shared block, cylinder and prism helpers paint both faces and press ink only under overhangs, along the floor and down the shadowed corner. Variation is seeded from the piece's own measurements.
+- Shadows on the floor are one hard-edged shape of ink.
+- The arena gets one filter for muted colour and paper grain fixed to the world. Strong bright colour (abilities, warnings) keeps most of its colour. Off when lighting is Low.
+- Portraits: `heroPose` in `portraits.ts` gives every body style its own pose, and `portrait-props.ts` puts each selectable fighter's own power in its picture (a fireball, lightning, needles, a portal, cards, an hourglass and so on; Prismor raises his crystal sword).
+
+- Owner's notes on the first look: Mimic's head is joined to his shoulders by a neck that follows both; Vesper's collar is one solid, thick-edged piece; the Ink Monster has blank white eyes, a short solid tail, and its own `proc.idle.looming` stance and gait (claws out, no guard).
+- The online server runs the same scene with no screen, so the arena filter is made only where there is a `document`.
+
+**Alternatives:** hand-painted textures for every piece (no way to keep them consistent across 50 kinds of furniture); a full-screen edge filter (outlines every shape evenly, which the owner ruled out).
+
+**Trade-offs:** the filter adds one full-screen pass. Pieces drawn with their own code (plants, screens, some held weapons, ability effects) get the palette, paper and shadows but not brushed strokes of their own.
+

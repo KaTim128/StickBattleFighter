@@ -1,4 +1,5 @@
 import type { Graphics } from 'pixi.js';
+import { INK, inked, inkStroke, paintFace, seeded } from './graphic-black';
 import { ISO_T, iso } from './projection';
 
 /**
@@ -12,7 +13,7 @@ const LIGHT_TOP = 1;
 const LIGHT_LEFT = 0.86;
 /** The +x face (right on screen) is in shade. */
 const LIGHT_RIGHT = 0.68;
-const EDGE = 0x241d18;
+const EDGE = inked ? INK.colour : 0x241d18;
 
 export function shade(colour: number, k: number): number {
   const r = Math.min(255, Math.round(((colour >> 16) & 255) * k));
@@ -94,6 +95,10 @@ export function isoBlock(
   g.poly(flat(left)).fill({ color: shade(look.colour, LIGHT_LEFT), alpha: a });
   g.poly(flat(right)).fill({ color: shade(look.colour, LIGHT_RIGHT), alpha: a });
   const h = z1 - z0;
+  if (inked && a > 0.6) {
+    inkedBlock(g, x0, y0, x1, y1, z0, z1, look, a);
+    return g;
+  }
   if (a > 0.6 && h > 0.06) {
     // Premium finish: light falls off down each side, the lit top of each side catches a sheen.
     for (const [face, dark, sheen] of [
@@ -145,6 +150,52 @@ export function isoBlock(
     .lineTo(t3.x, t3.y)
     .stroke({ width: 0.015, color: 0xffffff, alpha: 0.18 * a });
   return g;
+}
+
+/**
+ * The inked finish (TD-413): painted tones on the two sides, the right one in heavy shadow, and brush strokes only where an artist would press: under an
+ * overhang, along the floor, down the corner away from the light and part of the way along the top.
+ */
+function inkedBlock(
+  g: Graphics,
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+  z0: number,
+  z1: number,
+  look: BlockLook,
+  a: number,
+): void {
+  const h = z1 - z0;
+  const rng = seeded(x0, y0, z0, x1, z1);
+  const bold = Math.min(INK.weight, 0.012 + Math.min(h, x1 - x0, y1 - y0) * 0.12);
+  if (h > 0.06) {
+    surface(g, x0, y0, x1, y1, z0, z1, a, look.colour);
+    paintFace(g, face.left(y1), x0, x1, z0, z1, false, a);
+    paintFace(g, (u, v) => pt(x1, y1 + y0 - u, v), y0, y1, z0, z1, true, a);
+  }
+  const [c0, c1, c2, c3] = [pt(x0, y0, z1), pt(x1, y0, z1), pt(x1, y1, z1), pt(x0, y1, z1)];
+  g.poly(flat([c0, c1, c2, c3])).fill({ color: look.top ?? shade(look.colour, LIGHT_TOP * 1.08), alpha: a });
+  // The top falls away a little toward its far corner.
+  g.poly(flat([c0, c1, pt(x1, y0 + (y1 - y0) * 0.4, z1)])).fill({ color: INK.colour, alpha: 0.07 * a });
+  if ((look.edge ?? 0.45) <= 0) return;
+  // Floor line and underside, then the shadowed outer edge, then broken strokes on the lit ones.
+  inkStroke(g, pt(x0, y1, z0), pt(x1, y1, z0), bold * 1.25, a, 0.35, 0.9);
+  inkStroke(g, pt(x1, y1, z0), pt(x1, y0, z0), bold * 1.25, a, 0.9, 0.3);
+  inkStroke(g, pt(x1, y0, z0), pt(x1, y0, z1), bold * 0.9, a, 0.7, 0.3);
+  inkStroke(g, pt(x0, y1, z0), pt(x0, y1, z1), bold * 0.6, 0.9 * a, 0.7, 0.2);
+  inkStroke(g, c1, c2, bold * 0.7, 0.95 * a, 0.3, 0.7);
+  inkStroke(g, c2, c3, bold * 0.6, 0.9 * a, 0.8, 0.15);
+  const gone = 0.35 + rng() * 0.4;
+  inkStroke(g, c0, { x: c0.x + (c1.x - c0.x) * gone, y: c0.y + (c1.y - c0.y) * gone }, bold * 0.4, 0.8 * a);
+  inkStroke(
+    g,
+    c3,
+    { x: c3.x + (c0.x - c3.x) * (1 - gone * 0.5), y: c3.y + (c0.y - c3.y) * (1 - gone * 0.5) },
+    bold * 0.4,
+    0.8 * a,
+  );
 }
 
 /** Material detail on a block's two visible sides and top (inside `withMaterial`). */
@@ -206,6 +257,8 @@ function surface(
         const y = y0 + (d * i) / 5;
         line(pt(x0 + 0.03, y, z1), pt(x1 - 0.03, y + (hash(i, z1) - 0.5) * 0.04, z1), 0.005, 0x3a2412, 0.16);
       }
+  } else if (inked && m !== 'fabric' && m !== 'stone') {
+    // Painted metal and plastic have no shine: their scuffs come with the inked faces.
   } else if (m === 'metal') {
     // Brushed streaks down the sides and a specular strip near the lit edge.
     const n = Math.max(3, Math.round(w / 0.06));
@@ -241,14 +294,20 @@ function surface(
   }
 }
 
+/** How far a shadow reaches and how dark it is: one hard-edged shape of ink, or three soft ones without the inked look. */
+const castTones = (reach: number): readonly (readonly [number, number])[] =>
+  inked
+    ? [[reach * 0.62, INK.castAlpha]]
+    : [
+        [reach, 0.07],
+        [reach * 0.6, 0.08],
+        [reach * 0.25, 0.1],
+      ];
+
 /** A soft drop shadow for a footprint: light from the top-left, so it falls down and to the right. */
 export function isoShadow(g: Graphics, x0: number, y0: number, x1: number, y1: number, heightM: number): Graphics {
   const reach = Math.min(0.9, 0.12 + heightM * 0.35);
-  for (const [grow, alpha] of [
-    [reach, 0.07],
-    [reach * 0.6, 0.08],
-    [reach * 0.25, 0.1],
-  ] as const) {
+  for (const [grow, alpha] of castTones(reach)) {
     g.poly(
       flat([
         pt(x0, y0, 0),
@@ -257,7 +316,7 @@ export function isoShadow(g: Graphics, x0: number, y0: number, x1: number, y1: n
         pt(x0 + grow * 0.3, y1 + grow, 0),
         pt(x0, y1, 0),
       ]),
-    ).fill({ color: 0x1a120a, alpha });
+    ).fill({ color: inked ? INK.colour : 0x1a120a, alpha });
   }
   return g;
 }
@@ -266,13 +325,9 @@ export function isoShadow(g: Graphics, x0: number, y0: number, x1: number, y1: n
 export function isoRoundShadow(g: Graphics, radiusM: number, heightM: number): Graphics {
   const reach = Math.min(0.9, 0.12 + heightM * 0.35);
   const c = pt(0, 0, 0);
-  for (const [grow, alpha] of [
-    [reach, 0.07],
-    [reach * 0.6, 0.08],
-    [reach * 0.25, 0.1],
-  ] as const)
+  for (const [grow, alpha] of castTones(reach))
     g.ellipse(c.x + grow * 0.6, c.y + grow * 0.35, radiusM + grow * 0.7, (radiusM + grow * 0.25) * ISO_T).fill({
-      color: 0x1a120a,
+      color: inked ? INK.colour : 0x1a120a,
       alpha,
     });
   return g;
@@ -316,7 +371,12 @@ export function isoCylinder(
   // A floor circle of radius r projects to an ellipse r wide and r·T tall.
   const rx = r;
   const ry = r * ISO_T;
-  const lit = (k: number): number => Math.min(1.12, Math.max(0.5, 0.62 + 0.5 * (1 - ((k + 0.45) / 1.45) ** 2)));
+  const lit = (k: number): number =>
+    inked
+      ? k < 0.3
+        ? 1.02 - 0.12 * Math.abs(k + 0.4)
+        : 0.5
+      : Math.min(1.12, Math.max(0.5, 0.62 + 0.5 * (1 - ((k + 0.45) / 1.45) ** 2)));
   g.ellipse(b.x + 0.04, b.y + 0.02, rx * 1.25, ry * 1.25).fill({ color: 0x0a0806, alpha: 0.18 * alpha });
   g.ellipse(b.x, b.y, rx, ry).fill({ color: shade(colour, 0.6), alpha });
   // Shared barrel finish: curved bands lit from the upper left, a dark seam between neighbours,
@@ -352,6 +412,31 @@ export function isoCylinder(
       }
       g.stroke({ width: 0.012, color: 0x000000, alpha: 0.22 * alpha });
     }
+  if (inked && alpha > 0.6) {
+    // Ink down the side away from the light with hatching at its edge, a heavy line on the floor and a lighter one round the rim.
+    const rng = seeded(cx, cy, r, h);
+    const arcY = (s: number): number => ry * Math.sqrt(Math.max(0, 1 - s * s));
+    const side = (s: number, k: number): P => ({ x: b.x + rx * s, y: b.y + arcY(s) + (t.y - b.y) * k });
+    g.poly(flat([side(0.62, 0), side(0.82, 0), side(1, 0), side(1, 1), side(0.86, 0.96), side(0.74, 0.4)])).fill({
+      color: INK.colour,
+      alpha: 0.75,
+    });
+    if (h > 0.12)
+      for (let i = 0; i < Math.min(9, h / 0.06); i++) {
+        const k = 0.05 + (i * 0.06) / h;
+        if (k < 0.9) inkStroke(g, side(0.72, k), side(0.28 + rng() * 0.2, k + 0.05), 0.011, 0.8, 1, 0.1);
+      }
+    const bold = Math.min(INK.weight, 0.01 + r * 0.09);
+    for (let i = 0; i < 8; i++) {
+      const [s0, s1] = [-1 + i / 4, -1 + (i + 1) / 4];
+      inkStroke(g, side(s0, 0), side(s1, 0), bold * (0.5 + i * 0.1), 1, 0.8, 0.9);
+      inkStroke(g, side(s0, 1), side(s1, 1), bold * (0.25 + i * 0.07), 0.9, 0.8, 0.9);
+    }
+    inkStroke(g, side(1, 0), side(1, 1), bold, 1, 0.8, 0.3);
+    inkStroke(g, side(-1, 0), side(-1, 1), bold * 0.5, 0.9, 0.5, 0.2);
+    g.ellipse(t.x, t.y, rx, ry).fill({ color: shade(colour, 1.08), alpha });
+    return g;
+  }
   g.moveTo(b.x - rx, b.y)
     .lineTo(t.x - rx, t.y)
     .moveTo(b.x + rx, b.y)

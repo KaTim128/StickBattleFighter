@@ -340,7 +340,6 @@ export const BODY_STYLES = [
   'vampire',
   'kelp',
   'gunslinger',
-  'swamp',
   'temporal',
   'crystal',
   'ink',

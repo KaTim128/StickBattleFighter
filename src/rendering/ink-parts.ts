@@ -336,7 +336,6 @@ export function drawBeastHead(g: Graphics, fire: Graphics, s: Skel, st: InkDrawS
     eye.x + r * 0.22,
     eye.y + r * 0.12,
   ]).fill(WHITE_EYE);
-  g.circle(eye.x + r * 0.1, eye.y, r * 0.05).fill(BLACK);
   const far = { x: h.x + r * 0.95, y: h.y - r * 0.1 };
   g.circle(far.x, far.y, r * 0.09).fill({ color: WHITE_EYE, alpha: 0.9 });
   fire.circle(far.x, far.y, r * 0.22).fill({ color: WHITE_EYE, alpha: 0.18 });

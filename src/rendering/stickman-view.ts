@@ -9,6 +9,10 @@ import { BLOB_SHADOW, blobShadowSize } from './blob-shadow';
 import { drawBodyNet } from './body-net';
 import { castPoseShadow, drawPartVolume, type VolumePart } from './body-volume';
 import { drawGnarledStaff } from './elder-parts';
+import { FigureFists, FigureMesh } from './figure3d/figure-mesh';
+import { figureModel } from './figure3d/figure-model';
+import { drawRabbit } from './figure3d/rabbit-pose';
+import { INK, inked } from './graphic-black';
 import { graphicsDetail } from './graphics-quality';
 import { wipe } from './graphics-wipe';
 import { drawInkBow, drawInkBrush, drawInkSpear, drawInkSword } from './ink-props';
@@ -17,7 +21,7 @@ import { drawWand } from './magix-parts';
 import { MagmaModel } from './magma-model';
 import type { Part, Shape } from './person-shapes';
 import { drawPerson } from './person-view';
-import { PREMIUM_SKINS, PremiumModel, type PremiumSkin } from './premium-model';
+import { PREMIUM_SKINS, type PremiumDrawState, PremiumModel, type PremiumSkin } from './premium-model';
 import { drawSaya, type SayaFrame, sayaFrame } from './saya';
 import {
   drawBoomerang,
@@ -39,6 +43,8 @@ const TORN_FLOOR_CLEARANCE_M = 0.02;
  * Every model draws its boot from the ankle down, so lifting the standing figure by the sole depth plants the sole on the floor line; leg lengths and poses are unchanged.
  */
 const ANKLE_CLEARANCE_M = 0.06;
+/** The dark line round a 3D body, metres. */
+const SOLID_OUTLINE_M = 0.013;
 
 function customised(base: PremiumSkin, look: StickmanLook): PremiumSkin {
   if (!look.parts && look.skinColour === undefined && !look.featureless) return base;
@@ -112,7 +118,11 @@ const KATANA_SHEATHE_S = 0.5;
 /** How far the hand pulls the sword out along the scabbard before swinging it clear, metres. */
 const KATANA_PULL_M = 0.45;
 /** How much further Mimic's back is bent than the pose it is given, radians; and how long his stick is when swung, metres. */
-const ELDER_LEAN_RAD = 0.3;
+const ELDER_LEAN_RAD = 0.14;
+/** How far his shoulders round over and his hips tuck under them in the 3D figure, radians: a hunch, not a bow. */
+const ELDER_STOOP_RAD = 0.3;
+/** The inked look's one hard spot of shadow under the feet: size, darkness. */
+const INK_SPOT = [[0.72, INK.castAlpha]] as const;
 const CANE_SWING_M = 0.85;
 
 /** Inkmaster's brush: held across the body, the bristles up and forward (counter-clockwise on screen). */
@@ -379,6 +389,15 @@ export class StickmanView {
   private readonly t0 = typeof performance === 'undefined' ? 0 : performance.now();
   /** Inferno's premium model (body style `magma`), drawn on the same rig. */
   private readonly magma: MagmaModel | null;
+  /** The real 3D body, when this look has one (TD-411). Low lighting keeps the flat drawing. */
+  private solid: FigureMesh | null = null;
+  /** Flat drawing behind the 3D body: ink pools, streaming ink, a tail. */
+  private readonly under = new Graphics();
+  /** Its fists again, drawn over the weapon they hold. */
+  private fists: FigureFists | null = null;
+  private readonly modelled: boolean;
+  /** This frame is drawn in 3D: the flat drawings leave out the hands they used to draw round a weapon. */
+  private in3d = false;
   /** The premium redesign for fighters with a skin (owner, 13/11/2026: replaces the old look). */
   private readonly premium: PremiumModel | null;
   /** A hugely heavy build keeps its form shading without joint discs (see `drawPartVolume`). */
@@ -401,6 +420,8 @@ export class StickmanView {
     // The premium look for every fighter with a skin (owner, 13/11/2026: the redesign replaces the old look).
     const baseSkin = PREMIUM_SKINS[bodyStyle];
     const skin = baseSkin && customised(baseSkin, look);
+    // A body whose colours or worn parts were changed (Stickman Builder, admin settings) keeps the drawing that shows those changes.
+    this.modelled = skin === baseSkin && look.glow === undefined;
     const glow = look.glow;
     this.jointDiscs = skin?.heavyBuild !== true;
     this.premium = skin
@@ -427,6 +448,20 @@ export class StickmanView {
     this.root.addChild(scaled);
     this.scaled = scaled;
     this.baseSize = size;
+    this.attachModel();
+  }
+
+  /** Put the 3D body in, once it has been fetched. */
+  private attachModel(): void {
+    if (this.solid || !this.modelled) return;
+    const model = figureModel(this.bodyStyle);
+    if (!model) return;
+    this.solid = new FigureMesh(model);
+    this.fists = new FigureFists(this.solid);
+    const at = this.figure.getChildIndex(this.body);
+    this.figure.addChildAt(this.under, at);
+    this.figure.addChildAt(this.solid, at + 1);
+    this.figure.addChildAt(this.fists, this.figure.getChildIndex(this.body) + 1);
   }
 
   /** The aura: three soft additive ellipses around the torso, breathing slowly. */
@@ -535,6 +570,18 @@ export class StickmanView {
     return typeof performance === 'undefined' ? 0 : (performance.now() - this.t0) / 1000;
   }
 
+  /** Where the head was last drawn, in the rig's own metres. */
+  get headAt(): { readonly x: number; readonly y: number } {
+    return this.last?.s.head ?? { x: 0, y: 0 };
+  }
+
+  /** Where the hands and the head were last drawn, in the rig's own metres. */
+  get handsAt(): { readonly near: Point; readonly far: Point; readonly head: Point } {
+    const zero = { x: 0, y: 0 };
+    const s = this.last?.s;
+    return { near: s?.armFront[2] ?? zero, far: s?.armBack[2] ?? zero, head: this.headAt };
+  }
+
   /** How high the shoulders stand over the floor, in the rig's own metres. */
   get shoulderRiseM(): number {
     return this.bones.thigh + this.bones.shin + this.bones.spine + (this.premium?.heelM ?? 0);
@@ -578,8 +625,8 @@ export class StickmanView {
     if (bent)
       solved = {
         ...solved,
-        neck: { x: solved.neck.x + 0.05, y: solved.neck.y + 0.02 },
-        head: { x: solved.head.x + 0.12, y: solved.head.y + 0.07 },
+        neck: { x: solved.neck.x + 0.05, y: solved.neck.y + 0.03 },
+        head: { x: solved.head.x + 0.13, y: solved.head.y + 0.055 },
       };
     // A katana is always held in both hands: the rear hand follows the lead hand onto the hilt.
     const s =
@@ -620,10 +667,10 @@ export class StickmanView {
       [1, 0.1],
       [0.7, 0.14],
     ] as const;
-    for (const [k, a] of blob ? [] : soft) {
+    for (const [k, a] of blob ? [] : inked ? INK_SPOT : soft) {
       this.shadow
         .ellipse(0.06, 0.03, 0.42 * shrink * k, 0.17 * shrink * k)
-        .fill({ color: 0x1a120a, alpha: a * shrink });
+        .fill({ color: inked ? INK.colour : 0x1a120a, alpha: a * shrink });
     }
     // 2 vs 2 (owner, 30/11/2026): a small team ring on the floor, blue for your side and red for the opponents.
     if (this.teamRing) {
@@ -651,14 +698,14 @@ export class StickmanView {
     }
     // The pose itself falls on the floor (2.5D): fainter the higher the figure is.
     const { shadow: shadowLevel, lighting } = graphicsDetail();
-    if (!blob && shadowLevel !== 'low')
+    if (!blob && shadowLevel !== 'low' && !this.premium?.animal)
       castPoseShadow(
         this.shadow,
         s,
         facing,
         this.look.limbWidthM,
         Math.max(0, heightM - this.floorM) / this.size + ANKLE_CLEARANCE_M,
-        (shadowLevel === 'high' ? 0.4 : 0.3) * shrink,
+        (inked ? INK.castAlpha : shadowLevel === 'high' ? 0.4 : 0.3) * shrink,
       );
     // High graphics: a tight dark contact shadow right under the feet, so the figure sits on the ground rather than hovering over a soft shadow.
     if (!blob && shadowLevel === 'high' && shrink > 0.05)
@@ -834,7 +881,42 @@ export class StickmanView {
       else if (this.head === 'mask') this.maskHead(g, s, limb, toward(limb, outline, 0.68), o);
       else this.plainHead(g, s, limb, toward(limb, outline, 0.68), o);
     };
-    if (this.magma) {
+    if (lighting !== 'low') this.attachModel();
+    // As a bat he is another creature altogether, still drawn flat.
+    const solid = lighting !== 'low' && this.batForm < 0.5 ? this.solid : null;
+    this.in3d = solid !== null;
+    if (this.solid) this.solid.visible = this.in3d;
+    this.under.clear();
+    if (this.fists) {
+      const grips = this.held !== null && this.held !== 'pompoms';
+      const holding = (grips || this.castItem !== null) && !this.handEmpty && flame < 0.01;
+      this.fists.visible = this.in3d && holding;
+      // The staff is in his far hand; everything else is in the near one, or in both.
+      this.fists.near = this.held !== 'staff' || this.castItem !== null;
+      this.fists.far = this.held === 'staff' || this.held === 'pistols' || this.held === 'katana';
+    }
+    if (solid) {
+      solid.alpha = 1 - flame;
+      solid.pose(s, {
+        t,
+        facing,
+        flash,
+        flashColour,
+        gait: this.premium?.animal ? this.motion : undefined,
+        motion: this.motion,
+        stoop: this.premium?.bent ? ELDER_STOOP_RAD : 0,
+        jaw: Math.max(this.shout?.k ?? 0, this.premium?.jawRest ?? 0),
+        blue: this.blueFire,
+        outlineM: SOLID_OUTLINE_M,
+        tint: this.bodyTint(muscled),
+        wings: { spread: this.wingSpread, flap: this.wingFlap },
+      });
+      // What a move adds for a while (armour, crystal weapons, lightning, burning fists) goes on over the body.
+      if (flame < 0.01)
+        this.premium?.drawAdded(g, this.under, this.fire, s, this.premiumState(facing, t, flash, flashColour, w));
+      if (this.held === 'katana') this.drawWornSaya(g, s, o);
+      if (flame > 0.01) drawHead();
+    } else if (this.magma) {
       // Inferno's premium model: the whole body, head and fire details in one pass (it keeps the
       // head behind the near arm itself). A flame dodge still turns him into a streak of fire.
       this.magma.draw(g, this.fire, s, {
@@ -850,46 +932,19 @@ export class StickmanView {
         shade,
       });
       if (flame > 0.01) drawHead();
+    } else if (this.premium?.animal) {
+      const { skin, skinShade, outline: line } = this.premium.palette;
+      const lit = (c: number) => toward(c, flashColour, flash);
+      drawRabbit(g, t, this.motion, lit(skin), lit(skinShade), lit(line));
     } else if (this.premium) {
       this.premium.draw(g, this.fire, s, {
-        facing,
-        t,
-        flash,
-        flashColour,
-        w,
-        headRadius: this.bones.headRadius,
-        motion: this.motion,
-        bodyAt: this.worldAt,
-        liftM: this.liftM,
-        tint:
-          this.aged > 0
-            ? { colour: 0xcfc8b0, k: this.aged * 0.55 }
-            : this.rage > 0 && (muscled || this.bodyStyle === 'cheer')
-              ? { colour: BRUTE.rage, k: this.rage * (muscled ? 0.3 : 0.26) }
-              : undefined,
+        ...this.premiumState(facing, t, flash, flashColour, w),
         drawHead: () => {
           drawHead();
           shade?.('head');
         },
         beforeNearArm: this.held === 'katana' ? () => this.drawWornSaya(g, s, o) : undefined,
         shade,
-        bodyWidthK: (1 + 0.6 * this.turn) * (this.gunOne ? 0.82 : 1),
-        profile: this.gunOne,
-        eyeGlow: this.eyeGlow,
-        wingSpread: this.wingSpread,
-        plating: this.plating,
-        upgrade: this.upgrade,
-        weapon: this.weapon,
-        weaponStrike: this.weaponStrike,
-        crystalArmour: this.crystalArmour,
-        fireFists: this.fireFists,
-        volt: this.volt,
-        shout: this.shout,
-        wingFlap: this.wingFlap,
-        batForm: this.batForm,
-        riftCharge: this.riftCharge,
-        riftRipple: this.riftRipple,
-        riftShowcase: this.riftShowcase,
       });
     } else {
       const shadeOf = (i: number): void => shade?.(i === 2 ? 'torso' : limbs[i]![0]);
@@ -917,6 +972,47 @@ export class StickmanView {
     if (this.decay > 0.01) this.drawDecay(s);
     if (this.infection > 0.01) this.drawInfection(s);
     if (this.dark > 0.01) this.drawDark(s);
+  }
+
+  /** Everything about this moment that the premium drawing needs. */
+  private premiumState(facing: 1 | -1, t: number, flash: number, flashColour: number, w: number): PremiumDrawState {
+    return {
+      facing,
+      t,
+      flash,
+      flashColour,
+      w,
+      headRadius: this.bones.headRadius,
+      motion: this.motion,
+      bodyAt: this.worldAt,
+      liftM: this.liftM,
+      tint: this.bodyTint(this.bodyStyle === 'muscle'),
+      bodyWidthK: (1 + 0.6 * this.turn) * (this.gunOne ? 0.82 : 1),
+      profile: this.gunOne,
+      eyeGlow: this.eyeGlow,
+      wingSpread: this.wingSpread,
+      plating: this.plating,
+      upgrade: this.upgrade,
+      weapon: this.weapon,
+      weaponStrike: this.weaponStrike,
+      crystalArmour: this.crystalArmour,
+      fireFists: this.fireFists,
+      volt: this.volt,
+      shout: this.shout,
+      wingFlap: this.wingFlap,
+      batForm: this.batForm,
+      riftCharge: this.riftCharge,
+      riftRipple: this.riftRipple,
+      riftShowcase: this.riftShowcase,
+    };
+  }
+
+  /** The colour the whole body leans to: grey with stolen years, red with rage. */
+  private bodyTint(muscled: boolean): { colour: number; k: number } | undefined {
+    if (this.aged > 0) return { colour: 0xcfc8b0, k: this.aged * 0.55 };
+    if (this.rage > 0 && (muscled || this.bodyStyle === 'cheer'))
+      return { colour: BRUTE.rage, k: this.rage * (muscled ? 0.3 : 0.26) };
+    return undefined;
   }
 
   /** A grenade in the rear hand: an olive body with ridges, a steel cap and a pin ring. */
@@ -1725,8 +1821,10 @@ export class StickmanView {
     g.circle(at(0.05, 0).x, at(0.05, 0).y, 0.048).fill(0x1a0a0c);
     g.circle(at(0.05, 0).x, at(0.05, 0).y, 0.048).stroke({ width: 0.012, color: 0xc9a34a });
     // The rear fist on the hilt.
-    g.circle(rear.x, rear.y, 0.04).fill(0x1b1315);
-    g.circle(rear.x, rear.y, 0.04).stroke({ width: 0.01, color: 0x0a0204 });
+    if (!this.in3d) {
+      g.circle(rear.x, rear.y, 0.04).fill(0x1b1315);
+      g.circle(rear.x, rear.y, 0.04).stroke({ width: 0.01, color: 0x0a0204 });
+    }
     if (this.focus > 0.01) {
       g.moveTo(at(0.08, 0.005).x, at(0.08, 0.005).y)
         .lineTo(at(len, bow * 1.4).x, at(len, bow * 1.4).y)
@@ -1801,7 +1899,7 @@ export class StickmanView {
     const tip = { x: hand.x + ux * length, y: hand.y + uy * length };
     const top = { x: hand.x - ux * 0.05, y: hand.y - uy * 0.05 };
     drawGnarledStaff(g, top, tip, o);
-    this.premium?.nearFist(g, this.fire, s);
+    if (!this.in3d) this.premium?.nearFist(g, this.fire, s);
   }
 
   private drawStaff(g: Graphics, s: ReturnType<typeof solveSkeleton>, o: number): void {
@@ -1831,6 +1929,7 @@ export class StickmanView {
     const top = { x: butt.x + ux * LENGTH, y: butt.y + uy * LENGTH };
     if (this.premium) {
       this.cursedStaff(g, butt, top, ux, uy, LENGTH, o);
+      if (this.in3d) return;
       // The left hand closes round the shaft: a gloved fist drawn over it, knuckles across.
       const nx = -uy;
       const ny = ux;
@@ -2299,6 +2398,7 @@ export class StickmanView {
     poly([at(0.33, -0.12), at(0.36, -0.12), at(0.36, -0.1), at(0.33, -0.1)], 0x0a0a0e);
     poly([at(-0.1, -0.13), at(-0.07, -0.13), at(-0.07, -0.1), at(-0.1, -0.1)], 0x0a0a0e);
     line(at(-0.1, -0.08), at(-0.14, -0.12), 0.014, 0x5a5f6c);
+    if (this.in3d) return;
     // The hand: three fingers wrapped round the grip and the thumb along the frame.
     // One solid fist over the grip (no dark gaps or outlines across the back of the hand), soft lighter knuckle creases and the thumb.
     const fist = [at(-0.115, 0.03), at(0.045, 0.02), at(0.055, 0.1), at(0.03, 0.19), at(-0.1, 0.195), at(-0.125, 0.11)];
@@ -2907,7 +3007,7 @@ export class StickmanView {
     }
     if (this.castItem === 'horn') {
       drawHorn(g, s.armFront[2].x, s.armFront[2].y, this.castCharge, o);
-      this.premium?.nearFist(g, this.fire, s);
+      if (!this.in3d) this.premium?.nearFist(g, this.fire, s);
       return;
     }
     if (this.castItem === 'club') {
@@ -3194,7 +3294,7 @@ export class StickmanView {
     const [, elbow, hand] = s.armFront;
     const at = heldTomahawk(elbow, hand, this.look.limbWidthM * 0.35);
     drawTomahawk(g, at.x, at.y, at.angle, 1, o);
-    this.premium?.nearFist(g, this.fire, s);
+    if (!this.in3d) this.premium?.nearFist(g, this.fire, s);
   }
 
   /** The spear in his hand: a long wooden shaft with a red-wrapped grip and a pointed stone head, carried along the forearm. */
@@ -3203,7 +3303,7 @@ export class StickmanView {
     // Held level and pointing at the target all through the throw; only the wind-up, with the hand drawn well back, lifts the point a little.
     const tilt = -0.24 * Math.max(0, Math.min(1, (shoulder.x - hand.x - 0.18) / 0.18));
     drawSpear(g, hand.x + Math.cos(tilt) * 0.22, hand.y + Math.sin(tilt) * 0.22, tilt, 1, o);
-    this.premium?.nearFist(g, this.fire, s);
+    if (!this.in3d) this.premium?.nearFist(g, this.fire, s);
   }
 
   /** The syringe gripped in his fist, needle first along the forearm, as he draws it, holds it and drives it home. */

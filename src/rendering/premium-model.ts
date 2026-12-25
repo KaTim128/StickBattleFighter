@@ -20,7 +20,7 @@ import {
   drawInkmasterHead,
 } from './ink-parts';
 import { drawMageCloakBack, drawMageHood, drawMageRobeFront, type MageDraw, type MageRobe } from './mage-parts';
-import { drawMagixHead, drawRabbitHead } from './magix-parts';
+import { drawMagixHead } from './magix-parts';
 import {
   drawRiftArm,
   drawRiftAura,
@@ -209,8 +209,10 @@ export interface PremiumSkin {
   readonly dial?: { readonly bronze: number; readonly cyan: number };
   /** Inkmaster and his ink creatures: the master's head dressing, a clone's faceless head, or the beast's dragon head, tail, mane and claws. */
   readonly ink?: 'master' | 'clone' | 'beast';
-  /** Magix's top hat, bow tie and grin, or the white rabbit's ears and face. */
-  readonly magic?: 'magician' | 'rabbit';
+  /** Magix's top hat, bow tie and moustache. */
+  readonly magic?: 'magician';
+  /** Not a stickman at all: a small animal on its own legs. */
+  readonly animal?: 'rabbit';
   /** A second, lower pair of arms (the rig's `lowerArms` gives them their shoulders). */
   readonly fourArms?: boolean;
   /**
@@ -727,8 +729,8 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
       trousersShade: 0x241730,
       trousersLit: 0x6a4f84,
       sash: 0x271a36,
-      hair: 0xb9b8bc,
-      hairShade: 0x77757c,
+      hair: 0xf6f4ee,
+      hairShade: 0xcfccc6,
       gold: 0xd2a537,
       sock: 0xdcdcd2,
       sandal: 0x6d5f2c,
@@ -1083,38 +1085,6 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
     glasses: { frame: 0x050507, lens: 0x07080c },
     holsters: { leather: 0x4a2c14, metal: 0x8a8f9a },
   },
-  // Sickle Wielder (owner, 26/11/2026): a sinister swamp-green stickman, lean and bare, in a tattered dark green wrap, always low to the ground.
-  swamp: {
-    palette: {
-      outline: 0x0e1606,
-      skin: 0x6f8a3c,
-      skinLit: 0xa8c860,
-      skinShade: 0x3e5220,
-      skinBack: 0x546c2c,
-      rim: 0xd6f08a,
-      armour: 0x2a3a14,
-      armourLit: 0x44582a,
-      armourEdge: 0x0e1606,
-      seam: 0xb6e06a,
-      lava: 0xe6ff9a,
-      glow: 0x8fd04a,
-      hand: 0x6f8a3c,
-    },
-    bulk: 0.92,
-    muscle: 0.35,
-    gear: {
-      shoulder: 'none',
-      bracers: false,
-      legs: 'none',
-      kneeGuards: false,
-      shinGuards: false,
-      feet: 'bare',
-      belt: false,
-    },
-    fire: { core: false, veins: true, fists: false },
-    head: 'own',
-    garment: { hem: 'tattered', trim: 0x8fd04a, cloth: [0x2a3a18, 0x44582a, 0x131c0a] },
-  },
   // Reson (master plan section 4): a dark charcoal stickman with glowing cyan soundwave patterns, a resonance device on each
   // forearm and geometric amplification plates on the shoulders. Not Geargrind: no backpack, no machine arm, no orange.
   sonic: {
@@ -1374,7 +1344,7 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
     },
     fire: { core: false, veins: false, fists: false },
     head: 'own',
-    magic: 'rabbit',
+    animal: 'rabbit',
   },
   // Bohemeth: a dark reddish-brown four-armed brute: Titan's heavy build a little lighter and shorter, a bald
   // brow, iron bracers, dark trousers and a second pair of arms below the first.
@@ -1736,13 +1706,47 @@ export class PremiumModel {
    * Draw the whole body. `g` is the body layer (normal blending), `fire` the additive glow layer.
    * Order: far arm and leg, torso, near leg, head, near arm (the head sits behind the near arm).
    */
-  draw(g: Graphics, fire: Graphics, s: Skel, st: PremiumDrawState): void {
+
+  private begin(st: PremiumDrawState): void {
     // The model's width unit is the rig's thin limb line times the skin's build.
     this.st = { ...st, w: st.w * this.skin.bulk };
     // A broad build is wider, but its outline stays as thin as the rest of the roster's (owner, 12/12/2026).
     this.ow = st.w * Math.min(this.skin.bulk, OUTLINE_BULK_CAP);
     this.lx = -0.55 * st.facing;
     this.ly = -0.83;
+  }
+
+  /** Only what a move or a power adds to the body for a while, drawn over a 3D body (TD-411). */
+  drawAdded(g: Graphics, under: Graphics, fire: Graphics, s: Skel, st: PremiumDrawState): void {
+    this.begin(st);
+    const { ink } = this.skin;
+    if (ink === 'beast' || ink === 'clone') {
+      // Wet ink pools at the feet. A clone also streams and drips; the beast's spines, tail and hide are part of its solid body.
+      drawInkPool(under, s, this.inkState(), ink === 'beast' ? 1.6 : 1);
+      if (ink === 'clone') {
+        drawInkBack(under, s, this.inkState(), false);
+        drawInkSurface(g, fire, s, this.inkState(), false);
+      }
+    }
+    if (this.skin.riftSuit) drawRiftAura(fire, s, this.riftState());
+    if (st.shout && this.skin.ink !== 'beast') this.shoutMouth(g, fire, s);
+    this.powers(g, fire, s);
+    if (this.skin.handGlow !== undefined) this.handGlow(fire, s);
+  }
+
+  private powers(g: Graphics, fire: Graphics, s: Skel): void {
+    if ((this.st.crystalArmour ?? 0) > 0.02) this.crystalArmourOverlay(g, fire, s);
+    if ((this.st.fireFists ?? 0) > 0.02) this.fistFlames(g, fire, s);
+    if (this.skin.storm) this.stormSparks(g, fire, s);
+    const wp = this.st.weapon;
+    if (wp?.kind === 'fists') this.crystalFists(g, fire, s, wp.form);
+    else if (wp?.kind === 'blades') this.shardBlades(g, fire, s, wp.form);
+    else if (wp?.kind === 'longsword') this.crystalLongsword(g, fire, s, wp.form);
+    if ((this.st.plating ?? 0) > 0.02) this.platingOverlay(g, fire, s);
+  }
+
+  draw(g: Graphics, fire: Graphics, s: Skel, st: PremiumDrawState): void {
+    this.begin(st);
     if (this.skin.cheer && st.bodyAt) this.soft.update(st.t, st.bodyAt.x, st.bodyAt.y, st.liftM ?? 0);
     if ((st.batForm ?? 0) > 0.5 && this.skin.cape) {
       this.batShape(g, s);
@@ -1839,7 +1843,6 @@ export class PremiumModel {
       if (this.skin.mageRobe) drawMageHood(g, s, this.mageState(this.skin.mageRobe));
       if (this.skin.elder) drawElderHead(g, s, this.elderState(this.skin.elder));
       if (this.skin.magic === 'magician') drawMagixHead(g, s, this.inkState());
-      if (this.skin.magic === 'rabbit') drawRabbitHead(g, s, this.inkState());
       if (this.skin.ink === 'clone') drawCloneHead(g, fire, s, this.inkState());
       if (this.skin.ink === 'beast') {
         drawBeastMane(g, s, this.inkState());
@@ -1867,17 +1870,10 @@ export class PremiumModel {
     if (this.skin.dial) this.dial(g, fire, s.armFront);
     if (this.skin.soundGear) this.soundGear(g, fire, s);
     if (this.skin.machineArm) this.machineArm(g, fire, s.armFront);
-    if ((this.st.crystalArmour ?? 0) > 0.02) this.crystalArmourOverlay(g, fire, s);
-    if ((this.st.fireFists ?? 0) > 0.02) this.fistFlames(g, fire, s);
-    if (this.skin.storm) this.stormSparks(g, fire, s);
     if (this.skin.holsters) this.holsters(g, s);
     if (this.skin.glasses) this.glasses(g, s);
     if (this.skin.surgeon) this.surgeonFace(g, s);
-    const wp = this.st.weapon;
-    if (wp?.kind === 'fists') this.crystalFists(g, fire, s, wp.form);
-    else if (wp?.kind === 'blades') this.shardBlades(g, fire, s, wp.form);
-    else if (wp?.kind === 'longsword') this.crystalLongsword(g, fire, s, wp.form);
-    if ((this.st.plating ?? 0) > 0.02) this.platingOverlay(g, fire, s);
+    this.powers(g, fire, s);
     if (this.skin.wear) this.weathering(g, s);
     if (this.skin.handGlow !== undefined) this.handGlow(fire, s);
     if (this.skin.fragments) this.fragments(g, fire, s, true);
@@ -5969,6 +5965,19 @@ export class PremiumModel {
    * A hood over the head: a peaked cowl with folds, a lit crown and a rim light. `cowl` hides a dark
    * void with two glowing eyes; `mask` shows a white mask with dark eye hollows in the opening.
    */
+  get animal(): PremiumSkin['animal'] {
+    return this.skin.animal;
+  }
+
+  get palette(): PremiumSkin['palette'] {
+    return this.skin.palette;
+  }
+
+  /** How far a jaw that never quite closes hangs open (0..1). */
+  get jawRest(): number {
+    return this.skin.ink === 'beast' ? 0.75 : 0;
+  }
+
   get bent(): boolean {
     return !!this.skin.elder;
   }

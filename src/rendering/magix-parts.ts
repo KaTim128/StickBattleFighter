@@ -16,7 +16,6 @@ const BLACK_LIT = 0x2b2b36;
 const BAND = 0xb3263a;
 const WHITE = 0xf6f3ee;
 const GOLD = 0xe3b94a;
-const PINK = 0xf2a6b6;
 
 /**
  * Magix's head: a tall black top hat with a red band, a plain white face with only a curled black moustache, and the
@@ -80,23 +79,6 @@ export function drawMagixHead(g: Graphics, s: Skel, st: MagixDrawState): void {
   g.poly([n.x, n.y, n.x - r * 0.42, n.y - r * 0.22, n.x - r * 0.42, n.y + r * 0.22]).fill(BAND);
   g.poly([n.x, n.y, n.x + r * 0.42, n.y - r * 0.22, n.x + r * 0.42, n.y + r * 0.22]).fill(BAND);
   g.circle(n.x, n.y, r * 0.12).fill(0x7c1626);
-}
-
-/** The rabbit's head: two long upright ears (pink inside) that flick, a round white face with a pink nose and a bright eye. */
-export function drawRabbitHead(g: Graphics, s: Skel, st: MagixDrawState): void {
-  const r = st.headRadius;
-  const h = s.head;
-  const flick = Math.sin(st.t * 5) * 0.04;
-  for (const k of [0, 1]) {
-    const bx = h.x - r * 0.1 + k * r * 0.5;
-    const lean = -0.08 + k * 0.22 + flick;
-    const top: Point = { x: bx + lean * r * 2, y: h.y - r * 3 };
-    g.poly([bx - r * 0.28, h.y - r * 0.7, top.x, top.y, bx + r * 0.28, h.y - r * 0.7]).fill(WHITE);
-    g.poly([bx - r * 0.14, h.y - r * 0.9, top.x, top.y + r * 0.35, bx + r * 0.14, h.y - r * 0.9]).fill(PINK);
-  }
-  g.circle(h.x, h.y, r * 1.02).fill(WHITE);
-  g.circle(h.x + r * 0.55, h.y - r * 0.12, r * 0.14).fill(0x16161c);
-  g.circle(h.x + r * 0.95, h.y + r * 0.12, r * 0.14).fill(PINK);
 }
 
 /** The magic wand: a slim black rod with white tips, a glint at the end, held along the forearm. Returns the tip. */

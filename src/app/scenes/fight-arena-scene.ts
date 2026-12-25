@@ -1,4 +1,4 @@
-import { Container, Graphics } from 'pixi.js';
+import { Container, Graphics, Rectangle } from 'pixi.js';
 import type { AbilityHudState, CastBlock } from '../../abilities/ability-caster';
 import type { AbilityPayload, BuffEffect, SummonSpec } from '../../abilities/ability-def';
 import {
@@ -163,6 +163,9 @@ import { tiltedPoint } from '../../rendering/body-anchor';
 import { CAGE_MARGIN_M, CAGE_WALL_M } from '../../rendering/cage-view';
 import { DebrisView } from '../../rendering/debris-view';
 import { longPieceKey } from '../../rendering/depth-sort';
+import { inked } from '../../rendering/graphic-black';
+import { GraphicBlackFilter } from '../../rendering/graphic-black-filter';
+import { graphicsDetail } from '../../rendering/graphics-quality';
 import { wipe } from '../../rendering/graphics-wipe';
 import { BULKY_ALPHA, BULKY_SPAN_M, OcclusionFader } from '../../rendering/occlusion-fader';
 import { ISO_C, ISO_T, iso, isoBounds, isoToWorld, screenSideToWorld } from '../../rendering/projection';
@@ -641,6 +644,8 @@ export class FightArenaScene implements ArenaScene {
   private view: ArenaView | null = null;
   /** Skips drawing arena objects that are off screen (TD-370). */
   private culler: ViewCuller | null = null;
+  /** The inked look's colour and paper pass over the whole arena (TD-413). */
+  private page: GraphicBlackFilter | null = null;
   private readonly cullRect: ViewRect = { minX: 0, minY: 0, maxX: 0, maxY: 0 };
   private overlay: Container | null = null;
   private warmupRing: Graphics | null = null;
@@ -6278,6 +6283,7 @@ export class FightArenaScene implements ArenaScene {
     }
     this.view.world.scale.set(scale);
     this.view.world.position.set(width / 2 - cx * scale, height / 2 - cy * scale);
+    this.printPage(cx, cy, width / scale, height / scale);
     this.culler ??= new ViewCuller(new Set([...this.view.props.values(), ...this.view.occluders]));
     const reach = CULL_MARGIN_PX / scale;
     const rect = this.cullRect;
@@ -6295,6 +6301,29 @@ export class FightArenaScene implements ArenaScene {
       shakeOffset: Math.hypot(shake.offsetX, shake.offsetY),
       zoom: shake.zoom,
     };
+  }
+
+  /** Lay the paper and the muted palette over what the camera sees, `w` by `h` screen metres round (`cx`, `cy`). Low lighting goes without. */
+  private printPage(cx: number, cy: number, w: number, h: number): void {
+    const world = this.view?.world;
+    // The online server runs this scene with no screen to draw on.
+    if (!world || typeof document === 'undefined') return;
+    if (!inked || graphicsDetail().lighting === 'low') {
+      if (this.page) world.filters = [];
+      this.page = null;
+      return;
+    }
+    if (!this.page) {
+      this.page = new GraphicBlackFilter();
+      world.filters = [this.page];
+      world.filterArea = new Rectangle();
+    }
+    const area = world.filterArea!;
+    area.x = cx - w / 2;
+    area.y = cy - h / 2;
+    area.width = w;
+    area.height = h;
+    this.page.follow(world.position, world.scale.x);
   }
 
   /**

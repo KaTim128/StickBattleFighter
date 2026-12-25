@@ -1,0 +1,49 @@
+/** Bakes the 3D bodies into `assets/models/*.bin`: `node scripts/models/bake.mjs [style ...]`. Run it after changing a model or a fighter's stored look. */
+import { readdirSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { gzipSync } from 'node:zlib';
+import { createServer } from 'vite';
+import { inferno } from './inferno.mjs';
+import { rabbit } from './rabbit.mjs';
+import { fighter } from './roster.mjs';
+
+const root = fileURLToPath(new URL('../..', import.meta.url));
+const vite = await createServer({
+  root,
+  server: { middlewareMode: true, ws: false },
+  appType: 'custom',
+  logLevel: 'error',
+});
+const { PREMIUM_SKINS } = await vite.ssrLoadModule('/src/rendering/premium-model.ts');
+const { RABBIT_JOINTS } = await vite.ssrLoadModule('/src/rendering/figure3d/rabbit-pose.ts');
+const { loadCharacter } = await vite.ssrLoadModule('/src/characters/load.ts');
+console.info = console.warn = () => {};
+
+/** Body style → the first fighter that wears it; fighters that share a style share its body, stretched to their own bones. */
+const wearers = new Map();
+for (const id of readdirSync(`${root}/src/data/characters`)) {
+  if (['README.md', 'shared', 'base-stickman'].includes(id)) continue;
+  const def = loadCharacter(id).def;
+  const style = def.effects.body ?? 'solid';
+  if (!wearers.has(style)) wearers.set(style, def);
+}
+/** Bodies with their own hand-made model; all others are built from their stored look. */
+const OWN = { magma: (def) => inferno(def.bones), rabbit: (def) => rabbit(RABBIT_JOINTS).file({ rest: def.bones }) };
+/** Drawn the 2D way for now. */
+const FLAT = ['bones'];
+const only = process.argv.slice(2);
+for (const [style, def] of wearers) {
+  if (FLAT.includes(style) || (only.length && !only.includes(style))) continue;
+  const file =
+    OWN[style]?.(def) ?? fighter(style, PREMIUM_SKINS[style], { ...def.look, head: def.effects.head }, def.bones);
+  const packed = gzipSync(file, { level: 9 });
+  writeFileSync(`${root}/assets/models/${style}.bin`, packed);
+  const h = JSON.parse(file.subarray(4, 4 + file.readUInt32LE(0)).toString());
+  console.log(
+    style.padEnd(16),
+    `${(packed.length / 1024).toFixed(0)} KB`,
+    `${h.vertices} vertices`,
+    `${(h.solid + h.trim + h.flame) / 3} triangles`,
+  );
+}
+await vite.close();
