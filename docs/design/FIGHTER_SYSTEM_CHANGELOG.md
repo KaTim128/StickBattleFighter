@@ -4,6 +4,7 @@ Changes to fighter statistics, abilities, combat mechanics, status effects and f
 
 | Date | Change | Files | Why | Tests |
 |---|---|---|---|---|
+| 25/12/2026 | Reson: Shatterwave is three great sound waves, 95 + 95 + 150 damage, charge rating 1.4 (TD-428). Block, hurt, back-step and getting up by movement style (TD-427). | sound-world.ts, sound-vfx.ts, sound-poses.ts, reaction-styles.ts, reson.ts | Owner request and animation brief | reson.test.ts, reaction-styles.test.ts; browser strips |
 | 25/12/2026 | Ability effects drawn by material in the fighters' own style; fighters and portraits in flat paint with hatching and pen lines (TD-426). |
 | 25/12/2026 | 2D stickmen keep the textures and shading of the solid bodies, at every lighting level; the old man has a bigger head, he and the skeletons a finer outline (TD-425). |
 | 25/12/2026 | Every stickman is flat 2D art again (one fill for each colour, one hard shadow, a bold outline) on the same detailed bodies, poses and held items (TD-424). |

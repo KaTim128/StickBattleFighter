@@ -2,6 +2,12 @@
 
 Persistent record of project state. Update after every meaningful piece of work (`/session-checkpoint`). **Never mark unverified work complete.**
 
+## Batch 25/12/2026: Reson's three sound waves, reactions by style (TD-427, TD-428)
+- Reson's ultimate: `src/abilities/sound-world.ts`, `src/vfx/sound-vfx.ts`, `src/animation/sound-poses.ts`, new icon, settings and text. Protocol 134.
+- Block, hurt, back-step and getting up by movement style: `src/animation/reaction-styles.ts`, used by the fight and the admin preview.
+- Not checked: a balance run for Reson with the stronger ultimate; two real players online.
+- Next: punches, kicks and casts per fighter against the animation brief, then furniture and arenas in the drawn look.
+
 ## Batch 25/12/2026: effects, fighters and portraits in the drawn 2.5D style (TD-426)
 
 - Done: effects by material (`volume-layer.ts`, `element-fx.ts`, `water-vfx.ts`, `water-sheet.ts`); fighters and portraits in flat paint with hatching and pen lines.

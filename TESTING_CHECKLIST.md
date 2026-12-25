@@ -679,7 +679,7 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 ### Reson (21/11/2026, TD-132)
 - [ ] Reson: charcoal body with cyan forearm devices and shoulder emitters; rocks on the beat when idle.
 - [ ] Sonic Boom passes through two opponents in a line; Vibration Punch only hits at arm length; Resonance Barrier shows sound rings, ripples when hit and shatters; Resonance Dash leaves distortion rings and no damage.
-- [ ] Feedback Pulse pushes opponents and makes their steering waver for about a second without stunning; Shatterwave shows converging rings, then four expanding rings.
+- [ ] Feedback Pulse pushes opponents and makes their steering waver for about a second without stunning.
 
 ### Chronos (21/11/2026, TD-133)
 - [ ] Chronos: dark silver with bronze and cyan, clock face behind him, dial on one forearm; weight swings like a pendulum when idle.
@@ -1509,6 +1509,13 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [x] Sharpness steps down only when it helps and comes back. Automated: `sharpness-governor`.
 - [x] Colosseum, House, Tokyo Streets, Ruined City, Chain Cage and Tutorial Zone look the same painted and drawn live (side by side in the browser).
 - [ ] Owner, on the phone: play several fights in a row; the phone stays cooler and the fight smooth.
+
+## Reactions by style and Reson's Shatterwave (TD-427, TD-428, 25/12/2026)
+- [x] Guards differ by style; every rise starts lying and ends standing, with no jump between frames (unit tests).
+- [x] Daze, knockdown and getting up seen in a fight for Titan, Necro, Kenshiro, Quarrion, Rawa and Stacey.
+- [ ] Blocking and the new back-steps seen in a fight for every style.
+- [x] Shatterwave: three waves, 95 / 95 / 150, side and range limits, walls, and a stop holds back the rest (unit tests); seen landing in a fight.
+- [ ] Shatterwave seen in an online match between two players.
 
 ## Effects drawn like the fighters (TD-426, 25/12/2026)
 

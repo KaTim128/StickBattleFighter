@@ -15,6 +15,15 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-25-sound-waves-and-reactions',
+    date: '25/12/2026',
+    title: 'Three great sound waves, and fighters who react their own way',
+    items: [
+      "Reson's ultimate, Shatterwave, now sends three huge sound waves one after another. Each hits hard, and the last one hits hardest and knocks down. It charges a little slower than before.",
+      'Fighters block, dodge back, take a blow and get up in their own way: heavy fighters push up off one knee, martial artists kick up off the floor, spellcasters rise into the air.',
+    ],
+  },
+  {
     id: '2026-12-25-clockwork-and-roots',
     date: '25/12/2026',
     title: 'More abilities redrawn',

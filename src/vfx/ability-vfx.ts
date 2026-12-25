@@ -14,6 +14,7 @@ import type { CrystalWallWorld } from '../abilities/crystal-wall-world';
 import type { InkWorld } from '../abilities/ink-world';
 import type { MagixWorld } from '../abilities/magix-world';
 import type { RiftWorld } from '../abilities/rift-world';
+import type { SoundWorld } from '../abilities/sound-world';
 import type { StoneWorld } from '../abilities/stone-world';
 import type { WaterWorld } from '../abilities/water-world';
 import { arcPath } from '../rendering/arc-path';
@@ -47,6 +48,7 @@ import { drawInk } from './ink-vfx';
 import { drawMagix } from './magix-vfx';
 import { drawRifts, type RiftLimbLook } from './rift-vfx';
 import { drawRiftCircle, drawSkyOrb, type RiftCircle, type SkyOrb } from './sorcerer-vfx';
+import { drawSound } from './sound-vfx';
 import { SpellFx } from './spell-vfx';
 import { drawStone } from './stone-vfx';
 import { drawAging, drawEcho, drawHeld, drawTimeField } from './time-vfx';
@@ -435,6 +437,8 @@ export interface AbilityVfxInput {
   };
   /** Prismor's Crystal Wall: the curved crystal arc. */
   readonly crystalWalls?: CrystalWallWorld;
+  /** Reson's Shatterwave: the great fronts of sound. */
+  readonly sound?: SoundWorld;
   /** Inkmaster's living ink (serpent, dragon, cyclone, the Masterpiece) and where a fighter stands by name. */
   readonly ink?: {
     readonly world: InkWorld;
@@ -2492,6 +2496,7 @@ export class AbilityVfx {
       drawCrystalWalls(f, P, input.crystalWalls, t, (at, bias = 0) => this.mineLayer(at, g, bias));
     this.sheets.begin();
     const actors = this.actorsLayer;
+    if (input.sound) drawSound(f, g, vol, P, input.sound, t);
     if (input.water && actors)
       drawWater(
         f,

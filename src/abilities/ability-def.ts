@@ -1074,19 +1074,6 @@ export interface EruptionsDelivery {
   readonly warnS: number;
   readonly staggerS: number;
   readonly spreadM: number;
-  /**
-   * A straight line of zones instead of random spots (Reson's Shatterwave): the first `startM` metres in front of the caster along
-   * the aim, the rest `radiusM * 1.6` apart, each going off `staggerS` after the one before, so a wave runs away across the floor.
-   */
-  readonly line?: {
-    readonly startM: number;
-    /**
-     * Three lines instead of one (Reson's Shatterwave, owner 12/12/2026): the centre line along the aim and one to each side, leaning `fanRad` radians away
-     * from it, so the lines spread outward. A fracture that would land on another line's is left out, so a gap always shows between the lines.
-     */
-    readonly lanes?: number;
-    readonly fanRad?: number;
-  };
 }
 
 /**
@@ -1909,6 +1896,22 @@ export interface TideDelivery {
   readonly finish: AbilityPayload;
 }
 
+/**
+ * Shatterwave (Reson, owner 25/12/2026): `count` great fronts of sound, one every `gapS`, roll out along the aim at `speedMps` for `rangeM`, spreading
+ * `halfRad` to each side. Each hits an opponent once with the payload; the last one lands `finish` instead. Walls stop a front, furniture shelters.
+ */
+export interface SoundWavesDelivery {
+  readonly type: 'soundWaves';
+  readonly count: number;
+  readonly gapS: number;
+  readonly speedMps: number;
+  readonly rangeM: number;
+  readonly halfRad: number;
+  /** How deep the front is, metres. */
+  readonly thickM: number;
+  readonly finish: AbilityPayload;
+}
+
 /** The five animals Mimic turns into (owner brief 24/12/2026). */
 export type BeastKind = 'gorilla' | 'panther' | 'crocodile' | 'eagle' | 'bear';
 
@@ -2047,6 +2050,7 @@ export type Delivery =
   | SurfDelivery
   | PillarsDelivery
   | TideDelivery
+  | SoundWavesDelivery
   | GroundWallDelivery
   | RockCannonsDelivery
   | GroundStepDelivery

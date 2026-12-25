@@ -327,6 +327,10 @@ export class FighterEntity {
   /** Smoothed presentation values. */
   tilt = 0;
   reactWeight = 0;
+  /** Blows that dazed or felled this fighter, seconds since the last one, and the daze still to run when last drawn. */
+  blows = 0;
+  hurtAgeS = 0;
+  hurtLeftS = 0;
   lastReaction: 'block' | 'flinch' | 'dash' | null = null;
   /** The Doorway strike under way: where its fist will come out (null once it has landed or with none running). */
   portalSpot: { x: number; y: number } | null = null;

@@ -1,8 +1,9 @@
 import { Application, Container, Graphics } from 'pixi.js';
 import { StickmanAnimator } from '../animation/animator';
 import { strikePose } from '../animation/clips';
-import { idleStyleFor } from '../animation/greybox-motion';
-import { blockPose, flinchPose, getUpFrame, knockdownFrame } from '../animation/reaction-poses';
+import { type IdleStyle, idleStyleFor } from '../animation/greybox-motion';
+import { knockdownFrame } from '../animation/reaction-poses';
+import { guardPose, hurtPose, riseFrame } from '../animation/reaction-styles';
 import type { Pose } from '../animation/skeleton';
 import { STRIKE_STATES } from '../characters/resolve';
 import type { AnimationState } from '../characters/schema';
@@ -24,6 +25,7 @@ export class CharacterPreview {
   private readonly world = new Container();
   private readonly hitArea = new Graphics();
   private view: StickmanView | null = null;
+  private style: IdleStyle = 'boxer';
   private animator: StickmanAnimator | null = null;
   private def: FighterDef | null = null;
   private state: AnimationState = 'Idle';
@@ -64,7 +66,8 @@ export class CharacterPreview {
     );
     this.world.addChild(this.view.root);
     const idle = def.animation.clips.Idle[0];
-    this.animator = new StickmanAnimator(def.bones, idleStyleFor(idle?.kind === 'procedural' ? idle.id : undefined));
+    this.style = idleStyleFor(idle?.kind === 'procedural' ? idle.id : undefined);
+    this.animator = new StickmanAnimator(def.bones, this.style);
     if (this.moveId && !def.moves[this.moveId]) this.moveId = null;
   }
 
@@ -135,7 +138,7 @@ export class CharacterPreview {
           .stroke({ width: 0.01, color: 0xff4d4d, alpha: 0.8 });
       }
     } else if (s.startsWith('Block') || s === 'Parry' || s === 'ClashEntry') {
-      pose = blockPose(pose);
+      pose = guardPose(pose, this.style);
     } else if (
       s === 'LightHit' ||
       s === 'HeavyHit' ||
@@ -145,14 +148,14 @@ export class CharacterPreview {
       s === 'ClashLose' ||
       s === 'ClashStalemate'
     ) {
-      pose = flinchPose(pose);
+      pose = hurtPose(pose, this.style, Math.floor(this.t / 0.9), this.t % 0.9);
     } else if (s === 'Knockdown' || s === 'Faint' || s === 'Defeat' || s === 'Disintegration') {
       const f = knockdownFrame(pose, this.t % 2);
       pose = f.pose;
       tilt = f.tiltRad;
       lift = f.liftM;
     } else if (s === 'GetUp') {
-      const f = getUpFrame(pose, (this.t % 1.2) / 1.2);
+      const f = riseFrame(pose, (this.t % 1.2) / 1.2, 'up', this.style);
       pose = f.pose;
       tilt = f.tiltRad;
     }

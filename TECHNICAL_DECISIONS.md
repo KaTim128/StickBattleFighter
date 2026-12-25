@@ -3258,3 +3258,23 @@ Addition (owner, later on 25/12/2026): Mimic's old man has no muscles and no fac
 **Alternatives:** painted sprite sheets (large downloads, no recolouring); soft lit 3D effects (built first, rejected by the owner as too realistic).
 
 **Trade-offs:** replaces the brushed four tones of TD-425. Mimic's animals and the Ancient Bison keep solid shading. Drawing only: protocol stays 133.
+
+## TD-427: Reactions by movement style (25/12/2026) — ACCEPTED
+
+**Context:** the owner's animation brief covers block, dodge, falls and getting up. All fighters but Riftwalker shared one pose for each.
+
+**Decision:** `reaction-styles.ts` is one table by movement style: the guard, how far a blow throws the body, the quick back-step and one of four ways of getting up (crouch, kick-up, heave, float). A blow snaps the head back or folds the body, in turn, then the fighter sways until the daze ends. A style without an entry keeps the shared poses. The admin preview uses the same table.
+
+**Alternatives:** a separate animation file per fighter (more to keep in step for the same result).
+
+**Trade-offs:** pictures only: how long a daze, dodge or rise lasts is unchanged.
+
+## TD-428: Shatterwave is three great waves of sound (25/12/2026) — ACCEPTED
+
+**Context:** owner: Reson's ultimate "should be 3 big sound waves dealing big dmg". Supersedes the three lines of fractures (TD-259).
+
+**Decision:** a `soundWaves` delivery (`sound-world.ts`): three fronts 0.55 s apart, 13 m/s, 11 m, 43 degrees to each side. 95 + 95 + 150 damage (was 74 a fracture); only the last knocks down, so the first two do not put the target out of reach of the third. A dodge as a wave passes avoids it; walls stop it and furniture shelters. A knockout holds back the waves that have not left. The charge rating goes from 1.25 to 1.4 by the charge rule. The numbers are in the ability settings. The `line` option of `eruptions` had no other user and is removed.
+
+**Alternatives:** three wide projectiles (they stop at the first body and cannot widen).
+
+**Trade-offs:** he is rooted for about 2.4 s. The fight simulation changes: protocol 134.

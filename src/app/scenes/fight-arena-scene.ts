@@ -57,8 +57,6 @@ import {
   blockPose,
   carryPose,
   fallPose,
-  flinchPose,
-  getUpFrame,
   jumpStretchPose,
   knockdownFrame,
   landingReachPose,
@@ -69,6 +67,7 @@ import {
   throwPose,
   tuckPose,
 } from '../../animation/reaction-poses';
+import { dodgeManner, guardPose, hurtPose, riseFrame } from '../../animation/reaction-styles';
 import {
   RIFT_KNEEL_S,
   riftBlockPose,
@@ -83,6 +82,7 @@ import {
 } from '../../animation/rift-motion';
 import { isRiftCast } from '../../animation/rift-poses';
 import { blendPose, type Pose } from '../../animation/skeleton';
+import { soundCasterPose } from '../../animation/sound-poses';
 import { addArenaColliders } from '../../arenas/arena-colliders';
 import { CameraShake } from '../../camera/camera-shake';
 import { fitRectToView } from '../../camera/fit-view';
@@ -7030,6 +7030,7 @@ export class FightArenaScene implements ArenaScene {
           }
         : undefined,
       crystalWalls: this.abilities?.world.crystalWalls,
+      sound: this.abilities?.world.sound,
       water: this.abilities
         ? {
             world: this.abilities.world.water,
@@ -7475,17 +7476,31 @@ export class FightArenaScene implements ArenaScene {
       pose = blendPose(pose, throwPose(pose), Math.min(1, f.throwFollowS / 0.12));
     }
     // His portals have the last word on his body: walking into one, or throwing a limb through one.
-    if (this.abilities) pose = riftCasterPose(this.abilities.world.rift, f.name, pose);
+    if (this.abilities) {
+      pose = riftCasterPose(this.abilities.world.rift, f.name, pose);
+      pose = soundCasterPose(this.abilities.world.sound, f.name, pose);
+    }
 
     // Reactions blend in and out smoothly.
     // Dodging plays the character's own Dodge clip below (roll or flame), not a reaction pose.
     const reaction = c.state === 'guarding' ? 'block' : c.state === 'stunned' ? 'flinch' : null;
     if (reaction) f.lastReaction = reaction;
+    // A fresh blow (the time left jumps up) throws him again, the other way from the last one.
+    if (c.stunned > f.hurtLeftS + 0.05) {
+      f.blows++;
+      f.hurtAgeS = 0;
+    }
+    f.hurtLeftS = c.stunned;
+    f.hurtAgeS += frameDtS;
     f.reactWeight += ((reaction ? 1 : 0) - f.reactWeight) * smoothing(reaction === 'flinch' ? 30 : 18, frameDtS);
     if (f.lastReaction && f.reactWeight > 0.01) {
-      const fn =
-        f.lastReaction === 'block' ? (rifter ? riftBlockPose : blockPose) : rifter ? riftFlinchPose : flinchPose;
-      pose = blendPose(pose, fn(pose), f.reactWeight);
+      const block = f.lastReaction === 'block';
+      const reacting = rifter
+        ? (block ? riftBlockPose : riftFlinchPose)(pose)
+        : block
+          ? guardPose(pose, f.idleStyle)
+          : hurtPose(pose, f.idleStyle, f.blows, f.hurtAgeS);
+      pose = blendPose(pose, reacting, f.reactWeight);
     }
     // Falling, lying and getting up are keyed animations (owner, 11/11/2026); tilt is smoothed so a KO from any pose blends in.
     let lift = 0;
@@ -7498,7 +7513,7 @@ export class FightArenaScene implements ArenaScene {
       down && !kneeling
         ? knockdownFrame(pose, fallTimeS, c.downFacing)
         : c.state === 'gettingUp'
-          ? getUpFrame(pose, c.getUpProgress, c.downFacing)
+          ? riseFrame(pose, c.getUpProgress, c.downFacing, f.idleStyle)
           : null;
     if (frame) {
       pose = !rifter
@@ -7771,7 +7786,8 @@ export class FightArenaScene implements ArenaScene {
         const sy = (f.dodgeDir.x + f.dodgeDir.y) * ISO_C * ISO_T;
         const amount = Math.min(1, p / 0.12, (1 - p) / 0.3);
         const forward = f.dodgeDir.x * f.aim.x + f.dodgeDir.y * f.aim.y;
-        pose = blendPose(pose, rifter ? riftDodgePose(pose, forward) : quickDodgePose(pose), amount);
+        const step = rifter ? riftDodgePose(pose, forward) : (dodgeManner(pose, f.idleStyle) ?? quickDodgePose(pose));
+        pose = blendPose(pose, step, amount);
         dodge.dash = { amount, dirX: sx, dirY: sy };
       }
     }

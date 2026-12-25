@@ -38,6 +38,7 @@ import { InkWorld } from './ink-world';
 import { MagixWorld } from './magix-world';
 import { PylonWorld } from './pylon-world';
 import { RiftWorld } from './rift-world';
+import { SoundWorld } from './sound-world';
 import { StoneWorld } from './stone-world';
 import { WARD_RADIUS_M, WaterWorld } from './water-world';
 /**
@@ -994,6 +995,11 @@ export class AbilityWorld {
     (c, def, dir, f, spec, h) => this.beginLift(c, def, dir, f, { ...spec, immuneS: 0 }, h),
     () => this.rng(),
   );
+  /** Reson's Shatterwave: the great fronts of sound. */
+  readonly sound = new SoundWorld(
+    (f, c, h) => this.friendly(f, c, h),
+    (h, c, t, pl, dir, flash, id, def) => this.hit(h, c, t, pl, dir, flash, id, def),
+  );
   /** The dice of Crystal Arsenal and the scatter of Shard Volley and Crystal Groundstrike (seedable for tests). */
   constructor(private readonly rng: () => number = Math.random) {}
 
@@ -1267,6 +1273,8 @@ export class AbilityWorld {
     for (const id of this.stone.runningIds(casterId)) ids.add(id);
     for (const id of this.crystalWalls.runningIds(casterId)) ids.add(id);
     for (const id of this.water.runningIds(casterId)) ids.add(id);
+    const sounding = this.sound.runningId(casterId);
+    if (sounding) ids.add(sounding);
     for (const id of this.rift.runningIds(casterId)) ids.add(id);
     for (const id of this.pylons.runningIds(casterId)) ids.add(id);
     // A form holds its own cooldown for as long as it lasts, and each animal ability while it is made.
@@ -1890,7 +1898,7 @@ export class AbilityWorld {
         break;
       }
       case 'eruptions':
-        this.spawnEruptions(casterId, def, d, host, dir);
+        this.spawnEruptions(casterId, def, d, host);
         break;
       case 'whirl':
         this.actions.push({
@@ -2178,6 +2186,9 @@ export class AbilityWorld {
       case 'pillars':
       case 'tide':
         this.water.release(casterId, def, aim, host);
+        break;
+      case 'soundWaves':
+        this.sound.release(casterId, def, d, dir, host);
         break;
       case 'crystalWall':
         this.crystalWalls.release(casterId, def, aim, host);
@@ -2586,6 +2597,7 @@ export class AbilityWorld {
     this.cancelStalk(casterId, host);
     this.magix.cancel(casterId);
     this.rift.cancel(casterId);
+    this.sound.clearOf(casterId, false);
     this.beast.abort(casterId, host);
     for (let i = this.strikes.length - 1; i >= 0; i--)
       if (this.strikes[i]!.casterId === casterId) this.strikes.splice(i, 1);
@@ -2710,6 +2722,7 @@ export class AbilityWorld {
     this.stone.clearOf(casterId);
     this.crystalWalls.clearOf(casterId);
     this.water.clearOf(casterId);
+    this.sound.clearOf(casterId, true);
     this.rift.clearOf(casterId);
     if (host) this.beast.end(casterId, host);
     else this.beast.list = this.beast.list.filter((b) => b.casterId !== casterId);
@@ -2763,6 +2776,7 @@ export class AbilityWorld {
     this.stone.update(dtS, host);
     this.crystalWalls.update(dtS, host);
     this.water.update(dtS, host);
+    this.sound.update(dtS, host);
     this.rift.update(dtS, host);
     this.beast.update(dtS, host);
     for (let i = this.slideTrail.length - 1; i >= 0; i--) {
@@ -5716,39 +5730,13 @@ export class AbilityWorld {
     def: AbilityDef,
     d: Extract<AbilityDef['delivery'], { type: 'eruptions' }>,
     host: AbilityHost,
-    dir: Vec2,
   ): void {
     const at = host.position(casterId);
     const foe = this.nearestEnemy(casterId, at, Math.max(def.aimRangeM, d.spreadM), host);
     const centre = foe ? { x: foe.x, y: foe.y } : at;
     const spots: Vec2[] = [];
     const apart = d.radiusM * 1.6;
-    if (d.line) {
-      // Waves of fractures running away from him, stopping short of any wall: one along his aim, or (lanes) one along it and one leaning to each side.
-      const lanes = d.line.lanes ?? 1;
-      const turns = lanes <= 1 ? [0] : [0, d.line.fanRad ?? 0.5, -(d.line.fanRad ?? 0.5)];
-      const lanePlaced: Vec2[][] = [];
-      for (const turn of turns) {
-        const mine: Vec2[] = [];
-        const c = Math.cos(turn);
-        const sn = Math.sin(turn);
-        const ldir = { x: dir.x * c - dir.y * sn, y: dir.x * sn + dir.y * c };
-        for (let k = 0; k < d.count; k++) {
-          const reach = d.line.startM + k * apart;
-          const p = { x: at.x + ldir.x * reach, y: at.y + ldir.y * reach };
-          if (host.blocked(at, p) !== null || (host.standable && !host.standable(p))) break;
-          // Another line's fracture here would merge the lines: leave it out, so the gap between them always shows.
-          if (lanePlaced.some((lane) => lane.some((q) => Math.hypot(q.x - p.x, q.y - p.y) < d.radiusM * 2 + 0.45)))
-            continue;
-          mine.push(p);
-        }
-        lanePlaced.push(mine);
-        spots.push(...mine);
-      }
-      // The lines run out together: nearest fractures first, all three lines side by side.
-      spots.sort((m, n) => Math.hypot(m.x - at.x, m.y - at.y) - Math.hypot(n.x - at.x, n.y - at.y));
-    }
-    for (let k = 0; d.line === undefined && k < d.count; k++) {
+    for (let k = 0; k < d.count; k++) {
       let spot: Vec2 | null = null;
       for (let tries = 0; tries < 64 && !spot; tries++) {
         // The first tries stay near the enemy; later ones widen, so four zones always fit.

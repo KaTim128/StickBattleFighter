@@ -929,8 +929,8 @@ export const ABILITY_ICONS: Readonly<Record<string, string>> = {
   ),
   shatterwave: icon(
     'sonic',
-    rays(24, 24, 20, '#eafcff', 0.35),
-    `<g fill="none" stroke-linecap="round" filter="url(#gl)"><circle cx="24" cy="24" r="6" stroke="#eafcff" stroke-width="3"/><circle cx="24" cy="24" r="12" stroke="#7ae8ff" stroke-width="2.6"/><circle cx="24" cy="24" r="18" stroke="#19c4e0" stroke-width="2.4" stroke-dasharray="6 4"/></g><g stroke="#eafcff" stroke-width="2.4" stroke-linecap="round"><path d="M24 2 V8 M24 40 V46 M2 24 H8 M40 24 H46"/></g>`,
+    rays(10, 24, 20, '#eafcff', 0.25),
+    `<g fill="none" stroke-linecap="round" filter="url(#gl)"><path d="M12 16 C17 20 17 28 12 32" stroke="#eafcff" stroke-width="4"/><path d="M20 10 C30 18 30 30 20 38" stroke="#7ae8ff" stroke-width="4.6"/><path d="M29 4 C44 16 44 32 29 44" stroke="#19c4e0" stroke-width="5.2"/></g><circle cx="7" cy="24" r="3" fill="#eafcff"/>`,
   ),
   'sonic-combo': icon(
     'sonic',

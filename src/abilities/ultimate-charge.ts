@@ -22,6 +22,7 @@ import type { UltimateCharge } from './ability-def';
  * - Bat Tempest 1.3: four wide swarms thrown one after another; each can be dodged or sidestepped.
  * - Akar Bisa 1.25: a 3.2 s steerable root that poisons and weakens, but it is narrow, slow to turn and he is rooted while it lasts; a hit breaks it.
  * - Tectonic Cataclysm 1.3: a wide circle with nine telegraphed pillars and a huge final one, but he is rooted for the cast and the warnings give time to leave.
+ * - Shatterwave 1.4: three waves up to 11 m, 340 damage if all land, but he is rooted throughout and each can be dodged or blocked by cover.
  * - Blue Inferno 1.4: 10 s of +70% damage, cooldowns 30% sooner and 15% faster.
  */
 export const ULTIMATE_POWER = {
@@ -33,7 +34,7 @@ export const ULTIMATE_POWER = {
   finalJudgement: 1.3,
   mindstorm: 1.3,
   laserPylons: 1.5,
-  shatterwave: 1.25,
+  shatterwave: 1.4,
   timeStop: 1.5,
   crystalSovereign: 1.3,
   masterpiece: 1.35,

@@ -112,40 +112,43 @@ describe('Reson kit', () => {
     expect(RESON_KIT.a5!.payload.disrupt?.durationS).toBeGreaterThanOrEqual(3);
   });
 
-  it('Shatterwave is a line of fractures racing away in front of him, not a ring: only enemies on the line are hit, in order', () => {
+  it('Shatterwave is three big waves of sound, one after another, and the last hits hardest and knocks down (owner 25/12/2026)', () => {
+    const d = RESON_KIT.ult.delivery;
+    if (d.type !== 'soundWaves') throw new Error('sound waves');
+    expect(d.count).toBe(3);
     const a = arena([
-      { x: 2.5, y: 0 },
-      { x: 6.5, y: 0 },
-      { x: 2.5, y: 5 }, // well off the line
+      { x: 5, y: 0 },
+      { x: 5, y: 3 }, // to the side, but inside the wide front
+      { x: 14, y: 0 }, // beyond its range
+      { x: -3, y: 0 }, // behind him
     ]);
     a.world.release('me', RESON_KIT.ult, { x: 8, y: 0 }, a.host);
     run(a, 0.5);
-    expect(a.hits).toHaveLength(0); // the fractures are still building
-    run(a, 2);
-    const hit = new Set(a.hits.map((h) => h.target));
-    expect(hit.has('foe0')).toBe(true);
-    expect(hit.has('foe1')).toBe(true);
-    expect(hit.has('foe2')).toBe(false);
-    expect(a.hits.every((h) => h.damage >= 40)).toBe(true);
-    expect(RESON_KIT.ult.delivery.type).toBe('eruptions');
+    expect(a.hits.filter((h) => h.target === 'foe0')).toHaveLength(1); // the second has not reached it yet
+    run(a, 2.5);
+    for (const id of ['foe0', 'foe1'])
+      expect(
+        a.hits.filter((h) => h.target === id).map((h) => h.damage),
+        id,
+      ).toEqual([95, 95, 150]);
+    expect(a.hits.some((h) => h.target === 'foe2' || h.target === 'foe3')).toBe(false);
+    expect(RESON_KIT.ult.payload.heavy).toBe(false);
+    expect(d.finish.heavy).toBe(true);
+    expect(a.world.sound.waves).toHaveLength(0);
   });
 
-  it('Shatterwave is three separate lines spreading outward to the left and right, never touching: a clear gap shows between them (owner 12/12/2026)', () => {
-    const a = arena([{ x: 30, y: 30 }]);
-    a.world.release('me', RESON_KIT.ult, { x: 8, y: 0 }, a.host);
-    const spots = a.world.telegraphs.map((t) => ({ x: t.x, y: t.y }));
-    expect(spots.length).toBeGreaterThanOrEqual(9);
-    const left = spots.filter((p) => p.y < -1);
-    const right = spots.filter((p) => p.y > 1);
-    const centre = spots.filter((p) => Math.abs(p.y) < 0.05);
-    expect(left.length).toBeGreaterThanOrEqual(2);
-    expect(right.length).toBeGreaterThanOrEqual(2);
-    expect(centre.length).toBeGreaterThanOrEqual(4);
-    // The side lines lean away from the centre line: the further out, the wider apart.
-    expect(Math.max(...right.map((p) => p.y))).toBeGreaterThan(Math.min(...right.map((p) => p.y)));
-    const r = RESON_KIT.ult.delivery.type === 'eruptions' ? RESON_KIT.ult.delivery.radiusM : 0;
-    for (const m of centre)
-      for (const n of [...left, ...right]) expect(Math.hypot(m.x - n.x, m.y - n.y)).toBeGreaterThan(r * 2);
+  it('a wall stops the waves, and stopping him keeps back the ones still to come', () => {
+    const walled = arena([{ x: 5, y: 0 }]);
+    walled.host.blocked = () => 0.3;
+    walled.world.release('me', RESON_KIT.ult, { x: 8, y: 0 }, walled.host);
+    run(walled, 3);
+    expect(walled.hits).toHaveLength(0);
+    const stopped = arena([{ x: 5, y: 0 }]);
+    stopped.world.release('me', RESON_KIT.ult, { x: 8, y: 0 }, stopped.host);
+    run(stopped, 0.2);
+    stopped.world.cancel('me', stopped.host);
+    run(stopped, 3);
+    expect(stopped.hits).toHaveLength(1);
   });
 });
 

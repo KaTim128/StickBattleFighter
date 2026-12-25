@@ -85,6 +85,14 @@ export const ABILITY_SPECIFIC: Readonly<Record<string, Readonly<Record<string, S
     'delivery.finish.damage': s('Final blow damage', 0, 400, 1),
     'payload.damage': s('Damage of each hit', 0, 200, 1),
   },
+  shatterwave: {
+    'delivery.count': s('Sound waves', 1, 6, 1),
+    'delivery.gapS': s('Time between waves (s)', 0.2, 2, 0.05),
+    'delivery.speedMps': s('Wave speed (m/s)', 3, 30, 0.5),
+    'delivery.rangeM': s('Wave range (m)', 3, 20, 0.5),
+    'delivery.finish.damage': s('Last wave damage', 0, 400, 1),
+    'payload.damage': s('Damage of each other wave', 0, 400, 1),
+  },
   sweetKiss: {
     'delivery.heart.fuseS': s('Heart explodes after (s)', 0.5, 10, 0.1),
     'delivery.heart.radiusM': s('Heart blast radius (m)', 0.5, 8, 0.1),
