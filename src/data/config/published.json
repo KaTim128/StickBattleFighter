@@ -139,6 +139,11 @@
       }
     },
     "inkmaster": {
+      "abilities": {
+        "a3": {
+          "payload.damage": 75
+        }
+      },
       "stats": {
         "multipliers.clashPower": 0.85
       }
