@@ -20,8 +20,8 @@ test('admin panel: pick Titan and the training yard, play, then leave the game b
   await expect(menu).toBeVisible();
   // The fighter settings screen (the former Admin Panel) lists every character (owner, master plan 16/11/2026): the five fighters first,
   // then the skeleton warrior and the training dummy.
-  // Every fighter plus the minions, zombies and dummy: raise it with each new character (the Sorcerer and Mimic made 46).
-  await expect(menu.locator('[data-fighter]')).toHaveCount(46);
+  // Every fighter plus the minions, zombies and dummy: raise it with each new character (the Sorcerer and Mimic made 46, Hexon 47).
+  await expect(menu.locator('[data-fighter]')).toHaveCount(47);
   for (const id of [
     'inferno',
     'rampage',
@@ -35,6 +35,7 @@ test('admin panel: pick Titan and the training yard, play, then leave the game b
     'skeleton-warrior',
     'chronos',
     'mimic',
+    'wraithwitch',
     'training-dummy',
   ])
     await expect(menu.locator(`[data-fighter="${id}"]`)).toHaveCount(1);

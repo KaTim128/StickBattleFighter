@@ -40,9 +40,11 @@ test('the sidebar lists the five sections and Game Configuration lists its ten c
   // Not one long page: a category shows its own settings only.
   await expect(page.locator('.cm-step.on')).toContainText('Combat');
   await expect(page.locator('.cm-step.on')).toHaveAttribute('aria-current', 'page');
-  const total = await page.evaluate(() => document.querySelectorAll('.cm-page [data-setting]').length);
-  expect(total).toBeGreaterThan(3);
-  expect(total).toBeLessThan(40);
+  const shown = await page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>('.cm-page [data-setting]')].map((e) => e.dataset.setting!),
+  );
+  expect(shown.length).toBeGreaterThan(3);
+  expect(shown.filter((id) => !/^(clash|electric)\./.test(id))).toEqual([]);
 });
 
 test('the page chips walk a category, and typing survives the trip', async ({ page }) => {

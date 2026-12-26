@@ -86,12 +86,17 @@ for (const size of [
     for (const m of state.rounds[0]!.slice(0, 6)) recordResult(state, m.id, m.a!, 'watched');
     await page.addInitScript(() => {
       localStorage.setItem('stickman-arena.tournament-autoplay.v1', '0');
-      // Every place the draw is at, frame by frame, from the moment it is told to go on.
-      const w = window as unknown as { trace: number[] };
+      // Every place the draw is at, frame by frame, from the moment it is told to go on, and how it last lay before its battle opened.
+      const w = window as unknown as { trace: number[]; lay: DOMRect[] };
       w.trace = [];
       const look = () => {
         const fit = document.querySelector('.tn-fit');
-        if (fit) w.trace.push(fit.scrollTop);
+        if (fit?.clientHeight) {
+          w.trace.push(fit.scrollTop);
+          w.lay = ['.tn-fit', '.tn-next', '.tn-autoplay', '.tn-participants', '.tn-skip-all'].flatMap(
+            (c) => document.querySelector(c)?.getBoundingClientRect().toJSON() ?? [],
+          );
+        }
         requestAnimationFrame(look);
       };
       requestAnimationFrame(look);
@@ -108,16 +113,8 @@ for (const size of [
     await page.locator('.tn-autoplay [role="switch"]').click();
     const next = page.locator('.tn-next');
     await expect(next).toHaveAttribute('data-match', state.rounds[0]![6]!.id);
-    await expect
-      .poll(() =>
-        // Read in one go: the draw is made anew every second of the countdown.
-        page.evaluate(() => {
-          const [box, fit] = ['.tn-next', '.tn-fit'].map((c) => document.querySelector(c)!.getBoundingClientRect());
-          return box!.top >= fit!.top && box!.bottom <= fit!.bottom;
-        }),
-      )
-      .toBe(true);
-    await page.waitForTimeout(1000);
+    await snap(page, { path: `test-results/tournament32-follow-${size.width}x${size.height}.png` });
+    await page.waitForTimeout(1500);
     const trace = await page.evaluate(() => (window as unknown as { trace: number[] }).trace);
     const end = Math.max(...trace);
     expect(end).toBeGreaterThan(40);
@@ -125,14 +122,16 @@ for (const size of [
     expect(Math.min(...moves), 'it never goes back').toBeGreaterThanOrEqual(-1);
     expect(moves.filter((m) => m > 0).length, 'it passes through many places on the way').toBeGreaterThan(5);
     // The controls are above the draw, on the screen, and have not scrolled with it.
-    const fit = (await page.locator('.tn-fit').boundingBox())!;
-    expect(fit.height, 'the draw keeps most of the screen').toBeGreaterThan(size.height * 0.78);
-    for (const [i, box] of (await controls()).entries()) {
+    const [fit, box, ...bar] = await page.evaluate(() => (window as unknown as { lay: DOMRect[] }).lay);
+    expect(box!.y, 'the next battle is in view').toBeGreaterThanOrEqual(fit!.y);
+    expect(box!.y + box!.height).toBeLessThanOrEqual(fit!.y + fit!.height);
+    expect(bar).toHaveLength(3);
+    expect(fit!.height, 'the draw keeps most of the screen').toBeGreaterThan(size.height * 0.78);
+    for (const [i, box] of bar.entries()) {
       expect(box.y).toBeCloseTo(before[i]!.y, 0);
-      expect(box.y + box.height).toBeLessThanOrEqual(fit.y + 1);
+      expect(box.y + box.height).toBeLessThanOrEqual(fit!.y + 1);
       expect(box.x).toBeGreaterThanOrEqual(0);
       expect(box.x + box.width).toBeLessThanOrEqual(size.width);
     }
-    await snap(page, { path: `test-results/tournament32-follow-${size.width}x${size.height}.png` });
   });
 }
