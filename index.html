@@ -580,20 +580,22 @@
       .fx-right { right: max(10px, env(safe-area-inset-right)); }
       .fx-left.fx-crowd { left: calc(max(10px, env(safe-area-inset-left)) + clamp(100px, calc(15 * var(--vw, 1vw)), 172px) + 8px); }
       .fx-row {
-        --tone: #ff6f5e; position: relative; display: flex; align-items: baseline; gap: 5px; box-sizing: border-box; width: fit-content; max-width: 100%; height: 21px;
-        margin-bottom: 3px; padding: 0 7px 0 9px; overflow: hidden; border-radius: 3px; background: rgba(9, 12, 19, 0.58); box-shadow: inset 3px 0 0 var(--tone);
+        --tone: #ff6f5e; position: relative; display: grid; grid-template-columns: minmax(0, auto) auto; align-items: start; column-gap: 5px; box-sizing: border-box;
+        width: fit-content; max-width: 100%; max-height: 84px; margin-bottom: 3px; padding: 2px 7px 3px 9px; overflow: hidden; font-size: 11px; line-height: 13px; border-radius: 3px; background: rgba(9, 12, 19, 0.58); box-shadow: inset 3px 0 0 var(--tone);
       }
-      .fx-right .fx-row { margin-left: auto; padding: 0 9px 0 7px; box-shadow: inset -3px 0 0 var(--tone); }
+      .fx-right .fx-row { margin-left: auto; padding: 2px 9px 3px 7px; box-shadow: inset -3px 0 0 var(--tone); }
       .fx-good { --tone: #5fd787; }
-      .fx-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      .fx-detail { flex: 0 2 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; font-size: 11px; opacity: 0.8; }
-      .fx-time { flex: none; font-variant-numeric: tabular-nums; color: color-mix(in srgb, var(--tone) 55%, #fff); }
+      /* The words wrap, never cut off with dots (owner, 26/12/2026): the name with the time beside it, what it does underneath. */
+      .fx-name { grid-area: 1 / 1; min-width: 0; overflow-wrap: anywhere; }
+      .fx-detail { grid-area: 2 / 1 / 3 / -1; min-width: 0; overflow-wrap: anywhere; font-weight: 600; font-size: 10px; line-height: 12px; opacity: 0.82; }
+      .fx-detail:empty { display: none; }
+      .fx-time { grid-area: 1 / 2; font-variant-numeric: tabular-nums; color: color-mix(in srgb, var(--tone) 55%, #fff); }
       .fx-line { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; transform-origin: 0 50%; background: var(--tone); opacity: 0.85; }
       .fx-right .fx-line { transform-origin: 100% 50%; }
       .fx-more { font-size: 10px; opacity: 0.8; padding: 0 9px; }
       .fx-right .fx-more { text-align: right; }
       .fx-out { animation: fx-out 0.42s ease-in forwards; }
-      @keyframes fx-out { 0% { opacity: 1; height: 21px; margin-bottom: 3px; } 55% { opacity: 0; height: 21px; margin-bottom: 3px; } 100% { opacity: 0; height: 0; margin-bottom: 0; } }
+      @keyframes fx-out { 0% { opacity: 1; max-height: 56px; margin-bottom: 3px; } 55% { opacity: 0; max-height: 56px; margin-bottom: 3px; } 100% { opacity: 0; max-height: 0; margin-bottom: 0; padding-top: 0; padding-bottom: 0; } }
       @media (max-height: 520px), (pointer: coarse) {
         .fx-left.fx-crowd { left: calc(max(6px, env(safe-area-inset-left)) + clamp(76px, calc(11 * var(--vw, 1vw)), 112px) + 6px); }
       }
@@ -601,9 +603,9 @@
       html.short .fx-left { left: max(6px, env(safe-area-inset-left)); }
       html.short .fx-right { right: max(6px, env(safe-area-inset-right)); }
       html.short .fx-left.fx-crowd { left: calc(max(6px, env(safe-area-inset-left)) + clamp(76px, calc(11 * var(--vw, 1vw)), 112px) + 6px); }
-      html.short .fx-row { height: 16px; margin-bottom: 2px; gap: 4px; padding: 0 5px 0 7px; }
-      html.short .fx-right .fx-row { padding: 0 7px 0 5px; }
-      html.short .fx-detail, html.short .fx-more { font-size: 8.5px; }
+      html.short .fx-row { margin-bottom: 2px; column-gap: 4px; padding: 1px 5px 2px 7px; font-size: 9px; line-height: 10px; }
+      html.short .fx-right .fx-row { padding: 1px 7px 2px 5px; }
+      html.short .fx-detail, html.short .fx-more { font-size: 8.5px; line-height: 10px; }
       /* Clear of the chat button (online), of the bench strips and the TAG button (Tag Team), and of the wave counter (Zombie Survival, Parkour). */
       body.has-chat .fx-left { top: 92px; }
       body.team-mode .fx-left { top: 116px; }

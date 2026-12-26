@@ -12,7 +12,7 @@ export interface HudEffect {
 }
 
 /** Most shown at a time; the rest are counted in one line under them. */
-const MOST = 5;
+const MOST = 8;
 /** A row fades, then its place closes up and those under it move up. As long as the stylesheet's `fx-out`. */
 const LEAVE_MS = 420;
 const SLIDE: KeyframeAnimationOptions = { duration: 200, easing: 'ease-out' };
