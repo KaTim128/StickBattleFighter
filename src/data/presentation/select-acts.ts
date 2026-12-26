@@ -1015,7 +1015,7 @@ export const SELECT_ACTS: Readonly<Record<string, SelectAct>> = {
         lean: -22,
         head: 12,
         front: { x: 0.52, y: -0.28 },
-        back: { x: -0.24, y: 0.46 },
+        back: { x: -0.24, y: 0.76 },
       },
       {
         at: 0.5,
@@ -1026,7 +1026,7 @@ export const SELECT_ACTS: Readonly<Record<string, SelectAct>> = {
         leadFoot: 0.92,
         leadLift: 0.66,
         front: { x: -0.36, y: 0.5 },
-        back: { x: -0.5, y: 0.2 },
+        back: { x: -0.5, y: 0.62 },
       },
       {
         at: 0.57,
@@ -1037,7 +1037,7 @@ export const SELECT_ACTS: Readonly<Record<string, SelectAct>> = {
         leadFoot: 0.9,
         leadLift: 0.64,
         front: { x: -0.36, y: 0.5 },
-        back: { x: -0.5, y: 0.2 },
+        back: { x: -0.5, y: 0.62 },
       },
       { at: 0.72, pelvis: 0.56, lean: -26, head: 20, front: { x: 0.5, y: 0.62 }, back: { x: 0.12, y: 0.5 } },
     ],
