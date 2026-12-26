@@ -283,10 +283,8 @@ export interface AbilityHost {
 }
 
 export interface Projectile {
-  /** Whose shot it is: a Dimensional Reflect hands it to the mirror's owner. */
+  /** Whose shot it is: a Dimensional Reflect hands it to whoever caught it. */
   casterId: string;
-  /** The mirror that last sent it back, so it is not caught twice by the same one. */
-  mirrored?: string;
   readonly def: AbilityDef;
   x: number;
   y: number;
@@ -301,6 +299,8 @@ export interface Projectile {
   damageFactor?: number;
   /** On its way back to the caster (a returning axe). */
   back?: boolean;
+  /** Sent on by a Dimensional Reflect: it never comes back to, or carries off, someone who did not throw it. */
+  ported?: boolean;
   /** Knocks down whatever it hits (the last shot of a Repulsion Blaster). */
   heavy?: boolean;
   /** Recent positions for the trail (newest last). */
@@ -326,14 +326,14 @@ export interface Beam {
   /** Where it starts (in front of the caster's hands) and where it ends (its reach, or a wall). */
   from: Vec2;
   to: Vec2;
+  /** It ends inside a Dimensional Reflect this step. */
+  swallowed?: boolean;
   /** Fighters it touched on the last tick (presentation: burning contact points). */
   touching: string[];
   /** It has hit someone already (the first contact plays the impact sound). */
   landed: boolean;
   /** Seconds of unbroken contact per fighter (the damage build-up); dropped when contact breaks. */
   contact: Map<string, number>;
-  /** Turned by a Dimensional Reflect: the stretch that pours out of the exit, hurting for the mirror's owner. */
-  bounce?: { casterId: string; from: Vec2; to: Vec2 };
 }
 
 export interface FireZone {
@@ -1022,7 +1022,14 @@ export class AbilityWorld {
     (c, at, r, h) => this.nearestEnemy(c, at, r, h),
     (f, c, h) => this.friendly(f, c, h),
     (h, c, t, pl, dir, flash, id, def) => this.hit(h, c, t, pl, dir, flash, id, def),
+    {
+      shot: (p) => this.projectiles.push(p),
+      beam: (b) => this.pours.push(b),
+      pouring: (c) => this.pours.some((b) => b.casterId === c),
+    },
   );
+  /** Beams coming out of a Dimensional Reflect's second portal: nobody holds them, so they pour from where they start whatever their owner does. */
+  readonly pours: Beam[] = [];
   /** Prismor's Crystal Wall: a curved wall of solid crystal that nothing can hurt or move. */
   readonly crystalWalls = new CrystalWallWorld();
   /** Aquaris's water: Surf, Rising Currents and Ocean's Wrath. */
@@ -2828,7 +2835,8 @@ export class AbilityWorld {
     this.updateIllusions(dtS, host);
     this.updateProjectiles(dtS, host);
     this.updateHails(dtS, host);
-    this.updateBeams(dtS, host);
+    this.updateBeams(this.beams, dtS, host);
+    this.updateBeams(this.pours, dtS, host);
     this.updateActions(dtS, host);
     this.updateTelegraphs(dtS, host);
     this.updateZones(dtS, host);
@@ -2970,7 +2978,10 @@ export class AbilityWorld {
       const from = { x: p.x, y: p.y };
       const to = { x: p.x + p.dir.x * step, y: p.y + p.dir.y * step };
       if (p.arcPerM) p.dir = rotate(p.dir, p.arcPerM * step);
-      if (this.rift.reflectShot(p, from, to, host)) continue;
+      if (this.rift.swallowShot(p, from, to, host)) {
+        this.projectiles.splice(i, 1);
+        continue;
+      }
 
       // An afterimage spends an enemy shot that reaches it (it is only an image: nothing passes through to hurt anyone).
       const image = this.decoys.find(
@@ -3022,9 +3033,9 @@ export class AbilityWorld {
         if (!this.hit(host, p.casterId, f.id, landed, p.dir, p.def.look?.hitFlash, p.def.id, p.def)) continue; // dodged: flies on
         this.impact(p, f, host, f.id);
         if (d.heart) this.hearts.push({ casterId: p.casterId, targetId: f.id, def: p.def, ageS: 0, x: f.x, y: f.y });
-        if (d.passThrough) this.streakThrough(p.casterId, p.def, f, p.dir, d.passThrough.exitM, host);
+        if (d.passThrough && !p.ported) this.streakThrough(p.casterId, p.def, f, p.dir, d.passThrough.exitM, host);
         if (d.lift) this.startLift(p, f, host);
-        if (d.returning && !p.back && !d.returning.cleanOnly) {
+        if (d.returning && !p.back && !p.ported && !d.returning.cleanOnly) {
           // The axe turns for home instead of ending, and bites again on the way (a boomerang that hits someone is spent).
           p.back = true;
           p.damageFactor = d.returning.returnFactor;
@@ -3099,7 +3110,7 @@ export class AbilityWorld {
         host.emit({ kind: 'fizzle', ability: p.def.id, look: p.def.look, vfx: p.def.vfx, sfx: null, x: p.x, y: p.y });
         continue;
       }
-      if (p.travelledM >= d.maxRangeM && d.returning && !p.back) {
+      if (p.travelledM >= d.maxRangeM && d.returning && !p.back && !p.ported) {
         p.back = true;
         p.damageFactor = d.returning.returnFactor;
         p.travelledM = 0;
@@ -3146,16 +3157,17 @@ export class AbilityWorld {
   }
 
   /** The beam starts at the caster's hands and runs to its reach, or to the first wall, door or furniture. */
-  private aimBeam(b: Beam, host: AbilityHost): void {
+  private aimBeam(b: Beam, host: AbilityHost, start?: Vec2): void {
     const d = b.def.delivery;
     if (d.type !== 'beam') return;
     const at = host.position(b.casterId);
-    const from = { x: at.x + b.dir.x * BEAM_MUZZLE_M, y: at.y + b.dir.y * BEAM_MUZZLE_M };
+    const from = start ?? { x: at.x + b.dir.x * BEAM_MUZZLE_M, y: at.y + b.dir.y * BEAM_MUZZLE_M };
     const far = { x: from.x + b.dir.x * d.rangeM, y: from.y + b.dir.y * d.rangeM };
     const block = host.blocked(from, far, true, true);
     const reach = d.rangeM * (block ?? 1);
     b.from = from;
     b.to = { x: from.x + b.dir.x * reach, y: from.y + b.dir.y * reach };
+    b.swallowed = false;
   }
 
   /** Turn a beam toward where its caster steers it, no faster than its turn rate; the caster turns with it. */
@@ -3190,9 +3202,11 @@ export class AbilityWorld {
     });
   }
 
-  private updateBeams(dtS: number, host: AbilityHost): void {
-    for (let i = this.beams.length - 1; i >= 0; i--) {
-      const b = this.beams[i];
+  private updateBeams(list: Beam[], dtS: number, host: AbilityHost): void {
+    // One out of a portal starts where the portal is, not at its owner's hands.
+    const poured = list === this.pours;
+    for (let i = list.length - 1; i >= 0; i--) {
+      const b = list[i];
       if (!b) continue; // a tick can cancel other beams
       const d = b.def.delivery;
       if (d.type !== 'beam') continue;
@@ -3200,7 +3214,7 @@ export class AbilityWorld {
       // A beam never outlives the one pouring it: a caster no longer in the fight (a minion that crumbled or was removed) ends it.
       const gone = !host.fighters().some((f) => f.id === b.casterId);
       if (gone || b.ageS >= d.durationS) {
-        this.beams.splice(i, 1);
+        list.splice(i, 1);
         host.emit({
           kind: 'fizzle',
           ability: b.def.id,
@@ -3212,29 +3226,24 @@ export class AbilityWorld {
         });
         continue;
       }
-      if (d.turnRadPerS) this.steerBeam(b, d.turnRadPerS, dtS, host);
-      this.aimBeam(b, host);
-      this.rift.reflectBeam(b, d.rangeM, host);
+      if (d.turnRadPerS && !poured) this.steerBeam(b, d.turnRadPerS, dtS, host);
+      this.aimBeam(b, host, poured ? b.from : undefined);
+      this.rift.swallowBeam(b, dtS, host);
       b.sinceTickS += dtS;
       if (b.sinceTickS < d.tickS) continue;
       b.sinceTickS -= d.tickS;
       if (d.wetFloor) this.water.soak(b.casterId, b.def, b.from, b.to, d.wetFloor);
       // A tick: everyone in the beam is hit, harder the closer they stand (distance falloff), and
       // harder the longer the beam has held them (the build-up, reset the moment contact breaks).
-      const caster = host.position(b.casterId);
+      const caster = poured ? b.from : host.position(b.casterId);
       const was = b.touching;
       b.touching = [];
       for (const f of host.fighters()) {
-        // A turned beam has a second stretch, out of the mirror's exit, which hurts for whoever turned it.
-        const turned = b.bounce && segmentDistance(b.bounce.from, b.bounce.to, f) <= d.widthM / 2 + f.radiusM;
-        const owner = turned && !this.friendly(f, b.bounce!.casterId, host) ? b.bounce!.casterId : b.casterId;
-        const reflected = owner !== b.casterId;
-        if (this.friendly(f, owner, host) || !f.hittable) continue;
+        if (this.friendly(f, b.casterId, host) || !f.hittable) continue;
         const warded = host.shotWarded?.(f.id) === true;
         if (
-          !reflected &&
           segmentDistance(b.from, b.to, f) >
-            (warded ? Math.max(d.widthM / 2 + f.radiusM, WARD_RADIUS_M) : d.widthM / 2 + f.radiusM)
+          (warded ? Math.max(d.widthM / 2 + f.radiusM, WARD_RADIUS_M) : d.widthM / 2 + f.radiusM)
         )
           continue;
         if (warded) {
@@ -3248,7 +3257,7 @@ export class AbilityWorld {
         const scaled = k === 1 ? at : { ...at, damage: Math.round(at.damage * k) };
         // A scream never stuns or interrupts anyone (owner, 25/11/2026): Fire Beam and Sonic Boom only hurt (and Sonic Boom pushes).
         const payload = d.scream ? { ...scaled, noFlinch: true } : scaled;
-        if (!this.hit(host, owner, f.id, payload, reflected ? this.bounceDir(b) : b.dir, b.def.look?.hitFlash)) {
+        if (!this.hit(host, b.casterId, f.id, payload, b.dir, b.def.look?.hitFlash)) {
           b.contact.delete(f.id);
           continue;
         }
@@ -3270,11 +3279,6 @@ export class AbilityWorld {
       // The end of the beam scorches whatever stopped it (sets furniture alight, chips doors and walls).
       host.hitEnvironment(b.casterId, b.to, 0.3, b.def.payload, b.dir, true);
     }
-  }
-
-  private bounceDir(b: Beam): Vec2 {
-    const { from, to } = b.bounce!;
-    return norm({ x: to.x - from.x, y: to.y - from.y });
   }
 
   /** The nearest hittable enemy of the caster within `rangeM` of `at`, or null. */

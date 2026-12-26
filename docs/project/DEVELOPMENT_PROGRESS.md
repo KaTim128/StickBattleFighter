@@ -8,7 +8,8 @@ Persistent record of project state. Update after every meaningful piece of work 
 - **Select picture:** `portraits.ts` (`SELECT_WINDOW`), `index.html`, all of `assets/roster/`.
 - **32-fighter tournament (TD-457):** `tournament-format.ts`, `tournament-screen.ts`; `tournament-32-scroll.spec.ts`.
 - **Looks and Sky Dive (TD-458):** `figure-mesh.ts` (normals), `stickman-view.ts` (`auraSkull`, `drawGale`, pistols), `select-acts.ts`, `select-stances.ts`, `portraits.ts`, `portrait-props.ts`, `scripts/models/`, `ability-world.ts`, `aerion.ts`. All bodies and roster pictures baked again.
-- **Not checked:** two real devices online; win rates (Hexon, Sky Dive).
+- **Dimensional Reflect (TD-459):** `rift-world.ts`, `ability-world.ts` (`pours`), `rift-mirror.ts`, `volume-layer.ts` (`gate`), `rift-poses.ts` (`riftGripPose`). Tests: `riftwalker.test.ts`.
+- **Not checked:** two real devices online; win rates (Hexon, Sky Dive, Dimensional Reflect).
 - **Next task:** the Spiritual Monk (`docs/references/spiritual-monk/brief.md`).
 
 ## Batch 26/12/2026: Infinite Drop on a fallen body, one Main Menu (TD-447, TD-448)

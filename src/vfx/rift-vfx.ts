@@ -9,6 +9,8 @@ import {
 } from '../abilities/rift-world';
 import { iso } from '../rendering/projection';
 import { drawGateway, drawGatewayFront } from './rift-gateway';
+import { drawMirror } from './rift-mirror';
+import type { VolumeLayer } from './volume-layer';
 
 /**
  * Riftwalker's portals, drawn from the rift list every frame (TD-383): electric cyan rings, a bright blue swirling inside and small white glints.
@@ -30,6 +32,8 @@ export interface RiftDrawInput {
   readonly floor: Graphics;
   /** A depth-sorted layer for something standing at this floor spot. */
   readonly solid: (at: { x: number; y: number }, bias?: number) => Graphics;
+  /** The same, for bodies of light and energy. */
+  readonly energy: (at: { x: number; y: number }, bias?: number) => VolumeLayer;
   readonly timeS: number;
   readonly look: (casterId: string) => RiftLimbLook;
   /** True when this screen must not be shown where `casterId` means to come out (Rift Emergence). */
@@ -335,29 +339,6 @@ function burstRing(
   }
 }
 
-/** Dimensional Reflect: a six-sided mirror pane with a glint sliding across it, not a ring. */
-function pane(input: RiftDrawInput, at: { x: number; y: number }, r: number, open: number, hot: number): void {
-  const k = clamp01(open);
-  if (k <= 0) return;
-  const p = iso(at.x, at.y, 1.05);
-  const g = input.solid(at, -0.25);
-  const hex = (s: number) =>
-    Array.from({ length: 6 }, (_, i) => {
-      const a = (i * Math.PI) / 3 - Math.PI / 2;
-      return [p.x + Math.cos(a) * r * 0.75 * s * k, p.y + Math.sin(a) * r * 1.1 * s * k];
-    }).flat();
-  g.poly(hex(1.18)).fill({ color: RIFT_CYAN, alpha: 0.12 + 0.2 * hot });
-  g.poly(hex(1)).fill({ color: RIFT_DEEP, alpha: 0.6 });
-  g.poly(hex(1)).stroke({ width: 0.07, color: RIFT_CYAN, alpha: 0.95 });
-  g.poly(hex(0.62)).stroke({ width: 0.03, color: RIFT_BLUE, alpha: 0.9 });
-  const u = ((input.timeS * 0.9) % 1) * 2 - 1;
-  const x = p.x + u * r * 0.55 * k;
-  const h = r * (1 - Math.abs(u) * 0.45) * 0.8 * k;
-  g.moveTo(x - 0.12, p.y + h)
-    .lineTo(x + 0.12, p.y - h)
-    .stroke({ width: 0.06 + 0.04 * hot, color: WHITE, alpha: 0.55 + 0.35 * hot, cap: 'round' });
-}
-
 /** An upright portal standing on the floor spot, its centre `z` up. */
 function upright(input: RiftDrawInput, at: { x: number; y: number }, z: number, r: number, open: number, hot = 0) {
   const p = iso(at.x, at.y, z);
@@ -449,16 +430,7 @@ function drawOne(input: RiftDrawInput, r: Rift): void {
     return;
   }
   if (r.kind === 'mirror') {
-    const k = Math.min(r.t / 0.18, r.leftS / 0.2, 1);
-    pane(input, { x: r.ax, y: r.ay }, r.widthM * 0.68, k, r.used ? 0.7 : 0);
-    pane(input, { x: r.bx, y: r.by }, r.widthM * 0.55, k, r.used ? 0.7 : 0);
-    // A short mark on the floor showing where the exit is aimed.
-    const a = { x: r.bx + r.ex * 0.5, y: r.by + r.ey * 0.5 };
-    const b = { x: r.bx + r.ex * 1.4, y: r.by + r.ey * 1.4 };
-    input.floor
-      .moveTo(a.x, a.y)
-      .lineTo(b.x, b.y)
-      .stroke({ width: 0.07, color: RIFT_CYAN, alpha: 0.5 * k, cap: 'round' });
+    drawMirror(input, r);
     return;
   }
   drawJab(input, r);

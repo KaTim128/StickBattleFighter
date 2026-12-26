@@ -172,6 +172,16 @@ export const MOVE_RECIPES: Readonly<Record<string, readonly Layer[]>> = {
   'rift-hit-storm': [tone('sine', 120, 42, 0.3, 0.52), noise('lowpass', 1500, 180, 0.22, 0.36)],
   'rift-charge': [tone('sine', 220, 660, 0.3, 0.18), tone('triangle', 330, 990, 0.3, 0.08)],
   'rift-close': [tone('sine', 900, 240, 0.24, 0.18), noise('lowpass', 1200, 200, 0.2, 0.14)],
+  // Dimensional Reflect: a shot sucked under, and the second portal torn open.
+  'rift-swallow': [
+    tone('sine', 520, 70, 0.3, 0.34),
+    noise('bandpass', 2600, 240, 0.28, 0.24, 2.4, 0, { attack: 0.08 }),
+  ],
+  'rift-burst': [
+    tone('sine', 90, 34, 0.5, 0.6),
+    noise('lowpass', 300, 3800, 0.34, 0.42, 1, 0, { attack: 0.05 }),
+    tone('triangle', 330, 1760, 0.3, 0.14),
+  ],
   'rift-warp': [noise('bandpass', 1600, 300, 0.26, 0.26, 2), tone('sine', 700, 180, 0.24, 0.18)],
   'rift-shockwave': [tone('sine', 110, 34, 0.55, 0.6), noise('bandpass', 1800, 120, 0.45, 0.35, 0.9)],
   'hit-rift-jab': [tone('triangle', 640, 320, 0.08, 0.22), noise('highpass', 1800, 3000, 0.05, 0.18)],

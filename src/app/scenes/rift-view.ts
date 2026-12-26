@@ -12,6 +12,7 @@ import {
   riftBackpedalPose,
   riftDivePose,
   riftFromPortalPose,
+  riftGripPose,
   riftUppercutPose,
 } from '../../animation/rift-poses';
 import type { Pose } from '../../animation/skeleton';
@@ -88,6 +89,11 @@ export function riftCasterPose(world: RiftWorld, name: string, base: Pose): Pose
   for (const r of world.list) {
     if (r.casterId !== name) continue;
     if (r.kind === 'arrive') return riftArrivePose(base, r.t);
+    if (r.kind === 'mirror') {
+      const lastIn = r.held.at(-1)?.inS ?? -9;
+      const since = (at: number): number => (at < 0 ? -1 : r.t - at);
+      return riftGripPose(base, r.t, r.t - lastIn, since(r.openedS), since(r.shutS));
+    }
     if (r.kind === 'emerge') {
       if (r.phase === 'enter') return riftDivePose(base, r.t / r.enterS);
       // He comes up still folded, and unfolds into the blow.

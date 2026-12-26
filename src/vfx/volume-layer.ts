@@ -62,7 +62,14 @@ export const VOLUME = {
   laser: 21,
   /** A stretch of iron chain along the square, its links lying flat and edge on by turns. `k` is how much chain, in half heights, came before it. */
   chain: 22,
+  /**
+   * A dimensional opening seen from one side: a round-bodied torn rim at 0.7 of the square, a tunnel falling away behind it and space bending round it.
+   * `k` is how hot its far end is; `gateSeed` says which way it falls away and flows.
+   */
+  gate: 23,
 } as const;
+/** The seed of a `gate`: whether it falls away to the left of the picture, and whether it pours out instead of drawing in. */
+export const gateSeed = (left: boolean, out: boolean): number => (left ? 0.125 : 0.375) + (out ? 0.5 : 0);
 export type VolumeKind = (typeof VOLUME)[keyof typeof VOLUME];
 
 /** Shadowed, body and hottest colours. */
@@ -414,6 +421,52 @@ void main() {
     c = mix(c, mix(vHot, vCore, 0.5), cut(0.72, l));
     c = mix(c, mix(vCore, vec3(1.0), 0.6), cut(1.0, l));
     a = 1.0; pen = clamp(metre * 0.016, 0.8, 4.0); line = over ? inside(edge1) : inside(flat1);
+  } else if (kind == 23) {
+    float side = fract(seed * 2.0) < 0.5 ? -1.0 : 1.0, flow = seed < 0.5 ? 1.0 : -1.0, ang = atan(p.y, p.x);
+    vec2 way = p / max(r, 1e-3), far = vec2(side * 0.34, 0.09);
+    // The rim is a ring of body, thicker where it stands nearer the viewer, its edge torn and always moving.
+    float mid = 0.7 + 0.008 * sin(ang * 3.0 + t * 1.7 * flow) + 0.007 * sin(ang * 7.0 - t * 4.0 * flow);
+    float thick = 0.062 - 0.03 * dot(way, vec2(side, 0.35)) + 0.009 * sin(ang * 5.0 - t * 3.0 * flow) + 0.006 * sin(ang * 13.0 + t * 7.0), d = (r - mid) / thick;
+    if (abs(d) < 1.0) {
+      vec3 N = normalize(vec3(way * d, sqrt(1.0 - d * d)));
+      float vein = noise(vec2(ang * 5.0 + t * 4.0 * flow, d * 1.6 + seed * 20.0));
+      c = ramp(clamp(0.26 + 0.42 * dot(N, L) + (vein - 0.5) * 0.55 + 0.25 * k, 0.0, 1.0));
+      a = 1.0; line = inside(1.0 - abs(d)); pen *= 0.8;
+    } else if (d < 0.0) {
+      // Inside: where the line of sight meets the wall of a tunnel that narrows to a point behind the opening. s is how far down it, 0 to 1.
+      float rad = mid - thick * 0.5, A = dot(far, far) - rad * rad, B = 2.0 * (rad * rad - dot(p, far)), C = r * r - rad * rad;
+      float s1 = clamp((-B + sqrt(max(0.0, B * B - 4.0 * A * C))) / (2.0 * A), 0.0, 0.985);
+      vec2 q = p - far * s1; float turn = atan(q.y, q.x), deep = -log(1.0 - s1);
+      vec2 round2 = normalize(q + 1e-4);
+      float swirl = turn * 2.0 + deep * 3.4 - t * 3.2 * flow, n = noise(round2 * 2.3 + vec2(deep * 2.2 - t * 1.4 * flow, seed * 9.0));
+      float arms = 0.5 + 0.5 * sin(swirl + (n - 0.5) * 2.6), fine = noise(vec2(swirl * 1.7, deep * 3.0 - t * 2.0 * flow));
+      // Rings of the wall, each lit on its near lip and dark behind it, closing up toward the far end.
+      float step1 = fract(deep * 1.7 - t * 0.8 * flow), lip = smoothstep(0.86, 0.97, step1), under = smoothstep(0.0, 0.5, step1);
+      float l = arms * 0.6 + (fine - 0.5) * 0.45 + 0.06;
+      c = mix(vDeep * 0.22, vDeep * 0.8, cut(0.24, l));
+      c = mix(c, mix(vDeep, vHot, 0.65), cut(0.42, l));
+      c = mix(c, vHot, cut(0.58, l));
+      c = mix(c, mix(vHot, vCore, 0.55), cut(0.74, l));
+      c *= 0.6 + 0.4 * under;
+      c = mix(c, mix(vHot, vCore, 0.35 + 0.4 * s1), lip * 0.6);
+      // The wall next to the rim is in its shadow; the far end glows and lights the wall round it.
+      c *= mix(0.4, 1.0, smoothstep(0.0, 0.32, deep + dot(way, -far) * 0.6));
+      float gap = length(p - far * 0.93), end = exp(-gap * gap / (0.012 + 0.016 * k));
+      c += vHot * (0.55 + 0.35 * k) * exp(-gap * 5.0);
+      c = mix(c, mix(vCore, vec3(1.0), smoothstep(0.55, 1.0, end)), smoothstep(0.12, 0.8, end));
+      vec2 cell = vec2(turn * 5.0, deep * 6.0 - t * 2.4 * flow); float star = hash(floor(cell));
+      c = mix(c, vec3(1.0), step(0.9, star) * smoothstep(0.24, 0.1, length(fract(cell) - 0.5)));
+      a = 0.98;
+    } else {
+      // Space bending round it: broken bright creases that run in toward the rim, or out from it, over a thin glow.
+      float off = (r - mid - thick) / (1.0 - mid - thick), n = noise(way * 4.2 + seed * 31.0 + t * 0.5);
+      float crease = fract(off * 2.6 + n * 1.5 + t * 1.5 * flow), glow = exp(-off * 5.0) * 0.5;
+      float bend1 = smoothstep(0.12, 0.05, abs(crease - 0.5)) * smoothstep(0.42, 0.6, noise(way * 2.6 - t * 0.7 * flow + 3.0));
+      a = (glow + bend1 * 0.45) * smoothstep(1.0, 0.35, off);
+      if (off > 1.0 || a < 0.01) discard;
+      c = mix(vHot, mix(vCore, vec3(1.0), 0.4), bend1);
+      solid = 0.25;
+    }
   } else {
     p = vec2(p.x / (0.62 - 0.34 * p.y), p.y); r = length(p);
     if (r > 1.0) discard;

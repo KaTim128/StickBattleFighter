@@ -729,7 +729,10 @@ export function drawJet(
   pal: Palette,
   alpha: number,
   t: number,
+  sunk = false,
 ): void {
+  // One that runs into a portal does not break on it: only a glow is left where it goes under.
+  const end = sunk ? 0.3 : 1;
   const len = Math.hypot(bx - ax, by - ay) || 1;
   const [ux, uy] = [(bx - ax) / len, (by - ay) / len];
   const m = matterOf(pal);
@@ -795,18 +798,18 @@ export function drawJet(
       const [x, y] = at(u, (rand(i + 7) - 0.5) * (1.2 + 2.6 * u));
       v.add(VOLUME.mote, x, y - 0.12 * u, 0.03, 0.055, pal, alpha * (1 - u * u), rand(i), 0, t * 6 + i);
     }
-    drawBurst(v, bx, by, w * 2.5 * (0.94 + 0.08 * Math.sin(t * 31)), pal, 0.32 + 0.1 * Math.sin(t * 23), 0.4);
+    drawBurst(v, bx, by, end * w * 2.5 * (0.94 + 0.08 * Math.sin(t * 31)), pal, 0.32 + 0.1 * Math.sin(t * 23), 0.4);
     return;
   }
   if (m === 'water') {
     // A fire hose: one heavy spout, breaking into a crown of spray.
     v.tube(ax, ay, bx, by, w * 1.35, pal, alpha, 0.3, VOLUME.spout);
-    for (let i = 0; i < 2; i++) drawBurst(v, bx, by, w * 2.6, pal, (t * 3.1 + i * 0.5) % 1, 0.4 + i);
+    for (let i = 0; i < 2; i++) drawBurst(v, bx, by, end * w * 2.6, pal, (t * 3.1 + i * 0.5) % 1, 0.4 + i);
     return;
   }
   ropes(false);
   v.tube(ax - ux * w * 0.4, ay - uy * w * 0.4, bx + ux * w * 0.3, by + uy * w * 0.3, w * 0.86, pal, 0.96 * alpha, 0.2);
   v.tube(ax, ay, bx, by, w * 0.42, { deep: pal.hot, hot: pal.bright, core: pal.core }, alpha, 0.7);
   ropes(true);
-  drawBurst(v, bx, by, w * 3.1 * (0.94 + 0.08 * Math.sin(t * 31)), pal, 0.3 + 0.08 * Math.sin(t * 23), 0.4);
+  drawBurst(v, bx, by, end * w * 3.1 * (0.94 + 0.08 * Math.sin(t * 31)), pal, 0.3 + 0.08 * Math.sin(t * 23), 0.4);
 }

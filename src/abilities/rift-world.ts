@@ -1,4 +1,4 @@
-import type { AbilityDef, AbilityPayload } from './ability-def';
+import type { AbilityDef, AbilityPayload, RiftMirrorDelivery } from './ability-def';
 import type { AbilityHost, AbilityTarget, Beam, Projectile } from './ability-world';
 import { onFloor } from './beast-arrival';
 
@@ -107,21 +107,37 @@ export interface KickRift extends Base {
   phase: 'through' | 'out';
 }
 
+/** Something the first portal of Dimensional Reflect has swallowed, as every screen shows it. Times are on the portal's own clock. */
+export interface HeldShot {
+  readonly abilityId: string;
+  /** Its own colours, to glow with inside. */
+  readonly tones: readonly [deep: number, hot: number, core: number];
+  /** Where across the mouth it went in, -1 to 1. */
+  readonly side: number;
+  readonly inS: number;
+  readonly beam: boolean;
+  /** When it came out of the second portal, and which way; -1 while it is held. */
+  outS: number;
+  dx: number;
+  dy: number;
+}
+
+/** Dimensional Reflect: `t` runs from the moment the first portal opens to the end. */
 export interface MirrorRift extends Base {
   readonly kind: 'mirror';
-  /** The entrance, in front of him, facing `dx,dy`; the exit beside him. */
+  /** The first portal, in front of him, facing `dx,dy`; the second beside it, placed as it opens. */
   readonly ax: number;
   readonly ay: number;
-  readonly bx: number;
-  readonly by: number;
+  bx: number;
+  by: number;
   readonly dx: number;
   readonly dy: number;
   readonly widthM: number;
-  leftS: number;
-  /** Something has been sent back; it closes once nothing more has come for a moment. */
-  used: boolean;
-  quietS: number;
-  /** Where the exit is aimed right now. */
+  held: HeldShot[];
+  /** When the second portal opened, and when both began to shut; -1 until then. */
+  openedS: number;
+  shutS: number;
+  /** Where the second portal last fired. */
   ex: number;
   ey: number;
 }
@@ -156,7 +172,18 @@ export function renameRifts(list: readonly Rift[], rename: (id: string) => strin
 const DROP_CLOSE_S = 0.35;
 /** A body this far into the floor portal has gone through it. */
 export const DROP_SINK_M = 1.6;
-const MIRROR_EXIT_ANGLE_RAD = Math.PI * 0.55;
+/** Dimensional Reflect: the second portal swells this long before the first shot leaves it, and both take this long to shut. */
+export const MIRROR_BURST_S = 0.32;
+export const MIRROR_SHUT_S = 0.3;
+/** Everything held leaves within about this long, however many there are, and the pair stays this long after the last. */
+const MIRROR_EMPTY_S = 1.3;
+const MIRROR_LINGER_S = 0.4;
+/** A shot or beam that came in this recently is still coming. */
+const MIRROR_QUIET_S = 0.3;
+/** No more than this many are kept; the rest fly on. */
+const MIRROR_HOLDS = 24;
+/** Shots at the same enemy leave a little apart, radians, in this order. */
+const MIRROR_FAN = [0, 0.07, -0.07, 0.13, -0.13] as const;
 /** The last plunge onto the shut floor, after the eighth loop. */
 const DROP_SLAM_S = 0.1;
 /** Rift Emergence: the exit shows to everyone this long before he is out of it, the blow lands this far into coming out, and the pose lasts this long. */
@@ -244,6 +271,13 @@ export function mirrorCrossing(m: MirrorRift, from: Vec2, to: Vec2): number | nu
   return Math.abs(-x * m.dy + y * m.dx) <= m.widthM / 2 ? k : null;
 }
 
+/** What one mirror really holds. Kept on every screen for itself: each flies its own copy of the shots. */
+interface Store {
+  readonly items: ({ readonly shot: Projectile } | { readonly beam: Beam; seconds: number })[];
+  poured: number;
+  lastInS: number;
+}
+
 export class RiftWorld {
   /** Everything under way. */
   list: Rift[] = [];
@@ -266,7 +300,11 @@ export class RiftWorld {
       abilityId?: string,
       def?: AbilityDef,
     ) => boolean,
+    /** Set a held shot or beam loose again. */
+    private readonly loose: { shot(p: Projectile): void; beam(b: Beam): void; pouring(casterId: string): boolean },
   ) {}
+
+  private readonly stores = new Map<string, Store>();
 
   private of<K extends Rift['kind']>(kind: K, casterId: string): Extract<Rift, { kind: K }> | null {
     return (this.list.find((r) => r.kind === kind && r.casterId === casterId) as Extract<Rift, { kind: K }>) ?? null;
@@ -296,6 +334,10 @@ export class RiftWorld {
     });
   }
 
+  mirrorOf(casterId: string): MirrorRift | null {
+    return this.of('mirror', casterId);
+  }
+
   /** The attack was broken off: its portal shuts with it. */
   closeJab(casterId: string): void {
     if (this.remote) return;
@@ -322,6 +364,7 @@ export class RiftWorld {
         x.casterId === casterId &&
         ((x.kind === 'reverse' && x.phase !== 'done') ||
           (x.kind === 'emerge' && x.phase !== 'air') ||
+          (x.kind === 'mirror' && x.shutS < 0) ||
           (x.kind === 'kick' && x.phase === 'through')),
     );
     return r ? (this.defs.get(r.abilityId) ?? null) : null;
@@ -370,6 +413,7 @@ export class RiftWorld {
       return false;
     this.host = host;
     this.defs.set(def.id, def);
+    if (d.type === 'riftMirror') this.stores.set(casterId, { items: [], poured: 0, lastInS: -1 });
     if (this.remote) return true;
     const at = host.position(casterId);
     const dir = norm(aim.x - at.x, aim.y - at.y);
@@ -423,20 +467,22 @@ export class RiftWorld {
     } else if (d.type === 'riftKick') {
       this.kick(casterId, def, dir, host);
     } else if (d.type === 'riftMirror') {
-      const side = turn(dir, MIRROR_EXIT_ANGLE_RAD);
+      // Facing the viewer, it would hide him: it hangs a little to the side he looks to, and still covers him.
+      const over = Math.max(0, ((dir.x + dir.y) * Math.SQRT1_2 - 0.6) / 0.4) * d.clearM * (dir.x >= dir.y ? 1 : -1);
+      const mouth = { x: at.x + dir.x * d.aheadM + dir.y * over, y: at.y + dir.y * d.aheadM - dir.x * over };
       this.list.push({
         ...base,
         kind: 'mirror',
-        ax: at.x + dir.x * d.aheadM,
-        ay: at.y + dir.y * d.aheadM,
-        bx: at.x + side.x * d.sideM,
-        by: at.y + side.y * d.sideM,
+        ax: mouth.x,
+        ay: mouth.y,
+        bx: mouth.x,
+        by: mouth.y,
         dx: dir.x,
         dy: dir.y,
         widthM: d.widthM,
-        leftS: d.durationS,
-        used: false,
-        quietS: 0,
+        held: [],
+        openedS: -1,
+        shutS: -1,
         ex: dir.x,
         ey: dir.y,
       });
@@ -527,7 +573,8 @@ export class RiftWorld {
       r.t += dtS;
       // An online screen only runs the clocks between the server's words.
       if (this.remote) {
-        if (r.kind === 'home' || r.kind === 'mirror') r.leftS = Math.max(0, r.leftS - dtS);
+        if (r.kind === 'home') r.leftS = Math.max(0, r.leftS - dtS);
+        if (r.kind === 'mirror') this.pourOut(r);
         if (r.kind === 'drop' && r.targets.length > 0) r.z = dropHeight(r);
         continue;
       }
@@ -552,7 +599,7 @@ export class RiftWorld {
       } else if (r.kind === 'drop') this.stepDrop(r, def, host);
       else if (r.kind === 'reverse') this.stepReverse(r, def, caster, host);
       else if (r.kind === 'kick') this.stepKick(r, def, host);
-      else if (r.kind === 'mirror') this.stepMirror(r, dtS, def, caster, host);
+      else if (r.kind === 'mirror') this.stepMirror(r, def, caster, host);
       else this.stepEmerge(r, dtS, def, caster, host);
     }
   }
@@ -882,73 +929,220 @@ export class RiftWorld {
     } else if (r.t >= DROP_CLOSE_S) this.end(r);
   }
 
-  private stepMirror(r: MirrorRift, dtS: number, def: AbilityDef, caster: AbilityTarget, host: AbilityHost): void {
+  /**
+   * Where the second portal opens: beside the first and a little on, where it has a clear shot at an enemy; both sides being as good, the one that
+   * stands more to the side of it on the screen. Against a wall it opens closer in.
+   */
+  private besideMirror(r: MirrorRift, d: RiftMirrorDelivery, host: AbilityHost): Vec2 {
+    const mouth = { x: r.ax, y: r.ay };
+    const look = r.dx >= r.dy ? 0.3 : -0.3;
+    const aside = (p: Vec2): number => {
+      const x = p.x - mouth.x - (p.y - mouth.y);
+      return Math.abs(x) + Math.sign(x) * look;
+    };
+    const spots = [1, 0.6].flatMap((k) =>
+      [1, -1]
+        .map((s) => ({
+          x: mouth.x - r.dy * s * d.sideM * k + r.dx * d.onM * k,
+          y: mouth.y + r.dx * s * d.sideM * k + r.dy * d.onM * k,
+        }))
+        .sort((a, b) => aside(b) - aside(a)),
+    );
+    const free = spots.filter((p) => host.blocked(mouth, p, true, true) === null && host.standable?.(p) !== false);
+    return free.find((p) => this.mirrorTargets(r.casterId, p, d.seekM, host).clear) ?? free[0] ?? spots[2]!;
+  }
+
+  private stepMirror(r: MirrorRift, def: AbilityDef, caster: AbilityTarget, host: AbilityHost): void {
     const d = def.delivery;
     if (d.type !== 'riftMirror') return;
-    r.leftS -= dtS;
-    r.quietS += dtS;
-    const foe = this.nearest(r.casterId, { x: r.bx, y: r.by }, Number.POSITIVE_INFINITY, host);
-    if (foe) {
-      const aim = norm(foe.x - r.bx, foe.y - r.by);
-      r.ex = aim.x;
-      r.ey = aim.y;
+    if (r.shutS >= 0) {
+      if (r.t >= r.shutS + MIRROR_SHUT_S) this.end(r);
+      return;
     }
-    if (this.struck(caster) || r.leftS <= 0 || (r.used && r.quietS >= d.quietS)) {
+    const shut = (): void => {
+      r.shutS = r.t;
       this.fx(host, def, 'rift-out', 'rift-close', { x: r.ax, y: r.ay }, 0.8);
-      this.end(r);
+    };
+    if (this.struck(caster)) {
+      shut();
+      return;
+    }
+    host.face?.(r.casterId, { x: r.dx, y: r.dy });
+    const lastInS = this.stores.get(r.casterId)?.lastInS ?? -1;
+    if (r.openedS < 0) {
+      if (r.held.length === 0) {
+        if (r.t >= d.durationS) shut();
+        return;
+      }
+      if (r.t < d.holdS || (r.t < d.durationS && r.t - lastInS < MIRROR_QUIET_S)) return;
+      r.openedS = r.t;
+      const spot = this.besideMirror(r, d, host);
+      r.bx = spot.x;
+      r.by = spot.y;
+      const foe = this.mirrorTargets(r.casterId, spot, d.seekM, host).foes[0];
+      if (foe) Object.assign(r, this.towards(r, foe));
+      this.fx(host, def, 'rift-burst', 'rift-burst', { x: r.bx, y: r.by }, 1.6);
+      return;
+    }
+    // One after another, each at the next of the enemies nearby, the nearest first.
+    const out = r.held.filter((h) => h.outS >= 0);
+    const next = r.held.find((h) => h.outS < 0);
+    const last = out.at(-1);
+    const gapS = Math.min(d.gapS, MIRROR_EMPTY_S / r.held.length);
+    if (next && r.t >= (last ? last.outS + gapS : r.openedS + MIRROR_BURST_S)) {
+      const { foes } = this.mirrorTargets(r.casterId, { x: r.bx, y: r.by }, d.seekM, host);
+      const foe = foes[out.length % Math.max(1, foes.length)];
+      const turnOf = MIRROR_FAN[Math.floor(out.length / Math.max(1, foes.length)) % MIRROR_FAN.length]!;
+      if (foe) Object.assign(r, this.towards(r, foe));
+      const way = turn({ x: r.ex, y: r.ey }, turnOf);
+      next.outS = r.t;
+      next.dx = way.x;
+      next.dy = way.y;
+      this.pourOut(r);
+      this.fx(host, def, 'rift-through', def.sfx.impact, { x: r.bx, y: r.by }, 0.6);
+    } else if (!next && last && !this.loose.pouring(r.casterId) && r.t >= last.outS + MIRROR_LINGER_S) shut();
+  }
+
+  private towards(r: MirrorRift, foe: Vec2): { ex: number; ey: number } {
+    const aim = norm(foe.x - r.bx, foe.y - r.by);
+    return { ex: aim.x, ey: aim.y };
+  }
+
+  /** The enemies a second portal at `from` would fire at, nearest first: those in reach and in the open or, with none `clear`, the nearest one anywhere. */
+  private mirrorTargets(
+    casterId: string,
+    from: Vec2,
+    seekM: number,
+    host: AbilityHost,
+  ): { foes: AbilityTarget[]; clear: boolean } {
+    const far = (f: Vec2): number => Math.hypot(f.x - from.x, f.y - from.y);
+    const foes = host
+      .fighters()
+      .filter((f) => !this.friendly(f, casterId, host) && f.hittable)
+      .sort((a, b) => far(a) - far(b));
+    const open = foes.filter((f) => far(f) <= seekM && host.blocked(from, f, true, true) === null);
+    return open.length > 0 ? { foes: open, clear: true } : { foes: foes.slice(0, 1), clear: false };
+  }
+
+  /** Set loose whatever the list says is out by now. */
+  private pourOut(r: MirrorRift): void {
+    const store = this.stores.get(r.casterId);
+    if (!store) return;
+    const out = r.held.filter((h) => h.outS >= 0);
+    for (; store.poured < Math.min(out.length, store.items.length); store.poured++) {
+      const item = store.items[store.poured]!;
+      const way = out[store.poured]!;
+      const dir = { x: way.dx, y: way.dy };
+      if ('shot' in item) {
+        const p = item.shot;
+        p.casterId = r.casterId;
+        p.x = r.bx;
+        p.y = r.by;
+        p.dir = dir;
+        p.travelledM = 0;
+        p.back = false;
+        p.ported = true;
+        p.trail.length = 0;
+        delete p.clip;
+        delete p.arcPerM;
+        this.loose.shot(p);
+        continue;
+      }
+      const b = item.beam;
+      const d = b.def.delivery;
+      if (d.type !== 'beam') continue;
+      this.loose.beam({
+        casterId: r.casterId,
+        def: b.def,
+        dir,
+        ageS: Math.max(0, d.durationS - item.seconds),
+        sinceTickS: d.tickS,
+        from: { x: r.bx, y: r.by },
+        to: { x: r.bx, y: r.by },
+        touching: [],
+        landed: false,
+        contact: new Map(),
+      });
     }
   }
 
+  /** The mirrors still swallowing what this enemy sends. */
+  private mirrorsAgainst(casterId: string, host: AbilityHost): MirrorRift[] {
+    const mirrors = this.list.filter((m): m is MirrorRift => m.kind === 'mirror' && m.shutS < 0);
+    if (mirrors.length === 0) return mirrors;
+    const shooter = this.fighter(host, casterId);
+    return shooter ? mirrors.filter((m) => !this.friendly(shooter, m.casterId, host)) : [];
+  }
+
+  private keep(m: MirrorRift, def: AbilityDef, at: Vec2, beam: boolean, item: Store['items'][number]): void {
+    const store = this.stores.get(m.casterId);
+    store?.items.push(item);
+    if (store) store.lastInS = m.t;
+    // On an online screen the list is the server's: it will say what is held.
+    if (this.remote) return;
+    const pal = def.look?.palette;
+    m.held.push({
+      abilityId: def.id,
+      tones: pal ? [pal.deep, pal.hot, pal.core] : [0x7a1a02, 0xff7a1e, 0xffe9a8],
+      side: ((at.y - m.ay) * m.dx - (at.x - m.ax) * m.dy) / (m.widthM / 2),
+      inS: m.t,
+      beam,
+      outS: -1,
+      dx: m.dx,
+      dy: m.dy,
+    });
+  }
+
   /**
-   * A shot about to fly from `from` to `to`: an enemy's mirror in the way takes it and sends the same shot, now the mirror owner's, out of the exit
-   * toward its nearest enemy. True when it was taken. One shot in, one shot out.
+   * A shot about to fly from `from` to `to`: near an enemy's first portal it is drawn in toward the middle, and once it crosses the mouth it is taken out
+   * of the fight and kept. True when it was taken.
    */
-  reflectShot(p: Projectile, from: Vec2, to: Vec2, host: AbilityHost): boolean {
-    for (const m of this.list) {
-      if (m.kind !== 'mirror' || p.mirrored === m.casterId) continue;
-      const shooter = this.fighter(host, p.casterId);
-      if (!shooter || this.friendly(shooter, m.casterId, host)) continue;
-      if (mirrorCrossing(m, from, to) === null) continue;
-      m.used = true;
-      m.quietS = 0;
-      p.casterId = m.casterId;
-      p.mirrored = m.casterId;
-      p.x = m.bx;
-      p.y = m.by;
-      p.dir = { x: m.ex, y: m.ey };
-      p.travelledM = 0;
-      p.back = false;
-      delete p.clip;
-      delete p.arcPerM;
+  swallowShot(p: Projectile, from: Vec2, to: Vec2, host: AbilityHost): boolean {
+    for (const m of this.mirrorsAgainst(p.casterId, host)) {
       const def = this.defs.get(m.abilityId);
-      if (def) this.fx(host, def, 'rift-through', 'rift-warp', { x: m.bx, y: m.by }, 0.5);
+      const store = this.stores.get(m.casterId);
+      const d = def?.delivery;
+      if (!def || d?.type !== 'riftMirror' || !store || store.items.length >= MIRROR_HOLDS) continue;
+      const k = mirrorCrossing(m, from, to);
+      if (k === null) {
+        const ahead = (from.x - m.ax) * m.dx + (from.y - m.ay) * m.dy;
+        const aside = Math.abs((from.y - m.ay) * m.dx - (from.x - m.ax) * m.dy);
+        const coming = p.dir.x * m.dx + p.dir.y * m.dy < 0;
+        if (coming && ahead > 0 && ahead < d.pullM && aside < m.widthM) {
+          const mid = norm(m.ax - from.x, m.ay - from.y);
+          p.dir = norm(p.dir.x * 0.65 + mid.x * 0.35, p.dir.y * 0.65 + mid.y * 0.35);
+        }
+        continue;
+      }
+      const at = { x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k };
+      this.keep(m, p.def, at, false, { shot: p });
+      this.fx(host, def, 'rift-swallow', 'rift-swallow', { x: m.ax, y: m.ay }, 0.5);
       return true;
     }
     return false;
   }
 
-  /**
-   * A beam that reaches an enemy's mirror stops at it and pours out of the exit instead: `b.to` is cut to the entrance and `b.bounce` is the second
-   * stretch, which hurts for the mirror's owner. The mirror then lasts up to its full time from the first touch.
-   */
-  reflectBeam(b: Beam, lengthM: number, host: AbilityHost): void {
-    delete b.bounce;
-    for (const m of this.list) {
-      if (m.kind !== 'mirror') continue;
-      const shooter = this.fighter(host, b.casterId);
-      if (!shooter || this.friendly(shooter, m.casterId, host)) continue;
+  /** A beam that reaches an enemy's first portal ends there, and every moment of it that goes in is kept to be poured out again. */
+  swallowBeam(b: Beam, dtS: number, host: AbilityHost): void {
+    for (const m of this.mirrorsAgainst(b.casterId, host)) {
       const k = mirrorCrossing(m, b.from, b.to);
-      if (k === null) continue;
-      b.to = { x: b.from.x + (b.to.x - b.from.x) * k, y: b.from.y + (b.to.y - b.from.y) * k };
-      const def = this.defs.get(m.abilityId);
-      if (!m.used && def?.delivery.type === 'riftMirror') m.leftS = def.delivery.durationS;
-      m.used = true;
-      m.quietS = 0;
-      const from = { x: m.bx, y: m.by };
-      const far = { x: m.bx + m.ex * lengthM, y: m.by + m.ey * lengthM };
-      const block = host.blocked(from, far, false);
-      const end = block === null ? far : { x: from.x + m.ex * lengthM * block, y: from.y + m.ey * lengthM * block };
-      b.bounce = { casterId: m.casterId, from, to: end };
+      const store = this.stores.get(m.casterId);
+      const d = b.def.delivery;
+      if (k === null || !store || d.type !== 'beam') continue;
+      const at = { x: b.from.x + (b.to.x - b.from.x) * k, y: b.from.y + (b.to.y - b.from.y) * k };
+      b.to = { x: m.ax, y: m.ay };
+      b.swallowed = true;
+      const i = store.items.findIndex((x) => 'beam' in x && x.beam === b);
+      const item = store.items[i];
+      if (item && 'beam' in item) {
+        // Once it is on its way out, what still comes in is only swallowed.
+        if (i >= store.poured) item.seconds = Math.min(d.durationS, item.seconds + dtS);
+        store.lastInS = m.t;
+      } else {
+        this.keep(m, b.def, at, true, { beam: b, seconds: dtS });
+        const def = this.defs.get(m.abilityId);
+        if (def) this.fx(host, def, 'rift-swallow', 'rift-swallow', { x: m.ax, y: m.ay }, 0.5);
+      }
       return;
     }
   }
@@ -995,6 +1189,7 @@ export class RiftWorld {
   }
 
   private drop(r: Rift): void {
+    if (r.kind === 'mirror') this.stores.delete(r.casterId);
     const i = this.list.indexOf(r);
     if (i >= 0) this.list.splice(i, 1);
   }

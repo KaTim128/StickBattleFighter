@@ -608,13 +608,6 @@ function drawNeedle(
   g.circle(tip.x, tip.y, 0.008).fill({ color: 0xffffff });
 }
 
-/** Every stretch of every beam to draw: a beam turned by a Dimensional Reflect has a second one, out of the exit. */
-function stretches(beams: readonly Beam[] | undefined): readonly Beam[] {
-  if (!beams) return [];
-  if (!beams.some((b) => b.bounce)) return beams;
-  return beams.flatMap((b) => (b.bounce ? [b, { ...b, from: b.bounce.from, to: b.bounce.to }] : [b]));
-}
-
 /** How high the sky it falls from is, metres. */
 const HAIL_SKY_M = 7;
 
@@ -724,6 +717,26 @@ export class AbilityVfx {
     }
     this.minesDrawn++;
     layer.zIndex = iso(c.x, c.y, 0).y + bias;
+    return layer;
+  }
+
+  /** Energy that stands among the fighters at its own depth. */
+  private readonly sorted: VolumeLayer[] = [];
+  private sortedUsed = 0;
+
+  private sortedLayer(c: { x: number; y: number }, bias: number): VolumeLayer {
+    if (!this.actorsLayer) return this.vol;
+    let layer = this.sorted[this.sortedUsed];
+    if (!layer) {
+      layer = new VolumeLayer();
+      layer.root.isRenderGroup = true;
+      this.sorted.push(layer);
+      this.actorsLayer.addChild(layer.root);
+    }
+    this.sortedUsed++;
+    layer.begin(this.timeS);
+    layer.root.visible = true;
+    layer.root.zIndex = iso(c.x, c.y).y + bias;
     return layer;
   }
 
@@ -880,7 +893,7 @@ export class AbilityVfx {
         });
       }
     }
-    for (const b of stretches(input.beams))
+    for (const b of input.beams ?? [])
       if (b.def.look?.beamStyle !== 'scream' && b.def.look?.beamStyle !== 'ink') this.beamParticles(b, dtS);
     for (const c of input.clouds ?? []) this.cloudPuffs(c, dtS);
     for (const z of input.zones) if (this.rand() < 0.35) this.emitAt(z.x, z.y, 0.1, 1, 0.5, 0.25, 0.08);
@@ -894,6 +907,7 @@ export class AbilityVfx {
     this.floor.destroy();
     this.air.destroy();
     this.vol.destroy();
+    for (const layer of this.sorted) layer.destroy();
     this.pool.destroy();
     this.wetFloor.destroy();
     this.rear.destroy();
@@ -1812,6 +1826,7 @@ export class AbilityVfx {
     const g = this.air.clear();
     const t = this.timeS;
     const { vol, pool, rear } = this;
+    this.sortedUsed = 0;
     vol.begin(t);
     pool.begin(t);
     rear.begin(t);
@@ -2531,6 +2546,7 @@ export class AbilityVfx {
         {
           floor: f,
           solid: (at, bias = 0) => this.mineLayer(at, g, bias),
+          energy: (at, bias = 0) => this.sortedLayer(at, bias),
           timeS: t,
           look: input.rift.look,
           hides: input.rift.hides,
@@ -2711,7 +2727,7 @@ export class AbilityVfx {
 
     // Beams: a thick layered stream (glow, hot body, bright flow, white-hot core) with flowing
     // flame edges and heat shimmer above it; it fades in on release and out at the end.
-    for (const b of stretches(input.beams)) {
+    for (const b of input.beams ?? []) {
       const d = b.def.delivery;
       if (d.type !== 'beam') continue;
       const pal = b.def.look?.palette ?? FIRE;
@@ -2811,7 +2827,7 @@ export class AbilityVfx {
         pool.light(b.from.x + (b.to.x - b.from.x) * u, b.from.y + (b.to.y - b.from.y) * u, w * 3, pal, 0.4 * amount);
         this.shine(a0.x + (a1.x - a0.x) * u, a0.y + (a1.y - a0.y) * u, w * 2.6, pal.hot, 0.6 * amount);
       }
-      drawJet(vol, a0.x, a0.y, a1.x, a1.y, w * 0.6, pal, amount, t);
+      drawJet(vol, a0.x, a0.y, a1.x, a1.y, w * 0.6, pal, amount, t, b.swallowed);
       const matter = matterOf(pal);
       if (matter === 'water') drawBurst(vol, a0.x, a0.y, w * 0.9, pal, (t * 3.3) % 1, 0.7);
       else if (matter === 'fire') {
@@ -3003,6 +3019,10 @@ export class AbilityVfx {
     vol.end();
     pool.end();
     rear.end();
+    this.sorted.forEach((layer, i) => {
+      if (i < this.sortedUsed) layer.end();
+      else layer.root.visible = false;
+    });
   }
 
   /** Remembers where a cannon shell was fired from and how far it has flown, so its wake outlives it. */

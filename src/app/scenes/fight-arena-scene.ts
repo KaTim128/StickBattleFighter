@@ -7673,7 +7673,7 @@ export class FightArenaScene implements ArenaScene {
         (f) => f.view && !f.combatant.isKo && f.def.capabilities.usesFireEffects && f.def.effects.head === 'flame',
       ),
       trails,
-      beams: world.beams,
+      beams: world.pours.length > 0 ? [...world.beams, ...world.pours] : world.beams,
       throatOf: (id) => {
         const view = this.fighterByName(id)?.view;
         const throat = view?.throat();

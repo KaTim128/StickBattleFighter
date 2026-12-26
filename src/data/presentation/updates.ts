@@ -15,6 +15,17 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-26-dimensional-reflect',
+    date: '26/12/2026',
+    title: "Riftwalker's Dimensional Reflect, rebuilt",
+    items: [
+      'He holds a huge portal open with his outstretched hand. Shots, thrown weapons and beams are sucked in and keep turning inside it.',
+      'Two seconds later a second portal bursts open beside it and fires everything back, each shot looking and hitting as it did.',
+      'The second portal picks its own targets, so in team fights the shots are shared among the opponents nearby.',
+      'He has to stand and hold it: hit him out of it and both portals shut with everything inside.',
+    ],
+  },
+  {
     id: '2026-12-26-select-screen-looks',
     date: '26/12/2026',
     title: 'Better select-screen animations and a stronger Sky Dive',

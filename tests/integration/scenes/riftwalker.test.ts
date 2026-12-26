@@ -1,5 +1,6 @@
 import { Container } from 'pixi.js';
 import { beforeAll, describe, expect, it } from 'vitest';
+import type { AbilityDef } from '../../../src/abilities/ability-def';
 import { type DropRift, renameRifts } from '../../../src/abilities/rift-world';
 import { idlePose, relaxedPose, runPose, walkPose } from '../../../src/animation/greybox-motion';
 import { riftBlockPose, riftDodgePose } from '../../../src/animation/rift-motion';
@@ -17,6 +18,7 @@ import { BUILT_IN_LIBRARY } from '../../../src/characters/library';
 import { resolveCharacter } from '../../../src/characters/resolve';
 import { SceneManager } from '../../../src/core/scene';
 import { RIFTWALKER_KIT } from '../../../src/data/abilities/riftwalker';
+import { COLOSSEUM } from '../../../src/data/arenas/colosseum';
 import { TRAINING_YARD } from '../../../src/data/arenas/training-yard';
 import { PlayerIntents } from '../../../src/input/intents';
 import { initPhysics } from '../../../src/physics/physics-world';
@@ -263,36 +265,197 @@ describe('Riftwalker in the fight scene (TD-383)', () => {
     expect(far.world.rift.list).toHaveLength(0);
   });
 
-  it('Dimensional Reflect sends one shot back for one shot in, and it hurts the shooter', async () => {
-    const t = await setup(7, 'inferno');
+  /** Dimensional Reflect held up against `opponent`, `gap` metres off; `fire` sends one of their shots straight at him. */
+  async function mirror(gap: number, opponent = 'inferno') {
+    const t = await setup(gap, opponent);
+    // The opponent only does what the test has it do.
+    (t.scene as unknown as { controlAi: () => void }).controlAi = () => {};
     t.world.rift.release(t.me.name, kit.a5!, { x: t.foe.x, y: t.foe.y }, t.scene.abilities!);
+    const spot = { x: t.foe.x, y: t.foe.y };
+    return {
+      ...t,
+      rift: () => t.world.rift.mirrorOf(t.me.name),
+      fire: (id: AbilityDef) => t.world.release(t.foe.name, id, { x: t.me.x, y: t.me.y }, t.scene.abilities!),
+      /** The shooter is held where it stands: a returned shot flies straight and can be walked out of. */
+      wait: (s: number, each?: () => void) => {
+        for (let i = 0; i < Math.round(s / STEP); i++) {
+          t.move(t.foe, spot.x, spot.y);
+          t.run(STEP);
+          each?.();
+        }
+      },
+    };
+  }
+
+  it('Dimensional Reflect swallows shots, holds them, and a second portal fires each back as it was', async () => {
+    const t = await mirror(6);
     const fireball = t.foe.caster!.def('a1');
     expect(fireball.delivery.type).toBe('projectile');
-    t.world.release(t.foe.name, fireball, { x: t.me.x, y: t.me.y }, t.scene.abilities!);
-    const mine = () => t.me.combatant.stats.maxHp - t.me.combatant.hp;
-    let shots = 0;
-    // Held where it fired from: the returned shot flies straight and can be walked out of.
-    const spot = { x: t.foe.x, y: t.foe.y };
-    for (let i = 0; i < 120 && t.lost() === 0; i++) {
-      t.move(t.foe, spot.x, spot.y);
-      t.run(STEP);
-      shots = Math.max(shots, t.world.projectiles.length);
-    }
-    expect(shots).toBe(1);
-    expect(t.lost()).toBeGreaterThan(0);
-    expect(mine()).toBe(0);
+    t.fire(fireball);
+    t.wait(0.5);
+    t.fire(fireball);
+    t.wait(0.9);
+    // Both are inside: nothing in the air, nobody hurt, the second portal not there yet.
+    expect(t.world.projectiles).toHaveLength(0);
+    expect(t.rift()?.held).toHaveLength(2);
+    expect(t.rift()?.openedS).toBe(-1);
+    const seen = new Set<object>();
+    const leftAt: number[] = [];
+    let now = 0;
+    t.wait(2.2, () => {
+      now += STEP;
+      for (const p of t.world.projectiles) {
+        if (seen.has(p)) continue;
+        seen.add(p);
+        leftAt.push(now);
+        expect(p.def.id).toBe(fireball.id);
+        expect(p.def.payload).toEqual(fireball.payload);
+        expect(p.casterId).toBe(t.me.name);
+      }
+    });
+    expect(seen.size).toBe(2);
+    expect(leftAt[1]! - leftAt[0]!).toBeGreaterThan(0.1);
+    expect(t.lost()).toBeGreaterThan(fireball.payload.damage);
+    expect(t.me.combatant.hp).toBe(t.me.combatant.stats.maxHp);
+    t.wait(1);
+    expect(t.rift()).toBeNull();
   });
 
-  it('Dimensional Reflect turns a beam: it stops at the entrance and pours out of the exit', async () => {
-    const t = await setup(6, 'inferno');
-    t.world.rift.release(t.me.name, kit.a5!, { x: t.foe.x, y: t.foe.y }, t.scene.abilities!);
-    const beam = [1, 2, 3, 4].map((n) => t.foe.caster!.def(`a${n}` as 'a1')).find((d) => d.delivery.type === 'beam')!;
-    t.world.release(t.foe.name, beam, { x: t.me.x, y: t.me.y }, t.scene.abilities!);
-    const before = t.me.combatant.hp;
-    t.run(1);
-    expect(t.world.beams[0]?.bounce).toBeDefined();
-    expect(t.me.combatant.hp).toBe(before);
+  it('a returned shot that would carry off its thrower leaves Riftwalker at his portals', async () => {
+    const t = await mirror(5, 'voltar');
+    const orb = [1, 2, 3, 4]
+      .map((n) => t.foe.caster!.def(`a${n}` as 'a1'))
+      .find((d) => d.delivery.type === 'projectile' && d.delivery.passThrough)!;
+    t.fire(orb);
+    t.wait(2.2);
+    const at = { x: t.me.x, y: t.me.y };
+    t.wait(0.8);
     expect(t.lost()).toBeGreaterThan(0);
+    expect(Math.hypot(t.me.x - at.x, t.me.y - at.y)).toBeLessThan(0.1);
+  });
+
+  it('Dimensional Reflect waits its two seconds before the second portal opens, and just shuts when it caught nothing', async () => {
+    const t = await mirror(6);
+    const d = kit.a5!.delivery;
+    if (d.type !== 'riftMirror') throw new Error('not the mirror');
+    t.fire(t.foe.caster!.def('a1'));
+    t.wait(d.holdS - 0.1);
+    expect(t.rift()?.openedS).toBe(-1);
+    t.wait(0.3);
+    expect(t.rift()?.openedS).toBeGreaterThanOrEqual(d.holdS);
+
+    const empty = await mirror(6);
+    empty.wait(d.durationS - 0.1);
+    expect(empty.rift()?.shutS).toBe(-1);
+    empty.wait(0.6);
+    expect(empty.rift()).toBeNull();
+    expect(empty.lost()).toBe(0);
+  });
+
+  it('a blow that staggers him shuts the portals, and what they held is gone', async () => {
+    const t = await mirror(6);
+    t.fire(t.foe.caster!.def('a1'));
+    t.wait(1);
+    expect(t.rift()?.held).toHaveLength(1);
+    t.me.combatant.receive({ baseDamage: 5, attackerPower: 50, heavy: true, fromFront: true, critRoll: 0.9 });
+    t.wait(1.5);
+    expect(t.rift()).toBeNull();
+    expect(t.lost()).toBe(0);
+    expect(t.world.projectiles).toHaveLength(0);
+  });
+
+  it('Dimensional Reflect swallows a beam and pours the same length of it out of the second portal', async () => {
+    const t = await mirror(5);
+    const beam = [1, 2, 3, 4].map((n) => t.foe.caster!.def(`a${n}` as 'a1')).find((d) => d.delivery.type === 'beam')!;
+    t.fire(beam);
+    let inS = 0;
+    let outS = 0;
+    t.wait(8, () => {
+      inS += t.world.beams.length > 0 ? STEP : 0;
+      outS += t.world.pours.length > 0 ? STEP : 0;
+      for (const b of t.world.pours) expect(b.def.id).toBe(beam.id);
+      // It pours by itself: he is not seen as the one breathing it.
+      expect(t.world.beams.some((b) => b.casterId === t.me.name)).toBe(false);
+    });
+    expect(outS).toBeGreaterThan(inS * 0.6);
+    expect(outS).toBeLessThanOrEqual(inS + 0.1);
+    expect(t.lost()).toBeGreaterThan(0);
+    expect(t.me.combatant.hp).toBe(t.me.combatant.stats.maxHp);
+  });
+
+  it('in 4 against 4 the second portal shares its shots among the enemies, and an ally’s shots pass the first one by', async () => {
+    const scene = new FightArenaScene(
+      COLOSSEUM,
+      new Container(),
+      new PlayerIntents(),
+      () => ({ width: 1280, height: 720 }),
+      false,
+      {
+        player: 'riftwalker',
+        opponent: 'inferno',
+        match: { spectate: false },
+        squad: {
+          ally: 'inferno',
+          foe: 'magix',
+          more: { allies: ['necro', 'aerion'], foes: ['voltar', 'rampage'] },
+        },
+      },
+    );
+    const scenes = new SceneManager();
+    await scenes.switchTo(() => scene);
+    (scene as unknown as { controlAi: () => void }).controlAi = () => {};
+    const me = scene.playerFighter;
+    const all = [me, scene.dummyFighter, ...scene.squad];
+    const foes = all.filter((f) => f.team !== me.team);
+    const ally = scene.squad.find((f) => f.team === me.team)!;
+    const spots = new Map(all.map((f, i) => [f, { x: 5 + i, y: 27 }]));
+    spots.set(me, { x: 12, y: 16 });
+    for (const [i, f] of foes.entries()) spots.set(f, { x: 18, y: 13 + i * 2 });
+    spots.set(ally, { x: 17, y: 16 });
+    const step = (s: number, each?: () => void) => {
+      for (let i = 0; i < Math.round(s / STEP); i++) {
+        for (const [f, at] of spots) f.placeAt(at);
+        scenes.update(STEP);
+        each?.();
+      }
+    };
+    step(0.2);
+    const world = scene.abilities!.world;
+    const fireball = scene.dummyFighter.caster!.def('a1');
+    const shoot = (by: typeof me) => world.release(by.name, fireball, { x: me.x, y: me.y }, scene.abilities!);
+    world.rift.release(me.name, kit.a5!, { x: 18, y: 16 }, scene.abilities!);
+    step(0.4);
+    shoot(ally);
+    step(0.8);
+    expect(world.rift.mirrorOf(me.name)?.held).toHaveLength(0);
+    for (const f of foes) shoot(f);
+    const hurt = () => foes.filter((f) => f.combatant.hp < f.combatant.stats.maxHp).length;
+    step(3);
+    expect(hurt()).toBeGreaterThanOrEqual(3);
+    for (const f of all) if (f.team === me.team) expect(f.combatant.hp).toBe(f.combatant.stats.maxHp);
+  });
+
+  it('on an online screen the held shots vanish and come back out as the server’s list says', async () => {
+    const server = await mirror(6);
+    const client = await mirror(6);
+    client.world.rift.remote = true;
+    client.world.rift.list = [];
+    client.world.rift.release(client.me.name, kit.a5!, { x: client.foe.x, y: client.foe.y }, client.scene.abilities!);
+    const fireball = server.foe.caster!.def('a1');
+    server.fire(fireball);
+    client.fire(fireball);
+    let inside = false;
+    let back = false;
+    for (let i = 0; i < 220; i++) {
+      server.wait(STEP);
+      client.world.rift.list = JSON.parse(JSON.stringify(server.world.rift.list));
+      client.wait(STEP);
+      inside ||= client.world.projectiles.length === 0 && client.rift()?.held.length === 1;
+      back ||= client.world.projectiles.some((p) => p.casterId === client.me.name && p.def.id === fireball.id);
+    }
+    expect(inside).toBe(true);
+    expect(back).toBe(true);
+    expect(client.rift()).toBeNull();
   });
 
   it('the portals travel to the other screen by seat and come back as that screen’s fighters', async () => {

@@ -3515,3 +3515,18 @@ Addition (owner, later on 25/12/2026): Mimic's old man has no muscles and no fac
 - **Undead Army.** `SummonSpec.apartM` (2.2 m) spreads a band when it rises and, at half that, while it walks; `lifeS` 10 to 20.
 
 **Trade-offs.** Protocol 142 covers the simulation changes because it was not released before them. Win rates with the stronger Sky Dive were not measured.
+
+## TD-459: Dimensional Reflect holds what it catches (26/12/2026) — ACCEPTED (protocol 142, not yet released before this)
+
+**Context.** Owner's brief: one large portal in front of Riftwalker that he controls with his hand and that stores enemy shots; after about 2 seconds a second portal opens beside it and fires them back at nearby opponents, unchanged. It replaces the pair of panes that returned each shot at once (TD-383).
+
+**Decision.**
+- **One record.** `MirrorRift` carries the first portal, the second (placed when it opens), `openedS`, `shutS` and `held`: what every screen draws. The shots themselves (`Store`) stay on each screen, because each flies its own copy; online, the server's `held[].outS` and direction say when one leaves and where to.
+- **Catching.** `swallowShot` takes a projectile out of the fight as it crosses the mouth from the front; within 2 m of it, it is drawn toward the middle. `swallowBeam` ends a beam in the portal and counts the seconds that went in. At most 24 are kept; the rest fly on.
+- **Release.** The second portal opens at 2 s, or up to 3.2 s while more keeps coming in. It stands where it has a clear line to an enemy, on the side that shows best on the screen. Shots leave 0.16 s apart (closer when there are many), one enemy after another, nearest first, slightly fanned. Damage, speed, look and effects are the originals; they now belong to Riftwalker. Only what would move or arm the thrower is dropped (Voltar's dash through his target, the tomahawk's way home). A beam pours for as long as it poured in (`AbilityWorld.pours`), without making him look like its caster.
+- **He holds it.** `moveFactor` 0 and `driving` keep him in `riftGripPose`; a blow that staggers him shuts both and the stored shots are lost.
+- **Look.** A `gate` kind in `volume-layer.ts` draws a round-bodied rim, a tunnel with real parallax and space bending round it, in one quad; `sortedLayer` puts it among the fighters by depth. `rift-mirror.ts` adds suction, the turning shots, the burst and the arcs between the two.
+
+**Alternatives.** Sending the stored shots in the snapshot: more data for something each screen already has. Drawing the tunnel from many shapes: slower and flatter.
+
+**Trade-offs.** Thrown furniture and lobbed blasts are still not caught (they are not projectiles). Numbers are provisional; win rates were not measured.

@@ -22,6 +22,25 @@ const CROSSED: Partial<Pose> = {
   legBack: limb(-6, -5),
 };
 
+/** One arm straight out at the portal in front of him, the other drawn back at his side, weight sunk between his feet. */
+const GRIP: Partial<Pose> = {
+  lean: deg(-9),
+  head: deg(6),
+  armFront: limb(98, 2),
+  armBack: limb(-62, 96),
+  legFront: limb(48, -44),
+  legBack: limb(-46, -12),
+};
+/** The rear hand swung through and thrown out toward the second portal. */
+const LOOSE: Partial<Pose> = {
+  lean: deg(-20),
+  head: deg(12),
+  armFront: limb(104, 0),
+  armBack: limb(78, 6),
+  legFront: limb(58, -58),
+  legBack: limb(-50, -6),
+};
+
 const CASTS: Record<string, { windup: Track; release: Track }> = {
   // Infinite Drop: the arms part, one to the ceiling and one to the floor, then roll over each other like a wheel as the loop takes hold.
   infiniteDrop: {
@@ -106,18 +125,16 @@ const CASTS: Record<string, { windup: Track; release: Track }> = {
       [1, null],
     ],
   },
-  // Dimensional Reflect: both hands meet overhead, draw the two halves of a pane apart and down, then one palm holds it while the other aims the exit.
+  // Dimensional Reflect: a low gather at the hip, then the lead hand is driven out flat at the air and the portal opens on it (`riftGripPose` holds it).
   dimensionalReflect: {
     windup: [
       [0, null],
-      [0.4, { lean: deg(4), head: deg(-18), armFront: limb(168, 26), armBack: limb(160, 40) }],
-      [1, { lean: deg(2), armFront: limb(118, 6), armBack: limb(-118, -6), ...WIDE }],
+      [0.45, { lean: deg(12), head: deg(-8), armFront: limb(-36, 96), armBack: limb(20, 120), ...DEEP }],
+      [1, GRIP],
     ],
     release: [
-      [0, { lean: deg(2), armFront: limb(118, 6), armBack: limb(-118, -6), ...WIDE }],
-      [0.25, { lean: deg(-10), head: deg(8), armFront: limb(94, 0), armBack: limb(-64, -10), ...WIDE }],
-      [0.7, { lean: deg(-10), head: deg(8), armFront: limb(94, 0), armBack: limb(-64, -10), ...WIDE }],
-      [1, null],
+      [0, GRIP],
+      [1, GRIP],
     ],
   },
   // Rift Emergence: the forearms fold across his chest as the portal opens under his feet, and stay there all the way down (`riftDivePose`).
@@ -230,4 +247,28 @@ export function riftUppercutPose(base: Pose, untilS: number): Pose {
   };
   if (untilS > 0) return mix(coil, drive, ease(1 - untilS / 0.12));
   return mix(drive, base, ease((-untilS - 0.14) / 0.14));
+}
+
+/**
+ * Holding Dimensional Reflect open: his hand never leaves the first portal and trembles with its pull; each thing it swallows rocks him, and as the second
+ * portal bursts open he throws the other hand out at it. `sinceInS` = seconds since something went in, `openS` = since the second opened (negative: not
+ * yet), `shutS` = since both began to shut (negative: not yet).
+ */
+export function riftGripPose(base: Pose, timeS: number, sinceInS: number, openS: number, shutS: number): Pose {
+  const pull = Math.sin(timeS * 31) * 1.1 + Math.sin(timeS * 47) * 0.7;
+  const slow = Math.sin(timeS * 3.1);
+  const jolt = sinceInS >= 0 ? Math.max(0, 1 - sinceInS / 0.3) ** 2 : 0;
+  const hold: Pose = {
+    ...base,
+    ...GRIP,
+    lean: deg(-9 - 9 * jolt + slow * 1.4),
+    armFront: limb(98 + pull + slow * 3, 2 + 7 * jolt),
+    armBack: limb(-62 + slow * 5 - 14 * jolt, 96 + pull),
+  };
+  if (openS < 0) return shutS < 0 ? hold : mix(hold, base, ease(shutS / 0.25));
+  // Drawn right back while the portal swells, then through.
+  const coil: Pose = { ...hold, lean: deg(4), armBack: limb(-104, 70) };
+  const thrown: Pose = { ...base, ...LOOSE, armBack: limb(78 + pull, 6), armFront: limb(104 + pull, 0) };
+  const pose = openS < 0.2 ? mix(hold, coil, ease(openS / 0.14)) : mix(coil, thrown, ease((openS - 0.2) / 0.11));
+  return shutS < 0 ? pose : mix(pose, base, ease(shutS / 0.25));
 }

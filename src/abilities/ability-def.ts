@@ -844,15 +844,29 @@ export interface RiftKickDelivery {
   readonly launch: AbilityPayload;
 }
 
-/** Dimensional Reflect (TD-383): a portal in front that sends shots and beams out of a second one beside him. */
+/**
+ * Dimensional Reflect (TD-383, reworked TD-459): a portal held open in front of him swallows enemy shots and beams and keeps them; after `holdS` a second
+ * portal opens beside it and pours them out at the nearby enemies, each as it went in.
+ */
 export interface RiftMirrorDelivery {
   readonly type: 'riftMirror';
+  /** How long the first portal gathers before the second may open. */
+  readonly holdS: number;
+  /** The second portal opens by now even if more keeps coming; with nothing caught, the first one shuts. */
   readonly durationS: number;
   readonly widthM: number;
   readonly aheadM: number;
+  /** How far aside it hangs when he faces the viewer straight on, so that it does not hide him. */
+  readonly clearM: number;
+  /** The second portal, from the first: this far to the side and this far on. */
   readonly sideM: number;
-  /** After something has been sent back it closes once nothing more has come for this long. */
-  readonly quietS: number;
+  readonly onM: number;
+  /** Shots this close to the mouth are drawn in toward its middle. */
+  readonly pullM: number;
+  /** Between one shot out and the next (sooner when there are many). */
+  readonly gapS: number;
+  /** The enemies the second portal aims at stand within this of it. */
+  readonly seekM: number;
 }
 
 export interface AssaultDelivery {

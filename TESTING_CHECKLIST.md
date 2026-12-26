@@ -1295,7 +1295,7 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [ ] Dimensional Return: Place, walk away, Use; portal closes by itself after its time; cooldown starts only then
 - [ ] Reverse Dimension: backs into the doorway, punches from behind; moving after he vanishes avoids it
 - [ ] Dimensional Kick: a hit sends the target out of the second portal; a miss does nothing
-- [ ] Dimensional Reflect (swap it in): fireballs, spears, boomerangs and beams come back
+- [ ] Dimensional Reflect (swap it in): fireballs, spears, boomerangs and beams go in and come back after 2 s (TD-459)
 - [ ] Onslaught: refused up close; each blow can be stepped away from; knocking him down stops it; slam shakes the screen
 - [ ] On a phone: smooth, including in 4 v 4
 - [ ] Two real devices online: same portals at the same moment
@@ -1635,3 +1635,9 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [x] Every routine stays within reach, loops without a jump and never spins an arm (`select-stances.test.ts`); pistols spin whole turns and flash (`select-stances.test.ts`).
 - [x] Seen in a browser: Gutrot, Titan, Kahrok, Necro, Stacey, Mimic, Brock, Vexoris, Prismor, DX07 and Kenshiro on the select screen; portraits of Gutrot and Kenshiro.
 - [ ] Owner: check the new looks on a real phone.
+
+## TD-459 (26/12/2026)
+
+- [x] Dimensional Reflect: catches, holds, opens the second portal at 2 s, fires each shot back unchanged (`riftwalker.test.ts`); seen in a browser with shots, bullets, fire and water beams, from four directions
+- [x] 4 against 4: shots shared among enemies, an ally's shots not caught; online screen follows the server's list (`riftwalker.test.ts`)
+- [ ] Two real devices online; a real phone
