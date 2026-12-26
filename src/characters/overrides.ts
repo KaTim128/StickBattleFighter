@@ -1,10 +1,10 @@
-import type { AbilityDef, AbilityKit, AbilitySlot } from '../abilities/ability-def';
+import type { AbilityDef, AbilityKit, KitSlot } from '../abilities/ability-def';
 import { filledKit } from '../abilities/ability-text';
 import { images } from '../assets/image-store';
 import { ABILITY_TEXT_FIELDS, abilityPictureSlot, BUTTON_SCALE } from './ability-text-fields';
 
-/** The slots a fighter's settings can change: the four equipped abilities, the ultimate and the alternate fifth ability (a5). */
-export type OverrideSlot = AbilitySlot | 'a5';
+/** The slots a fighter's settings can change: the four equipped abilities, the ones on the bench (a5 to a8) and the ultimate. */
+export type OverrideSlot = KitSlot;
 
 import { mergeOverrides } from '../config/game-config';
 import { PUBLISHED_CONFIG } from '../config/published';

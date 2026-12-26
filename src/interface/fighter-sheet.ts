@@ -1,5 +1,5 @@
 import type { AbilityDef, AbilitySlot } from '../abilities/ability-def';
-import { applyLoadout, DEFAULT_LOADOUT, type Loadout } from '../abilities/loadout';
+import { applyLoadout, benched, DEFAULT_LOADOUT, type Loadout } from '../abilities/loadout';
 import { type FighterRatings, fighterRatings } from '../characters/ratings';
 import { BLEED } from '../combat/status-effects';
 import type { FighterDef } from '../data/fighters/fighter-def';
@@ -278,7 +278,7 @@ export function fighterSheet(
         howTo: 'Nothing to press: it follows his current health, so healing lowers it again.',
       });
     for (const slot of ['a1', 'a2', 'a3', 'a4', 'ult'] as const) abilities.push(entry(kit[slot], slot));
-    if (kit.a5) abilities.push(entry(kit.a5, 'alt', true));
+    for (const a of benched(kit)) abilities.push(entry(a, 'alt', true));
   }
   return { ratings: fighterRatings(def), abilities };
 }

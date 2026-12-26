@@ -1,3 +1,4 @@
+import { KIT_SLOTS } from '../abilities/ability-def';
 import { ABILITY_TEXT_FIELDS } from '../characters/ability-text-fields';
 import type { FighterOverride, FighterOverrides } from '../characters/overrides';
 import { SETTINGS_BY_ID } from './settings-registry';
@@ -26,7 +27,6 @@ export const emptyConfig = (): GameConfig => ({ version: 1, fighters: {}, settin
 
 export const FIGHTER_ID_PATTERN = /^[a-z][a-z0-9-]{0,30}$/;
 const PATH_PATTERN = /^[A-Za-z0-9_.]{1,80}$/;
-const SLOT_IDS = ['a1', 'a2', 'a3', 'a4', 'a5', 'ult'] as const;
 /** Numbers outside this are never meant (the per-field limits on the settings screen are tighter). */
 const MAX_NUMBER = 100_000;
 /** Safety cap on any stored text value: longer text is cut here, never refused (owner, 15/12/2026). */
@@ -93,7 +93,7 @@ export function cleanOverride(raw: unknown): FighterOverride | null {
   const ai = cleanNumbers(r.ai);
   const brain = cleanNumbers(r.brain);
   const moves = cleanNested(r.moves, null);
-  const abilities = cleanNested(r.abilities, SLOT_IDS, ABILITY_TEXT_FIELDS);
+  const abilities = cleanNested(r.abilities, KIT_SLOTS, ABILITY_TEXT_FIELDS);
   const out: FighterOverride = {
     ...(definition ? { definition } : {}),
     ...(stats ? { stats } : {}),

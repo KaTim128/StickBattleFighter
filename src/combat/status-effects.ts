@@ -19,6 +19,9 @@ export type StatusId =
   | 'toxicity'
   | 'infection'
   | 'fog'
+  | 'veil'
+  | 'gloom'
+  | 'umbra'
   | 'momentum'
   | 'disrupt'
   | 'mute'
@@ -60,6 +63,8 @@ export interface StatusParams {
   readonly speedFactor?: number;
   /** The most it can see, metres. */
   readonly sightM?: number;
+  /** Multiplies how fast this fighter's attacks and casts run (1 = none). */
+  readonly paceFactor?: number;
 }
 
 /**
@@ -104,6 +109,10 @@ export const STATUS_DEFS: Record<StatusId, StatusDef> = {
   dark: { stacking: 'strongest', tickIntervalS: 0 },
   // Vexoris's Plague Bloom fog: renewed every step while inside it, so it lapses a moment after leaving.
   fog: { stacking: 'strongest', tickIntervalS: FOG_TICK_S },
+  // Zanei: sight taken away in stages; thick darkness round it (renewed every step it stands in it); his own quick step inside his darkness (the same).
+  veil: { stacking: 'strongest', tickIntervalS: 0 },
+  gloom: { stacking: 'strongest', tickIntervalS: 0 },
+  umbra: { stacking: 'strongest', tickIntervalS: 0 },
   // Aerion's Aerial Momentum: stacks of speed from landed blows, all lapsing together.
   momentum: { stacking: 'stack', maxStacks: 10, tickIntervalS: 0 },
   // Poison keeps its own meter (`Toxicity`); this entry only names it for the registry's indicators.
@@ -122,6 +131,7 @@ interface Instance {
   damageTakenFactor: number;
   speedFactor: number;
   sightM: number;
+  paceFactor: number;
   /** Time banked towards the next lump of damage over time. */
   tickBankS: number;
 }
@@ -158,6 +168,7 @@ export class StatusEffects<Id extends string = StatusId> {
         damageTakenFactor: params.damageTakenFactor ?? 1,
         speedFactor: params.speedFactor ?? 1,
         sightM: params.sightM ?? Number.POSITIVE_INFINITY,
+        paceFactor: params.paceFactor ?? 1,
         tickBankS: 0,
       });
       return true;
@@ -177,6 +188,7 @@ export class StatusEffects<Id extends string = StatusId> {
       current.damageTakenFactor = Math.max(current.damageTakenFactor, params.damageTakenFactor ?? 1);
       current.speedFactor = Math.min(current.speedFactor, params.speedFactor ?? 1);
       current.sightM = Math.min(current.sightM, params.sightM ?? Number.POSITIVE_INFINITY);
+      current.paceFactor = Math.min(current.paceFactor, params.paceFactor ?? 1);
     }
     return true;
   }
@@ -226,6 +238,11 @@ export class StatusEffects<Id extends string = StatusId> {
   /** Multiplier on all damage taken: bleeding and any later vulnerability. */
   get damageTakenFactor(): number {
     return this.product((i) => i.damageTakenFactor ** i.stacks);
+  }
+
+  /** Multiplier on how fast attacks and casts run. */
+  get paceFactor(): number {
+    return this.product((i) => i.paceFactor);
   }
 
   get speedFactor(): number {

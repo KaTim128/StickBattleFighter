@@ -18,6 +18,7 @@ import { believe, figureOf, type Illusion, type IllusionSnap } from '../../abili
 import { applyLoadout, equippedIds, type Loadout, randomLoadout } from '../../abilities/loadout';
 import { PYLON_LEAVE_S, type Pylon } from '../../abilities/pylon-world';
 import { renameRifts } from '../../abilities/rift-world';
+import { isLure, parseShadeId, renameShades, type ShadeView } from '../../abilities/shade-world';
 import { renameSeals } from '../../abilities/soul-seal-world';
 import { renameWitch } from '../../abilities/witch-world';
 import { AI_LEAD_S, aimPoint, type BrainView, FighterBrain, type Hazard } from '../../ai/fighter-brain';
@@ -259,6 +260,10 @@ export interface PlayerState {
   darkS: number;
   /** How far the player can see in that darkness, metres (Infinity when not in the dark). */
   sightM: number;
+  /** Zanei's veil over the eyes (seconds left, and how it was cast) and the gloom of his zone or realm (seconds left). */
+  veilS: number;
+  veil: { readonly blackS: number; readonly durationS: number };
+  gloomS: number;
   /** Seconds of the player's own Hunting Frenzy left, or while they stand in their own poison fog: night vision. */
   nightVisionS: number;
   /** Poison fog on the player (an enemy's Plague Bloom): above 0 while they stand in it. */
@@ -1254,6 +1259,15 @@ export class FightArenaScene implements ArenaScene {
         ...(f.caster && f.caster.cooldownTax > 1 ? { da: f.caster.cooldownTax } : {}),
         cs: f.combatant.timers,
         ...(f.combatant.downFacing === 'down' ? { fd: 1 as const } : {}),
+        ...(f.combatant.veilLeftS > 0
+          ? {
+              vl: [
+                Math.round(f.combatant.veilLeftS * 100) / 100,
+                f.combatant.veilOf.blackS,
+                f.combatant.veilOf.durationS,
+              ] as const,
+            }
+          : {}),
         ...wardSnap(f),
         ...this.spiritSnap(f),
         ...this.formSnap(f),
@@ -1282,6 +1296,13 @@ export class FightArenaScene implements ArenaScene {
       ...(this.abilities && this.abilities.world.witch.list.length > 0
         ? {
             witch: renameWitch(this.abilities.world.witch.view(), (id) => String(all.findIndex((f) => f.name === id))),
+          }
+        : {}),
+      ...(this.abilities && this.abilities.world.shades.list.length > 0
+        ? {
+            shades: renameShades(this.abilities.world.shades.view(), (id) =>
+              String(all.findIndex((f) => f.name === id)),
+            ),
           }
         : {}),
       ...(t
@@ -1557,6 +1578,7 @@ export class FightArenaScene implements ArenaScene {
       this.abilities.world.rift.remote = true;
       this.abilities.world.seals.remote = true;
       this.abilities.world.witch.remote = true;
+      this.abilities.world.shades.remote = true;
     }
     if (this.props) this.props.replica = true; // the server decides wrecks and explosions; this phone draws them when told
     // The countdown runs on the server's clock: combat unlocks here when it does there.
@@ -1596,9 +1618,11 @@ export class FightArenaScene implements ArenaScene {
       this.abilities.world.rift.list = renameRifts(view.rifts, (n) => seats[Number(n)]?.name ?? '');
       this.abilities.world.seals.list = renameSeals(view.seals, (n) => seats[Number(n)]?.name ?? '');
       this.abilities.world.witch.list = renameWitch(view.witch, (n) => seats[Number(n)]?.name ?? '');
+      this.abilities.world.shades.adopt(renameShades(view.shades, (n) => seats[Number(n)]?.name ?? ''));
     }
     const sinceSnapS = Math.max(0, view.timeS - this.lastSnapTimeS);
     if (view.fresh) this.lastSnapTimeS = view.timeS;
+    if (view.fresh) mine.combatant.adoptVeil(view.me.vl ?? null);
     if (view.fresh) mine.combatant.downFacing = view.me.fd ? 'down' : 'up';
     if (view.fresh && view.meStamina !== null) mine.combatant.ward?.adopt(view.me.wd ?? [1, 0, 0]);
     if (view.fresh) this.adoptSpirits(mine, view.me.sp ?? []);
@@ -2134,6 +2158,9 @@ export class FightArenaScene implements ArenaScene {
       splatS: f.combatant.inkSplatLeftS,
       darkS: f.combatant.darkLeftS,
       sightM: f.combatant.sightM,
+      veilS: f.combatant.veilLeftS,
+      veil: f.combatant.veilOf,
+      gloomS: f.combatant.gloomLeftS,
       nightVisionS: f.buff?.darkensFoes
         ? f.buff.leftS
         : // Vexoris is immune to his own fog and sees clearly through it, tinted green.
@@ -2547,6 +2574,8 @@ export class FightArenaScene implements ArenaScene {
       if (f.buff) {
         f.buff.leftS -= stepS;
         if (f.buff.healPerS && !f.combatant.isKo) f.combatant.heal(f.buff.healPerS * stepS); // Ability Studio: heal over time
+        if (f.buff.gloomsFoes && !f.combatant.isKo)
+          for (const o of this.fighters) if (o.team !== f.team) o.combatant.gloom(f.buff.gloomsFoes);
         if (f.buff.mendSpirits)
           for (const o of this.summons.standing(f))
             o.combatant.heal((o.combatant.stats.maxHp * f.buff.mendSpirits * stepS) / f.buff.durationS);
@@ -4361,13 +4390,27 @@ export class FightArenaScene implements ArenaScene {
    * computer-controlled fighter has picked.
    */
   private seenAt(viewer: FighterEntity, target: FighterEntity): readonly { x: number; y: number }[] {
-    const ill = this.abilities?.world.illusionOf(target.name);
+    const world = this.abilities?.world;
+    if (world && world.shades.list.length > 0 && viewer.team !== target.team) {
+      // Zanei's statue and feint pass for him: a person's aim finds them as it finds him, the computer's only the one it fell for.
+      if (!this.humanControlled(viewer)) return [this.lureFor(viewer, target) ?? target];
+      const lures = world.shades.list.filter((s) => s.casterId === target.name && isLure(s.kind) && s.goneS === null);
+      if (lures.length > 0) return [target, ...lures];
+    }
+    const ill = world?.illusionOf(target.name);
     if (!ill || !this.fooledBy(ill, viewer)) return [target];
     if (!this.humanControlled(viewer)) {
       const k = ill.believed.get(viewer.name)?.k ?? -1;
       return [figureOf(ill, k) ?? target];
     }
     return ill.found.includes(viewer.name) ? ill.figures : [target, ...ill.figures];
+  }
+
+  /** The statue or feint of `target`'s that this computer-controlled fighter takes for him, if it has fallen for one: the sharper it is, the less often. */
+  private lureFor(viewer: FighterEntity, target: FighterEntity): ShadeView | null {
+    const shades = this.abilities?.world.shades;
+    if (!shades || shades.list.length === 0 || viewer.team === target.team) return null;
+    return shades.takenFor(target.name, viewer.name, 0.8 - 0.5 * this.difficulty.castAwareness);
   }
 
   /** What a portal fighter's controller watches beyond the usual: his return portal, whether a move still carries him, and the other enemies. */
@@ -4415,7 +4458,9 @@ export class FightArenaScene implements ArenaScene {
     // Among an illusion's images the computer goes for the one it believes in, and moves as it sees that one move.
     const fooled = this.abilities?.world.illusionOf(p.name);
     const decoy =
-      fooled && this.fooledBy(fooled, f) ? figureOf(fooled, believe(fooled, f.name, this.rng, stepS)) : null;
+      fooled && this.fooledBy(fooled, f)
+        ? figureOf(fooled, believe(fooled, f.name, this.rng, stepS))
+        : this.lureFor(f, p);
     const at = decoy ?? p;
     this.followRoute(f, at, stepS);
     // Its own illusion standing, it swaps places now and then.
@@ -5176,7 +5221,7 @@ export class FightArenaScene implements ArenaScene {
     const cast = f.caster?.cast ?? null;
 
     // A frenzy buff plays the fighter's strikes faster (Hunting Frenzy: attack speed).
-    const ev = f.combo.update(stepS * finalAttackSpeed(f.buff, berserkOf(f)) * f.combatant.abilityPace, air);
+    const ev = f.combo.update(stepS * finalAttackSpeed(f.buff, berserkOf(f)) * f.combatant.pace, air);
     const attack = f.combo.attack;
     this.stepDoorway(f);
     const tuning = f.def.movement;
@@ -6221,6 +6266,16 @@ export class FightArenaScene implements ArenaScene {
         reachedFighter = true;
       }
     }
+
+    // Nor do Zanei's statue, feint or clones outlast an enemy's blow.
+    const shades = this.abilities?.world.shades;
+    if (shades && shades.list.length > 0)
+      for (const s of [...shades.targets(this.abilities!.fighters())]) {
+        if (s.team === attacker.team || !blowTouches(capsule, a, s.x, s.y, s.radiusM)) continue;
+        const shade = parseShadeId(s.id);
+        if (shade) shades.strike(shade.k, attacker.name, this.abilities!);
+        reachedFighter = true;
+      }
 
     for (const target of this.fighters) {
       if (target.team === attacker.team || !target.body || target.combatant.isKo) continue;

@@ -1,5 +1,6 @@
 import type { WebGLRenderer } from 'pixi.js';
 import type { AbilityHudState } from '../abilities/ability-caster';
+import { kitAbilities } from '../abilities/ability-def';
 import { abilityText } from '../abilities/ability-text';
 import { ABILITY_KITS } from '../abilities/kits';
 import { applyLoadout, loadoutAfterSwap } from '../abilities/loadout';
@@ -85,6 +86,7 @@ import { FightIntro } from '../interface/fight-intro';
 import { FighterControlsPanel } from '../interface/fighter-controls';
 import { fighterSheet } from '../interface/fighter-sheet';
 import { FrontEnd } from '../interface/front-end';
+import { GloomVeil, gloomLook } from '../interface/gloom-veil';
 import { IllusionVeil } from '../interface/illusion-veil';
 import { keepLandscape, showHomeScreenHint } from '../interface/landscape';
 import { LoadoutEditor } from '../interface/loadout-editor';
@@ -519,6 +521,8 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
   const timeStopVeil = new TimeStopVeil(document.body);
   const illusionVeil = new IllusionVeil(document.body, container);
   const visionVeil = new VisionVeil(document.body);
+  const gloomVeil = new GloomVeil(document.body);
+  let gloomMs = 0;
   const aimHint = new AimHint(document.body);
   const fightIntro = new FightIntro(document.body);
   /**
@@ -1111,6 +1115,19 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
               : null;
           const r = at && edge ? Math.hypot(edge.x - at.x, edge.y - at.y) : 0;
           visionVeil.update(p.darkS, at, r, p.nightVisionS);
+          // Zanei's darkness: dim and blurred, clearest round the player's own fighter.
+          const look = gloomLook(p);
+          const mid = look.blur > 0 ? scene.worldToScreen(p.x, p.y, 0.9) : null;
+          const rim = mid ? scene.worldToScreen(p.x + 1.4, p.y - 1.4, 0.9) : null;
+          const nowMs = performance.now();
+          gloomVeil.update(
+            look,
+            mid,
+            mid && rim ? rim.x - mid.x : 0,
+            touchDevice,
+            Math.min(0.1, (nowMs - gloomMs) / 1000),
+          );
+          gloomMs = nowMs;
           // Poison fog: the same circle of sight, but a green haze instead of black.
           const fogAt =
             p.fogS > 0 && Number.isFinite(p.sightM) && scene.match?.spectate !== true
@@ -1666,16 +1683,14 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
         out.push({ key: `line:${f.id}-${kind}:desc`, label, category: 'Lines', group: f.displayName, fallback: '' });
       const kit = loadCharacter(f.id, tunedLibrary()).def.abilities;
       if (!kit) continue;
-      for (const def of [kit.a1, kit.a2, kit.a3, kit.a4, kit.a5, kit.ult]) {
-        if (def)
-          out.push({
-            key: `ability:${def.id}:desc`,
-            label: def.name,
-            category: 'Abilities',
-            group: f.displayName,
-            fallback: def.description ?? '',
-          });
-      }
+      for (const def of kitAbilities(kit))
+        out.push({
+          key: `ability:${def.id}:desc`,
+          label: def.name,
+          category: 'Abilities',
+          group: f.displayName,
+          fallback: def.description ?? '',
+        });
     }
     // World notes (plan Phase 6): places and the arena's story; empty until written.
     for (const a of MENU_ARENAS)
@@ -1885,11 +1900,11 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       return fighterSheet(def, touchDevice ? 'touch' : 'desktop', settings.bindings, loadoutStore.get(playerName, id));
     },
     customize,
-    swapAbility: (id, slot) => {
+    swapAbility: (id, slot, spareId) => {
       const kit = loadCharacter(id, tunedLibrary()).def.abilities;
       if (!kit) return;
       const now = applyLoadout(kit, loadoutStore.get(playerName, id));
-      loadoutStore.set(playerName, id, loadoutAfterSwap(now, slot));
+      loadoutStore.set(playerName, id, loadoutAfterSwap(now, slot, spareId));
     },
     playerName: () => playerName,
     saveName: (raw) => {

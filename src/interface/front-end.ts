@@ -174,8 +174,8 @@ export interface FrontEndOptions {
   readonly initial: Omit<TournamentSetup, 'size'>;
   presentation(fighterId: string): FighterPresentation | undefined;
   sheetFor(fighterId: string): FighterSheet | null;
-  /** Put the fighter's alternative ability on the button `slot` (the ability there goes to the bench, master plan B14). */
-  swapAbility(fighterId: string, slot: NormalSlot): void;
+  /** Put one of the fighter's spare abilities on the button `slot` (the ability there goes to the bench, master plan B14). */
+  swapAbility(fighterId: string, slot: NormalSlot, spareId: string): void;
   /** Open the Customize Abilities panel for a fighter; `onDone` once something was kept. */
   customize(fighterId: string, onDone: () => void): void;
   /** Before the online lobby opens (owner, 03/12/2026): resolves true when this page is the newest build; false when it is updating itself instead. */
@@ -1181,9 +1181,9 @@ export class FrontEnd {
   /**
    * The fighter's abilities on the select screen (master plan B14, owner 18/11/2026): a short row for
    * each (picture, name, key); the numbers and the how-to open on a board only when it is clicked, and
-   * the board closes again. The four equipped abilities and the ultimate come first, then the one on
-   * the bench as an available alternative (never locked). Any equipped ability can be swapped for the
-   * alternative, with its Swap button or by dragging the two onto each other.
+   * the board closes again. The four equipped abilities and the ultimate come first, then those on
+   * the bench as available alternatives (never locked). Any equipped ability can be swapped for an
+   * alternative, with its Swap button (which asks for which, when there are several) or by dragging the two onto each other.
    */
   private buildAbilityList(fighterId: string, sheet: FighterSheet): HTMLElement {
     const list = el('div', 'fe-abilities');
@@ -1225,9 +1225,10 @@ export class FrontEnd {
     };
 
     const normal = sheet.abilities.filter((a) => a.slot !== 'combo' && a.slot !== 'heavy');
-    const alternative = normal.find((a) => a.alternative);
-    const swapSlot = (slot: NormalSlot) => {
-      this.o.swapAbility(fighterId, slot);
+    const spares = normal.filter((a) => a.alternative);
+    const alternative = spares[0];
+    const swapSlot = (slot: NormalSlot, spare: SheetAbility) => {
+      this.o.swapAbility(fighterId, slot, spare.id);
       this.show('select');
     };
     let dragging: SheetAbility | null = null;
@@ -1263,8 +1264,12 @@ export class FrontEnd {
         // Swap is offered on every equipped ability, so the player chooses which one gives way; on the
         // alternative it points the player at them.
         if (isNormal) {
-          const btn = button('fe-ab-swap', 'Swap', () => swapSlot(a.slot as NormalSlot));
-          btn.title = `Swap ${a.name} for ${alternative.name}`;
+          const btn = button('fe-ab-swap', 'Swap', () =>
+            spares.length > 1
+              ? this.o.customize(fighterId, () => this.show('select'))
+              : swapSlot(a.slot as NormalSlot, alternative),
+          );
+          btn.title = `Swap ${a.name} for ${spares.length > 1 ? 'another ability' : alternative.name}`;
           btn.setAttribute('aria-label', btn.title);
           btn.dataset.swap = a.slot;
           row.append(btn);
@@ -1287,7 +1292,8 @@ export class FrontEnd {
         row.addEventListener('drop', (e) => {
           e.preventDefault();
           if (!dragging || Boolean(dragging.alternative) === Boolean(a.alternative)) return;
-          swapSlot((a.alternative ? dragging.slot : a.slot) as NormalSlot);
+          const [spare, slot] = a.alternative ? [a, dragging.slot] : [dragging, a.slot];
+          swapSlot(slot as NormalSlot, spare);
         });
       }
       list.append(row);

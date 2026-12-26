@@ -8,9 +8,12 @@ import {
   type Burn,
   type Delivery,
   finisherFactor,
+  type GloomSpec,
   leapForm,
+  type SubstitutionDelivery,
   type SummonSpec,
   type TossDelivery,
+  type VeilSpec,
 } from '../../abilities/ability-def';
 import {
   type AbilityFx,
@@ -22,6 +25,7 @@ import {
 import type { FloorShape } from '../../abilities/beast-arrival';
 import { berserkOf } from '../../abilities/berserk';
 import { parseImageId } from '../../abilities/illusion';
+import { parseShadeId } from '../../abilities/shade-world';
 import { widened } from '../../abilities/widened';
 import { finalMaxSpeedMps } from '../../characters/final-stats';
 import type { FallFacing } from '../../combat/combatant';
@@ -87,6 +91,8 @@ const MOVEMENT_DELIVERIES: ReadonlySet<string> = new Set([
   'assault',
   'judgement',
   'shadowStep',
+  'shadowRush',
+  'substitution',
 ]);
 
 /** Anatomical Precision's edge: how much more `attacker` does to a `target` whose abilities are locked or slowed to recover, or who is slowed. */
@@ -413,7 +419,7 @@ export class SceneAbilities implements AbilityHost {
       f.thrownCatchS = CATCH_SHOW_S;
     }
     caster.setFree(f.name === this.freeFighter);
-    const ev = caster.update(stepS * f.combatant.abilityPace, this.world.driving(f.name), ongoing);
+    const ev = caster.update(stepS * f.combatant.pace, this.world.driving(f.name), ongoing);
     if (ev.released) {
       const def = ev.released;
       if (def.delivery.type === 'projectile' && def.delivery.roll)
@@ -423,6 +429,9 @@ export class SceneAbilities implements AbilityHost {
       // Sky Reposition: out of reach while it springs away, and no longer.
       if (def.delivery.type === 'beastMove' && def.delivery.hop)
         f.combatant.grantInvulnerability(def.delivery.windupS + def.delivery.hop.safeS);
+      if (def.delivery.type === 'shadowRush')
+        f.combatant.grantInvulnerability((def.delivery.distanceM + def.delivery.pastM) / def.delivery.speedMps); // no body to strike while he is a stream of darkness
+      if (def.delivery.type === 'substitution') f.combatant.grantInvulnerability(def.delivery.evadeS);
       if (def.delivery.type === 'shadowStep') f.combatant.grantInvulnerability(def.delivery.evadeS); // slips under blows for the dash only
       if (def.delivery.type === 'judgement')
         f.combatant.grantInvulnerability(
@@ -593,14 +602,18 @@ export class SceneAbilities implements AbilityHost {
       feetM: f.hop.heightM,
       ...bodyOnFloor(f),
     }));
-    return this.world.illusions.length === 0 ? real : [...real, ...this.world.imageTargets(real)];
+    const { illusions, shades } = this.world;
+    if (illusions.length === 0 && shades.list.length === 0) return real;
+    return [...real, ...this.world.imageTargets(real), ...shades.targets(real)];
   }
 
   sees(casterId: string, targetId: string): boolean {
     const f = this.byName(casterId);
-    const o = this.byName(parseImageId(targetId)?.casterId ?? targetId);
+    const shade = parseShadeId(targetId);
+    const o = this.byName((parseImageId(targetId) ?? shade)?.casterId ?? targetId);
     if (!f || !o) return false;
-    const gap = Math.hypot(o.x - f.x, o.y - f.y);
+    const at = this.world.shades.list.find((s) => s.id === shade?.k) ?? o;
+    const gap = Math.hypot(at.x - f.x, at.y - f.y);
     // Disappearing Act: someone who has vanished is only found from very close.
     if (o.buff?.invisible && gap > INVISIBLE_TELL_M) return false;
     return !f.combatant.blinded && gap <= f.combatant.sightM;
@@ -839,6 +852,24 @@ export class SceneAbilities implements AbilityHost {
     if (!t || t.combatant.isKo) return;
     t.combatant.fog(fog.chipDps, fog.speedFactor, fog.sightM);
     if (fog.stack) t.combatant.poison(1);
+  }
+
+  shroud(targetId: string, veil: VeilSpec): void {
+    this.byName(targetId)?.combatant.shroud(veil);
+  }
+
+  gloom(targetId: string, gloom: GloomSpec): void {
+    this.byName(targetId)?.combatant.gloom(gloom);
+  }
+
+  quicken(casterId: string, speedFactor: number): void {
+    this.byName(casterId)?.combatant.quicken(speedFactor);
+  }
+
+  shaken(targetId: string, how: SubstitutionDelivery['shaken']): void {
+    const c = this.byName(targetId)?.combatant;
+    c?.slow(how.slowS, how.speedFactor);
+    c?.disrupt(how.disruptS);
   }
 
   teleport(casterId: string, to: Vec2): Vec2 | null {
@@ -1298,6 +1329,8 @@ const NOT_AN_ATTACK: ReadonlySet<Delivery['type']> = new Set([
   'masterpiece',
   'cloud',
   'illusion',
+  'shadowZone',
+  'shadowStorm',
 ]);
 
 /** Is this caster's ultimate being performed or still striking? */

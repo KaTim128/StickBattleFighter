@@ -37,6 +37,7 @@ const SETUPS: ReadonlySet<Delivery['type']> = new Set([
   'parry',
   'shift',
   'unshift',
+  'shadowZone',
 ]);
 const ANSWERS: ReadonlySet<Delivery['type']> = new Set([
   'parry',
@@ -50,6 +51,7 @@ const ANSWERS: ReadonlySet<Delivery['type']> = new Set([
   'riftMirror',
   'riftHome',
   'riftEmerge',
+  'substitution',
 ]);
 /** How much of a channel must run before it was worth starting, seconds. */
 const CHANNEL_WORTH_S = 0.8;

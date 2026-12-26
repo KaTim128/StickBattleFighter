@@ -1,3 +1,4 @@
+import { kitAbilities } from '../abilities/ability-def';
 import { ABILITY_KITS } from '../abilities/kits';
 import { FINISHER_SOUNDS, FINISHERS } from '../data/finishers/finishers';
 import { soundIds } from './sound-board';
@@ -41,12 +42,7 @@ export function soundCatalogue(): SoundGroup[] {
   for (const [kitId, kit] of Object.entries(ABILITY_KITS)) {
     const rows = new Map<string, string[]>();
     const defs = [
-      kit.a1,
-      kit.a2,
-      kit.a3,
-      kit.a4,
-      kit.a5,
-      kit.ult,
+      ...kitAbilities(kit),
       kit.finisher,
       kit.batKit?.a1,
       kit.batKit?.a2,

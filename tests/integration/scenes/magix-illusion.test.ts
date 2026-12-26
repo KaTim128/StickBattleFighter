@@ -260,6 +260,7 @@ describe('the illusion of Grand Illusion', () => {
       rifts: [],
       seals: [],
       witch: [],
+      shades: [],
       timeS: 1,
       props: [],
       broken: null,

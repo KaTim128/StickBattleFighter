@@ -60,6 +60,9 @@ const SLOT_NAME: Readonly<Record<string, string>> = {
   a3: 'Ability 3',
   a4: 'Ability 4',
   a5: 'Ability 5',
+  a6: 'Ability 6',
+  a7: 'Ability 7',
+  a8: 'Ability 8',
 };
 
 export function buildSearchIndex(inputs: SearchInputs): SearchEntry[] {

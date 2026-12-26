@@ -136,6 +136,9 @@ export const SHRUG_S = 0.4;
 /** How long a released grip leaves its victim catching themselves, seconds. */
 const HOLD_RELEASE_S = 0.15;
 
+/** How far a fighter can make anything out through Zanei's veil, metres (the computer; a person has the blur itself). */
+const VEILED_SIGHT_M = 3;
+
 export class Combatant {
   hp: number;
   stamina: number;
@@ -790,6 +793,49 @@ export class Combatant {
   fog(chipDps: number, speedFactor: number, sightM: number): void {
     if (this.koAgeS >= 0) return;
     this.status.apply('fog', 0.35, { dps: chipDps, speedFactor, sightM });
+  }
+
+  /** Its sight is taken in stages (Zanei): nearly black for `blackS`, then a blur that clears by `durationS`. A longer one replaces a shorter one. */
+  shroud(veil: { readonly blackS: number; readonly durationS: number }): void {
+    if (this.koAgeS >= 0 || veil.durationS <= this.veilLeftS) return;
+    this.veilOf = veil;
+    this.status.apply('veil', veil.durationS, { sightM: VEILED_SIGHT_M });
+  }
+
+  /** The veil running, as it was cast (presentation: how dark and how blurred the view is by now). */
+  veilOf: { readonly blackS: number; readonly durationS: number } = { blackS: 0, durationS: 0 };
+
+  get veilLeftS(): number {
+    return this.status.leftS('veil');
+  }
+
+  /** Online: the veil as the server has it (null: none). */
+  adoptVeil(v: readonly [leftS: number, blackS: number, durationS: number] | null): void {
+    this.status.clear('veil');
+    if (!v || this.koAgeS >= 0) return;
+    this.veilOf = { blackS: v[1], durationS: v[2] };
+    this.status.apply('veil', v[0], { sightM: VEILED_SIGHT_M });
+  }
+
+  /** Thick darkness round it (Zanei): renewed every step it is in it, so it ends a moment after. */
+  gloom(g: { readonly sightM: number; readonly speedFactor: number; readonly paceFactor: number }): void {
+    if (this.koAgeS >= 0) return;
+    this.status.apply('gloom', 0.3, g);
+  }
+
+  get gloomLeftS(): number {
+    return this.status.leftS('gloom');
+  }
+
+  /** At home in his own darkness: quicker on his feet, renewed the same way. */
+  quicken(speedFactor: number): void {
+    if (this.koAgeS >= 0) return;
+    this.status.apply('umbra', 0.3, { speedFactor });
+  }
+
+  /** How fast its attacks and casts run right now. */
+  get pace(): number {
+    return this.abilityPace * this.status.paceFactor;
   }
 
   /** Electrical damage this fighter has dealt this match (Voltar's stun-chance stages, spec 5.6) and the target-side chain protection. */

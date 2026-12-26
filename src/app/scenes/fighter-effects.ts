@@ -1,3 +1,4 @@
+import { kitAbilities } from '../../abilities/ability-def';
 import type { AbilityWorld } from '../../abilities/ability-world';
 import type { StatusId } from '../../combat/status-effects';
 import type { HudEffect } from '../../interface/effect-list';
@@ -87,7 +88,7 @@ export function fighterEffects(f: FighterEntity, world: AbilityWorld | null): Hu
   }
   if (b) {
     const kit = caster?.kit;
-    const source = kit && [kit.a1, kit.a2, kit.a3, kit.a4, kit.a5, kit.ult].find((a) => a?.id === f.buffSourceId);
+    const source = kit && kitAbilities(kit).find((a) => a.id === f.buffSourceId);
     const faster = b.speedFactor > 1.001 ? `speed ${percent(b.speedFactor)}` : '';
     const tougher = b.damageTakenFactor < 0.999 ? `damage taken ${percent(b.damageTakenFactor)}` : '';
     // An animal's form ends by its own clock, not the buff's (the buff only has to outlast it).

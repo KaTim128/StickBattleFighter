@@ -7,14 +7,17 @@ import {
   type Burn,
   beamRampFactor,
   type CloudSpec,
+  type GloomSpec,
   leapForm,
   type MagicLook,
   payloadAt,
   type SpinDelivery,
   type StrikeDelivery,
+  type SubstitutionDelivery,
   type SummonSpec,
   type TeleportDelivery,
   type TossDelivery,
+  type VeilSpec,
 } from './ability-def';
 import type { FloorShape } from './beast-arrival';
 import { BeastWorld } from './beast-world';
@@ -38,6 +41,7 @@ import { InkWorld } from './ink-world';
 import { MagixWorld } from './magix-world';
 import { PylonWorld } from './pylon-world';
 import { RiftWorld } from './rift-world';
+import { parseShadeId, type ShadeView, ShadeWorld } from './shade-world';
 import { SoulSealWorld } from './soul-seal-world';
 import { SoundWorld } from './sound-world';
 import { StoneWorld } from './stone-world';
@@ -279,6 +283,11 @@ export interface AbilityHost {
    * the one time it earns a stack of poison. Optional.
    */
   fogFighter?(targetId: string, fog: { sightM: number; speedFactor: number; chipDps: number; stack: boolean }): void;
+  /** Zanei's darkness: sight taken in stages, the gloom he stands an enemy in, a scrambled step, and his own quickness in the dark. Optional. */
+  shroud?(targetId: string, veil: VeilSpec): void;
+  gloom?(targetId: string, gloom: GloomSpec): void;
+  shaken?(targetId: string, how: SubstitutionDelivery['shaken']): void;
+  quicken?(casterId: string, speedFactor: number): void;
   emit(fx: AbilityFx): void;
 }
 
@@ -1011,6 +1020,13 @@ export class AbilityWorld {
     (f, casterId, host) => this.friendly(f, casterId, host),
     (h, c, t, pl, dir, flash, id, def) => this.hit(h, c, t, pl, dir, flash, id, def),
   );
+  /** Zanei's statue, feint, clones, tornadoes, zone, spikes and rush. */
+  readonly shades = new ShadeWorld(
+    (c, at, r, h) => this.nearestEnemy(c, at, r, h),
+    (f, casterId, host) => this.friendly(f, casterId, host),
+    (h, c, t, pl, dir, flash, id, def) => this.hit(h, c, t, pl, dir, flash, id, def),
+    () => this.rng(),
+  );
   /** Riftwalker's portals. */
   /** Mimic's animal forms. */
   readonly beast = new BeastWorld(
@@ -1319,6 +1335,7 @@ export class AbilityWorld {
     for (const id of this.crystalWalls.runningIds(casterId)) ids.add(id);
     for (const id of this.water.runningIds(casterId)) ids.add(id);
     for (const id of this.witch.runningIds(casterId)) ids.add(id);
+    for (const id of this.shades.runningIds(casterId)) ids.add(id);
     const sounding = this.sound.runningId(casterId);
     if (sounding) ids.add(sounding);
     for (const id of this.rift.runningIds(casterId)) ids.add(id);
@@ -1402,6 +1419,8 @@ export class AbilityWorld {
     if (rift) return rift;
     const beast = this.beast.driving(casterId);
     if (beast) return beast;
+    const rush = this.shades.rushing(casterId);
+    if (rush) return (rush as ShadeView & { readonly def?: AbilityDef }).def ?? null;
     // A beam holds its caster's cast open while it pours, so a hit can still end it (B4).
     const beam = this.beams.find((b) => b.casterId === casterId);
     if (beam) return beam.def;
@@ -2265,6 +2284,15 @@ export class AbilityWorld {
         this.seals.open(casterId, def, d, foe ? { x: foe.x, y: foe.y } : ahead, foe?.id ?? null, host);
         break;
       }
+      case 'shadowRush':
+      case 'shadowZone':
+      case 'shadowStorm':
+      case 'substitution':
+      case 'shadowDuet':
+      case 'shadowFeint':
+      case 'impale':
+        this.shades.release(casterId, def, aim, host);
+        break;
       case 'eclipse':
         this.witch.eclipse(casterId, def, d, host);
         break;
@@ -2695,6 +2723,7 @@ export class AbilityWorld {
     this.rift.cancel(casterId);
     this.sound.clearOf(casterId, false);
     this.witch.clearOf(casterId, host);
+    this.shades.cancel(casterId, host);
     this.beast.abort(casterId, host);
     for (let i = this.strikes.length - 1; i >= 0; i--)
       if (this.strikes[i]!.casterId === casterId) this.strikes.splice(i, 1);
@@ -2821,6 +2850,7 @@ export class AbilityWorld {
     this.water.clearOf(casterId);
     this.sound.clearOf(casterId, true);
     this.witch.clearOf(casterId, host);
+    this.shades.clearOf(casterId);
     this.seals.clearOf(casterId);
     this.rift.clearOf(casterId);
     if (host) this.beast.end(casterId, host);
@@ -2878,6 +2908,7 @@ export class AbilityWorld {
     this.water.update(dtS, host);
     this.sound.update(dtS, host);
     this.witch.update(dtS, host);
+    this.shades.update(dtS, host);
     this.seals.update(dtS, host);
     this.rift.update(dtS, host);
     this.beast.update(dtS, host);
@@ -3356,6 +3387,13 @@ export class AbilityWorld {
       return true;
     if (f.id === casterId) return true;
     // A false image is there only for the caster's enemies.
+    const shade = parseShadeId(f.id);
+    if (shade) {
+      if (shade.casterId === casterId) return true;
+      const all = host.fighters();
+      const team = all.find((o) => o.id === shade.casterId)?.team;
+      return team !== undefined && all.find((o) => o.id === casterId)?.team === team;
+    }
     const image = parseImageId(f.id);
     if (image) {
       const ill = this.illusionOf(image.casterId);
@@ -3377,6 +3415,11 @@ export class AbilityWorld {
     abilityId?: string,
     def?: AbilityDef,
   ): boolean {
+    const shade = parseShadeId(targetId);
+    if (shade) {
+      this.shades.strike(shade.k, casterId, host);
+      return false;
+    }
     // A blow on a false image only dispels it: nothing is hurt, and nothing that follows a landed hit happens.
     const image = parseImageId(targetId);
     if (image) {

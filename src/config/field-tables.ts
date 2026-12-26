@@ -1,3 +1,4 @@
+import { KIT_SLOTS } from '../abilities/ability-def';
 import type { OverrideSlot } from '../characters/overrides';
 import { BRAIN_PATHS, brainLimit } from '../data/ai/brains';
 
@@ -7,14 +8,17 @@ import { BRAIN_PATHS, brainLimit } from '../data/ai/brains';
  * Each row is `[path, label, min, max, step]`.
  */
 
-/** Every ability the settings can edit, in screen order: the four equipped abilities, the alternate fifth, then the ultimate. */
-export const ABILITY_SLOTS: readonly OverrideSlot[] = ['a1', 'a2', 'a3', 'a4', 'a5', 'ult'];
+/** Every ability the settings can edit, in screen order: the four equipped abilities, the ones on the bench, then the ultimate. */
+export const ABILITY_SLOTS: readonly OverrideSlot[] = KIT_SLOTS;
 export const SLOT_TITLE: Readonly<Record<OverrideSlot, string>> = {
   a1: 'Ability 1',
   a2: 'Ability 2',
   a3: 'Ability 3',
   a4: 'Ability 4',
   a5: 'Ability 5',
+  a6: 'Ability 6',
+  a7: 'Ability 7',
+  a8: 'Ability 8',
   ult: 'Ultimate',
 };
 

@@ -1,4 +1,4 @@
-import type { AbilityKit } from '../abilities/ability-def';
+import { type AbilityKit, SPARE_SLOTS } from '../abilities/ability-def';
 
 /**
  * The directories of Game Configuration (owner, 13/12/2026): one searchable list of every fighter and every ability, so finding one takes a word and a click instead of opening
@@ -43,7 +43,17 @@ export interface AbilityRow {
   readonly knocksDown: boolean;
 }
 
-const SLOT_LABEL: Readonly<Record<string, string>> = { a1: 'A1', a2: 'A2', a3: 'A3', a4: 'A4', a5: 'A5', ult: 'ULT' };
+const SLOT_LABEL: Readonly<Record<string, string>> = {
+  a1: 'A1',
+  a2: 'A2',
+  a3: 'A3',
+  a4: 'A4',
+  a5: 'A5',
+  a6: 'A6',
+  a7: 'A7',
+  a8: 'A8',
+  ult: 'ULT',
+};
 
 export function abilityRows(fighters: readonly DirectoryFighter[]): AbilityRow[] {
   const out: AbilityRow[] = [];
@@ -55,7 +65,7 @@ export function abilityRows(fighters: readonly DirectoryFighter[]): AbilityRow[]
         fighterName: f.name,
         slot,
         slotLabel: SLOT_LABEL[slot]!,
-        kind: slot === 'ult' ? 'ultimate' : slot === 'a5' ? 'alternate' : 'ability',
+        kind: slot === 'ult' ? 'ultimate' : (SPARE_SLOTS as readonly string[]).includes(slot) ? 'alternate' : 'ability',
         name: def.name,
         description: def.description ?? '',
         cooldownS: def.cooldownS,

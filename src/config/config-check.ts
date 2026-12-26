@@ -1,6 +1,7 @@
+import { KIT_SLOTS } from '../abilities/ability-def';
 import { ABILITY_KITS } from '../abilities/kits';
 import { BUILT_IN_LIBRARY } from '../characters/library';
-import { kitWithOverrides, type OverrideSlot, withOverrides } from '../characters/overrides';
+import { kitWithOverrides, withOverrides } from '../characters/overrides';
 import { allPlayableFighters, playableFighters } from '../characters/roster';
 import type { CharacterLibrary } from '../characters/schema';
 import { ARENA_SHOWN } from '../data/arenas/arena-flags';
@@ -12,7 +13,6 @@ import { SETTINGS_BY_ID, throwTuningWith } from './settings-registry';
 
 /** The limit `kitWithOverrides` puts on an edited ability number (anything outside it is silently ignored there, so it is refused here). */
 const ABILITY_NUMBER_LIMIT = 10_000;
-const SLOTS: readonly OverrideSlot[] = ['a1', 'a2', 'a3', 'a4', 'a5', 'ult'];
 
 /** The fighters every game needs: the tutorial is Inferno's, and a fight needs an opponent to pick (Phase 3, 06/12/2026). */
 const REQUIRED_FIGHTER = TUTORIAL_FIGHTER;
@@ -53,7 +53,7 @@ export function checkConfig(c: GameConfig): string[] {
     const kit = kitId ? ABILITY_KITS[kitId] : undefined;
     if (!kit) continue;
     const tried = kitWithOverrides(id, kit, { [id]: o });
-    for (const slot of SLOTS) {
+    for (const slot of KIT_SLOTS) {
       const burn = tried[slot]?.payload.burn;
       if (burn && (!(burn.dps > 0) || !(burn.durationS > 0)) && (burn.dps > 0 || burn.durationS > 0))
         errors.push(`${id}: ${slot} burn needs both damage per second and a duration.`);

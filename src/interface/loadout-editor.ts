@@ -1,5 +1,5 @@
 import type { AbilityKit } from '../abilities/ability-def';
-import { applyLoadout, DEFAULT_LOADOUT, equippedIds, type Loadout, NORMAL_SLOTS } from '../abilities/loadout';
+import { applyLoadout, benched, DEFAULT_LOADOUT, equippedIds, type Loadout, NORMAL_SLOTS } from '../abilities/loadout';
 import { abilityIcon } from './ability-icons';
 import type { SheetAbility } from './fighter-sheet';
 
@@ -13,10 +13,10 @@ export interface LoadoutFighter {
   sheet(loadout: Loadout): readonly SheetAbility[];
 }
 
-/** The four buttons and the reserve after the abilities on places `a` and `b` (0 to 4, 4 = the reserve) change places. */
+/** The four buttons and the reserve after the abilities on places `a` and `b` (0 to 3 the buttons, 4 onwards the reserve) change places. */
 export function exchanged(kit: AbilityKit, loadout: Loadout, a: number, b: number): Loadout {
   const now = applyLoadout(kit, loadout);
-  const ids = [...equippedIds(now), ...(now.a5 ? [now.a5.id] : [])];
+  const ids = [...equippedIds(now), ...benched(now).map((a) => a.id)];
   const [x, y] = [ids[a], ids[b]];
   if (x === undefined || y === undefined) return loadout;
   ids[a] = y;
@@ -25,7 +25,7 @@ export function exchanged(kit: AbilityKit, loadout: Loadout, a: number, b: numbe
 }
 
 /**
- * Customize Abilities (owner, 25/12/2026, Open Zone): the fighter's five abilities, four on their buttons and one in reserve, and its ultimate, which is
+ * Customize Abilities (owner, 25/12/2026, Open Zone): the fighter's abilities, four on their buttons and the rest in reserve, and its ultimate, which is
  * always on. Tap one ability, then another, and they change places. Done keeps it for this fighter; Cancel or the close button changes nothing.
  */
 export class LoadoutEditor {
@@ -108,7 +108,10 @@ export class LoadoutEditor {
     const f = this.fighter;
     if (!f) return;
     const sheet = f.sheet(this.draft);
-    const five = [...NORMAL_SLOTS, 'alt'].flatMap((slot) => sheet.find((a) => a.slot === slot) ?? []);
+    const own = [
+      ...NORMAL_SLOTS.flatMap((slot) => sheet.find((a) => a.slot === slot) ?? []),
+      ...sheet.filter((a) => a.alternative),
+    ];
     const ult = sheet.find((a) => a.slot === 'ult');
     const about = this.root.querySelector('.lo-about')!;
     const tile = (a: SheetAbility, place: number | null): HTMLButtonElement => {
@@ -146,7 +149,7 @@ export class LoadoutEditor {
     };
     this.root
       .querySelector('.lo-slots')!
-      .replaceChildren(...five.map((a, i) => tile(a, i)), ...(ult ? [tile(ult, null)] : []));
+      .replaceChildren(...own.map((a, i) => tile(a, i)), ...(ult ? [tile(ult, null)] : []));
     this.root.querySelector('.lo-hint')!.textContent =
       this.held === null ? 'Tap an ability, then tap where it should go.' : 'Now tap the one it changes places with.';
   }

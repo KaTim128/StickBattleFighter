@@ -261,6 +261,19 @@
         transition: opacity 0.25s linear;
       }
       .fog-veil.on { display: block; }
+      /* Zanei's darkness (owner, 23/12/2026): the arena blurs and sinks into violet-black, clearest round the player's own fighter. */
+      .gloom-veil {
+        position: fixed; inset: 0; pointer-events: none; z-index: 5; display: none;
+        --hole: calc(1 - max(0, var(--dark, 0) - 0.55) * -2.2 - 1);
+        backdrop-filter: blur(var(--blur, 0)) saturate(0.7);
+        background:
+          radial-gradient(ellipse at 18% 24%, rgba(84, 58, 128, 0.16) 0, rgba(84, 58, 128, 0) 42%),
+          radial-gradient(ellipse at 84% 74%, rgba(70, 48, 116, 0.18) 0, rgba(70, 48, 116, 0) 46%),
+          rgba(7, 5, 13, var(--dark, 0));
+        -webkit-mask-image: radial-gradient(circle calc(var(--r, 90px) * 2.4) at var(--x, 50%) var(--y, 50%), rgba(0, 0, 0, calc(0.25 + var(--hole))) 0, rgba(0, 0, 0, calc(0.55 + var(--hole))) 45%, #000 100%);
+        mask-image: radial-gradient(circle calc(var(--r, 90px) * 2.4) at var(--x, 50%) var(--y, 50%), rgba(0, 0, 0, calc(0.25 + var(--hole))) 0, rgba(0, 0, 0, calc(0.55 + var(--hole))) 45%, #000 100%);
+      }
+      .gloom-veil.on { display: block; }
       /* Fire Beam on touch (owner, 12/11/2026): the joystick aims the beam while it pours. */
       body.aiming .joystick, .joystick.aiming { border-color: rgba(255, 140, 40, 0.95); box-shadow: 0 0 14px rgba(255, 110, 20, 0.6); }
       body.aiming .joystick::after, .joystick.aiming::after {

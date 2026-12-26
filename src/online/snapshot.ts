@@ -1,6 +1,7 @@
 import type { BeastSnap } from '../abilities/beast-world';
 import type { IllusionSnap } from '../abilities/illusion';
 import type { Rift } from '../abilities/rift-world';
+import type { ShadeView } from '../abilities/shade-world';
 import type { SoulSealView } from '../abilities/soul-seal-world';
 import type { WitchView } from '../abilities/witch-world';
 import type { PropSnap } from '../environment/arena-props';
@@ -38,6 +39,8 @@ export interface FighterSnap {
   readonly nu?: 1;
   /** Dead Arm: how many times longer its cooldowns now are; absent when untouched. */
   readonly da?: number;
+  /** Zanei's veil over its eyes: [seconds left, seconds of black, whole length]; absent when it sees. */
+  readonly vl?: readonly [number, number, number];
   /** The Spiritual Monk's barrier (`Ward.view`): layers, seconds until it stands again, seconds of reinforcement left. Absent while it is simply whole. */
   readonly wd?: readonly [number, number, number];
   /** His jade spirits standing: [which one, x, y, health, seconds left] each. Absent when there is none. */
@@ -66,6 +69,8 @@ export interface FightSnapshot {
   /** Necro's Soul Tether symbols, fighters named by seat number. */
   readonly seals?: readonly SoulSealView[];
   readonly witch?: readonly WitchView[];
+  /** Zanei's statue, feint, clones, tornadoes, zone and spikes, named the same way. */
+  readonly shades?: readonly ShadeView[];
   /** Riftwalker's portals under way (TD-383), fighters named by fight seat; absent when there is none. */
   readonly rift?: readonly Rift[];
   /**

@@ -2,6 +2,8 @@
  * The admin asset gallery and the Background Audio cards (owner, 23/12/2026). Putting a gallery file into a slot goes through that slot's own upload,
  * so limits, history and Public Save work exactly as for a fresh file, and the gallery keeps its copy.
  */
+import { KIT_SLOTS } from '../abilities/ability-def';
+import { ABILITY_KITS } from '../abilities/kits';
 import { type GalleryItem, type GalleryKind, gallery } from '../assets/gallery';
 import { IMAGE_SLOTS, images } from '../assets/image-store';
 import { ARENA_MUSIC_SLOT, arenaMusicSlot, BACKGROUND_SLOTS } from '../audio/background-music';
@@ -48,7 +50,7 @@ export function slotChoices(kind: GalleryKind): Choice[] {
   return [
     ...IMAGE_SLOTS.map((s) => ({ id: s.id, label: `${s.group}: ${s.label}` })),
     ...allPlayableFighters(BUILT_IN_LIBRARY).flatMap((f) =>
-      (['a1', 'a2', 'a3', 'a4', 'a5', 'ult'] as const).map((slot) => ({
+      KIT_SLOTS.filter((slot) => ABILITY_KITS[f.abilityKit ?? '']?.[slot]).map((slot) => ({
         id: abilityPictureSlot(f.id, slot),
         label: `${f.displayName}: ${slot === 'ult' ? 'ultimate' : `ability ${slot.slice(1)}`} picture`,
       })),

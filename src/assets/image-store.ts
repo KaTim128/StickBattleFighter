@@ -29,7 +29,7 @@ export const IMAGE_SLOTS: readonly ImageSlot[] = [
 ];
 
 /** One ability's own picture (set in that fighter's Move Config). */
-export const ABILITY_SLOT_RE = /^ability:[a-z0-9-]{1,40}:(a[1-5]|ult)$/;
+export const ABILITY_SLOT_RE = /^ability:[a-z0-9-]{1,40}:(a[1-8]|ult)$/;
 
 export const IMAGE_LIMITS = {
   /** Largest file accepted (owner decision 08/12/2026: about 1 MB per image). */

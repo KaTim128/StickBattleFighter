@@ -15,6 +15,13 @@ import type { BerserkTier } from './berserk';
 /** Four abilities and the ultimate (owner, 12/11/2026: a fourth ability on R for every fighter). */
 export type AbilitySlot = 'a1' | 'a2' | 'a3' | 'a4' | 'ult';
 export const ABILITY_SLOTS: readonly AbilitySlot[] = ['a1', 'a2', 'a3', 'a4', 'ult'];
+/** The places of a kit no button reaches: the abilities waiting on the bench. */
+export type SpareSlot = 'a5' | 'a6' | 'a7' | 'a8';
+export const SPARE_SLOTS: readonly SpareSlot[] = ['a5', 'a6', 'a7', 'a8'];
+/** Every place of a kit, in the order it is listed: the buttons, the bench, the ultimate. */
+export type KitSlot = AbilitySlot | SpareSlot;
+export const KIT_SLOTS: readonly KitSlot[] = ['a1', 'a2', 'a3', 'a4', ...SPARE_SLOTS, 'ult'];
+export const kitAbilities = (kit: AbilityKit): AbilityDef[] => KIT_SLOTS.flatMap((s) => kit[s] ?? []);
 
 /** Damage-over-time on fighters (and burning on flammable props). */
 export interface Burn {
@@ -1421,6 +1428,8 @@ export interface BuffDelivery {
    * `visibleM` round itself for the buff's whole duration (everything further is almost black).
    */
   readonly darkensFoes?: { readonly visibleM: number };
+  /** Shadow Realm (Zanei): every enemy in the arena is in this gloom for as long as the buff lasts. */
+  readonly gloomsFoes?: GloomSpec;
   /**
    * Bat form (Vesper's Umbral Flight, owner 02/12/2026, TD-184; reworked 09/12/2026, Addendum 3.2 to 3.4): he is drawn `sizeFactor` times his normal
    * size, his normal abilities and blows are unavailable and the kit's `batKit` (Echolocation, Blood Sucker) takes over slots a1 and a2. One blow
@@ -2200,7 +2209,108 @@ export interface PersonaDelivery {
   readonly shieldFraction: number;
 }
 
+/** Sight taken away in stages (Zanei): nearly black for `blackS`, then blurred, clearing little by little until `durationS` is up. */
+export interface VeilSpec {
+  readonly blackS: number;
+  readonly durationS: number;
+}
+
+/** Thick darkness round a fighter (Zanei): it sees only `sightM` clearly, walks at `speedFactor`, and its attacks and casts run at `paceFactor`. */
+export interface GloomSpec {
+  readonly sightM: number;
+  readonly speedFactor: number;
+  readonly paceFactor: number;
+}
+
+/** Shadow Veil: he becomes a stream of darkness, goes through whoever is in the way and takes shape again `pastM` behind the one he aimed at. No damage. */
+export interface ShadowRushDelivery {
+  readonly type: 'shadowRush';
+  readonly distanceM: number;
+  readonly speedMps: number;
+  readonly passRadiusM: number;
+  readonly pastM: number;
+  readonly veil: VeilSpec;
+}
+
+/** Shadow Zone: a circle of dense darkness. Enemies inside are in `gloom`; he moves `ownSpeedFactor` times as fast in it. No damage. */
+export interface ShadowZoneDelivery {
+  readonly type: 'shadowZone';
+  readonly rangeM: number;
+  readonly radiusM: number;
+  readonly durationS: number;
+  readonly openS: number;
+  readonly gloom: GloomSpec;
+  readonly ownSpeedFactor: number;
+}
+
+/** Shadow Storm: tornadoes that rise `aheadM` in front of him, `spreadM` to either side, and wander off each on its own. No damage. */
+export interface ShadowStormDelivery {
+  readonly type: 'shadowStorm';
+  readonly count: number;
+  readonly radiusM: number;
+  readonly durationS: number;
+  readonly speedMps: number;
+  readonly aheadM: number;
+  readonly spreadM: number;
+  readonly veil: VeilSpec;
+}
+
+/** Shadow Substitution: a lifeless statue of him stays for `standS` while he reappears `stepM` away. Struck, it bursts over `burstRadiusM`. No damage. */
+export interface SubstitutionDelivery {
+  readonly type: 'substitution';
+  readonly stepM: number;
+  readonly evadeS: number;
+  readonly standS: number;
+  readonly burstRadiusM: number;
+  readonly veil: VeilSpec;
+  readonly shaken: { readonly slowS: number; readonly speedFactor: number; readonly disruptS: number };
+}
+
+/** A blow a shadow clone knows. */
+export type ShadeBlow = 'straight' | 'elbow' | 'spinKick' | 'hook' | 'roundhouse' | 'dive';
+
+/** Shadow Jutsu: one clone for each script, each running to its own side of the target and throwing its own blows there; the last of each is `finish`. */
+export interface ShadowDuetDelivery {
+  readonly type: 'shadowDuet';
+  readonly besideM: number;
+  readonly runMps: number;
+  readonly maxRunS: number;
+  readonly reachM: number;
+  readonly gapS: number;
+  readonly scripts: readonly (readonly ShadeBlow[])[];
+  readonly finish: AbilityPayload;
+}
+
+/** Shadow Step Feint: a moving copy rushes the nearest enemy and never lands a blow. Attacked, it goes off as a smoke bomb. */
+export interface ShadowFeintDelivery {
+  readonly type: 'shadowFeint';
+  readonly runMps: number;
+  readonly maxRunS: number;
+  readonly smokeRadiusM: number;
+  readonly veil: VeilSpec;
+  readonly stunS: number;
+}
+
+/** Shadow Impale: `warnS` after the ground under the enemy is marked, `count` spikes break out of it one after another; the last is the ability's payload. */
+export interface ImpaleDelivery {
+  readonly type: 'impale';
+  readonly warnS: number;
+  readonly count: number;
+  readonly gapS: number;
+  readonly radiusM: number;
+  readonly spikeRadiusM: number;
+  readonly settleS: number;
+  readonly small: AbilityPayload;
+}
+
 export type Delivery =
+  | ShadowRushDelivery
+  | ShadowZoneDelivery
+  | ShadowStormDelivery
+  | SubstitutionDelivery
+  | ShadowDuetDelivery
+  | ShadowFeintDelivery
+  | ImpaleDelivery
   | SoulSealDelivery
   | ChainHookDelivery
   | GraveChainsDelivery
@@ -2539,8 +2649,12 @@ export interface AbilityKit {
   /**
    * The fifth normal ability (master plan B13: five abilities, four equipped). In the kit as written it
    * is the unequipped alternative; the loadout (`loadout.ts`) puts any of the five on the bench.
+   * A fighter may know up to eight (Zanei, owner 23/12/2026): a6 to a8 are further ones on the bench.
    */
   readonly a5?: AbilityDef;
+  readonly a6?: AbilityDef;
+  readonly a7?: AbilityDef;
+  readonly a8?: AbilityDef;
   readonly ult: AbilityDef;
   /**
    * A finisher pressed on the ultimate button while the ultimate's buff is still running (Voltar: Lightning Execution). It ends the buff,
