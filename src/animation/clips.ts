@@ -2002,33 +2002,114 @@ const STRIKES = {
       armBack: limb(-60, 60),
     },
   ),
-  // The Spiritual Monk: he strikes without leaving his seat, a palm at the end of a whole turn of the body.
   // The Spiritual Monk's tiger style: every claw starts from the ribs or the shoulder and rakes down through the mark, the other hand always home.
+  // On his feet he sinks onto the rear leg and drives off it into a long bow stance; in the air his legs stay folded (`seated`).
   'monk.tiger-paw': strike(
-    { lean: deg(5), twist: -0.4, armFront: limb(-28, 126), armBack: limb(30, 78) },
-    { lean: deg(-13), twist: 0.4, armFront: limb(84, 8), armBack: limb(-34, 116) },
+    {
+      lean: deg(5),
+      twist: -0.4,
+      armFront: limb(-28, 126),
+      armBack: limb(30, 78),
+      legFront: limb(58, -92),
+      legBack: limb(-14, -70),
+    },
+    {
+      lean: deg(-13),
+      twist: 0.4,
+      armFront: limb(84, 8),
+      armBack: limb(-34, 116),
+      legFront: limb(64, -80),
+      legBack: limb(-50, -8),
+    },
   ),
   // The far claw comes over the top and rakes down.
   'monk.raking-claw': strike(
-    { lean: deg(4), twist: 0.5, head: deg(-4), armFront: limb(48, 60), armBack: limb(116, 62) },
-    { lean: deg(-17), twist: -0.6, head: deg(6), armFront: limb(-32, 118), armBack: limb(64, 12) },
+    {
+      lean: deg(4),
+      twist: 0.5,
+      head: deg(-4),
+      armFront: limb(48, 60),
+      armBack: limb(116, 62),
+      legFront: limb(64, -80),
+      legBack: limb(-50, -8),
+    },
+    {
+      lean: deg(-17),
+      twist: -0.6,
+      head: deg(6),
+      armFront: limb(-32, 118),
+      armBack: limb(64, 12),
+      legFront: limb(72, -96),
+      legBack: limb(-58, -6),
+    },
   ),
   // One claw at the throat and one at the belly, together.
   'monk.tiger-jaws': strike(
-    { lean: deg(9), head: deg(-4), armFront: limb(-20, 134), armBack: limb(-36, 122) },
-    { lean: deg(-18), head: deg(8), armFront: limb(98, 10), armBack: limb(52, 20) },
+    {
+      lean: deg(9),
+      head: deg(-4),
+      armFront: limb(-20, 134),
+      armBack: limb(-36, 122),
+      legFront: limb(58, -92),
+      legBack: limb(-14, -70),
+    },
+    {
+      lean: deg(-18),
+      head: deg(8),
+      armFront: limb(98, 10),
+      armBack: limb(52, 20),
+      legFront: limb(64, -80),
+      legBack: limb(-50, -8),
+    },
   ),
   // Rears up with both claws over his head and drops his whole weight behind them.
   'monk.tiger-pounce': strike(
-    { lean: deg(14), head: deg(-12), armFront: limb(136, 44), armBack: limb(122, 54) },
-    { lean: deg(-28), head: deg(12), armFront: limb(74, 8), armBack: limb(60, 12) },
-    { lean: deg(-8), armFront: limb(20, 104), armBack: limb(4, 112) },
+    {
+      lean: deg(14),
+      head: deg(-12),
+      armFront: limb(136, 44),
+      armBack: limb(122, 54),
+      legFront: limb(92, -112),
+      legBack: limb(-6, -34),
+    },
+    {
+      lean: deg(-28),
+      head: deg(12),
+      armFront: limb(74, 8),
+      armBack: limb(60, 12),
+      legFront: limb(72, -96),
+      legBack: limb(-58, -6),
+    },
+    { lean: deg(-8), armFront: limb(20, 104), armBack: limb(4, 112), legFront: limb(64, -80), legBack: limb(-50, -8) },
   ),
   // The far claw wound back beside the ear while the near one measures the distance; then hip, shoulder and claw go through in one line.
   'monk.descending-tiger': strike(
-    { lean: deg(15), head: deg(-8), twist: 0.8, armFront: limb(76, 14), armBack: limb(-52, 138) },
-    { lean: deg(-26), head: deg(12), twist: -0.8, armFront: limb(-34, 118), armBack: limb(88, 4) },
-    { lean: deg(3), twist: 0.3, armFront: limb(62, 34), armBack: limb(-20, 124) },
+    {
+      lean: deg(15),
+      head: deg(-8),
+      twist: 0.8,
+      armFront: limb(76, 14),
+      armBack: limb(-52, 138),
+      legFront: limb(58, -92),
+      legBack: limb(-14, -70),
+    },
+    {
+      lean: deg(-26),
+      head: deg(12),
+      twist: -0.8,
+      armFront: limb(-34, 118),
+      armBack: limb(88, 4),
+      legFront: limb(72, -96),
+      legBack: limb(-58, -6),
+    },
+    {
+      lean: deg(3),
+      twist: 0.3,
+      armFront: limb(62, 34),
+      armBack: limb(-20, 124),
+      legFront: limb(64, -80),
+      legBack: limb(-50, -8),
+    },
   ),
   'monk.falling-tiger': strike(
     { lean: deg(12), head: deg(-12), armFront: limb(148, 30), armBack: limb(128, 46) },

@@ -1655,5 +1655,6 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [x] The four staff abilities land; the send order is free; Sanctuary mends 15%; the palm drives back; spirits go when he falls
 - [x] The server sends the spirits and clears them (`online-spiritualmonk.test.ts`)
 - [x] Monkey King at rest, moving, guarding, chain, smash and all four abilities looked at in the browser
-- [x] Gutrot's hands clear of his belly on the select screen
+- [x] A small health bar for each spirit under the monk's own bars; his tiger strikes step from the rear leg (browser)
+- [x] Gutrot's hands clear of his belly on the select screen, at rest and through his blows
 - [ ] The monk between two real devices; on a real phone

@@ -1297,9 +1297,14 @@ export class FightArenaScene implements ArenaScene {
     };
   }
 
-  /** The worst hurt of the spirits `f` has standing, as a share of its health (undefined: none). */
+  /** The health left to each spirit `f` has standing, as a share of its whole. */
+  private spiritShares(f: FighterEntity): number[] {
+    return this.summons.standing(f).map((s) => s.combatant.health / s.combatant.healthMax);
+  }
+
+  /** The worst hurt of them (undefined: none stands). */
   private worstSpirit(f: FighterEntity): number | undefined {
-    const shares = this.summons.standing(f).map((s) => s.combatant.health / s.combatant.healthMax);
+    const shares = this.spiritShares(f);
     return shares.length > 0 ? Math.min(...shares) : undefined;
   }
 
@@ -2044,6 +2049,7 @@ export class FightArenaScene implements ArenaScene {
               : 'round',
         colour: `#${f.def.look.limb.toString(16).padStart(6, '0')}`,
         armour: c.crystalArmourHp > 0 ? { hp: c.crystalArmourHp, max: c.crystalArmourMaxHp } : null,
+        ...(c.ward && { spirits: this.spiritShares(f) }),
         electric: f.caster?.kit.ult.id === 'voltOverdrive' ? electricStage(c.electricDamage) : null,
         move: (() => {
           const mc = this.moveCalls.get(f);

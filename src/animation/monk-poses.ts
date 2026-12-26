@@ -57,14 +57,14 @@ export function lotusAir(rise: number): Pose {
 /** Brought down to his feet: a crouching tiger, weight on the back leg, the leading claw high and the other low before the ribs. */
 export function sageIdle(timeS: number, bones: BoneLengths): Pose {
   const breath = Math.sin(timeS * TAU * 0.5);
-  const drop = 0.7 - breath * 0.01;
+  const drop = 0.65 - breath * 0.012;
   return {
     lean: deg(-10 - breath),
     head: deg(7),
     armFront: limb(54 + breath * 3, 58 - breath * 4),
     armBack: limb(10 - breath * 3, 94 + breath * 3),
-    legFront: legIk(0.3, drop, bones.thigh, bones.shin),
-    legBack: legIk(-0.24, drop, bones.thigh, bones.shin),
+    legFront: legIk(0.36, drop, bones.thigh, bones.shin),
+    legBack: legIk(-0.3, drop, bones.thigh, bones.shin),
   };
 }
 

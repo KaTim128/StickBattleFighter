@@ -5,6 +5,7 @@ Persistent record of project state. Update after every meaningful piece of work 
 ## Batch 26/12/2026: Spiritual Monk and Gutrot's size (TD-461, TD-462)
 
 - **Monk:** `spiritualmonk.ts`, `jade-spirits.ts`, `ward.ts`, `spirit-minds.ts`, `scene-summons.ts`, `scene-abilities.ts`, `monk-frame.ts`, `monk-poses.ts`, `clips.ts` (`staff.*`, `tiger.*`), `jade-vfx.ts`, `jade-sounds.ts`, `scripts/models/monkey-king.mjs`, `props.mjs` (`jade-staff`), `src/data/characters/{spiritualmonk,jade-monkey,jade-guardian,jade-celestial}/`. Protocol 143.
+- **HUD:** `top-hud.ts` (`spirits`), `index.html` (`.th-spirits`): one small health bar for each spirit standing.
 - **Gutrot:** `figure-pose.ts`, `greybox-motion.ts`, `select-stances.ts`, `gutrot/character.json`, `assets/roster/gutrot-*`.
 - **Tests:** `spiritualmonk.test.ts`, `online-spiritualmonk.test.ts`; the balance harness now knows every fighter but Mimic.
 - **Not checked:** real phones, two real devices online.
