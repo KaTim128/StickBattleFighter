@@ -17,10 +17,11 @@ export const UPDATES: readonly UpdateNote[] = [
   {
     id: '2026-12-26-infinite-drop-and-main-menu',
     date: '26/12/2026',
-    title: 'Infinite Drop takes the whole body, and one Main Menu button',
+    title: 'Unique animals for Mimic, a bigger Infinite Drop and one Main Menu',
     items: [
       "Riftwalker's floor portal is bigger. On a knocked-down opponent it opens under the middle of the body, not the feet.",
       'Main Menu now lives in Settings only, and it works from the tournament draw and the multiplayer room.',
+      "Each of Mimic's animals has a strength and a weakness of its own, listed under the health bars while it is that animal.",
     ],
   },
   {

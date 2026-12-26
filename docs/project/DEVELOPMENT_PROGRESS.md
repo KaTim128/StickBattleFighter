@@ -6,7 +6,7 @@ Persistent record of project state. Update after every meaningful piece of work 
 
 - **Portal:** `rift-world.ts`, `ability-world.ts`, `scene-abilities.ts`, `riftwalker.ts`; test in `riftwalker.test.ts`. Protocol 138.
 - **Main Menu:** `tournament-page.ts`, `tournament-screen.ts`, `front-end.ts`, `online-lobby.ts`, `hide-seek-hud.ts`, `tutorial-overlay.ts`. e2e specs follow the new way out. Two-player room checked in a browser against a local Worker.
-- **Next:** Mimic's animals, each with a speciality, a strength and a weakness.
+- **Mimic's animals (TD-449):** `beast-traits.ts`, `mimic.ts`, `beast-world.ts` (mending), `fight-arena-scene.ts`, `fighter-effects.ts`. Tests: `beast-traits.test.ts`, `mimic.test.ts`. Protocol 139. Balance not tested.
 
 ## Batch 26/12/2026: effects list, Gear Grind's look, lost graphics, clashes, bison, Crystal Wall, rabbit, 4 vs 4 bars (TD-440 to TD-446)
 

@@ -3430,3 +3430,12 @@ Addition (owner, later on 25/12/2026): Mimic's old man has no muscles and no fac
 
 **Decision:** the buttons on the draw, the Hide and Seek result, the finished tutorial and the multiplayer room (a guest's) are removed. Settings → Main Menu now closes the draw first (`ctx.setLeave`) and takes down the multiplayer page (`FrontEnd.leaveLobby`): a guest leaves the room for good, a host's room stays open until they press Close room, which is kept. Auto-play's countdown waits while Settings is open.
 
+## TD-449: Each of Mimic's animals has its own strength and weakness (26/12/2026) — ACCEPTED
+
+**Context (owner, 26/12/2026):** every animal should be unique, with strengths and weaknesses that are conditional on its speciality, and one with less health must make up for it.
+
+**Decision:** `ShiftDelivery.trait` (data in `mimic.ts`), read only by `beast-traits.ts` and applied where every blow lands (`deliverStrike`). Gorilla (350 health): Cornered Fury, +30% damage under 40% health; Wide Open, +20% taken while attacking. Panther (200): Ambush, +40% on a turned back or a stunned or downed foe; Light Frame, +25% from heavy blows. Crocodile (250): Armoured Hide, 35% less from the front; Soft Flanks, +30% from behind. Eagle (150, the least): On the Wing, 45% less while moving; Grounded, +25% while still or attacking. Bear (300): Thick Coat, 12 health a second after 3 s unhurt; Slow to Turn, +25% from behind. Both names show on the effects list and the descriptions read their numbers from the data. Protocol 139.
+
+**Also fixed:** the effects list showed the form's buff time (60 s) instead of the form's own (15 s).
+
+**Limits:** the numbers are a first pass, not balance-tested; burn and bleed ticks are not changed by traits; the AI does not yet plan around them.

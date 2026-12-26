@@ -1131,6 +1131,12 @@ export class Combatant {
     this.hp = Math.min(this.stats.maxHp, this.hp + amount);
   }
 
+  /** Health back into the animal's body, never past its full measure (a form that mends). */
+  mendBody(amount: number): void {
+    if (!this.body || amount <= 0 || this.healingLocked || this.serverHealth) return;
+    this.body.hp = Math.min(this.body.max, this.body.hp + amount);
+  }
+
   /** Stamina back to full (Zombie Survival's second wind between waves); health is untouched. */
   refillStamina(): void {
     if (!this.isKo) this.stamina = this.stats.maxStamina;

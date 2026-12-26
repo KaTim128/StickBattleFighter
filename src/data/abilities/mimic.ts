@@ -83,7 +83,7 @@ const gorilla = form(
   'APE',
   'primal-leap',
   'a1',
-  'Becomes a gorilla: heavy, strong and quicker than it looks.',
+  'Becomes a gorilla: heavy, strong and quicker than it looks. Cornered Fury: under {delivery.trait.rage.belowShare|pct}% of its health its blows are {delivery.trait.rage.factor|up}% harder. Wide Open: hit while attacking, it takes {delivery.trait.attackingTaken|up}% more.',
   'mimic-shift-ape',
   {
     hp: 350,
@@ -99,6 +99,12 @@ const gorilla = form(
     dodgeFactor: 0.9,
     massKg: 180,
     knockbackTaken: 0.55,
+    trait: {
+      strength: 'Cornered Fury',
+      weakness: 'Wide Open',
+      rage: { belowShare: 0.4, factor: 1.3 },
+      attackingTaken: 1.2,
+    },
   },
 );
 
@@ -109,7 +115,7 @@ const panther = form(
   'CAT',
   'predator-pounce',
   'a2',
-  'Becomes a black panther: the fastest of them, low and hard to pin down.',
+  'Becomes a black panther: the fastest of them, low and hard to pin down. Ambush: on a turned back, or a foe stunned or down, its blows are {delivery.trait.ambush|up}% harder. Light Frame: heavy blows hurt it {delivery.trait.heavyTaken|up}% more.',
   'mimic-shift-cat',
   {
     hp: 200,
@@ -124,6 +130,7 @@ const panther = form(
     dodgeFactor: 1.35,
     massKg: 60,
     knockbackTaken: 1,
+    trait: { strength: 'Ambush', weakness: 'Light Frame', ambush: 1.4, heavyTaken: 1.25 },
   },
 );
 
@@ -134,7 +141,7 @@ const crocodile = form(
   'CROC',
   'chop-and-roll',
   'a3',
-  'Becomes a crocodile: slow and heavy, and terrible up close.',
+  'Becomes a crocodile: slow and heavy, and terrible up close. Armoured Hide: from the front it takes {delivery.trait.frontTaken|down}% less. Soft Flanks: from behind it takes {delivery.trait.backTaken|up}% more.',
   'mimic-shift-croc',
   {
     hp: 250,
@@ -149,6 +156,7 @@ const crocodile = form(
     dodgeFactor: 0.85,
     massKg: 150,
     knockbackTaken: 0.6,
+    trait: { strength: 'Armoured Hide', weakness: 'Soft Flanks', frontTaken: 0.65, backTaken: 1.3 },
   },
 );
 
@@ -159,7 +167,7 @@ const eagle = form(
   'WING',
   'falcon-dive',
   'a4',
-  'Becomes a great eagle: light, quick and hard to catch, and the easiest to beat.',
+  'Becomes a great eagle: light, quick and hard to catch, with the least health. On the Wing: while moving it takes {delivery.trait.movingTaken|down}% less. Grounded: caught standing or attacking, it takes {delivery.trait.stillTaken|up}% more.',
   'mimic-shift-eagle',
   {
     hp: 150,
@@ -174,6 +182,7 @@ const eagle = form(
     dodgeFactor: 1.4,
     massKg: 35,
     knockbackTaken: 1.15,
+    trait: { strength: 'On the Wing', weakness: 'Grounded', movingTaken: 0.55, stillTaken: 1.25 },
   },
 );
 
@@ -184,7 +193,7 @@ const bear = form(
   'BEAR',
   'bear-maul',
   'a4',
-  'Becomes a huge bear: slow to start, very hard to stop.',
+  'Becomes a huge bear: slow to start, very hard to stop. Thick Coat: unhurt for {delivery.trait.mend.afterS|secs}, it mends {delivery.trait.mend.hpPerS} health a second. Slow to Turn: from behind it takes {delivery.trait.backTaken|up}% more.',
   'mimic-shift-bear',
   {
     hp: 300,
@@ -199,6 +208,7 @@ const bear = form(
     dodgeFactor: 0.8,
     massKg: 260,
     knockbackTaken: 0.4,
+    trait: { strength: 'Thick Coat', weakness: 'Slow to Turn', backTaken: 1.25, mend: { afterS: 3, hpPerS: 12 } },
   },
 );
 

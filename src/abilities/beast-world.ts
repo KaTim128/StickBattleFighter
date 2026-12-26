@@ -22,6 +22,9 @@ export interface Beast {
   readonly casterId: string;
   readonly def: AbilityDef;
   readonly d: ShiftDelivery;
+  /** The health it had a moment ago, and how long it has gone unhurt (a form that mends). */
+  hpSeen: number;
+  calmS: number;
   /** Since the button press, and as the animal. */
   sinceS: number;
   ageS: number;
@@ -80,6 +83,8 @@ export class BeastWorld {
       casterId,
       def,
       d,
+      hpSeen: d.hp,
+      calmS: 0,
       sinceS: 0,
       ageS: 0,
       phase: 'morph',
@@ -115,6 +120,7 @@ export class BeastWorld {
         attackSpeedFactor: d.attackSpeedFactor,
         massKg: d.massKg,
         knockbackTaken: d.knockbackTaken,
+        trait: d.trait,
       },
       b.def.id,
     );
@@ -269,9 +275,20 @@ export class BeastWorld {
         b.ageS += dtS;
         b.beaten = host.bodyHealth?.(b.casterId) === null;
         if (b.beaten || b.ageS >= b.d.durationS - 1e-9) this.becomeMan(b, host);
+        else this.mend(b, dtS, host);
       }
       this.step(b, dtS, me, host);
     }
+  }
+
+  /** A thick-coated animal left alone gets its health back. */
+  private mend(b: Beast, dtS: number, host: AbilityHost): void {
+    const mend = b.d.trait.mend;
+    if (!mend) return;
+    const hp = host.bodyHealth?.(b.casterId) ?? 0;
+    b.calmS = hp < b.hpSeen ? 0 : b.calmS + dtS;
+    if (b.calmS >= mend.afterS) host.mendBody?.(b.casterId, mend.hpPerS * dtS);
+    b.hpSeen = host.bodyHealth?.(b.casterId) ?? 0;
   }
 
   private step(b: Beast, dtS: number, me: AbilityTarget, host: AbilityHost): void {

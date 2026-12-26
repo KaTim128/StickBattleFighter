@@ -1,4 +1,5 @@
 import type { ImpactId } from '../data/combat/impacts';
+import type { BeastTrait } from './beast-traits';
 import type { BerserkTier } from './berserk';
 
 /**
@@ -1362,6 +1363,7 @@ export interface BuffDelivery {
   /** The caster's body weight while it lasts, kg, and the share of a blow's push it takes (Mimic's animals). */
   readonly massKg?: number;
   readonly knockbackTaken?: number;
+  readonly trait?: BeastTrait;
   /**
    * Vomit Spill (Gutrot, owner 10/12/2026): while the buff lasts, every blow an enemy lands on the caster makes him spit acid back at that enemy, in a
    * cone `rangeM` long and `coneRad` wide (the `payload`: direct damage, weakness, acid chip damage). The spit shows for `spitS`, and he spits no more
@@ -1952,6 +1954,8 @@ export interface ShiftDelivery {
   /** Its body: weight (who can lift or throw it), and the share of a blow's push it takes. */
   readonly massKg: number;
   readonly knockbackTaken: number;
+  /** Its own strength and weakness. */
+  readonly trait: BeastTrait;
 }
 
 /** What each of Mimic's animal abilities looks like (`beast-moves.ts` poses them), one per ability. */

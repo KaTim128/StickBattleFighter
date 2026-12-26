@@ -80,15 +80,26 @@ export function fighterEffects(f: FighterEntity, world: AbilityWorld | null): Hu
   if (c.masteryEmpoweredS > 0) add('mastery', 'Sword Mastery', c.masteryEmpoweredS, { good: true });
   if (f.heldWeapon && f.weaponLeftS > 0) add('weapon', 'Conjured weapon', f.weaponLeftS, { good: true });
   const b = f.buff;
+  if (b?.trait) {
+    add('beast-strength', b.trait.strength, null, { good: true });
+    add('beast-weakness', b.trait.weakness, null);
+  }
   if (b) {
     const kit = caster?.kit;
     const source = kit && [kit.a1, kit.a2, kit.a3, kit.a4, kit.a5, kit.ult].find((a) => a?.id === f.buffSourceId);
     const faster = b.speedFactor > 1.001 ? `speed ${percent(b.speedFactor)}` : '';
     const tougher = b.damageTakenFactor < 0.999 ? `damage taken ${percent(b.damageTakenFactor)}` : '';
-    add('buff', b.label ?? source?.name ?? 'Powered up', b.leftS, {
-      good: true,
-      detail: b.label ? '' : faster || tougher,
-    });
+    // An animal's form ends by its own clock, not the buff's (the buff only has to outlast it).
+    const beast = b.trait ? world?.beast.of(f.name) : null;
+    add(
+      'buff',
+      b.label ?? source?.name ?? 'Powered up',
+      beast ? Math.max(0, beast.d.durationS - beast.ageS) : b.leftS,
+      {
+        good: true,
+        detail: b.label ? '' : faster || tougher,
+      },
+    );
   }
   return out;
 }

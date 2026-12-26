@@ -875,6 +875,10 @@ export class SceneAbilities implements AbilityHost {
     else c?.wearBody(hp, max);
   }
 
+  mendBody(casterId: string, amount: number): void {
+    this.byName(casterId)?.combatant.mendBody(amount);
+  }
+
   bodyHealth(casterId: string): number | null {
     const c = this.byName(casterId)?.combatant;
     return c?.inBody ? c.health : null;

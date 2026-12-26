@@ -11,6 +11,7 @@ import {
   type TossDelivery,
 } from '../../abilities/ability-def';
 import type { Parry, PrisonTrack } from '../../abilities/ability-world';
+import { beastDeals, beastTakes } from '../../abilities/beast-traits';
 import type { Beast } from '../../abilities/beast-world';
 import { berserkOf } from '../../abilities/berserk';
 import { believe, figureOf, type Illusion, type IllusionSnap } from '../../abilities/illusion';
@@ -458,6 +459,8 @@ const PROP_SOUNDS: Partial<Record<Material, { hit: string; break: string }>> = {
 const SHEATH_AFTER_S = 0.9;
 /** Target speed under WASD or the joystick when an ability's data sets none (Inferno's leap, owner 11/11/2026). */
 const DEFAULT_AIM_SPEED_MPS = 7;
+/** Going faster than this, a fighter counts as on the move (the eagle's wing). */
+const BEAST_MOVING_MPS = 1;
 /** An AI pushing without moving this long (s) is stuck; it then slides aside for AI_UNSTICK_S. */
 const AI_STUCK_S = 0.35;
 /** An AI fighter hops furniture only when it is really held up by it for this long, and at most this often (owner, 13/12/2026: no random jumping at obstacles). */
@@ -5266,10 +5269,25 @@ export class FightArenaScene implements ArenaScene {
     const lostBefore = target.combatant.healthLost;
     const wasDown = target.combatant.state === 'knockdown';
     const alreadyDown = target.combatant.state === 'knockdown' || target.combatant.state === 'gettingUp'; // before this blow can knock him down
+    // Mimic's animals: what each is good and bad at (`beast-traits.ts`).
+    const behind = (attacker.x - t.x) * target.aim.x + (attacker.y - t.y) * target.aim.y <= 0;
+    const going = target.body.linvel();
+    const beast =
+      beastDeals(attacker.buff?.trait, {
+        hpShare: attacker.combatant.health / attacker.combatant.healthMax,
+        onBackOrHelpless: behind || wasDown || target.combatant.state === 'stunned',
+      }) *
+      beastTakes(target.buff?.trait, {
+        fromBehind: behind,
+        heavy: s.heavy,
+        moving: Math.hypot(going.x, going.y) > BEAST_MOVING_MPS,
+        attacking: target.combo?.attack != null || !!this.abilities?.world.driving(target.name),
+      });
     const result = target.combatant.receive(
       {
         baseDamage:
           s.damage *
+            beast *
             markFactor *
             (this.match && !this.teams ? this.overtimeFactor() : 1) *
             (attacker.buff?.outgoingDamageFactor ?? 1) *

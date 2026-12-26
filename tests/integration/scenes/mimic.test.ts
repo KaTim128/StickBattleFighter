@@ -2,6 +2,7 @@ import { Container } from 'pixi.js';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { BeastKind } from '../../../src/abilities/ability-def';
 import { FightArenaScene } from '../../../src/app/scenes/fight-arena-scene';
+import { fighterEffects } from '../../../src/app/scenes/fighter-effects';
 import { SceneManager } from '../../../src/core/scene';
 import { MIMIC_KIT } from '../../../src/data/abilities/mimic';
 import { TRAINING_YARD } from '../../../src/data/arenas/training-yard';
@@ -453,4 +454,44 @@ describe('only the gorilla has hands (owner, 25/12/2026)', () => {
     },
     60_000,
   );
+
+  it('every animal has a strength and a weakness of its own, and names both on the effects list (owner, 26/12/2026)', async () => {
+    const t = await setup('training-dummy', 9);
+    t.still();
+    const ANIMALS = ['gorilla', 'panther', 'crocodile', 'eagle', 'bear'] as const;
+    const names = new Set<string>();
+    for (const animal of ANIMALS) {
+      t.become(animal);
+      const trait = t.me().buff!.trait!;
+      expect(t.foe().combatant.hp).toBeGreaterThan(0);
+      names.add(trait.strength).add(trait.weakness);
+      const listed = fighterEffects(t.me(), t.scene.abilities!.world).map((e) => e.text);
+      expect(listed).toEqual(expect.arrayContaining([trait.strength, trait.weakness]));
+      // The form's own time, not the longer life of the buff behind it.
+      for (const e of fighterEffects(t.me(), t.scene.abilities!.world))
+        if (typeof e.leftS === 'number') expect(e.leftS, e.text).toBeLessThanOrEqual(15);
+      t.scene.abilities!.world.beast.leave(t.me().name, t.scene.abilities!);
+      t.run(1);
+    }
+    expect(names.size).toBe(ANIMALS.length * 2);
+    t.scenes.clear();
+  }, 60_000);
+
+  it('a thick-coated bear mends when left alone, and no other animal does', async () => {
+    for (const [animal, mends] of [
+      ['bear', true],
+      ['gorilla', false],
+    ] as const) {
+      const t = await setup('training-dummy', 9);
+      t.still();
+      t.become(animal);
+      t.hit(100);
+      const hurt = t.me().combatant.health;
+      t.run(2);
+      expect(t.me().combatant.health, animal).toBe(hurt);
+      t.run(3);
+      expect(t.me().combatant.health > hurt, animal).toBe(mends);
+      t.scenes.clear();
+    }
+  }, 60_000);
 });

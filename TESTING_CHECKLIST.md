@@ -1585,4 +1585,8 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [x] Infinite Drop on a knocked-down opponent: portal under the middle of the body, head and feet inside it (both ways of falling).
 - [x] Settings → Main Menu from the tournament draw, a multiplayer room (guest and host), Hide and Seek and the finished tutorial.
 - [ ] The same on a real phone.
+## TD-449 (26/12/2026)
 
+- [x] Each animal's strength and weakness holds only on its condition; the bear mends when left alone.
+- [x] Both names on the effects list; form time shown correctly.
+- [ ] Owner play test of the numbers (balance).
