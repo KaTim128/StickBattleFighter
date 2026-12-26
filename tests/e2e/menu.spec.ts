@@ -20,8 +20,8 @@ test('admin panel: pick Titan and the training yard, play, then leave the game b
   await expect(menu).toBeVisible();
   // The fighter settings screen (the former Admin Panel) lists every character (owner, master plan 16/11/2026): the five fighters first,
   // then the skeleton warrior and the training dummy.
-  // Every fighter plus the minions, zombies and dummy: raise it with each new character (the Sorcerer and Mimic made 46, Hexon 47, the Spiritual Monk and his three spirits 51, Zanei 52).
-  await expect(menu.locator('[data-fighter]')).toHaveCount(52);
+  // Every fighter plus the minions, zombies and dummy: raise it with each new character (the Sorcerer and Mimic made 46, Hexon 47, the Spiritual Monk and his three spirits 51, Zanei 52; the Celestial Guardian went on 26/12/2026, 51).
+  await expect(menu.locator('[data-fighter]')).toHaveCount(51);
   for (const id of [
     'inferno',
     'rampage',
