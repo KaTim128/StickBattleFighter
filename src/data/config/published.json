@@ -187,6 +187,30 @@
         "maxHp": 920
       }
     },
+    "mimic": {
+      "abilities": {
+        "a1": {
+          "delivery.durationS": 20,
+          "delivery.hp": 450
+        },
+        "a2": {
+          "delivery.durationS": 20,
+          "delivery.hp": 250
+        },
+        "a3": {
+          "delivery.durationS": 20,
+          "delivery.hp": 300
+        },
+        "a4": {
+          "delivery.durationS": 20,
+          "delivery.hp": 175
+        },
+        "a5": {
+          "delivery.durationS": 20,
+          "delivery.hp": 450
+        }
+      }
+    },
     "necro": {
       "abilities": {
         "a4": {
