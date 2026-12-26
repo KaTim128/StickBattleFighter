@@ -371,7 +371,7 @@ const NEEDS = {
 /**
  * The site switch (owner, 26/12/2026): the project public with the game online, or private with it offline. Routes under `/api/admin/site/`: `status` and
  * `visibility` (`{ public: boolean }`), both behind the admin token. On GitHub's free plan a private project has no page, so going private takes the whole
- * game down; coming back makes it public, turns the page on again and starts a fresh deployment. Every step is safe to repeat, so a switch that stopped
+ * game down (it is only allowed to once the server's token has shown that it can bring it back); coming back makes it public, turns the page on again and starts a fresh deployment. Every step is safe to repeat, so a switch that stopped
  * half way is finished by pressing it again. No key, secret or Cloudflare setting is touched. GitHub's own security log and Actions list are the record.
  */
 async function handleSite(
@@ -422,6 +422,13 @@ async function handleSite(
     if (route === 'status') return await state();
     const body = (await request.json().catch(() => null)) as { public?: unknown } | null;
     if (typeof body?.public !== 'boolean') return fail(400, 'Say whether the project should be public.');
+    if (!body.public) {
+      // Never off without a way back: the two powers that turn it on again are tried first, by setting what is already set.
+      const page = await step('pages', 'pages', { method: 'PUT', body: JSON.stringify({ build_type: 'workflow' }) });
+      const run = await step('deploy', `actions/workflows/${DEPLOY_WORKFLOW}/enable`, { method: 'PUT' });
+      if (!(page.ok || page.status === 404) || !run.ok)
+        return fail(502, 'GitHub did not confirm that the game can be put back online, so it was left as it is.');
+    }
     const changed = await step('visibility', '', { method: 'PATCH', body: JSON.stringify({ private: !body.public }) });
     if (!changed.ok) return fail(502, 'GitHub did not change the project. Nothing else was done.');
     if (body.public) {

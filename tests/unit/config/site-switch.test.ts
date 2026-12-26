@@ -33,6 +33,7 @@ class FakeRepo {
       }
       return Response.json({ private: this.isPrivate, has_pages: this.pages });
     }
+    if (path.endsWith('/enable')) return new Response(null, { status: 204 });
     if (path === '/pages') {
       if (method === 'POST') this.pages = true;
       return new Response('{}', { status: this.pages ? (method === 'POST' ? 201 : 200) : 404 });
@@ -67,12 +68,25 @@ describe('the online or offline switch', () => {
     expect(repo.calls).toEqual([]);
   });
 
+  it('never goes off without a way back: a token that could not put it online again leaves it on', async () => {
+    for (const [power, needs] of [
+      ['PUT /pages', 'Pages: read and write'],
+      ['PUT /actions', 'Actions: read and write'],
+    ] as const) {
+      repo.refuse = power;
+      const no = await through().set(TOKEN, false);
+      expect(!no.ok && no.error).toContain(needs);
+      expect(repo.isPrivate).toBe(false);
+      expect(repo.pages).toBe(true);
+    }
+  });
+
   it('off makes the project private and does nothing else', async () => {
     expect(await through().set(TOKEN, false)).toEqual({
       ok: true,
       value: { public: false, online: false, deploying: false },
     });
-    expect(repo.calls).toEqual(['PATCH ']);
+    expect(repo.calls).toEqual(['PUT /pages', 'PUT /actions/workflows/deploy-pages.yml/enable', 'PATCH ']);
     expect(repo.isPrivate).toBe(true);
   });
 
