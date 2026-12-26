@@ -60,7 +60,7 @@ export const INKMASTER_KIT: AbilityKit = {
     name: 'Ink Serpent',
     label: 'SERPENT',
     description:
-      'Draws a serpent in the air, stroke by stroke. It comes alive and hunts the nearest opponent, turning slowly enough to be dodged. If it catches them it bites and coils round their body for {delivery.restrainS|secs}: they cannot attack, use abilities, run, jump or dodge, but they can still walk and guard. Then it unwinds into ink.',
+      'Draws a serpent in the air, stroke by stroke. It comes alive and hunts the nearest opponent, turning slowly enough to be dodged. If it catches them it bites and coils round their body for {delivery.restrainS|secs}: they cannot attack, use abilities, run, jump or dodge, but they can still walk and guard. Then it fades away where it is.',
     icon: 'ink-serpent',
     slot: 'a2',
     staminaCost: 26,

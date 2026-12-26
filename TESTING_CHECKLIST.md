@@ -1590,3 +1590,6 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [x] Each animal's strength and weakness holds only on its condition; the bear mends when left alone.
 - [x] Both names on the effects list; form time shown correctly.
 - [ ] Owner play test of the numbers (balance).
+## TD-450 (26/12/2026)
+
+- [x] The ink snake fades where it wrapped its foe; no part of it goes back to where it was painted.

@@ -22,6 +22,7 @@ export const UPDATES: readonly UpdateNote[] = [
       "Riftwalker's floor portal is bigger. On a knocked-down opponent it opens under the middle of the body, not the feet.",
       'Main Menu now lives in Settings only, and it works from the tournament draw and the multiplayer room.',
       "Each of Mimic's animals has a strength and a weakness of its own, listed under the health bars while it is that animal.",
+      "Kurojin's ink snake fades away where it coiled instead of floating back to where it appeared.",
     ],
   },
   {

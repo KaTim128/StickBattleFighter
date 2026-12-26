@@ -3439,3 +3439,9 @@ Addition (owner, later on 25/12/2026): Mimic's old man has no muscles and no fac
 **Also fixed:** the effects list showed the form's buff time (60 s) instead of the form's own (15 s).
 
 **Limits:** the numbers are a first pass, not balance-tested; burn and bleed ticks are not changed by traits; the AI does not yet plan around them.
+
+## TD-450: The ink snake fades where it is coiled (26/12/2026) — ACCEPTED
+
+**Context (owner, 26/12/2026):** after the wrap the snake floated back to where it was painted. Unwinding in the last half second of the hold moved its body onto the empty spawn coil.
+
+**Decision:** it no longer unwinds. On letting go the last laid body is kept as it is and only faded (`snake-rack.ts`). Presentation only.

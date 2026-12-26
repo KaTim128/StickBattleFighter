@@ -81,6 +81,10 @@ Changes to fighter statistics, abilities, combat mechanics, status effects and f
 | 25/11/2026 | New fighter Inkmaster with a brush, five abilities, the ultimate The Masterpiece and three summons (sword clone, bow clone, ink monster). Four new deliveries (`serpent`, `dragon`, `vortex`, `masterpiece`), `nudge`, summon variants and per-kind caps, summons with their own kits | `src/abilities/ink-world.ts`, `src/data/abilities/inkmaster.ts`, `src/data/abilities/ink-summons.ts`, `src/data/characters/ink*/`, `src/vfx/ink-vfx.ts`, `src/rendering/ink-*.ts` | Owner request 25/11/2026 | `tests/unit/abilities/ink-world.test.ts`, `tests/integration/scenes/inkmaster.test.ts` |
 | 25/11/2026 | Inkmaster balance probe (Hard, office, 3 seeds each side against each of the other 12 fighters, 72 fights): 26 wins, 36 %. Weak against Inferno and Prismor (0 of 6 each), even or ahead of Psion and Shroud. Small sample (about ±11 points); not a full matrix; ability hit rates not measured. Buffs after the first probe: Slash 54 damage and 5 s, serpent and dragon 46, dragon breath every 3.6 s, cyclone 11 and 50, sword clone 190 health, monster 620 health | `src/data/abilities/inkmaster.ts`, `src/data/characters/ink-*/stats.json` | Framework rule 5 (win rate 35 to 65 %) | probe only |
 
+## 26/12/2026: Kurojin's Ink Serpent (TD-450)
+
+- After coiling round its foe it fades away where it is instead of unwinding back to where it was painted.
+
 ## 26/12/2026: Mimic's animals (TD-449)
 
 - Each animal has a strength and a weakness that depend on what is happening; the eagle and panther, with the least health, are the hardest to pin down or the most dangerous from behind.

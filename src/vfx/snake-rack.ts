@@ -18,6 +18,8 @@ const JAW: Spot = [-0.06, -0.03, 0];
 const FADE_S = 0.6;
 
 interface Stall {
+  /** Whose body it is. */
+  id: string;
   readonly back: Container;
   readonly front: Container;
   readonly body: SnakeMesh;
@@ -36,9 +38,16 @@ export class SnakeRack {
   }
 
   stand(s: Serpent, t: number, prey: Prey | null, actors: Container | null): void {
-    // Once it has let go of its prey it is gone with the burst of ink: the body never reappears elsewhere.
-    if (!actors || (s.phase === 'fade' && s.wrapped)) return;
-    let stall = this.stalls.find((o) => !o.used);
+    if (!actors) return;
+    // Letting go of its prey, it fades just as it was coiled: not laid again, so no part of it moves anywhere.
+    if (s.phase === 'fade' && s.wrapped) {
+      const held = this.stalls.find((o) => o.id === s.id);
+      if (!held) return;
+      held.used = true;
+      dim(held, clamp01(1 - s.phaseS / FADE_S), false);
+      return;
+    }
+    let stall = this.stalls.find((o) => !o.used && o.id === s.id) ?? this.stalls.find((o) => !o.used);
     if (!stall) {
       const body = new SnakeMesh();
       const cast = new FigureCast(body.front);
@@ -48,6 +57,7 @@ export class SnakeRack {
         body,
         casts: [cast],
         rings: snakeRings(),
+        id: '',
         head: null,
         used: false,
       };
@@ -57,6 +67,7 @@ export class SnakeRack {
       this.stalls.push(stall);
     }
     stall.used = true;
+    stall.id = s.id;
     const { rings, body, front, back } = stall;
     layRings(s, t, prey, rings);
     body.lay(rings, t);
@@ -68,22 +79,25 @@ export class SnakeRack {
     if (stall.head) face(stall.head, rings, s, t);
     const at = iso(s.x, s.y, 0);
     const alpha = s.phase === 'fade' ? clamp01(1 - s.phaseS / FADE_S) : 1;
-    for (const c of [front, back]) {
-      c.position.set(at.x, at.y);
-      c.alpha = alpha;
-    }
+    for (const c of [front, back]) c.position.set(at.x, at.y);
     front.zIndex = prey?.depth !== undefined ? prey.depth + 0.02 : at.y;
     back.zIndex = prey?.depth !== undefined ? prey.depth - 0.02 : at.y;
-    const { shadow } = graphicsDetail();
-    for (const c of stall.casts) {
-      c.visible = shadow !== 'low' && !prey;
-      c.layers = shadow === 'high' ? 3 : 2;
-      c.dark = 0.75 * alpha;
-    }
+    dim(stall, alpha, !prey);
   }
 
   end(): void {
     for (const s of this.stalls) s.front.visible = s.back.visible = s.used;
+  }
+}
+
+/** How solid a snake is drawn, and its shadow with it (none while it is coiled round someone). */
+function dim(stall: Stall, alpha: number, casts: boolean): void {
+  stall.front.alpha = stall.back.alpha = alpha;
+  const { shadow } = graphicsDetail();
+  for (const c of stall.casts) {
+    c.visible = shadow !== 'low' && casts;
+    c.layers = shadow === 'high' ? 3 : 2;
+    c.dark = 0.75 * alpha;
   }
 }
 

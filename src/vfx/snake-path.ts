@@ -88,17 +88,16 @@ export function layRings(s: Serpent, t: number, prey: Prey | null, out: readonly
   if (s.phase === 'wrap' && prey) wind(s, t, prey, out);
 }
 
-/** Slides off its path and winds up round the target's own shape, squeezing in pulses, and unwinds before it lets go. */
+/** Slides off its path and winds up round the target's own shape, squeezing in pulses. It never unwinds: it fades where it is (owner, 26/12/2026). */
 function wind(s: Serpent, t: number, prey: Prey, out: readonly Ring[]): void {
   const on = ease(clamp01(s.phaseS / 0.6));
-  const off = ease(clamp01((s.phaseS - (s.spec.restrainS - 0.5)) / 0.5));
   const lift = prey.lift ?? 0;
   const lie = clamp01(prey.lie ?? 0);
   // Felled, the prey lies along the picture, its head away from the way it faced.
   const back = -(prey.facing ?? 1) * Math.SQRT1_2;
   for (const [i, ring] of out.entries()) {
     const u = i / (RINGS - 1);
-    const w = clamp01(on * 1.6 - u * 0.6) * (1 - off);
+    const w = clamp01(on * 1.6 - u * 0.6);
     if (w <= 0) continue;
     const thick = ring.r * (1 - 0.42 * w);
     const high = 1.36 - u * 1.22;
