@@ -375,3 +375,4 @@ No healing (bear now resists heavy blows); slow strong gorilla; bleeding panther
 ## 26/12/2026: animal weight, held objects, select routines (TD-453)
 
 Gorilla carry, throw, punch and slam; panther pounce; flowing Rending Claws; eagle wingbeats; Mimic's lift limit 20 kg and held objects drop on turning back; new select routines for Gutrot, Titan, Gear Grind and Goliath.
+- Select screen (26/12/2026, owner): Geargrind's far elbow no longer bends the wrong way, and Titan's routine ends on a grip and throw in place of the double flex.

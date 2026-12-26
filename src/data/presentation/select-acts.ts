@@ -135,7 +135,7 @@ export const SELECT_ACTS: Readonly<Record<string, SelectAct>> = {
   },
   // One hand on his hip, he raises the other arm and flexes it, twice.
   rampage: {
-    // A wrestler's warm-up: sinks low, heaves one leg high and stamps it down, then the other, and flexes both arms.
+    // A wrestler's warm-up: sinks low, heaves one leg high and stamps it down, then the other, takes a grip and throws.
     beats: [
       {
         at: 0.08,
@@ -184,30 +184,20 @@ export const SELECT_ACTS: Readonly<Record<string, SelectAct>> = {
         front: { x: 0.5, y: 0.68 },
         back: { x: 0.2, y: 0.72 },
       },
+      // Takes a grip with both hands, then wrenches it down to the hip: the throw.
+      { at: 0.6, pelvis: 0.9, lean: -6, front: { x: 0.82, y: 0.08 }, back: { x: 0.66, y: 0.2 } },
+      { at: 0.67, pelvis: 0.88, lean: -4, front: { x: 0.74, y: 0.02 }, back: { x: 0.6, y: 0.14 } },
       {
-        at: 0.62,
-        pelvis: 0.93,
-        lean: 9,
-        head: -10,
-        front: { x: 0.56, y: -0.46 },
-        back: { x: -0.14, y: -0.5, elbowOut: true },
+        at: 0.77,
+        pelvis: 0.72,
+        leadFoot: 0.44,
+        rearFoot: -0.46,
+        lean: -20,
+        head: 8,
+        front: { x: 0.36, y: 0.58 },
+        back: { x: 0.14, y: 0.66 },
       },
-      {
-        at: 0.7,
-        pelvis: 0.9,
-        lean: 6,
-        head: -6,
-        front: { x: 0.34, y: -0.62 },
-        back: { x: -0.1, y: -0.66, elbowOut: true },
-      },
-      {
-        at: 0.78,
-        pelvis: 0.93,
-        lean: 9,
-        head: -10,
-        front: { x: 0.56, y: -0.46 },
-        back: { x: -0.14, y: -0.5, elbowOut: true },
-      },
+      { at: 0.86, pelvis: 0.86, lean: -6, front: { x: 0.2, y: 0.7 }, back: { x: 0.12, y: 0.72 } },
     ],
     fx: [
       { kind: 'glow', colour: 0xc9502a, strength: 0.28, beats: 2 },
@@ -548,15 +538,15 @@ export const SELECT_ACTS: Readonly<Record<string, SelectAct>> = {
   geargrind: {
     // The engineer at work: holds the launcher up to his eye and cranks it, levels it and fires (rocked back by the kick), then crouches to set a mine.
     beats: [
-      { at: 0.08, front: { x: 0.34, y: -0.5 }, back: { x: 0.62, y: -0.16, elbowOut: true }, head: 10, lean: -2 },
-      { at: 0.13, front: { x: 0.34, y: -0.5 }, back: { x: 0.34, y: -0.34, elbowOut: true }, head: 12, lean: -2 },
-      { at: 0.18, front: { x: 0.34, y: -0.5 }, back: { x: 0.64, y: -0.2, elbowOut: true }, head: 10, lean: -2 },
-      { at: 0.23, front: { x: 0.34, y: -0.5 }, back: { x: 0.34, y: -0.34, elbowOut: true }, head: 12, lean: -2 },
+      { at: 0.08, front: { x: 0.34, y: -0.5 }, back: { x: 0.62, y: -0.16 }, head: 10, lean: -2 },
+      { at: 0.13, front: { x: 0.34, y: -0.5 }, back: { x: 0.34, y: -0.34 }, head: 12, lean: -2 },
+      { at: 0.18, front: { x: 0.34, y: -0.5 }, back: { x: 0.64, y: -0.2 }, head: 10, lean: -2 },
+      { at: 0.23, front: { x: 0.34, y: -0.5 }, back: { x: 0.34, y: -0.34 }, head: 12, lean: -2 },
       {
         at: 0.34,
         pelvis: 0.82,
         front: { x: 0.97, y: -0.1 },
-        back: { x: 0.6, y: 0.02, elbowOut: true },
+        back: { x: 0.6, y: 0.02 },
         lean: -10,
         leadFoot: 0.48,
         rearFoot: -0.5,
@@ -565,7 +555,7 @@ export const SELECT_ACTS: Readonly<Record<string, SelectAct>> = {
         at: 0.39,
         pelvis: 0.86,
         front: { x: 0.52, y: -0.56 },
-        back: { x: 0.34, y: -0.3, elbowOut: true },
+        back: { x: 0.34, y: -0.3 },
         lean: 15,
         head: -8,
         leadFoot: 0.48,
@@ -575,7 +565,7 @@ export const SELECT_ACTS: Readonly<Record<string, SelectAct>> = {
         at: 0.47,
         pelvis: 0.84,
         front: { x: 0.9, y: -0.08 },
-        back: { x: 0.5, y: 0.14, elbowOut: true },
+        back: { x: 0.5, y: 0.14 },
         lean: -4,
         leadFoot: 0.48,
         rearFoot: -0.5,
@@ -588,7 +578,7 @@ export const SELECT_ACTS: Readonly<Record<string, SelectAct>> = {
         lean: -34,
         head: 14,
         front: { x: 0.55, y: 0.86 },
-        back: { x: 0.3, y: 0.6, elbowOut: true },
+        back: { x: 0.3, y: 0.6 },
       },
       {
         at: 0.74,
@@ -598,7 +588,7 @@ export const SELECT_ACTS: Readonly<Record<string, SelectAct>> = {
         lean: -30,
         head: 16,
         front: { x: 0.78, y: 0.72 },
-        back: { x: 0.3, y: 0.6, elbowOut: true },
+        back: { x: 0.3, y: 0.6 },
       },
       {
         at: 0.86,
@@ -606,7 +596,7 @@ export const SELECT_ACTS: Readonly<Record<string, SelectAct>> = {
         lean: -3,
         head: -4,
         front: { x: 0.2, y: 0.6 },
-        back: { x: -0.1, y: -0.55, elbowOut: true },
+        back: { x: 0.14, y: 0.66 },
       },
     ],
     fx: [

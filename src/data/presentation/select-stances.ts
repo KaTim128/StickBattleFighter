@@ -350,7 +350,7 @@ const STANCES: Readonly<Record<string, SelectStance>> = {
     head: 0,
     // The machine arm straight out in front like a gun barrel, the other hand on the hip, the feet wide and planted.
     front: { x: 0.92, y: 0.1 },
-    back: { x: 0.1, y: 0.56, elbowOut: true },
+    back: { x: 0.1, y: 0.56 },
     turn: 0.5,
     scale: 1,
     breath: { lean: 1, pelvis: 0.01, hands: 0.02 },
