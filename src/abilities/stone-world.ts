@@ -1266,7 +1266,8 @@ export class StoneWorld {
         this.dropLine(this.lines[i]!, host);
         this.lines.splice(i, 1);
       }
-    for (let i = this.spikes.length - 1; i >= 0; i--) if (this.spikes[i]!.casterId === casterId) this.spikes.splice(i, 1);
+    for (let i = this.spikes.length - 1; i >= 0; i--)
+      if (this.spikes[i]!.casterId === casterId) this.spikes.splice(i, 1);
     for (let i = this.hands.length - 1; i >= 0; i--) {
       const h = this.hands[i]!;
       if (h.casterId !== casterId) continue;
