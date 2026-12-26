@@ -46,7 +46,7 @@ describe('3 vs 3 tag team', () => {
   it('a teammate tagged in from the bench fights with the abilities equipped for him; the other side keeps the standard four', async () => {
     const equipped = ['soulDrain', 'deathEruption', 'curseOfDecay', 'soulTether'];
     const { scene, scenes, intents, run } = await setup(false, TRAINING_YARD, { team: [undefined, { equipped }] });
-    run(4);
+    run(1); // before the first blow lands: a tag needs a free moment
     intents.pressTag();
     run(0.1);
     expect(scene.playerFighter.def.id).toBe('necro');
@@ -57,7 +57,7 @@ describe('3 vs 3 tag team', () => {
 
   it('the player tags in the next teammate, who takes the same spot; the cooldown stops a second tag', async () => {
     const { scene, scenes, intents, run } = await setup(false, TRAINING_YARD);
-    run(4); // past READY... FIGHT!
+    run(1); // before the first blow lands
     const before = { id: scene.playerFighter.def.id, x: scene.playerFighter.x, y: scene.playerFighter.y };
     intents.pressTag();
     run(0.1);
@@ -80,7 +80,7 @@ describe('3 vs 3 tag team', () => {
 
   it('a resting fighter gets no health back on the bench (HL: no passive healing)', async () => {
     const { scene, scenes, intents, run } = await setup(false, TRAINING_YARD);
-    run(4);
+    run(1);
     const inferno = scene.playerFighter;
     inferno.combatant.hp = inferno.combatant.stats.maxHp * 0.5;
     intents.pressTag();

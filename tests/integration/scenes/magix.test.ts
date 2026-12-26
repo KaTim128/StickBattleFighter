@@ -112,7 +112,8 @@ describe('Magix', () => {
     expect(foe().combatant.isKo).toBe(false);
     const lost = hp0 - foe().combatant.hp;
     expect(lost).toBeGreaterThan(30);
-    expect(lost).toBeLessThan(120);
+    // At most one critical burst with his power (raised to 1.3 in the balance pass of 26/12/2026, TD-471).
+    expect(lost).toBeLessThan(62 * 1.3 * 1.6 * 1.2);
     const rabbit = (scene as unknown as { summons: { list: { combatant: { stats: { maxHp: number } } }[] } }).summons
       .list[0];
     if (rabbit) expect(rabbit.combatant.stats.maxHp).toBe(1);

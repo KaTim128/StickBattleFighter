@@ -31,7 +31,7 @@ const groundWall: AbilityDef = {
   aimRangeM: 0,
   moveFactor: 0.2,
   interruptible: true,
-  payload: { damage: 68, knockbackMps: 6, heavy: true, strength: 1200, impact: 'knuckle-heavy' },
+  payload: { damage: 60, knockbackMps: 6, heavy: true, strength: 1200, impact: 'knuckle-heavy' },
   delivery: {
     type: 'groundWall',
     distM: 2.2,

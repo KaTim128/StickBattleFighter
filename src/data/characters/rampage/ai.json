@@ -1,6 +1,6 @@
 {
   "id": "rampage-ai",
-  "attackEveryS": 1.1,
+  "attackEveryS": 1.35,
   "aggression": 0.85,
   "clashMashRate": 8,
   "settleDecelMps2": 16,

@@ -1,6 +1,6 @@
 {
   "id": "psion-stats",
-  "maxHp": 1060,
+  "maxHp": 1090,
   "maxStamina": 100,
   "staminaRegenPerS": 30,
   "staminaRegenDelayS": 0.7,

@@ -156,7 +156,7 @@ describe('ultimates on every screen at once', () => {
     ['a Duel with Aerion (Hailing Light, a raised caster and falling bolts)', ['aerion', 'inferno']],
     ['a Duel with Geargrind (Laser Pylons, two pylons and their lasers)', ['inferno', 'geargrind']],
     ['a Duel with Brock (Tectonic Cataclysm, a wide quake and pillars)', ['quarrion', 'inferno']],
-    ['a Duel with Crazella (Ex Boyfriend, a random roster fighter called in)', ['crazella', 'inferno']],
+    ['a Duel with Crazella (Ex Boyfriend, a random roster fighter called in)', ['inferno', 'crazella']],
     ["a Duel with Aquaris (Ocean's Wrath, a wave across the arena)", ['aquaris', 'inferno']],
     ['a 2 vs 2', ['inferno', 'shroud', 'inferno', 'shroud']],
   ] as const) {

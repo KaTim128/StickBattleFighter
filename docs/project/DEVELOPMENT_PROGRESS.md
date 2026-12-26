@@ -8,6 +8,8 @@ Persistent record of project state. Update after every meaningful piece of work 
 - **Balance:** see `FIGHTER_SYSTEM_CHANGELOG.md`; Spiritual Monk renamed Abbot Jin. Protocol 146.
 - **Look:** `gutrot.mjs`, `belly-sway.ts`, `infected-body.ts`.
 - **Tests:** `shaolin-garden.test.ts` (unit and scene), `house-fight.test.ts` (both), `home-furniture.test.ts`, `belly-sway.test.ts`, `door-navigation.test.ts`, `wall-fade-paths.test.ts`.
+- **AI:** a computer fighter that cannot see no longer keeps pushing against furniture (`roundWhatItFeels`).
+- **Memory (phone size, one fight):** garden 291 to 161 MB, House 160 to about 70 MB; the ruined city still holds 433 MB.
 - **Not checked:** real phones, two real devices online.
 - **Next task:** the owner's play test.
 

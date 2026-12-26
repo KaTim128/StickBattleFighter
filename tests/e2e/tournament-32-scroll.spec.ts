@@ -152,7 +152,7 @@ test('tournament: the 32 draw opens on the same line-up screen as the 16, with e
 }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop-chromium', 'one browser is enough');
   await asAdmin(page);
-  await page.goto('/?mute');
+  await page.goto('/?home&mute');
   await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
   const front = page.locator('.front-end');
   await front.locator('[data-screen="title"] [data-nav="modes"]').click();

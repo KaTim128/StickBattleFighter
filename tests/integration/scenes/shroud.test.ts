@@ -159,9 +159,10 @@ describe('Shroud', () => {
     expect(struckAt - scene.player.x).toBeGreaterThan(3.5); // sprang straight back
     expect(scene.player.facing).toBe(1); // still facing his prey while retreating
     expect(scene.physics!.isFree({ x: scene.player.x, y: scene.player.y }, 0.25)).toBe(true);
-    // Bleeding (TD-072, owner 17/11/2026) is a x1.1 vulnerability for 6 s: it deals nothing itself.
+    // Bleeding is a x1.1 vulnerability for 6 s and drains 5 health a second (owner, 26/12/2026: "a more bleeding attacking killer", TD-471).
     run(3.5);
-    expect(hp - scene.dummy.hp).toBe(0);
+    expect(hp - scene.dummy.hp).toBeGreaterThan(15);
+    expect(hp - scene.dummy.hp).toBeLessThan(30);
     expect(scene.dummyFighter.combatant.bleeding).toBe(true);
     expect(scene.dummyFighter.combatant.status.damageTakenFactor).toBeCloseTo(1.1, 5);
     expect(scene.playerFighter.caster!.cooldown('a1')).toBeGreaterThan(3);
@@ -191,9 +192,10 @@ describe('Shroud', () => {
     intents.pressAbility('a2');
     run(1.2);
     const after = scene.dummy.hp;
-    // Three stabs refresh one wound: nothing stacks, and bleeding itself deals no damage.
+    // Three stabs refresh one wound: it drains 5 health a second (6 with its own vulnerability), never three times that.
     run(1);
-    expect(after - scene.dummy.hp).toBe(0);
+    expect(after - scene.dummy.hp).toBeGreaterThan(3);
+    expect(after - scene.dummy.hp).toBeLessThan(7);
     expect(scene.dummyFighter.combatant.status.damageTakenFactor).toBeCloseTo(1.1, 5);
     // Both abilities back to back: total well below a knockout, nothing runs away.
     scene.playerFighter.caster!.reset();
@@ -227,7 +229,7 @@ describe('Shroud', () => {
     intents.pressAbility('a4');
     for (let i = 0; i < 90; i++) {
       run(1 / 60);
-      if (scene.dummy.hp < last) hits.push(last - scene.dummy.hp);
+      if (last - scene.dummy.hp > 1) hits.push(last - scene.dummy.hp); // the blows, not the bleeding
       last = scene.dummy.hp;
     }
     runUntil(() => false, 0.2);

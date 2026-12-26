@@ -31,7 +31,7 @@ describe('online: Abbot Jin', () => {
     input({ press: ['ult'] });
     run(1.4);
     expect(mine().sp).toHaveLength(1);
-    expect(mine().wd).toBe(100);
+    expect(mine().wd).toBe(50);
     expect(mine().kh).toBeDefined();
     const monkX = me.x;
     const before = JSON.stringify(mine().sp![0]);

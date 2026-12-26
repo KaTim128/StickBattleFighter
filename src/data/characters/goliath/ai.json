@@ -1,6 +1,6 @@
 {
   "id": "goliath-ai",
-  "attackEveryS": 1.2,
+  "attackEveryS": 1.45,
   "aggression": 0.7,
   "clashMashRate": 8,
   "settleDecelMps2": 16,

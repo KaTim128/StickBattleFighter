@@ -147,7 +147,7 @@ const fleshExplosion: AbilityDef = {
   aimRangeM: 0,
   moveFactor: 0,
   interruptible: true,
-  payload: { damage: 75, knockbackMps: 14, heavy: true, strength: 500, impact: 'knuckle-heavy' },
+  payload: { damage: 80, knockbackMps: 14, heavy: true, strength: 500, impact: 'knuckle-heavy' },
   delivery: { type: 'nova', radiusM: 4.2, telegraphS: 1.0, swell: 1.22 },
   vfx: 'gutrot-burst',
   sfx: { cast: 'gutrot-groan', release: 'gutrot-burst', impact: 'gutrot-burst-splat' },

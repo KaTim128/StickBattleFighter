@@ -79,7 +79,7 @@
         "reachM": 1.1,
         "radiusM": 0.6
       },
-      "damage": 60,
+      "damage": 70,
       "strength": 1800,
       "knockbackMps": 9,
       "lungeMps": 1.2,

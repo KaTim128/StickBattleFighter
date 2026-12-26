@@ -1,6 +1,6 @@
 {
   "id": "kahrok-stats",
-  "maxHp": 1080,
+  "maxHp": 1070,
   "maxStamina": 100,
   "staminaRegenPerS": 30,
   "staminaRegenDelayS": 0.7,

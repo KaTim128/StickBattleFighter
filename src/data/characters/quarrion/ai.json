@@ -1,6 +1,6 @@
 {
   "id": "quarrion-ai",
-  "attackEveryS": 1.0,
+  "attackEveryS": 0.8,
   "aggression": 0.55,
   "clashMashRate": 6.0,
   "settleDecelMps2": 13,

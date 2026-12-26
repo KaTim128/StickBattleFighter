@@ -450,7 +450,7 @@ export class FighterBrain implements AiController {
       const dy = ey - s.y;
       const d = Math.hypot(dx, dy);
       if (d > v.meleeReachM * 0.8) {
-        out.move = { x: dx / d, y: dy / d };
+        out.move = this.roundWhatItFeels(v, { x: dx / d, y: dy / d });
         return out;
       }
       // At the spot: a strike where it was, then search from here.
@@ -472,12 +472,24 @@ export class FighterBrain implements AiController {
       out.guard = true;
       return out;
     }
+    this.searchDir = this.roundWhatItFeels(v, this.searchDir);
     out.move = this.searchDir;
     if (!s.busy && now >= this.nextMeleeS && v.random() < 0.02) {
       out.melee = true; // a wild swing into the dark
       this.nextMeleeS = now + v.profile.attackEveryS;
     }
     return out;
+  }
+
+  /** Unsighted, it still feels a wall or a desk it walks into, and turns the least it can to get past it instead of pushing on (owner, 13/11/2026: never idle). */
+  private roundWhatItFeels(v: BrainView, dir: Vec2): Vec2 {
+    if (!v.open) return dir;
+    for (const turn of [0, 0.8, -0.8, 1.6, -1.6, 2.4, -2.4]) {
+      const [c, n] = [Math.cos(turn), Math.sin(turn)];
+      const d = { x: dir.x * c - dir.y * n, y: dir.x * n + dir.y * c };
+      if (v.open(v.self.x + d.x * LOOK_BACK_M, v.self.y + d.y * LOOK_BACK_M)) return d;
+    }
+    return dir;
   }
 
   /** One decision, then the hazard sense: a smart opponent never walks into what the other side has set going. */
