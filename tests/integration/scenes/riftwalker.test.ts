@@ -326,12 +326,13 @@ describe('Riftwalker in the fight scene (TD-383)', () => {
     expect(t.rift()).toBeNull();
   });
 
-  it('the second portal of Dimensional Reflect never overlaps the first on the screen, whichever way he faces', async () => {
-    const { widthM } = kit.a5!.delivery as RiftMirrorDelivery;
-    for (let i = 0; i < 8; i++) {
+  it.each([0, 45, 90, 135, 180, 225, 270, 315])(
+    'the second portal of Dimensional Reflect never overlaps the first on the screen, facing %i°',
+    async (facing) => {
+      const { widthM } = kit.a5!.delivery as RiftMirrorDelivery;
       const t = await setup(6, 'inferno');
       (t.scene as unknown as { controlAi: () => void }).controlAi = () => {};
-      const [cx, cy, a] = [18, 11, (i * Math.PI) / 4];
+      const [cx, cy, a] = [18, 11, (facing * Math.PI) / 180];
       t.move(t.me, cx - Math.cos(a) * 3, cy - Math.sin(a) * 3);
       t.move(t.foe, cx + Math.cos(a) * 3, cy + Math.sin(a) * 3);
       t.world.rift.release(t.me.name, kit.a5!, { x: t.foe.x, y: t.foe.y }, t.scene.abilities!);
@@ -340,15 +341,15 @@ describe('Riftwalker in the fight scene (TD-383)', () => {
       for (let n = 0; n < 200 && r.openedS < 0; n++) {
         t.run(STEP);
         r = t.world.rift.mirrorOf(t.me.name)!;
-        expect(r, `facing ${i * 45}°`).not.toBeNull();
+        expect(r).not.toBeNull();
       }
-      expect(r.openedS, `facing ${i * 45}°`).toBeGreaterThan(0);
+      expect(r.openedS).toBeGreaterThan(0);
       const [first, second] = [iso(r.ax, r.ay), iso(r.bx, r.by)];
       const wide = (widthM / 2) * (mirrorWidth(r.dx, r.dy) + MIRROR_SECOND * mirrorWidth(r.ex, r.ey)) * 1.15;
       const tall = MIRROR_TALL_M * (1 + MIRROR_SECOND) * 1.15;
       expect(Math.hypot((second.x - first.x) / wide, (second.y - first.y) / tall)).toBeGreaterThan(1);
-    }
-  });
+    },
+  );
 
   it('a returned shot that would carry off its thrower leaves Riftwalker at his portals', async () => {
     const t = await mirror(5, 'voltar');
