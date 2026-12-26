@@ -1,6 +1,6 @@
 {
   "id": "inkmaster-stats",
-  "maxHp": 985,
+  "maxHp": 1040,
   "maxStamina": 100,
   "staminaRegenPerS": 24,
   "staminaRegenDelayS": 0.7,
@@ -15,7 +15,7 @@
     "footRadiusM": 0.32,
     "massKg": 60
   },
-  "power": 1.1,
+  "power": 1.28,
   "defence": 1.1,
   "critChance": 0.05,
   "critMultiplier": 1.5,

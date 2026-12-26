@@ -1,5 +1,5 @@
 import type { Graphics } from 'pixi.js';
-import { isoCylinder, shade } from './iso-draw';
+import { shade } from './iso-draw';
 import { iso } from './projection';
 import { growVine, seeded } from './ruined-detail';
 
@@ -15,8 +15,8 @@ type Rng = () => number;
 const LEAVES = [0x274f27, 0x2f5a2d, 0x3d7036, 0x4f8442, 0x66a050, 0x7db35e];
 const DRY = [0x8a6a38, 0x6e5530, 0x9a8450];
 
-/** One pointed leaf: base at (x, y), pointing along `angle`, `len` long; a midrib on the larger ones. */
-export function leaf(g: Graphics, x: number, y: number, angle: number, len: number, colour: number, rib = false): void {
+/** The outline of one pointed leaf, not filled yet: many of one colour can be filled together. */
+function leafShape(g: Graphics, x: number, y: number, angle: number, len: number): Graphics {
   const c = Math.cos(angle);
   const s = Math.sin(angle);
   const wd = len * 0.36;
@@ -24,17 +24,24 @@ export function leaf(g: Graphics, x: number, y: number, angle: number, len: numb
   const tipY = y + s * len;
   const mx = x + c * len * 0.5;
   const my = y + s * len * 0.5;
-  g.moveTo(x, y)
+  return g
+    .moveTo(x, y)
     .quadraticCurveTo(mx - s * wd, my + c * wd, tipX, tipY)
     .quadraticCurveTo(mx + s * wd, my - c * wd, x, y)
-    .fill(colour);
+    .closePath();
+}
+
+/** One pointed leaf: base at (x, y), pointing along `angle`, `len` long; a midrib on the larger ones. */
+export function leaf(g: Graphics, x: number, y: number, angle: number, len: number, colour: number, rib = false): void {
+  leafShape(g, x, y, angle, len).fill(colour);
   if (rib)
     g.moveTo(x, y)
-      .lineTo(tipX, tipY)
+      .lineTo(x + Math.cos(angle) * len, y + Math.sin(angle) * len)
       .stroke({ width: len * 0.05, color: shade(colour, 0.7), alpha: 0.6 });
 }
 
-/** A mass of leaves round (cx, cy): `n` leaves within an ellipse, lighter toward the upper left, with the odd yellowing one. */
+/** A mass of leaves round (cx, cy): `n` leaves within an ellipse, lighter toward the upper left, with the odd yellowing one. `gathered` lays them down colour by
+ * colour, the dark ones first, for shrubs there are a hundred of. */
 export function leafMass(
   g: Graphics,
   cx: number,
@@ -45,7 +52,9 @@ export function leafMass(
   size: number,
   r: Rng,
   yellow = 0.05,
+  gathered = false,
 ): void {
+  const heaps = new Map<number, [number, number, number, number][]>(LEAVES.map((c) => [c, []]));
   for (let i = 0; i < n; i++) {
     const a = r() * Math.PI * 2;
     const d = Math.sqrt(r());
@@ -57,7 +66,14 @@ export function leafMass(
     );
     const base = LEAVES[Math.min(LEAVES.length - 1, Math.floor(light * LEAVES.length))]!;
     const colour = r() < yellow ? 0x9a9a3c : base;
-    leaf(g, x, y, r() * Math.PI * 2, size * (0.7 + r() * 0.6), colour, size > 0.15 && r() < 0.5);
+    const [turn, len] = [r() * Math.PI * 2, size * (0.7 + r() * 0.6)];
+    if (gathered) heaps.set(colour, [...(heaps.get(colour) ?? []), [x, y, turn, len]]);
+    else leaf(g, x, y, turn, len, colour, size > 0.15 && r() < 0.5);
+  }
+  for (const [colour, heap] of heaps) {
+    if (heap.length === 0) continue;
+    for (const [x, y, turn, len] of heap) leafShape(g, x, y, turn, len);
+    g.fill(colour);
   }
 }
 
@@ -331,4 +347,138 @@ export function drawBush(g: Graphics, w: number, d: number, h: number, seed: num
 export function shrub(g: Graphics, x: number, y: number, size: number, r: Rng): void {
   leafMass(g, x, y, size * 0.5, size * 0.38, 40, 0.11 * size, r);
   leafMass(g, x - size * 0.1, y - size * 0.12, size * 0.35, size * 0.25, 26, 0.1 * size, r, 0.08);
+}
+
+/** Petal colours, dark to sunlit. */
+export const BLOSSOM = [0xc9708f, 0xdc8ba6, 0xeba6ba, 0xf5c0cd, 0xfcdce2] as const;
+export const MAPLE = [0x7c2a1c, 0x9c3823, 0xb94a2b, 0xd2653a, 0xe58a50] as const;
+const PINE = [0x24432a, 0x2f5533, 0x3c6a3d, 0x4e7f49, 0x6a9a58] as const;
+
+/** A crown of petals or coloured leaves round (cx, cy): dark underneath, sunlit on the upper left. */
+function crown(
+  g: Graphics,
+  cx: number,
+  cy: number,
+  rx: number,
+  ry: number,
+  n: number,
+  size: number,
+  r: Rng,
+  tones: readonly number[],
+): void {
+  for (let i = 0; i < n; i++) {
+    const a = r() * Math.PI * 2;
+    const d = Math.sqrt(r());
+    const light = 0.5 + (-Math.cos(a) * 0.4 - Math.sin(a) * 0.5) * d + (r() - 0.5) * 0.5;
+    const tone = tones[Math.max(0, Math.min(tones.length - 1, Math.floor(light * tones.length)))]!;
+    const s = size * (0.7 + r() * 0.6);
+    g.ellipse(cx + Math.cos(a) * rx * d, cy + Math.sin(a) * ry * d, s, s * 0.72).fill(tone);
+  }
+}
+
+/** A tree in blossom (or a maple in red leaf): a crooked dark trunk, open boughs and airy clouds of petals. */
+export function drawBlossomTree(g: Graphics, h: number, seed: number, tones: readonly number[] = BLOSSOM): void {
+  const r = seeded(seed);
+  const bark = 0x4d3a30;
+  const fork = trunk(g, r, h * 0.42, 0.17, 0.11, bark);
+  const tips: Pt[] = [];
+  for (let i = 0; i < 4; i++)
+    limb(g, r, fork.x, fork.y + 0.03, -Math.PI / 2 + (i - 1.5) * 0.62, h * 0.24, 0.1, 2, bark, tips, 1);
+  const k = h / 4.4;
+  for (const [x, y, rx, ry] of [
+    [0.1, -0.35, 1.45, 0.6],
+    [-0.75, -0.75, 0.95, 0.6],
+    [0.8, -0.85, 0.9, 0.58],
+    [0, -1.35, 1.1, 0.66],
+  ] as const)
+    crown(g, fork.x + x * k, fork.y + y * k, rx * k, ry * k, 85, 0.13 * k, r, tones);
+  for (const t of tips.slice(0, 7)) crown(g, t.x, t.y, 0.42 * k, 0.28 * k, 16, 0.11 * k, r, tones);
+}
+
+/** One flat cushion of pine needles. */
+function pinePad(g: Graphics, x: number, y: number, rx: number, r: Rng): void {
+  const ry = rx * 0.42;
+  g.ellipse(x + rx * 0.05, y + ry * 0.35, rx, ry * 0.8).fill(0x1b3322);
+  const n = Math.round(26 + rx * 40);
+  for (let i = 0; i < n; i++) {
+    const a = r() * Math.PI * 2;
+    const d = Math.sqrt(r());
+    const px = x + Math.cos(a) * rx * d;
+    const py = y + Math.sin(a) * ry * d;
+    const tone = PINE[Math.max(0, Math.min(4, Math.floor((0.55 - Math.sin(a) * d * 0.5 + (r() - 0.5) * 0.4) * 5)))]!;
+    const len = rx * (0.16 + r() * 0.12);
+    g.moveTo(px - len, py + len * 0.1)
+      .lineTo(px, py - len * 0.5)
+      .lineTo(px + len, py + len * 0.1)
+      .stroke({ width: rx * 0.07, color: tone, cap: 'round', join: 'round' });
+  }
+}
+
+/** A pine trained into layered cushions, growing from screen point (x, y); `k` 1 is a bonsai about 0.9 m tall. */
+export function drawTrainedPine(g: Graphics, x: number, y: number, k: number, seed: number): void {
+  const r = seeded(seed);
+  const side = r() < 0.5 ? -1 : 1;
+  const at = [
+    [0, 0],
+    [0.12, -0.22],
+    [-0.06, -0.45],
+    [0.08, -0.72],
+  ].map(([dx, dy]) => ({ x: x + dx! * side * k, y: y + dy! * k }));
+  for (const [width, colour] of [
+    [0.13, 0x33261e],
+    [0.08, 0x6b5040],
+  ] as const) {
+    g.moveTo(at[0]!.x, at[0]!.y);
+    for (const p of at.slice(1)) g.lineTo(p.x, p.y);
+    g.stroke({ width: width * k, color: colour, cap: 'round', join: 'round' });
+    for (const [i, dx, dy] of [
+      [1, 0.36, -0.1],
+      [2, -0.4, -0.06],
+    ] as const)
+      g.moveTo(at[i]!.x, at[i]!.y)
+        .lineTo(at[i]!.x + dx * side * k, at[i]!.y + dy * k)
+        .stroke({ width: width * 0.55 * k, color: colour, cap: 'round' });
+  }
+  pinePad(g, at[1]!.x + 0.42 * side * k, at[1]!.y - 0.16 * k, 0.32 * k, r);
+  pinePad(g, at[2]!.x - 0.44 * side * k, at[2]!.y - 0.12 * k, 0.36 * k, r);
+  pinePad(g, at[3]!.x, at[3]!.y - 0.05 * k, 0.4 * k, r);
+}
+
+/** A stand of bamboo rooted round screen point (x, y): jointed stems leaning a little, with sprays of long leaves. */
+export function drawBamboo(g: Graphics, x: number, y: number, h: number, spread: number, stems: number, r: Rng): void {
+  const tones = [0x4f7a34, 0x628f3f, 0x7aa64c, 0x8fb95c];
+  for (let i = 0; i < stems; i++) {
+    const back = 1 - i / stems;
+    const sx = x + (r() - 0.5) * spread;
+    const sy = y + (r() - 0.5) * spread * 0.35 - back * 0.25;
+    const tall = h * (0.75 + r() * 0.35);
+    const lean = (r() - 0.5) * tall * 0.22;
+    const tone = shade(tones[Math.floor(r() * tones.length)]!, 1 - back * 0.35);
+    const w = 0.045 + r() * 0.03;
+    const joint = (t: number): Pt => ({ x: sx + lean * t * t, y: sy - tall * t });
+    const joints = Math.max(5, Math.round(tall / 0.5));
+    // The stem in three lengths, each thinner than the one below, with a gap at every joint; then its leaves, shade by shade.
+    for (let part = 0; part < 3; part++) {
+      const thick = w * (1 - part * 0.2);
+      for (const [side, width, style] of [
+        [0, thick, { color: tone }],
+        [-0.25, thick * 0.3, { color: 0xdceaa8, alpha: 0.45 }],
+      ] as const) {
+        for (let j = Math.ceil((joints * part) / 3); j < (joints * (part + 1)) / 3; j++) {
+          const [a, b] = [joint(j / joints), joint((j + 0.93) / joints)];
+          g.moveTo(a.x + thick * side, a.y).lineTo(b.x + thick * side, b.y);
+        }
+        g.stroke({ width, ...style });
+      }
+    }
+    for (const light of [0.8, 0.98, 1.16]) {
+      for (let j = Math.ceil(joints * 0.35); j < joints; j++) {
+        const b = joint((j + 0.93) / joints);
+        const side = r() < 0.5 ? -1 : 1;
+        const k = Math.floor(r() * 3);
+        leafShape(g, b.x + side * k * 0.08, b.y - k * 0.03, Math.PI / 2 - side * (0.5 + r() * 0.9), 0.26 + r() * 0.2);
+      }
+      g.fill(shade(tones[Math.floor(r() * tones.length)]!, light - back * 0.2));
+    }
+  }
 }

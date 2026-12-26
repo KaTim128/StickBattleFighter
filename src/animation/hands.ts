@@ -237,7 +237,7 @@ export const CASTS: Readonly<Record<string, readonly [Pair, Pair]>> = {
   belitAkar: cast('claw'),
   rajaPaya: cast('claw', 'open'),
   empatTetak: cast('claw'),
-  // Spiritual Monk
+  // Abbot Jin
   jadeMonkeyKing: cast('chop'),
   jadeRepulsion: cast('claw', 'palm'),
   jadePalm: cast('cup', 'palm'),

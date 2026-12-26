@@ -254,7 +254,7 @@ export interface StatsProfile {
   };
   /** 0..1: shortens hit stun. */
   readonly hitStunResistance: number;
-  /** A bubble with health of its own that an ability raises round this fighter (the Spiritual Monk's, in his ultimate). */
+  /** A bubble with health of its own that an ability raises round this fighter (Abbot Jin's, in his ultimate). */
   readonly ward?: import('../combat/ward').WardSpec;
   /**
    * Handling objects (Phase 7, spec §6.3 and §8: each fighter interacts with objects its own way):

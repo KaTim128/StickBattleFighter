@@ -13,22 +13,17 @@ describe('The House Fight', () => {
     await initPhysics();
   });
 
-  it('is a bright cut-away flat (owner image, 01/12/2026): furniture as props, low partitions, a door, no curtains, no staircase', async () => {
+  it('is a modern open-plan home (rebuilt from an empty floor, owner 26/12/2026): furniture as props, full-height inner walls, four doors', async () => {
     expect(HOUSE_FIGHT.props.length).toBeGreaterThan(40);
-    // Four doors since the owner merged rooms into the living area (02/12/2026): two bedrooms, the master bedroom and the en-suite.
+    // Four doors: the bedroom, the bath from both sides, and the study.
     expect(HOUSE_FIGHT.doors!.length).toBe(4);
-    // It was the converted ground floor of the Hide and Seek house (15+ props, 5+ walls, 2+ doors); it is now its own open-plan layout with
-    // low partitions (the bedroom's walls) and a glass study built from panes, so the wall and door counts are smaller.
-    // Fewer rooms since 02/12/2026 (owner): eleven wall pieces now (was 20 or more with eight doors).
-    expect(HOUSE_FIGHT.interiorWalls!.length).toBeGreaterThanOrEqual(10);
+    // The new plan (owner, 26/12/2026) has three rooms along the north and everything else open: eight wall pieces (the flat before it had eleven).
+    expect(HOUSE_FIGHT.interiorWalls!.length).toBeGreaterThanOrEqual(8);
     for (const w of HOUSE_FIGHT.interiorWalls!) expect(w.heightM!).toBeGreaterThanOrEqual(2.4); // full-height walls, taller than every door
     expect(HOUSE_FIGHT.look.cutawayM).toBeLessThanOrEqual(1);
     expect(HOUSE_FIGHT.props.filter((p) => p.kind === 'plant').length).toBeGreaterThanOrEqual(10);
-    // No staircase and no curtains (owner, 25/11/2026).
-    expect(HOUSE_FIGHT.props.some((p) => p.house?.kind === 'curtain' || p.house?.kind === 'stairs')).toBe(false);
-    // The furniture is drawn with the house's own art; only the plants are the office's pieces.
-    const plain = new Set(['plant']);
-    expect(HOUSE_FIGHT.props.filter((p) => !p.house).every((p) => plain.has(p.kind))).toBe(true);
+    // Every piece is the modern home's own art (owner, 26/12/2026: recreated, not the old furniture dressed up), and none is the Hide and Seek house's.
+    expect(HOUSE_FIGHT.props.every((p) => p.home && !p.house)).toBe(true);
     // Chairs, lamps and small tables can be thrown in a fight; the cupboards stay put.
     const kinds = new Set(HOUSE_FIGHT.props.map((p) => p.kind));
     for (const k of ['house-chair', 'house-lamp', 'house-small-table'] as const) {

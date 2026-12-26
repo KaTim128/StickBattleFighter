@@ -8,6 +8,7 @@ import { CHAIN_CAGE } from '../../../src/data/arenas/chain-cage';
 import { COLOSSEUM } from '../../../src/data/arenas/colosseum';
 import { OFFICE } from '../../../src/data/arenas/office';
 import { RUINED_CITY } from '../../../src/data/arenas/ruined-city';
+import { SHAOLIN_GARDEN } from '../../../src/data/arenas/shaolin-garden';
 import { TOKYO_STREETS } from '../../../src/data/arenas/tokyo-streets';
 import { TRAINING_YARD } from '../../../src/data/arenas/training-yard';
 import { TUTORIAL_ZONE } from '../../../src/data/arenas/tutorial-zone';
@@ -25,6 +26,7 @@ const ARENAS: readonly ArenaLayout[] = [
   TOKYO_STREETS,
   RUINED_CITY,
   CHAIN_CAGE,
+  SHAOLIN_GARDEN,
 ];
 
 describe('the images of Grand Illusion in every arena', () => {

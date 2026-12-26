@@ -314,8 +314,8 @@
         }
       },
       "stats": {
-        "defence": 1.39,
-        "maxHp": 1235,
+        "defence": 1.1,
+        "maxHp": 880,
         "multipliers.clashPower": 0.8,
         "power": 1.24
       }

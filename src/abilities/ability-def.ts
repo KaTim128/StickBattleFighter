@@ -499,7 +499,7 @@ export interface NovaDelivery {
  * Never more than `maxAlive` of the caster's summons at once (the oldest crumble first); they
  * never appear inside walls or furniture.
  */
-/** How one of the Spiritual Monk's jade spirits fights (`spirit-minds.ts`). */
+/** How one of Abbot Jin's jade spirits fights (`spirit-minds.ts`). */
 export type SpiritSpec =
   | {
       /** The Jade Monkey King: the player's to fight as (`FighterEntity.summon.steered`). Left to himself he goes after the nearest enemy, whirls his staff to turn some blows, vaults in from `vaultFromM` away and strikes from up to `reachToM`. */

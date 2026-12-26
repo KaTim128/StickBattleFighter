@@ -6,7 +6,7 @@ import { footprint, PROP_KINDS } from '../../../src/data/objects/props';
 
 const R = GREYBOX_STICKMAN.body.footRadiusM;
 
-/** The House as a roomy single-storey flat (owner floor-plan picture, 02/12/2026). */
+/** The House: an open-plan modern home (rebuilt 26/12/2026 to the size and fighting rules of the flat before it). */
 describe('The House fight layout', () => {
   it('keeps every prop inside the walls', () => {
     for (const p of HOUSE_FIGHT.props) {
@@ -54,7 +54,7 @@ describe('The House fight layout', () => {
   });
 
   it('has solid wooden doors only, each as tall as the wall around it with no wall built over it (owner, 17/12/2026, supersedes the 02/12 header)', () => {
-    // Four doors since the owner merged rooms into the living area (02/12/2026): two bedrooms, the master bedroom and the en-suite.
+    // Four doors (new plan, owner 26/12/2026): the bedroom, the bath from both sides, and the study.
     expect(HOUSE_FIGHT.doors!.length).toBe(4);
     for (const d of HOUSE_FIGHT.doors!) {
       expect(d.wooden, `${d.id} is wooden`).toBe(true);

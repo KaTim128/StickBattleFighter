@@ -37,7 +37,7 @@ export class FighterEntity {
   readonly handover = new PoseHandover();
   animator!: StickmanAnimator;
   idleStyle!: ReturnType<typeof idleStyleFor>;
-  /** The Spiritual Monk: how far he is folded into his seat in the air (0..1); a spirit: seconds since it was first drawn. */
+  /** Abbot Jin: how far he is folded into his seat in the air (0..1); a spirit: seconds since it was first drawn. */
   seat = 0;
   spiritAgeS = 0;
   /** Abilities and the ultimate meter (null for fighters without a kit, e.g. the training dummy). */
@@ -195,7 +195,7 @@ export class FighterEntity {
     readonly pounce?: import('../../abilities/ability-def').SummonSpec['pounce'];
     /** A tribal spear warrior: its settings, and seconds since it rose (it fades in over the first of them). */
     readonly spear?: import('../../abilities/ability-def').SummonSpec['spear'];
-    /** One of the Spiritual Monk's jade spirits: how it fights. */
+    /** One of Abbot Jin's jade spirits: how it fights. */
     readonly spirit?: import('../../abilities/ability-def').SummonSpec['spirit'];
     /** The Monkey King: the person playing the monk moves him (otherwise he fights by himself). */
     steered?: boolean;

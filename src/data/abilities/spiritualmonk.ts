@@ -2,7 +2,7 @@ import type { AbilityDef, AbilityKit, MagicLook } from '../../abilities/ability-
 import { chargeFor } from '../../abilities/ultimate-charge';
 
 /**
- * The Spiritual Monk's kit (owner, 26/12/2026): on his own feet he fights with jade force and calls a guardian with two tower shields to keep others off him.
+ * Abbot Jin's kit (owner, 26/12/2026): on his own feet he fights with jade force and calls a guardian with two tower shields to keep others off him.
  * In his ultimate he sits in a jade bubble and the player fights as the Monkey King, going back to the monk and out again as he likes. Values are PROVISIONAL
  * (OQ-05).
  */

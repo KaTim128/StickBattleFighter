@@ -255,3 +255,7 @@ All synthesised in the project (no recorded files): per ability `rift-open-<drop
 ## Tribal Spear Warriors (24/12/2026)
 
 All synthesised in the project: `tribe-raise` (the tomahawk going up), `tribe-strike` (into the ground), `tribe-rise` (the warriors appearing), `spear-jab` (each thrust). Acupuncture Side Dodge's `step-crouch`, `step-slide` and `pressure-hit` are removed.
+
+## Shaolin Training Garden (26/12/2026)
+
+All synthesised in the project: ambience `temple-garden` with `songbird`, `temple-bell` and `bamboo-knock`.

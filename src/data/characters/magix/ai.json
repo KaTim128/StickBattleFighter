@@ -1,6 +1,6 @@
 {
   "id": "magix-ai",
-  "attackEveryS": 1.15,
+  "attackEveryS": 0.95,
   "aggression": 0.5,
   "clashMashRate": 6,
   "settleDecelMps2": 13,

@@ -1,5 +1,5 @@
 import type { ArenaLayout, Rect } from '../data/arenas/arena-layout';
-import { footprint, type PropPlacement } from '../data/objects/props';
+import { footprint, type HomeArt, type PropPlacement } from '../data/objects/props';
 import { type Facing, wallSide } from '../rendering/furniture-facing';
 
 /**
@@ -42,6 +42,29 @@ export const FRONTED_ART = new Set([
   'bench',
   'artwork',
 ]);
+/** The modern home's pieces that have a front. */
+const FRONTED_HOME: ReadonlySet<HomeArt> = new Set<HomeArt>([
+  'sofa',
+  'sofa-left',
+  'sofa-right',
+  'tub-chair',
+  'bed',
+  'nightstand',
+  'wardrobe',
+  'console',
+  'bookcase',
+  'desk',
+  'vanity',
+  'bath',
+  'toilet',
+  'fridge',
+  'oven-tower',
+  'counter',
+  'counter-coffee',
+  'counter-plain',
+  'sink',
+  'hob',
+]);
 /** The office's physical kinds that have a front. */
 export const FRONTED_KINDS = new Set([
   'cabinet',
@@ -58,6 +81,7 @@ export const FRONTED_KINDS = new Set([
 
 /** True for a piece whose front matters. */
 export function hasFront(p: PropPlacement): boolean {
+  if (p.home) return FRONTED_HOME.has(p.home);
   return p.house ? FRONTED_ART.has(p.house.kind) : FRONTED_KINDS.has(p.kind);
 }
 
@@ -105,7 +129,7 @@ export function frontIntoWall(props: readonly PropPlacement[], walls: readonly R
             ? { x0: r.x1, x1: r.x1 + FRONT_CLEAR_M, y0: r.y0 + 0.05, y1: r.y1 - 0.05 }
             : { x0: r.x0 - FRONT_CLEAR_M, x1: r.x0, y0: r.y0 + 0.05, y1: r.y1 - 0.05 };
     if (walls.some((w) => w.x1 > probe.x0 && w.x0 < probe.x1 && w.y1 > probe.y0 && w.y0 < probe.y1))
-      out.push(`${p.house?.kind ?? p.kind}@${p.x.toFixed(2)},${p.y.toFixed(2)} faces a wall (${facing})`);
+      out.push(`${p.home ?? p.house?.kind ?? p.kind}@${p.x.toFixed(2)},${p.y.toFixed(2)} faces a wall (${facing})`);
   }
   return out;
 }

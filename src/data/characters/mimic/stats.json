@@ -1,6 +1,6 @@
 {
   "id": "mimic-stats",
-  "maxHp": 700,
+  "maxHp": 640,
   "maxStamina": 110,
   "staminaRegenPerS": 28,
   "staminaRegenDelayS": 0.7,

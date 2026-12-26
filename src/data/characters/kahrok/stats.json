@@ -1,6 +1,6 @@
 {
   "id": "kahrok-stats",
-  "maxHp": 1000,
+  "maxHp": 1080,
   "maxStamina": 100,
   "staminaRegenPerS": 30,
   "staminaRegenDelayS": 0.7,
@@ -15,7 +15,7 @@
     "footRadiusM": 0.36,
     "massKg": 82
   },
-  "power": 1.0,
+  "power": 1.02,
   "defence": 1.2,
   "critChance": 0.1,
   "critMultiplier": 1.7,

@@ -45,6 +45,10 @@ export const AMBIENT_EVENTS = [
   'knock',
   'flicker',
   'vent-click',
+  // Mountain monastery
+  'songbird',
+  'temple-bell',
+  'bamboo-knock',
 ] as const;
 export type AmbientEventId = (typeof AMBIENT_EVENTS)[number];
 
@@ -280,10 +284,52 @@ const UNDERGROUND_HALL: AmbienceDef = {
   ],
 };
 
+/** The Shaolin Training Garden (owner, 26/12/2026): falling water, wind in the bamboo, a bird now and then and the monastery's bell far off. */
+const TEMPLE_GARDEN: AmbienceDef = {
+  id: 'temple-garden',
+  title: 'Mountain monastery garden',
+  level: 0.8,
+  reverb: { seconds: 2.8, wet: 0.24 },
+  beds: [
+    {
+      kind: 'noise',
+      colour: 'white',
+      filter: 'bandpass',
+      freqHz: 2400,
+      q: 0.5,
+      gain: 0.035,
+      swell: { everyS: [5, 11], depth: 0.3 },
+    },
+    {
+      kind: 'noise',
+      colour: 'pink',
+      filter: 'bandpass',
+      freqHz: 900,
+      q: 0.6,
+      gain: 0.07,
+      swell: { everyS: [7, 15], depth: 0.35 },
+    },
+    {
+      kind: 'noise',
+      colour: 'pink',
+      filter: 'highpass',
+      freqHz: 3800,
+      gain: 0.03,
+      swell: { everyS: [6, 13], depth: 0.9 },
+    },
+  ],
+  events: [
+    { id: 'songbird', everyS: [5, 14], gain: 0.35 },
+    { id: 'bamboo-knock', everyS: [11, 26], gain: 0.4 },
+    { id: 'temple-bell', everyS: [28, 60], gain: 0.4 },
+  ],
+};
+
 export const AMBIENCES: Readonly<Record<string, AmbienceDef>> = {
   [UNDERGROUND_HALL.id]: UNDERGROUND_HALL,
   [TOKYO_RAIN.id]: TOKYO_RAIN,
   [OFFICE_EMPTY.id]: OFFICE_EMPTY,
   [HOUSE_NIGHT.id]: HOUSE_NIGHT,
   [RUINED_DAY.id]: RUINED_DAY,
+  [TEMPLE_GARDEN.id]: TEMPLE_GARDEN,
 };

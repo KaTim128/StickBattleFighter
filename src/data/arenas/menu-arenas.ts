@@ -7,4 +7,5 @@ export const MENU_ARENAS = [
   { id: 'tokyo-streets', name: 'Tokyo Streets' },
   { id: 'ruined-city', name: 'Ruined City' },
   { id: 'chain-cage', name: 'Chain Cage' },
+  { id: 'shaolin-garden', name: 'Shaolin Training Garden' },
 ] as const;

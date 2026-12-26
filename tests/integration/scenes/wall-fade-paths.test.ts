@@ -38,8 +38,11 @@ describe('house walls along walking paths', () => {
     );
     const scenes = new SceneManager();
     await scenes.switchTo(() => scene);
+    /** Each wall's opacity one frame before the last: a wall on its way back to solid is not a wall that fades. */
+    const before = new Map<unknown, number>();
     const settle = (): void => {
       for (let i = 0; i < 30; i++) {
+        if (i === 29) for (const w of walls) before.set(w.node, w.node.alpha);
         scenes.update(1 / 60);
         scenes.render(1, 1 / 60);
       }
@@ -98,7 +101,9 @@ describe('house walls along walking paths', () => {
               );
               const faded = w.node.alpha < 0.999;
               if (faded) fadedSeen++;
-              if (faded && !shares.some((c) => c >= BODY_RELEASE))
+              // (26/12/2026: a figure breathing on the very edge lets go of the wall in the last frames; it is then already returning.)
+              const returning = w.node.alpha > before.get(w.node)!;
+              if (faded && !returning && !shares.some((c) => c >= BODY_RELEASE))
                 wrongFade.push(
                   `${where}: ${JSON.stringify(w.rect)} faded but covers ${shares.map((c) => c.toFixed(2))} of the bodies`,
                 );

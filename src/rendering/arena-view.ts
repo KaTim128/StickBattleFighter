@@ -8,12 +8,14 @@ import { DoorView } from './door-view';
 import { buildFloorLight, buildFloorTones } from './floor-light';
 import { graphicsDetail, LOW_ANIMATION_STEP_S } from './graphics-quality';
 import { buildGround } from './ground-view';
+import { buildHome, paintHomeWall } from './home-view';
 import { face, faceQuad, isoBlock, shade, withMaterial } from './iso-draw';
 import { type StillRun, stillRuns } from './painted-scenery';
 import { drawPrism } from './prism';
 import { FLOOR_MATRIX, iso } from './projection';
 import { buildPropView, propFootOffset } from './prop-view';
 import { buildRuinedCity } from './ruined-city-view';
+import { buildShaolin } from './shaolin-view';
 import { buildSkyline } from './skyline-view';
 import { buildTokyo } from './tokyo-view';
 import type { WallRect } from './wall-occlusion';
@@ -123,6 +125,10 @@ function drawWallArt(
     g.poly(pts.flatMap((p) => [p.x, p.y])).fill({ color: colour, alpha });
   };
   const { u0, u1, z0, z1 } = piece;
+  if (piece.kind === 'fitted') {
+    paintHomeWall(quad, piece.finish ?? '', u0, u1, z0, z1);
+    return;
+  }
   if (piece.kind === 'sconce') {
     // A slim brushed-brass bar with a warm-white glow up and down the wall.
     const m = (u0 + u1) / 2;
@@ -353,6 +359,14 @@ export function buildArenaView(arena: ArenaLayout): ArenaView {
   const ruined = look.ruinedCity ? buildRuinedCity(arena) : null;
   if (ruined) world.addChildAt(ruined.backdrop, 0);
 
+  // The Shaolin Training Garden (owner, 26/12/2026): misty mountains, a temple, water and planting in place of plain walls.
+  const garden = look.monastery ? buildShaolin(arena) : null;
+  if (garden) world.addChildAt(garden.backdrop, 0);
+
+  // The House (owner, 26/12/2026): its own walls, windows, floors and garden.
+  const home = look.modernHome ? buildHome(arena) : null;
+  if (home) world.addChildAt(home.backdrop, 0);
+
   const cage = look.cage ? buildCage(arena) : null;
   if (cage) world.addChildAt(cage.back, 0);
 
@@ -383,6 +397,7 @@ export function buildArenaView(arena: ArenaLayout): ArenaView {
     }
     floorLayer.addChild(zone);
   }
+  if (home) floorLayer.addChild(home.floor);
   floorLayer.addChild(buildFloorTones(arena));
   if (arena.floorMarks?.length) floorLayer.addChild(drawFloorMarks(arena.floorMarks));
   // Contact shadows (a cut-away house): a soft dark band on the floor along the foot of every wall, falling to the side away from the light (north-west),
@@ -436,6 +451,11 @@ export function buildArenaView(arena: ArenaLayout): ArenaView {
     world.addChildAt(ruined.decor, world.getChildIndex(floorLayer) + 1);
   }
 
+  if (garden) {
+    floorLayer.addChild(garden.floor);
+    world.addChildAt(garden.decor, world.getChildIndex(floorLayer) + 1);
+  }
+
   floorLayer.addChild(buildFloorLight(arena));
 
   // Rugs and other floor decals lie under everything that stands.
@@ -444,8 +464,8 @@ export function buildArenaView(arena: ArenaLayout): ArenaView {
   // Outer walls: the two at the back (north, west) stand tall with windows; the two in front are
   // cut down to a low ledge so they never hide the fight.
   const walls = new Graphics();
-  // The Colosseum and the Chain Cage bring their own boundary.
-  const boxed = !arena.round && !cage;
+  // The Colosseum, the Chain Cage and the Shaolin garden bring their own boundary.
+  const boxed = !arena.round && !cage && !garden && !home;
   // A cut-away arena has one low height all round and no windows; every other arena keeps the tall back walls.
   const backM = look.cutawayM ?? BACK_WALL_M;
   const cutaway = look.cutawayM !== undefined;
@@ -591,19 +611,29 @@ export function buildArenaView(arena: ArenaLayout): ArenaView {
   if (tokyo) world.addChildAt(tokyo.facades, world.getChildIndex(backRise) + 1);
   if (ruined) world.addChildAt(ruined.buildings, world.getChildIndex(backRise) + 1);
 
+  if (home) world.addChildAt(home.back, world.getChildIndex(backRise) + 1);
+  if (garden) world.addChildAt(garden.back, world.getChildIndex(backRise) + 1);
+
   // A Graphics cannot hold children, so the Colosseum's wall layers sit in the world beside the others.
   if (colosseum) world.addChildAt(colosseum.back, world.getChildIndex(backRise) + 1);
 
   // Everything so far lies or stands behind the fight; all but the crowd, the signs and the puddles stays as it is.
-  const still = stillRuns(world, new Set([...(tokyo?.moving ?? []), ...(cage?.moving ?? [])]), floorLayer);
+  const still = stillRuns(
+    world,
+    new Set([...(tokyo?.moving ?? []), ...(cage?.moving ?? []), ...(garden?.moving ?? [])]),
+    floorLayer,
+  );
 
   const actors = new YSortLayer();
   world.addChild(actors.container);
   world.addChild(front); // the low front ledges draw over everything standing inside the room
   if (colosseum) world.addChild(colosseum.front);
   if (cage) world.addChild(cage.front);
+  if (garden) world.addChild(garden.front);
+  if (home) world.addChild(home.front);
   world.addChild(frontRise);
   if (tokyo) world.addChild(tokyo.rain); // the rain falls over everything in the street
+  if (garden) world.addChild(garden.air);
   const props = new Map<number, Container>();
   arena.props.forEach((p, i) => {
     if (kindOf(p.kind).decal) return;
@@ -678,15 +708,17 @@ export function buildArenaView(arena: ArenaLayout): ArenaView {
     occluders,
     occluderRects,
     occluderHeights,
-    ...(tokyo
+    ...(tokyo || garden
       ? {
           update: (dtS: number) => {
-            // Arena detail Low drops the rain; Animation Low moves the ambient scenery 15 times a second instead of every frame.
+            // Arena detail Low drops the rain and the drifting petals; Animation Low moves the ambient scenery 15 times a second instead of every frame.
             const { arenaDetail, animation } = graphicsDetail();
-            tokyo.rain.visible = arenaDetail !== 'low';
+            if (tokyo) tokyo.rain.visible = arenaDetail !== 'low';
+            if (garden) garden.air.visible = arenaDetail !== 'low';
             ambientS += dtS;
             if (animation === 'low' && ambientS < LOW_ANIMATION_STEP_S) return;
-            tokyo.update(ambientS);
+            tokyo?.update(ambientS);
+            garden?.update(ambientS);
             ambientS = 0;
           },
         }

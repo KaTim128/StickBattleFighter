@@ -1,6 +1,6 @@
 {
   "id": "goliath-stats",
-  "maxHp": 1150,
+  "maxHp": 980,
   "maxStamina": 100,
   "staminaRegenPerS": 34,
   "staminaRegenDelayS": 0.8,
@@ -21,8 +21,8 @@
   "critMultiplier": 1.6,
   "knockbackResistance": 0.4,
   "multipliers": {
-    "attackSpeed": 0.8,
-    "punchDamage": 1.15,
+    "attackSpeed": 0.76,
+    "punchDamage": 0.9,
     "kickDamage": 1,
     "aerialDamage": 1.1,
     "knockback": 1.3,

@@ -3,7 +3,7 @@
  * opponent AI knows to hit the skeletons first or the player or both, dependent on the situation").
  * Pure rules: the scene lists the enemies it can see and acts on the answer.
  *
- * - A summoner inside a bubble its spirits hang on (the Spiritual Monk, owner 26/12/2026): break the bubble, and the spirits go with it. Only another fighter
+ * - A summoner inside a bubble its spirits hang on (Abbot Jin, owner 26/12/2026): break the bubble, and the spirits go with it. Only another fighter
  *   at its throat while the bubble is far off comes first.
  * - No minions about: the summoner (the default target).
  * - The summoner is nearly beaten and within reach of a dash in: finish them, ignore the minions.

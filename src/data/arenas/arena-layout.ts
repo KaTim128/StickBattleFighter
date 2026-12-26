@@ -88,6 +88,13 @@ export interface ArenaLayout {
      * the whole cage. Drawn by `src/rendering/cage-view.ts`; purely visual.
      */
     readonly cage?: boolean;
+    /**
+     * A mountain monastery's training garden by day (the Shaolin Training Garden, owner, 26/12/2026): it brings its own walls, temple, mountains, water and
+     * planting. Drawn and animated by `src/rendering/shaolin-view.ts`; purely visual.
+     */
+    readonly monastery?: boolean;
+    /** A modern home (The House, owner, 26/12/2026): it brings its own walls, windows, floors and garden. Drawn by `src/rendering/home-view.ts`; purely visual. */
+    readonly modernHome?: boolean;
     /** The arena's own light, glow and floor texture; without it, plain warm light. */
     readonly light?: ArenaLight;
   };
@@ -111,7 +118,9 @@ export interface ArenaLayout {
     readonly u1: number;
     readonly z0: number;
     readonly z1: number;
-    readonly kind: 'canvas' | 'sconce';
+    readonly kind: 'canvas' | 'sconce' | 'fitted';
+    /** What a `fitted` piece is (`paintHomeWall` in `src/rendering/home-view.ts`). */
+    readonly finish?: string;
     /** Three colours: the picture's field and its two shapes (unused by a sconce). */
     readonly palette?: readonly [number, number, number];
   }[];

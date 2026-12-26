@@ -4,7 +4,7 @@ import { drawFloorSeal, inlay, type Project, type Pt, type SealLayers } from './
 import { VOLUME, type VolumeLayer, type VolumeTones } from './volume-layer';
 
 /**
- * The Spiritual Monk's jade light (owner, 26/12/2026; art: `docs/references/spiritual-monk`): the bubble he sits in during his ultimate with its turning
+ * Abbot Jin's jade light (owner, 26/12/2026; art: `docs/references/spiritual-monk`): the bubble he sits in during his ultimate with its turning
  * runes, the way it rings, cracks and shatters, and what his own and his spirits' blows leave in the air. The bubble is drawn from the state of his `Ward`
  * alone, so every screen shows the same thing.
  */

@@ -21,7 +21,7 @@
         "reachM": 1.05,
         "radiusM": 0.55
       },
-      "damage": 20,
+      "damage": 25,
       "strength": 320,
       "knockbackMps": 1.8,
       "lungeMps": 0.8,
@@ -50,7 +50,7 @@
         "reachM": 1.1,
         "radiusM": 0.6
       },
-      "damage": 23,
+      "damage": 29,
       "strength": 420,
       "knockbackMps": 2.4,
       "lungeMps": 1.0,
@@ -79,7 +79,7 @@
         "reachM": 1.1,
         "radiusM": 0.62
       },
-      "damage": 26,
+      "damage": 32,
       "strength": 600,
       "knockbackMps": 3.2,
       "lungeMps": 1.0,
@@ -108,7 +108,7 @@
         "reachM": 1.15,
         "radiusM": 0.65
       },
-      "damage": 38,
+      "damage": 48,
       "strength": 1500,
       "knockbackMps": 7,
       "lungeMps": 1.1,
@@ -134,7 +134,7 @@
         "reachM": 1.0,
         "radiusM": 0.7
       },
-      "damage": 34,
+      "damage": 42,
       "strength": 1300,
       "knockbackMps": 6,
       "lungeMps": 0,
@@ -160,7 +160,7 @@
         "reachM": 1.25,
         "radiusM": 0.7
       },
-      "damage": 36,
+      "damage": 45,
       "strength": 1500,
       "knockbackMps": 6,
       "lungeMps": 0.5,

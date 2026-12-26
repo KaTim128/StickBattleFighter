@@ -319,7 +319,7 @@ const PROPS: Partial<Record<BodyStyle, Draw>> = {
       g.poly(flat(link)).stroke({ width: 0.006, color: 0xffe6a6 });
     }
   },
-  // The Spiritual Monk: the curve of his barrier behind him with its runes, and jade light in both claws.
+  // Abbot Jin: the curve of his barrier behind him with its runes, and jade light in both claws.
   monk: (behind, g, { near, far, head }) => {
     const c = off(head, 0.02, 0.3);
     for (const [r, w, colour] of [

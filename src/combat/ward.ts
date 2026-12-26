@@ -1,5 +1,5 @@
 /**
- * The Spiritual Monk's jade bubble (owner, 26/12/2026: "the bubble has 100 hp before it breaks"). It stands only while his Monkey King does: every blow at him
+ * Abbot Jin's jade bubble (owner, 26/12/2026: "the bubble has 100 hp before it breaks"). It stands only while his Monkey King does: every blow at him
  * is spent on its health and nothing gets through, and the blow that takes the last of it breaks it. Pure: the fight raises it with the ultimate and polls
  * `takeBreak`.
  */

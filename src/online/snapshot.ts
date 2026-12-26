@@ -41,7 +41,7 @@ export interface FighterSnap {
   readonly da?: number;
   /** Zanei's veil over its eyes: [seconds left, seconds of black, whole length]; absent when it sees. */
   readonly vl?: readonly [number, number, number];
-  /** Health left to the Spiritual Monk's bubble; absent while he is on his feet. */
+  /** Health left to Abbot Jin's bubble; absent while he is on his feet. */
   readonly wd?: number;
   /** He is moving his Monkey King: that one's [stamina, stun, knockdown, getting up]; absent while he moves the monk. */
   readonly kh?: readonly [number, number, number, number];

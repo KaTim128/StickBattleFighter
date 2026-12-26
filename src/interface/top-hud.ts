@@ -38,7 +38,7 @@ export interface HudFighter {
   readonly move?: HudMove | null;
   /** Crystal Armour (Prismor): the health it has left of its own pool, shown apart from HP; absent when no armour is on (spec 5.5). */
   readonly armour?: { readonly hp: number; readonly max: number } | null;
-  /** The Spiritual Monk's spirits on the field, each as the share of its health left; absent when none stands. */
+  /** Abbot Jin's spirits on the field, each as the share of its health left; absent when none stands. */
   readonly spirits?: readonly number[];
   /** Share of his bubble's health left (0 while he is on his feet). */
   readonly bubble?: number;

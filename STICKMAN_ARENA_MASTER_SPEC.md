@@ -644,6 +644,8 @@ When a phase is implemented, its requirements will be added to the sections abov
 | SUP-55 | Zanei has eight abilities and Shadow Realm (TD-464). | Six: Shadow Veil, Jutsu, Shuriken, Step Feint, Storm and Shadow Execution (TD-468). | 26/12/2026 |
 | SUP-56 | The monk's bubble has 100 HP. | 50 HP; the Monkey King has 450 (TD-468). | 26/12/2026 |
 | SUP-57 | Dr. Pulse's Adrenaline Point. | Iron Pulse: the same speed and damage, and no debuff holds him (TD-468). | 26/12/2026 |
+| SUP-58 | The House as a bright penthouse with the Hide and Seek house's furniture. | A modern home rebuilt from nothing, same size and rules (TD-474). | 26/12/2026 |
+| SUP-59 | The name Spiritual Monk. | Abbot Jin (TD-471). | 26/12/2026 |
 | SUP-MONK-1 | Spiritual Monk: a barrier that always stands round him and falls to one blow with every spirit; the Jade Monkey King as an ordinary ability he can direct; Celestial Guardian as his ultimate. | The Monkey King is the ultimate and the player fights as him; a 100 HP bubble only while it runs; the monk has 600 HP and walks otherwise (TD-467). | Owner, 26/12/2026 |
 
 ## 23. Change log
@@ -791,3 +793,4 @@ When a phase is implemented, its requirements will be added to the sections abov
 | 26/12/2026 | Owner: the Spiritual Monk's ultimate is his Monkey King, whom the player controls while the monk sits in a 100 HP bubble and cannot move; the king's fourth button goes back to the monk; the monk has 600 HP and walks when the ultimate is not running (TD-467, SUP-MONK-1). | Master Developer |
 | 26/12/2026 | Owner: Reson's front hand points at the opponent with the index and middle fingers in his fighting stance (supersedes "palm facing forward", TD-465). | Master Developer |
 | 26/12/2026 | Owner: Zanei keeps six abilities and alone runs with his arms behind him; Hexon's armour and select routine; bubble 50 HP, Monkey King 450 HP; Stacey's ex is never her opponent's fighter; the AI goes for the bubble; Dr. Pulse's Iron Pulse keeps debuffs off; the 32 draw has the line-up screen (TD-468). An admin switch takes the game offline and back (TD-469). | Master Developer |
+| 26/12/2026 | Owner: a Shaolin Training Garden arena (TD-470); Shroud a bleeding attacker with less health than a tougher Hexon, the roster balanced, the monk renamed Abbot Jin (TD-471); a better infected look (TD-472); Gutrot as a properly fat zombie (TD-473); the House recreated as a modern home (TD-474). | Master Developer |

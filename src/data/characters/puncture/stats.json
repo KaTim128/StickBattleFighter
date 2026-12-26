@@ -1,6 +1,6 @@
 {
   "id": "puncture-stats",
-  "maxHp": 900,
+  "maxHp": 990,
   "maxStamina": 100,
   "staminaRegenPerS": 38,
   "staminaRegenDelayS": 0.7,
@@ -15,7 +15,7 @@
     "footRadiusM": 0.3,
     "massKg": 62
   },
-  "power": 1.0,
+  "power": 1.12,
   "defence": 1.0,
   "critChance": 0.22,
   "critMultiplier": 1.7,

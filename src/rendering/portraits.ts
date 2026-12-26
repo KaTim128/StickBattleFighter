@@ -302,7 +302,7 @@ const PREMIUM: Readonly<Record<string, PremiumLook>> = {
   sorcerer: { deep: '#05061a', mid: '#1c1f56', glow: '#2ee6d6', spark: '#ffdc7a', frame: '#e0b552' },
   // Hexon (26/12/2026): dusk violet ruins behind him, lit by his gold, as on the owner's picture.
   witch: { deep: '#0c0714', mid: '#43325e', glow: '#ffae34', spark: '#ffe6a6', frame: '#d9a441' },
-  // The Spiritual Monk (26/12/2026): a dark temple green lit by jade.
+  // Abbot Jin (26/12/2026): a dark temple green lit by jade.
   monk: { deep: '#04110c', mid: '#124a35', glow: '#2fe39a', spark: '#eafff4', frame: '#7fdcae' },
   // Zanei (23/12/2026): charcoal dark with only a breath of violet in it.
   ninja: { deep: '#07060c', mid: '#262233', glow: '#6d55a6', spark: '#d9ccf2', frame: '#a08bd0' },

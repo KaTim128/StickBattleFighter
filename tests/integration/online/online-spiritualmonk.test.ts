@@ -5,8 +5,8 @@ import type { InputFrame } from '../../../src/online/protocol';
 import type { FightSnapshot } from '../../../src/online/snapshot';
 import { initPhysics } from '../../../src/physics/physics-world';
 
-/** The Spiritual Monk online (owner, 26/12/2026): the server owns his bubble and his spirits, and tells both screens about them and whom he is moving. */
-describe('online: the Spiritual Monk', () => {
+/** Abbot Jin online (owner, 26/12/2026): the server owns his bubble and his spirits, and tells both screens about them and whom he is moving. */
+describe('online: Abbot Jin', () => {
   beforeAll(async () => {
     await initPhysics();
   });

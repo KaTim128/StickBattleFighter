@@ -142,3 +142,7 @@ Status: gameplay-verified in the browser (stances, blows, held weapons, the ligh
 ## 26/12/2026: TD-464, TD-465, TD-466 (Zanei, grips, Raja Paya)
 
 Status: Zanei's abilities, the blinded view, the grips and Raja Paya gameplay-verified in the browser; online covered by tests. Next: the owner's play test.
+
+## 26/12/2026: TD-470 to TD-474 (garden, balance, infection, Gutrot, House)
+
+Status: arenas, Gutrot and the infection gameplay-verified in the browser; balance build-verified by computer fights. Next: the owner's play test.

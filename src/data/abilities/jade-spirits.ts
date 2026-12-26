@@ -3,7 +3,7 @@ import { chargeFor } from '../../abilities/ultimate-charge';
 import { dormant } from './ink-summons';
 
 /**
- * The blows the Spiritual Monk's spirits strike as abilities (their ordinary moves are not here): the Monkey King's four with his staff and the guardian's
+ * The blows Abbot Jin's spirits strike as abilities (their ordinary moves are not here): the Monkey King's four with his staff and the guardian's
  * shield bash. Each has its own wind-up, so all of them can be seen coming. Values are PROVISIONAL (OQ-05).
  */
 const JADE = { deep: 0x04352a, hot: 0x18a86c, bright: 0x5ff0b0, core: 0xe2fff0, matter: 'energy' } as const;

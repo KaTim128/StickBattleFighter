@@ -3,7 +3,7 @@ import type { FighterEntity } from './fighter-entity';
 import type { SummonHost } from './scene-summons';
 
 /**
- * How the Spiritual Monk's jade spirits fight (owner, 26/12/2026). The Monkey King, while the player is not moving him, hunts with his staff: quick blows in
+ * How Abbot Jin's jade spirits fight (owner, 26/12/2026). The Monkey King, while the player is not moving him, hunts with his staff: quick blows in
  * chains, the staff whirled before him when a blow is coming, a leap or a somersault across open ground. The guardian never leaves the monk: it stands between
  * him and whoever threatens him with both shields up, and shoves away anyone who gets through.
  */

@@ -1,4 +1,4 @@
-# Spiritual Monk: design sheet (owner brief 26/12/2026)
+# Abbot Jin: design sheet (owner brief 26/12/2026; called Spiritual Monk until TD-471, id `spiritualmonk`)
 
 Id `spiritualmonk`, kit `spiritualmonk-kit`, AI `spiritualmonk-ai`. The brief and the owner's picture are in `docs/references/spiritual-monk/`. Original character; all art is drawn by the game.
 

@@ -36,7 +36,7 @@ export interface CombatStats {
   readonly canParry?: boolean;
   /** Hard to stagger but not immune: its stuns and flinches are shortened, and it cannot be floored again within the gap. */
   readonly steady?: { readonly stunTaken: number; readonly knockdownGapS: number };
-  /** A barrier that always stands round this fighter until a blow breaks it (the Spiritual Monk). */
+  /** A barrier that always stands round this fighter until a blow breaks it (Abbot Jin). */
   readonly ward?: WardSpec;
   /** Body weight: heavier fighters recover from a dodge more slowly (owner, 11/11/2026). */
   readonly massKg?: number;
@@ -1067,7 +1067,7 @@ export class Combatant {
     return this.status.leftS('bind');
   }
 
-  /** Sitting in the jade bubble (Spiritual Monk's ultimate): he cannot leave the spot. */
+  /** Sitting in the jade bubble (Abbot Jin's ultimate): he cannot leave the spot. */
   get seated(): boolean {
     return this.ward?.up ?? false;
   }

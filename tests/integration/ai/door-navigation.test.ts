@@ -31,20 +31,21 @@ describe('the AI finds the door in The House', () => {
     for (let i = 0; i < 60 * 6; i++) scenes.update(1 / 60);
     const a = scene.playerFighter;
     const b = scene.dummyFighter;
-    // A in the bedroom north of the wall at y = 6.5, B straight below it in the living room; the bedroom's door is 3.5 m to the east of the straight line.
-    a.placeAt({ x: 9.6, y: 2 });
-    b.placeAt({ x: 9.6, y: 10 });
+    // A in the bedroom north of the wall at y = 6.4, B straight below it in the living room; the bedroom's door is 4 m to the east of the straight line
+    // (the new plan of 26/12/2026).
+    a.placeAt({ x: 2.4, y: 2 });
+    b.placeAt({ x: 2.4, y: 10 });
     let metAtS = Infinity;
     let hitThroughWall = false;
     let last = { a: a.combatant.hp, b: b.combatant.hp };
     for (let i = 0; i < 60 * 30; i++) {
       scenes.update(1 / 60);
-      const sameRoom = (a.y - 6.5) * (b.y - 6.5) > 0;
+      const sameRoom = (a.y - 6.4) * (b.y - 6.4) > 0;
       if (sameRoom && metAtS === Infinity) metAtS = i / 60;
-      // The wall runs along y = 6.5 from x 8.9 to 12.6; the doorway is x 12.6 to 13.8, so only a pair well clear of it has solid wall between them.
-      const clearOfDoor = (x: number) => x < 11.8 || x > 14.6;
+      // The wall runs along y = 6.4 from x 0 to 5.8; the doorway is x 5.8 to 7, so only a pair well clear of it has solid wall between them.
+      const clearOfDoor = (x: number) => x < 5 || x > 7.8;
       const wallBetween =
-        !sameRoom && clearOfDoor(a.x) && clearOfDoor(b.x) && Math.min(Math.abs(a.y - 6.5), Math.abs(b.y - 6.5)) > 0.9;
+        !sameRoom && clearOfDoor(a.x) && clearOfDoor(b.x) && Math.min(Math.abs(a.y - 6.4), Math.abs(b.y - 6.4)) > 0.9;
       // (A slow drain of a fraction of a point a step is the match's own damage over time, not a blow; blows are several points.)
       if (wallBetween && (a.combatant.hp < last.a - 2 || b.combatant.hp < last.b - 2)) {
         hitThroughWall = true;

@@ -4,7 +4,7 @@ import { type BoneLengths, legIk, type Pose } from './skeleton';
 import { wristTo } from './wield';
 
 /**
- * How the Spiritual Monk and his jade spirits hold themselves (owner, 26/12/2026). He fights on his feet in a tiger's crouch (`sage`), and only in his
+ * How Abbot Jin and his jade spirits hold themselves (owner, 26/12/2026). He fights on his feet in a tiger's crouch (`sage`), and only in his
  * ultimate sits cross-legged in the air inside his bubble with both hands lifted in mudras. The Monkey King stands on bent legs with his staff planted beside
  * him and one hand shading his eyes, and the guardian sinks behind two tower shields.
  */

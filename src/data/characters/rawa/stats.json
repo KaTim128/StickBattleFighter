@@ -1,6 +1,6 @@
 {
   "id": "rawa-stats",
-  "maxHp": 1040,
+  "maxHp": 1090,
   "maxStamina": 100,
   "staminaRegenPerS": 33,
   "staminaRegenDelayS": 0.7,
@@ -16,14 +16,14 @@
     "massKg": 70
   },
   "power": 1.23,
-  "defence": 1.1,
+  "defence": 1.18,
   "critChance": 0.08,
   "critMultiplier": 1.55,
   "knockbackResistance": 0,
   "multipliers": {
     "attackSpeed": 1.0,
-    "punchDamage": 1,
-    "kickDamage": 1.0,
+    "punchDamage": 1.05,
+    "kickDamage": 1.05,
     "aerialDamage": 1,
     "knockback": 0.9,
     "movementSpeed": 1.0,

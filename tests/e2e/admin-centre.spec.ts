@@ -36,7 +36,7 @@ test('the console opens on the Dashboard; each section has its own home and the 
   await rail(page, 'Lore Management').click();
   await expect(page.locator('.ac-body [data-lore="search"]')).toBeVisible();
   await rail(page, 'Publishing Centre').click();
-  await expect(page.locator('.ac-sub')).toHaveCount(3);
+  await expect(page.locator('.ac-sub')).toHaveCount(4); // the online or offline switch joined them (owner, 26/12/2026)
   await expect(page.locator('.ac-body')).toContainText('Local Save');
 
   // A shortcut goes there, and Back returns to where it came from (the Dashboard), not always the Dashboard.

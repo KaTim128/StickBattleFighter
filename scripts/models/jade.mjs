@@ -1,4 +1,4 @@
-/** The Spiritual Monk's robe, beads and sandals, and the plate of the jade spirits he calls (their art: `docs/references/spiritual-monk`). */
+/** Abbot Jin's robe, beads and sandals, and the plate of the jade spirits he calls (their art: `docs/references/spiritual-monk`). */
 import { arc, skirt, spike, tone, tube } from './parts.mjs';
 import { B } from './person.mjs';
 import { addv, cap, ell, lerp3, mix, norm, smooth, sub } from './solid.mjs';

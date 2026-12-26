@@ -199,7 +199,8 @@
       "zoomPunch": 0.04,
       "requires": ["canPunch"],
       "status": {
-        "bleed": true
+        "bleed": true,
+        "bleedDps": 5
       },
       "sfx": "hit-shroud-gutting-stab"
     }

@@ -2015,7 +2015,7 @@ const STRIKES = {
       armBack: limb(-60, 60),
     },
   ),
-  // The Spiritual Monk's tiger style: every claw starts from the ribs or the shoulder and rakes down through the mark, the other hand always home.
+  // Abbot Jin's tiger style: every claw starts from the ribs or the shoulder and rakes down through the mark, the other hand always home.
   // On his feet he sinks onto the rear leg and drives off it into a long bow stance; in the air his legs stay folded (`seated`).
   'monk.tiger-paw': strike(
     {

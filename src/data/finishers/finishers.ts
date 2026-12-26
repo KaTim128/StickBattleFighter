@@ -35,7 +35,7 @@ export const FINISHER_STYLES = [
   'starfall', // 28 Sorcerer: a circle of symbols opens underfoot, motes of light stream down onto the loser, who brightens and breaks up into stars
   'manyfaces', // 29 Mimic: the loser is wrenched through shapes not their own, then crumples small and is gone
   'shackled', // 30 Hexon: a hex opens underfoot, golden bands climb the body and drag it down into the seal
-  'jade', // 31 Spiritual Monk: a seal of jade opens underfoot, a sphere closes round the loser and lifts them, and it breaks with nobody in it
+  'jade', // 31 Abbot Jin: a seal of jade opens underfoot, a sphere closes round the loser and lifts them, and it breaks with nobody in it
   'umbra', // 32 Zanei: the loser's own shadow comes loose from the floor, winds up round them and pulls them down into it
 ] as const;
 

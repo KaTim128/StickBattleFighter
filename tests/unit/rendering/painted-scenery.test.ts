@@ -3,10 +3,11 @@ import { describe, expect, it } from 'vitest';
 import { HOUSE_FIGHT } from '../../../src/arenas/house-fight';
 import { COLOSSEUM } from '../../../src/data/arenas/colosseum';
 import { RUINED_CITY } from '../../../src/data/arenas/ruined-city';
+import { SHAOLIN_GARDEN } from '../../../src/data/arenas/shaolin-garden';
 import { TOKYO_STREETS } from '../../../src/data/arenas/tokyo-streets';
 import { buildArenaView } from '../../../src/rendering/arena-view';
 
-const ARENAS = { COLOSSEUM, HOUSE_FIGHT, RUINED_CITY, TOKYO_STREETS };
+const ARENAS = { COLOSSEUM, HOUSE_FIGHT, RUINED_CITY, TOKYO_STREETS, SHAOLIN_GARDEN };
 const under = (n: Container): Container[] => [n, ...n.children.flatMap((c) => under(c as Container))];
 
 describe('scenery painted once (TD-423)', () => {

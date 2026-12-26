@@ -828,7 +828,7 @@ export const ABILITY_ICONS: Readonly<Record<string, string>> = {
     rays(24, 34, 12, '#ffe7a0', 0.2),
     `${fist(24, 21, 1.1)}<path d="M8 40 H40 M14 44 H34" stroke="#ffd25a" stroke-width="2.4" filter="url(#gl)"/>`,
   ),
-  // ---------------- Spiritual Monk (jade) ----------------
+  // ---------------- Abbot Jin (jade) ----------------
   'jade-monkey-king': icon(
     'jade',
     rays(24, 24, 14, '#d6ffe8', 0.16),

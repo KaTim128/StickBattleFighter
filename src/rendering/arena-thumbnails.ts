@@ -58,7 +58,7 @@ function finish(ctx: CanvasRenderingContext2D): void {
 }
 
 /** Bump when the picture drawing changes in a way the arena layout does not show (the cache key carries it). */
-export const THUMB_RENDERER_VERSION = 1;
+export const THUMB_RENDERER_VERSION = 2;
 
 /** Browsers disagree on the last digits of a sine, and some layouts are placed with one: a millionth of a metre is close enough to be the same arena. */
 const rounded = (_key: string, value: unknown): unknown =>
@@ -111,6 +111,7 @@ export async function renderArenaThumbnail(
     stage.addChild(view.world);
     // Let anything that moves on its own (Tokyo's rain, ripples and sign flicker) get going before the picture is taken.
     for (let i = 0; i < 12; i++) view.update?.(0.05);
+    view.actors.update(); // near things over far ones, as in a fight
     await pause();
     picture = app.renderer.generateTexture({
       target: stage,

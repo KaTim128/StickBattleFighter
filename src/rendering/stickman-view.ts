@@ -11,6 +11,7 @@ import { drawBodyNet } from './body-net';
 import { castPoseShadow, drawPartVolume, type VolumePart } from './body-volume';
 import { drawGnarledStaff } from './elder-parts';
 import { BeastMesh } from './figure3d/beast-mesh';
+import { BellySway } from './figure3d/belly-sway';
 import { beastModel } from './figure3d/cast-models';
 import { FigureCast, FigureFists, FigureMesh, type PropMesh } from './figure3d/figure-mesh';
 import { figureModel } from './figure3d/figure-model';
@@ -41,6 +42,7 @@ import { monkeyTail, type WildAct, wildParts } from './figure3d/wild-parts';
 import { graphicsDetail } from './graphics-quality';
 import { wipe } from './graphics-wipe';
 import { type HammerState, hammerArm } from './hydraulic-arms';
+import { drawInfectedBody } from './infected-body';
 import { bowBend, drawInkBow, drawInkBrush, drawInkDrips, drawInkSpear, drawInkSword } from './ink-props';
 import { drawKama } from './kama-blade';
 import { drawWand, drawWandGlint, WAND_LENGTH_M } from './magix-parts';
@@ -426,8 +428,9 @@ export class StickmanView {
   /** 0..1 cursed (Curse of Decay): green rot clings to the body and a weakened mark hangs overhead. */
   decay = 0;
   /**
-   * Infection stacks (0 to 6; Gutrot's bites, zombie claws): ochre boils with dark red rims swell on the body and a row of ochre pips hangs over the head,
-   * one per stack. Deliberately not green, so it never reads as poison (Vexoris) or decay (Necro).
+   * Infection stacks (0 to 6; Gutrot's bites, zombie claws): dark veins spread from the bites along the limbs and up to the head while the skin around them
+   * bruises and rots, further with every stack (owner, 26/12/2026: "make the look of it better compared to only yellow dots on the joints"). Deliberately
+   * not green, so it never reads as poison (Vexoris) or decay (Necro).
    */
   infection = 0;
   /** 0..1 in the dark (Hunting Frenzy): black shadow pools over the eyes. */
@@ -618,6 +621,7 @@ export class StickmanView {
     this.modelled = skin === baseSkin && look.glow === undefined;
     const glow = look.glow;
     this.jointDiscs = skin?.heavyBuild !== true;
+    this.belly = skin?.belly ? new BellySway() : null;
     this.premium = skin
       ? new PremiumModel(
           glow === undefined
@@ -1275,6 +1279,7 @@ export class StickmanView {
         girth: this.premium?.girth ?? 0,
         jaw: Math.max(this.shout?.k ?? 0, this.premium?.jawRest ?? 0),
         ...(this.wild && wildParts(t, this.wild)),
+        ...(this.belly && { tail: this.belly.pose(t, s) }),
         ...(this.premium?.monkeyTail && { tail: monkeyTail(t, this.motion) }),
         blue: this.blueFire,
         outlineM: this.premium?.bent || this.bodyStyle.startsWith('bones') ? FINE_PEN_M : PEN_M,
@@ -1566,31 +1571,19 @@ export class StickmanView {
     }
   }
 
-  /** Infection (see `infection`): one swollen ochre boil per stack along the body and limbs, pulsing, and one pip per stack over the head. */
+  /** Infection (see `infection`): drawn by `drawInfectedBody`, easing from one stack to the next so the rot is seen creeping on. */
   private drawInfection(s: ReturnType<typeof solveSkeleton>): void {
-    const g = this.status;
     const stacks = Math.round(this.infection);
-    const t = this.clockS;
-    const r = this.bones.headRadius;
-    const spots = [s.chest, s.pelvis, s.armFront[1], s.legFront[1], s.armBack[1], s.legBack[1]];
-    for (let i = 0; i < Math.min(stacks, spots.length); i++) {
-      const p = spots[i];
-      if (!p) continue;
-      const pulse = 1 + 0.18 * Math.sin(t * 5 + i * 1.7);
-      const rad = 0.045 * pulse;
-      g.circle(p.x, p.y, rad * 1.5).fill({ color: 0x5a1c14, alpha: 0.85 });
-      g.circle(p.x, p.y, rad).fill({ color: 0xd9bf45, alpha: 0.95 });
-      g.circle(p.x - rad * 0.3, p.y - rad * 0.3, rad * 0.35).fill({ color: 0xfff2a0, alpha: 0.9 });
-    }
-    const y = s.head.y - r * 1.9;
-    for (let i = 0; i < 6; i++) {
-      const x = s.head.x + (i - 2.5) * r * 0.42;
-      if (i < stacks) {
-        g.circle(x, y, r * 0.17).fill({ color: 0x5a1c14, alpha: 0.95 });
-        g.circle(x, y, r * 0.11).fill({ color: 0xd9bf45, alpha: 1 });
-      } else g.circle(x, y, r * 0.09).fill({ color: 0x1a1a14, alpha: 0.35 });
-    }
+    const dt = Math.min(0.1, Math.max(0, this.clockS - this.infectedAtS));
+    this.infectedAtS = this.clockS;
+    this.infected = dt === 0 ? stacks : this.infected + (stacks - this.infected) * (1 - Math.exp(-6 * dt));
+    drawInfectedBody(this.status, s, this.infected, stacks, this.clockS, this.bones.headRadius, this.look.limbWidthM);
   }
+
+  /** Gutrot's belly swings on its own. */
+  private readonly belly: BellySway | null;
+  private infected = 0;
+  private infectedAtS = 0;
 
   /**
    * In the dark (owner, 12/11/2026, Hunting Frenzy): black shadow pools over the eyes and wisps

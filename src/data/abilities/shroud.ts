@@ -8,6 +8,8 @@ import { chargeFor } from '../../abilities/ultimate-charge';
  * Hunting Frenzy, puts the lights out on them and cuts faster and bloodier. Values are PROVISIONAL (OQ-05) and balanced by the
  * fighter ratings test (REQ-ABL-16).
  */
+/** Health a second every open cut costs while it bleeds (owner, 26/12/2026: "more like a bleeding attacking killer"). A new cut starts the time again and never stacks. */
+const CUT_DPS = 5;
 /** Blood red (his cuts and frenzy) and shadow (his escapes). */
 const BLOOD = { deep: 0x4a0408, hot: 0xa30d16, bright: 0xe5242e, core: 0xff9a9a, matter: 'steel' } as const;
 const SHADE = { deep: 0x07070a, hot: 0x1c1c25, bright: 0x3b3b4a, core: 0x9a9aae, matter: 'gas' } as const;
@@ -23,7 +25,7 @@ export const SHROUD_KIT: AbilityKit = {
     name: 'Bloodfade',
     label: 'BLOODFADE',
     description:
-      'Darts in, drives the knife deep for a bloody stab that keeps bleeding, then springs straight back out of reach.',
+      'Darts in, drives the knife deep for a bloody stab that costs {payload.bleedDps} health a second while it bleeds, then springs straight back out of reach.',
     icon: 'bloodfade',
     slot: 'a1',
     staminaCost: 28,
@@ -41,6 +43,7 @@ export const SHROUD_KIT: AbilityKit = {
       impact: 'knuckle-heavy',
       noFlinch: true,
       bleed: true,
+      bleedDps: CUT_DPS,
     },
     delivery: {
       type: 'assault',
@@ -70,7 +73,7 @@ export const SHROUD_KIT: AbilityKit = {
     name: 'Stalker Lunge',
     label: 'LUNGE',
     description:
-      'Lunges at the opponent and stabs three times in quick succession; every stab draws blood and keeps the wound bleeding.',
+      'Lunges at the opponent and stabs three times in quick succession; every stab draws blood, and the wound costs {payload.bleedDps} health a second.',
     icon: 'stalker-lunge',
     slot: 'a2',
     staminaCost: 30,
@@ -88,6 +91,7 @@ export const SHROUD_KIT: AbilityKit = {
       impact: 'knuckle-light',
       noFlinch: true,
       bleed: true,
+      bleedDps: CUT_DPS,
     },
     delivery: {
       type: 'assault',
@@ -141,7 +145,8 @@ export const SHROUD_KIT: AbilityKit = {
     id: 'rendingFlurry',
     name: 'Rending Flurry',
     label: 'FLURRY',
-    description: 'A frenzied burst of slashes at close range: heavy damage, a short stagger and deep bleeding.',
+    description:
+      'A frenzied burst of slashes at close range: heavy damage, a short stagger, and cuts that bleed for {payload.bleedDps} health a second.',
     icon: 'rending-flurry',
     slot: 'a4',
     staminaCost: 32,
@@ -159,6 +164,7 @@ export const SHROUD_KIT: AbilityKit = {
       impact: 'knuckle-heavy',
       noFlinch: true,
       bleed: true,
+      bleedDps: CUT_DPS,
     },
     delivery: {
       type: 'assault',
@@ -218,7 +224,7 @@ export const SHROUD_KIT: AbilityKit = {
     name: 'Hunting Frenzy',
     label: 'ULT',
     description:
-      'A light bulb bursts and the whole arena goes dark for the opponent, who can see only the space right around itself. For {delivery.durationS|secs} he is {delivery.speedFactor|up}% faster, quicker with the knife, and every cut bleeds.',
+      'A light bulb bursts and the whole arena goes dark for the opponent, who can see only the space right around itself. For {delivery.durationS|secs} he is {delivery.speedFactor|up}% faster, quicker with the knife, and every cut bleeds for {delivery.meleeBleedDps} health a second.',
     icon: 'hunting-frenzy',
     slot: 'ult',
     staminaCost: 0,
@@ -239,6 +245,7 @@ export const SHROUD_KIT: AbilityKit = {
       // Owner, 12/11/2026: the knife buff is 10% (was 35%); the lights go out on the opponent.
       meleeDamageFactor: 1,
       meleeBleed: true,
+      meleeBleedDps: CUT_DPS,
       darkensFoes: { visibleM: 1 },
     },
     vfx: 'hunting-frenzy',

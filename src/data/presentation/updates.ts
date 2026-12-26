@@ -15,6 +15,19 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-26-garden-house-balance',
+    date: '26/12/2026',
+    title: 'Two new places to fight, and a fairer roster',
+    items: [
+      'New arena: the Shaolin Training Garden. A wide stone courtyard below a temple, with a koi pond, a waterfall, bamboo, wooden dummies and mountains in the mist.',
+      'The House is rebuilt from nothing as a modern home: a living room by the pool, an open kitchen, a dining table, a study, a bedroom and a bath, with a wide clear floor to fight on.',
+      'The Spiritual Monk is now called Abbot Jin.',
+      'Shroud is a killer who bleeds you: every cut costs health for as long as it is open, but he has less health himself. Hexon is the tough one of the two.',
+      'The whole roster is balanced again. Titan, Goliath, Reson, Gutrot and Shroud are weaker; Kahrok, Quarrion, Magix, Rawa, Dr. Pulse, Kurojin, DX07, Psion and Abbot Jin are stronger.',
+      'Gutrot is properly fat and rotten, and his belly swings when he walks. His infection now spreads over your body as veins, sores and bruises.',
+    ],
+  },
+  {
     id: '2026-12-26-zanei-hexon-iron-pulse',
     date: '26/12/2026',
     title: 'Zanei rebuilt, Hexon refined, Iron Pulse',

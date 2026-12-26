@@ -61,6 +61,8 @@ const OAK_DOOR: DoorMaterial = {
 const MAT = 0x8c2f2f;
 const ARROW = 0xffd23f;
 const HANDLE = 0xffd700;
+/** The modern home's light oak doors carry brushed brass. */
+const BRASS_HANDLE = 0xb58a45;
 
 /**
  * A door in a wall gap, made easy to find (owner, 11/11/2026, REQ-ENV-13): a
@@ -111,7 +113,7 @@ export class DoorView {
         block.node.addChild(
           new Graphics()
             .circle(0, -h * 0.5, 0.07)
-            .fill(HANDLE)
+            .fill(this.spec.light ? BRASS_HANDLE : HANDLE)
             .stroke({ width: 0.02, color: this.mat.edge }),
         );
       }
@@ -308,7 +310,7 @@ export class DoorView {
       alpha: this.mat.alpha,
     });
     const tip = corners[1]!;
-    this.leafG.circle(tip.x * 0.82, tip.y * 0.82 - h * 0.5, 0.06).fill(HANDLE);
+    this.leafG.circle(tip.x * 0.82, tip.y * 0.82 - h * 0.5, 0.06).fill(this.spec.light ? BRASS_HANDLE : HANDLE);
   }
 
   /** Replace the door with planks at the given debris positions (called every frame once broken). */

@@ -7,9 +7,11 @@ import { drawBookshelf } from './bookshelf-view';
 import { drawBrokenSlab } from './broken-slab';
 import { type CarState, carLook, drawCar, drawCarFire } from './car-view';
 import { drawBush, drawDeadTree, drawLeafyTree } from './foliage';
+import { drawHomePiece, drawHomeRug } from './home-furniture';
 import { drawHouseRug, drawInto } from './house-furniture';
 import { face, faceQuad, isoBlock, isoCylinder, isoRoundShadow, isoShadow, shade, withMaterial } from './iso-draw';
-import { ISO_T, iso } from './projection';
+import { iso } from './projection';
+import { drawShaolinProp } from './shaolin-props';
 import { drawTyreFlat, drawTyreStack, drawTyreUpright } from './tyre-view';
 import {
   drawCollapsedBuilding,
@@ -268,6 +270,12 @@ const ROUND_SHADOW_M: Readonly<Record<string, number>> = {
   tyre: 0.5,
   'tyre-stack': 0.5,
   tree: 1.1,
+  'blossom-tree': 0.9,
+  'incense-burner': 0.55,
+  'lantern-post': 0.2,
+  'wing-chun-dummy': 0.3,
+  'training-post': 0.2,
+  'clay-jar': 0.25,
   'dead-tree': 0.5,
 };
 
@@ -283,6 +291,17 @@ export function buildPropView(p: PropPlacement): Container {
   const g = new Graphics();
   root.addChild(g);
   const kind = kindOf(p.kind);
+  if (p.home) {
+    if (kind.decal) {
+      drawHomeRug(g, p.home, w, d);
+      root.position.set(p.x, p.y);
+    } else {
+      drawHomePiece(g, p, p.home, w, d, h);
+      const at = iso(p.x, p.y);
+      root.position.set(at.x, at.y);
+    }
+    return root;
+  }
   if (p.house && kind.decal) {
     // The house's own rug, in plain floor metres.
     drawHouseRug(g, { x0, y0, x1, y1, colour: p.house.colour }, (x, y) => ({ x, y }), 1, p.house.clean !== true);
@@ -316,7 +335,8 @@ export function buildPropView(p: PropPlacement): Container {
     root.position.set(p.x, p.y);
     return root;
   }
-  if (z === 0 && p.kind !== 'barrel') {
+  // The arena draws its own water.
+  if (z === 0 && p.kind !== 'barrel' && p.kind !== 'garden-water') {
     const round = ROUND_SHADOW_M[p.kind];
     if (round) isoRoundShadow(g, round, h);
     else isoShadow(g, x0, y0, x1, y1, h);
@@ -1287,6 +1307,23 @@ function drawKind(
       }
       break;
     }
+    case 'stone-parapet':
+    case 'scholar-rock':
+    case 'guardian-lion':
+    case 'incense-burner':
+    case 'lantern-post':
+    case 'stone-lantern':
+    case 'bonsai':
+    case 'blossom-tree':
+    case 'wing-chun-dummy':
+    case 'weapon-rack':
+    case 'training-post':
+    case 'stone-platform':
+    case 'hanging-bag':
+    case 'clay-jar':
+      drawShaolinProp(g, p.kind, w, d, h, 6200 + Math.round(p.x * 7 + p.y * 13));
+      break;
+    case 'garden-water':
     case 'house-chair':
     case 'house-armchair':
     case 'house-sofa':

@@ -3766,7 +3766,7 @@ export class FightArenaScene implements ArenaScene {
     return { x: f.x, y: f.y, lift, near: at(h?.near), far: at(h?.far) };
   }
 
-  /** The Spiritual Monk's barriers to draw this frame, with his hands and the spirits he has standing. */
+  /** Abbot Jin's barriers to draw this frame, with his hands and the spirits he has standing. */
   private wardViews(): WardView[] {
     const views: WardView[] = [];
     for (const f of this.fighters) {

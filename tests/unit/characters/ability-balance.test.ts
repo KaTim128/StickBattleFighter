@@ -42,7 +42,7 @@ function castDamage(a: AbilityDef): number {
   // Magix: about half of a 52-card fan lands on one target; the rabbit's burst hits once; the hat gives a sword or a bomb two times in seven.
   if (d.type === 'cards') return (a.payload.damage * d.count) / 2;
   if (d.type === 'summon' && d.rabbit) return d.rabbit.damage;
-  // The Spiritual Monk (26/12/2026) strikes through his spirits: what one lands with its own abilities over its life, half of them connecting.
+  // Abbot Jin (26/12/2026) strikes through his spirits: what one lands with its own abilities over its life, half of them connecting.
   if (d.type === 'summon' && d.spirit) {
     const kit = ABILITY_KITS[BUILT_IN_LIBRARY.characters[d.character]!.abilityKit!]!;
     return (

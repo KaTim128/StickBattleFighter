@@ -6,6 +6,7 @@ import { SceneManager } from '../../../src/core/scene';
 import { CHAIN_CAGE } from '../../../src/data/arenas/chain-cage';
 import { COLOSSEUM } from '../../../src/data/arenas/colosseum';
 import { OFFICE } from '../../../src/data/arenas/office';
+import { SHAOLIN_GARDEN } from '../../../src/data/arenas/shaolin-garden';
 import { TOKYO_STREETS } from '../../../src/data/arenas/tokyo-streets';
 import { PlayerIntents } from '../../../src/input/intents';
 import { FightSim } from '../../../src/online/fight-sim';
@@ -34,6 +35,7 @@ const LAYOUTS = {
   house: HOUSE_FIGHT,
   'tokyo-streets': TOKYO_STREETS,
   'chain-cage': CHAIN_CAGE,
+  'shaolin-garden': SHAOLIN_GARDEN,
 } as const;
 
 const sceneOf = (sim: FightSim): FightArenaScene => (sim as unknown as { scene: FightArenaScene }).scene;

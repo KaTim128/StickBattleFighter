@@ -840,7 +840,7 @@ export const BRAIN_DESIGNS: Readonly<Record<string, BrainDesign>> = {
       ['a3', 'a1'],
     ],
   },
-  // The Spiritual Monk: fights at the edge of reach on his own feet, throws back whoever gets in with palm and ring, and steps in with his claws while his
+  // Abbot Jin: fights at the edge of reach on his own feet, throws back whoever gets in with palm and ring, and steps in with his claws while his
   // guardian holds them. His Monkey King comes the moment he can be called; from inside the bubble the monk helps with whatever he has.
   'spiritualmonk-ai': {
     style:

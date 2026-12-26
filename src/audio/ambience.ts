@@ -328,6 +328,39 @@ export class AmbiencePlayer {
         this.noiseAt(ctx, 'brown', t + 0.05, 2.5, 'lowpass', 400, gain * 0.5, pan, 0.8);
         break;
       }
+      case 'songbird': {
+        // Two to five short whistles, each sliding its own way.
+        const n = 2 + Math.floor(r() * 4);
+        const base = 2300 + r() * 1300;
+        let at = t;
+        for (let i = 0; i < n; i++) {
+          const dur = 0.06 + r() * 0.1;
+          this.toneAt(ctx, 'sine', base * (0.9 + r() * 0.35), base * (0.9 + r() * 0.35), at, dur).connect(
+            this.env(ctx, pan, at, dur, gain * 0.12, 0.012),
+          );
+          at += dur + 0.03 + r() * 0.12;
+        }
+        break;
+      }
+      case 'temple-bell': {
+        // A great bronze bell on the far side of the mountain: its partials die away one after the other.
+        for (const [k, level, dur] of [
+          [1, 0.3, 6],
+          [2.02, 0.16, 4],
+          [2.76, 0.1, 2.6],
+          [5.4, 0.04, 1.2],
+        ] as const)
+          this.toneAt(ctx, 'sine', 98 * k, 97.5 * k, t, dur).connect(this.env(ctx, pan, t, dur, gain * level, 0.02));
+        break;
+      }
+      case 'bamboo-knock': {
+        // A bamboo spout tipping its water out and knocking on its stone.
+        this.noiseAt(ctx, 'white', t, 0.35, 'bandpass', 1500, gain * 0.1, pan, 0.1);
+        this.toneAt(ctx, 'triangle', 520, 430, t + 0.4, 0.12).connect(
+          this.env(ctx, pan, t + 0.4, 0.12, gain * 0.5, 0.002),
+        );
+        break;
+      }
     }
     setTimeout(() => pan.disconnect(), 8000);
   }

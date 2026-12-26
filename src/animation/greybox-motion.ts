@@ -753,7 +753,7 @@ function loomingArms(p: Pose, phase: number, bones: BoneLengths): Pose {
  * ROTTING (Gutrot, owner 10/12/2026): a huge dead weight. Hunched far forward over a heavy belly, the arms hanging almost to the knees, the feet wide and
  * planted; nothing bounces. A slow, wet breath lifts the shoulders and the head lolls.
  */
-export const ROTTING_STANCE = { lean: -7, pelvisM: 0.76, leadFootX: 0.24, rearFootX: -0.26 } as const;
+export const ROTTING_STANCE = { lean: -3, pelvisM: 0.6, leadFootX: 0.19, rearFootX: -0.2 } as const;
 
 function rottingIdle(timeS: number, bones: BoneLengths): Pose {
   const sway = Math.sin(timeS * TAU * 0.25);
@@ -762,8 +762,8 @@ function rottingIdle(timeS: number, bones: BoneLengths): Pose {
   return {
     lean: deg(s.lean + sway * 1.5 - breath * 1.5),
     head: deg(3 + sway * 3),
-    armFront: armIk(0.45 + sway * 0.02, 0.5 - breath * 0.012, bones.upperArm, bones.foreArm),
-    armBack: armIk(-0.2 - sway * 0.02, 0.58 - breath * 0.01, bones.upperArm, bones.foreArm),
+    armFront: armIk(0.3 + sway * 0.02, 0.54 - breath * 0.012, bones.upperArm, bones.foreArm),
+    armBack: armIk(-0.16 - sway * 0.02, 0.57 - breath * 0.01, bones.upperArm, bones.foreArm),
     legFront: legIk(s.leadFootX, s.pelvisM - 0.008 * breath, bones.thigh, bones.shin),
     legBack: legIk(s.rearFootX, s.pelvisM + 0.008 * breath, bones.thigh, bones.shin),
   };
@@ -1159,19 +1159,22 @@ const KUNGFU_RUN: RunStyle = {
 
 /** Gutrot's shamble: each heavy foot dragged forward and dropped, the whole body sinking into it and rolling to the side, the arms swinging loose. */
 function rottingWalkPose(phase: number, bones: BoneLengths, k = 1): Pose {
-  return gaitPose(phase, bones, {
-    hips: 0.92,
-    bob: 0.012,
-    plant: 0.05,
-    leadX: 0.04,
-    rearX: -0.04,
-    reach: 0.19 * k,
-    lift: 0.025,
-    lean: -10,
-    sway: 7,
-    head: 3,
-    arms: { lead: { x: 0.46, y: 0.47 }, rear: { x: 0.22, y: 0.48 }, swingX: 0.14, swingY: 0.05 },
+  const pose = gaitPose(phase, bones, {
+    hips: 0.94,
+    bob: 0.014,
+    plant: 0.055,
+    leadX: 0.05,
+    rearX: -0.05,
+    reach: 0.2 * k,
+    lift: 0.045,
+    lean: -5,
+    sway: 5,
+    head: 5,
+    arms: { lead: { x: 0.24, y: 0.55 }, rear: { x: 0.02, y: 0.56 }, swingX: 0.17, swingY: 0.03 },
   });
+  // The weight rolls over whichever foot has just landed, a moment late, and the head lolls after it.
+  const roll = Math.sin(phase * TAU - 0.7);
+  return { ...pose, lean: pose.lean + deg(roll * 2.5), head: pose.head - deg(roll * 5), shiftM: 0.025 * roll };
 }
 
 /**

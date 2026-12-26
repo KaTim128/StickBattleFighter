@@ -646,7 +646,7 @@ const STYLES: Readonly<Record<FinisherStyle, Build>> = {
     };
   },
 
-  // 31 Spiritual Monk: a seal opens underfoot, a sphere of jade closes from the floor up and lifts the loser, then bursts empty.
+  // 31 Abbot Jin: a seal opens underfoot, a sphere of jade closes from the floor up and lifts the loser, then bursts empty.
   jade: (i, n) => {
     const close = ease(span(i.k, 0.1, 0.5));
     const burst = i.k >= 0.72;

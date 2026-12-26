@@ -923,6 +923,196 @@ export const PROP_KINDS = {
     movable: true,
     throwable: true,
   },
+  /** THE SHAOLIN TRAINING GARDEN (owner, 26/12/2026): what stands in the monastery's courtyard, garden and training ground. */
+  'garden-water': {
+    label: 'Garden pool',
+    w: 4,
+    d: 4,
+    h: 0.3,
+    solid: true,
+    material: 'stone',
+    massKg: 9000,
+    durability: null,
+    movable: false,
+    throwable: false,
+    /** The arena draws the water: this only keeps fighters out of it, and shots cross it. */
+    shotsPassOver: true,
+  },
+  'stone-parapet': {
+    label: 'Stone bridge parapet',
+    w: 4,
+    d: 0.32,
+    h: 0.75,
+    solid: true,
+    material: 'stone',
+    massKg: 2400,
+    durability: null,
+    movable: false,
+    throwable: false,
+    shotsPassOver: true,
+  },
+  'scholar-rock': {
+    label: 'Scholar rock',
+    w: 1.5,
+    d: 1,
+    h: 1.25,
+    solid: true,
+    material: 'stone',
+    massKg: 1900,
+    durability: null,
+    movable: false,
+    throwable: false,
+  },
+  'guardian-lion': {
+    label: 'Guardian lion',
+    w: 1.1,
+    d: 1.2,
+    h: 1.9,
+    solid: true,
+    material: 'stone',
+    massKg: 2100,
+    durability: null,
+    movable: false,
+    throwable: false,
+  },
+  'incense-burner': {
+    label: 'Bronze incense burner',
+    w: 1.1,
+    d: 1.1,
+    h: 1.35,
+    solid: true,
+    material: 'metal',
+    massKg: 520,
+    durability: 420,
+    movable: false,
+    throwable: false,
+    carriable: true,
+  },
+  'lantern-post': {
+    label: 'Red lantern post',
+    w: 0.36,
+    d: 0.36,
+    h: 3.3,
+    solid: true,
+    material: 'wood',
+    massKg: 260,
+    durability: null,
+    movable: false,
+    throwable: false,
+  },
+  'stone-lantern': {
+    label: 'Stone lantern',
+    w: 0.62,
+    d: 0.62,
+    h: 1.5,
+    solid: true,
+    material: 'stone',
+    massKg: 210,
+    durability: 260,
+    movable: false,
+    throwable: false,
+    carriable: true,
+  },
+  bonsai: {
+    label: 'Bonsai on its stone table',
+    w: 1.15,
+    d: 0.8,
+    h: 1.5,
+    solid: true,
+    material: 'ceramic',
+    massKg: 95,
+    durability: 90,
+    movable: false,
+    throwable: false,
+    carriable: true,
+  },
+  'blossom-tree': {
+    label: 'Blossom tree',
+    w: 0.6,
+    d: 0.6,
+    h: 4.4,
+    solid: true,
+    material: 'wood',
+    massKg: 1800,
+    durability: null,
+    movable: false,
+    throwable: false,
+  },
+  'wing-chun-dummy': {
+    label: 'Wing Chun dummy',
+    w: 0.75,
+    d: 0.75,
+    h: 1.75,
+    solid: true,
+    material: 'wood',
+    massKg: 85,
+    durability: 300,
+    movable: false,
+    throwable: false,
+    carriable: true,
+  },
+  'weapon-rack': {
+    label: 'Weapon rack',
+    w: 2.3,
+    d: 0.55,
+    h: 1.7,
+    solid: true,
+    material: 'wood',
+    massKg: 70,
+    durability: 170,
+    movable: false,
+    throwable: false,
+  },
+  'training-post': {
+    label: 'Plum blossom post',
+    w: 0.34,
+    d: 0.34,
+    h: 1,
+    solid: true,
+    material: 'wood',
+    massKg: 120,
+    durability: 240,
+    movable: false,
+    throwable: false,
+  },
+  'stone-platform': {
+    label: 'Stone training platform',
+    w: 4.4,
+    d: 3.4,
+    h: 0.5,
+    solid: true,
+    material: 'stone',
+    massKg: 9000,
+    durability: null,
+    movable: false,
+    throwable: false,
+    climbable: true,
+    shotsPassOver: true,
+  },
+  'hanging-bag': {
+    label: 'Hanging training bag',
+    w: 1.9,
+    d: 0.6,
+    h: 2.3,
+    solid: true,
+    material: 'wood',
+    massKg: 110,
+    durability: 260,
+    movable: false,
+    throwable: false,
+  },
+  'clay-jar': {
+    label: 'Clay training jar',
+    w: 0.52,
+    d: 0.52,
+    h: 0.72,
+    solid: true,
+    material: 'ceramic',
+    massKg: 18,
+    durability: 45,
+    movable: true,
+    throwable: true,
+  },
   /**
    * THE RUINED CITY'S DRESSING (owner, 20/12/2026: Zombie Survival in a large abandoned street reclaimed by nature). Trees and bushes are living scenery: a tree's
    * trunk blocks, a bush can be walked through; wrecks, rubble heaps and railings are solid cover that never moves or gets carried.
@@ -1160,6 +1350,53 @@ export const PROP_KINDS = {
 export type PropKindId = keyof typeof PROP_KINDS;
 
 /** One prop in an arena. Position = centre of its footprint on the floor. */
+/** Everything that stands or lies in The House (owner, 26/12/2026). */
+export type HomeArt =
+  | 'sofa'
+  | 'sofa-left'
+  | 'sofa-right'
+  | 'ottoman'
+  | 'tub-chair'
+  | 'coffee-table'
+  | 'side-table'
+  | 'arc-lamp'
+  | 'floor-vase'
+  | 'pouf'
+  | 'dining-table'
+  | 'dining-chair'
+  | 'bar-stool'
+  | 'counter'
+  | 'counter-coffee'
+  | 'counter-plain'
+  | 'sink'
+  | 'hob'
+  | 'island'
+  | 'island-sink'
+  | 'island-bowl'
+  | 'fridge'
+  | 'oven-tower'
+  | 'bed'
+  | 'nightstand'
+  | 'wardrobe'
+  | 'bench'
+  | 'console'
+  | 'bookcase'
+  | 'desk'
+  | 'office-chair'
+  | 'bath'
+  | 'vanity'
+  | 'toilet'
+  | 'piano'
+  | 'piano-stool'
+  | 'fig'
+  | 'monstera'
+  | 'snake-plant'
+  | 'olive'
+  | 'rug-living'
+  | 'rug-bed'
+  | 'rug-dining'
+  | 'rug-hall';
+
 export interface PropPlacement {
   readonly kind: PropKindId;
   readonly x: number;
@@ -1192,6 +1429,8 @@ export interface PropPlacement {
     readonly id: string /** A rug without wear, stains or bald patches. */;
     readonly clean?: boolean;
   };
+  /** A piece of the modern home (The House): what it is drawn as (`src/rendering/home-furniture.ts`); its physics stay its `kind`'s. */
+  readonly home?: HomeArt;
 }
 
 /** Footprint size of a placed prop, after rotation and overrides. */

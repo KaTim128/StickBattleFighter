@@ -471,7 +471,7 @@ export interface AbilityVfxInput {
   readonly stone?: StoneWorld;
   /** Necro's Soul Tether symbols on the floor. */
   readonly seals?: readonly SoulSealView[];
-  /** The Spiritual Monk's barriers and the spirits behind them. */
+  /** Abbot Jin's barriers and the spirits behind them. */
   readonly wards?: readonly WardView[];
   /** Hexon's chains, seals, marks and blades. */
   readonly witch?: WitchScene;
@@ -984,7 +984,7 @@ export class AbilityVfx {
     if (this.inkMarks.length > 24) this.inkMarks.shift();
   }
 
-  /** What the Spiritual Monk's calls and his spirits' blows leave in the air. */
+  /** What Abbot Jin's calls and his spirits' blows leave in the air. */
   private readonly jadeMarks: JadeMark[] = [];
 
   /** What Zanei's shadows leave for a moment. */

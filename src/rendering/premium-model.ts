@@ -201,7 +201,7 @@ export interface PremiumSkin {
   readonly mageRobe?: MageRobe;
   /** Hexon's gilt battle coat: a torn coat open at the front, pointed shoulder pads, straps crossed on the chest and banded gauntlets and boots. */
   readonly battleCoat?: { readonly gold: number };
-  /** The Spiritual Monk's dress: a wrapped tunic with gilt edges, prayer beads, wrapped shins and sandals (`scripts/models/jade.mjs`). */
+  /** Abbot Jin's dress: a wrapped tunic with gilt edges, prayer beads, wrapped shins and sandals (`scripts/models/jade.mjs`). */
   readonly monkRobe?: {
     readonly robe: number;
     readonly robeShade: number;
@@ -523,15 +523,15 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
   rotten: {
     palette: {
       outline: 0x151a14,
-      skin: 0x434d41,
-      skinLit: 0x5f6c5a,
-      skinShade: 0x232a24,
-      skinBack: 0x2c342d,
+      skin: 0x7c856c,
+      skinLit: 0xa9ad8c,
+      skinShade: 0x454b3f,
+      skinBack: 0x565e4e,
       rim: 0x9fb092,
-      armour: 0x3c4036,
-      armourLit: 0x5d6354,
+      armour: 0x4b4238,
+      armourLit: 0x6d6252,
       armourEdge: 0x10130e,
-      hand: 0x373d36,
+      hand: 0x727b63,
       seam: null,
       lava: null,
       glow: null,
@@ -549,7 +549,7 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
     },
     fire: { core: false, veins: false, fists: false },
     head: 'brute',
-    belly: { size: 0.92, exposed: 0xa34a48, torn: 0x2a1c1a },
+    belly: { size: 1.25, exposed: 0xa34a48, torn: 0x2a1c1a },
     heavyBuild: true,
     slimed: { patch: 0x9aa892, drip: 0xa7b89a },
   },
@@ -858,7 +858,7 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
     battleCoat: { gold: 0xc9952f },
     head: 'cowl',
   },
-  // The Spiritual Monk (owner, 26/12/2026, from his concept art): a bald, bare-armed ascetic in an emerald tunic edged with gold. Trained and broad in the
+  // Abbot Jin (owner, 26/12/2026, from his concept art): a bald, bare-armed ascetic in an emerald tunic edged with gold. Trained and broad in the
   // shoulder, plainly stronger than the Sorcerer.
   monk: {
     palette: {

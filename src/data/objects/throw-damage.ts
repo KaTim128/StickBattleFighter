@@ -129,6 +129,21 @@ export const THROW_PROPS: Record<string, ThrowPropDef> = {
   'sign-stand': { category: 'medium', base: 122, min: 100, max: 150 }, // A-frame sign, 30 kg
   'road-barrier': { category: 'big', base: 206, min: 170, max: 250 }, // Road barrier, 420 kg
   'parked-car': { category: 'big', base: 245, min: 196, max: 250 }, // Parked car, 1300 kg
+  'garden-water': { category: 'big', base: 250, min: 200, max: 250 }, // Garden pool, 9000 kg
+  'stone-parapet': { category: 'big', base: 250, min: 200, max: 250 }, // Stone bridge parapet, 2400 kg
+  'scholar-rock': { category: 'big', base: 250, min: 200, max: 250 }, // Scholar rock, 1900 kg
+  'guardian-lion': { category: 'big', base: 250, min: 200, max: 250 }, // Guardian lion, 2100 kg
+  'incense-burner': { category: 'big', base: 212, min: 170, max: 250 }, // Bronze incense burner, 520 kg
+  'lantern-post': { category: 'big', base: 190, min: 170, max: 238 }, // Red lantern post, 260 kg
+  'stone-lantern': { category: 'big', base: 188, min: 170, max: 235 }, // Stone lantern, 210 kg
+  bonsai: { category: 'big', base: 174, min: 170, max: 218 }, // Bonsai on its stone table, 95 kg
+  'blossom-tree': { category: 'big', base: 245, min: 196, max: 250 }, // Blossom tree, 1800 kg
+  'wing-chun-dummy': { category: 'big', base: 172, min: 170, max: 215 }, // Wing Chun dummy, 85 kg
+  'weapon-rack': { category: 'big', base: 172, min: 170, max: 215 }, // Weapon rack, 70 kg
+  'training-post': { category: 'big', base: 178, min: 170, max: 222 }, // Plum blossom post, 120 kg
+  'stone-platform': { category: 'big', base: 250, min: 200, max: 250 }, // Stone training platform, 9000 kg
+  'hanging-bag': { category: 'big', base: 176, min: 170, max: 220 }, // Hanging training bag, 110 kg
+  'clay-jar': { category: 'medium', base: 112, min: 100, max: 138 }, // Clay training jar, 18 kg
   tree: { category: 'big', base: 245, min: 196, max: 250 }, // Tree: rooted, never thrown
   'dead-tree': { category: 'big', base: 230, min: 184, max: 250 }, // Dead tree: rooted, never thrown
   bush: { category: 'small', base: 12, min: 10, max: 15 }, // Bush: rooted, never thrown

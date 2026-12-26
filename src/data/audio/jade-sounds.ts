@@ -1,7 +1,7 @@
 import type { Layer } from '../../audio/sound-board';
 
 /**
- * The Spiritual Monk (owner, 26/12/2026): struck bronze bowls, low chanting and breath for the man; ringing wood and heavy plate for the spirits he calls.
+ * Abbot Jin (owner, 26/12/2026): struck bronze bowls, low chanting and breath for the man; ringing wood and heavy plate for the spirits he calls.
  * A struck bowl rings at uneven multiples of its lowest note, which is what tells it apart from an ordinary chime.
  */
 const tone = (

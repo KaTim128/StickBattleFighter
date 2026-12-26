@@ -1686,3 +1686,11 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [x] Browser: Raja Paya from the first root to the last thorn
 - [ ] Owner: a phone stays cool and steady in Shadow Realm
 - [ ] Owner: two real devices online with Zanei
+
+## Garden, House, balance, Gutrot (TD-470 to TD-474)
+- [x] Both arenas: nothing overlaps, starts and rooms reachable, props inside the walls (`shaolin-garden.test.ts`, `house-fight.test.ts`)
+- [x] House: every piece stands on its footprint (`home-furniture.test.ts`); walls fade only when they hide a fighter; the AI uses the doors
+- [x] Browser: house at desktop and phone size, fighters before and behind sofa, island, stools, table and walls
+- [x] Browser: Gutrot's idle, walk, blows and abilities; the infection from one stack to six
+- [ ] Owner: a phone stays cool and steady in 4 vs 4 in the garden and the house
+- [ ] Owner: the balance numbers with real players

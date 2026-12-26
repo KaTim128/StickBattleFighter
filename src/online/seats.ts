@@ -96,6 +96,19 @@ const ONLINE_STARTS: Readonly<Record<string, { duel: readonly [Pos, Pos]; squad:
       { x: 36, y: 14.2 },
     ],
   },
+  // Across the middle of the stone courtyard.
+  'shaolin-garden': {
+    duel: [
+      { x: 28.5, y: 22 },
+      { x: 40.5, y: 22 },
+    ],
+    squad: [
+      { x: 26.5, y: 20.8 },
+      { x: 26.5, y: 23.2 },
+      { x: 42.5, y: 20.8 },
+      { x: 42.5, y: 23.2 },
+    ],
+  },
   // The square cage: the sides face each other across its middle.
   'chain-cage': {
     duel: [

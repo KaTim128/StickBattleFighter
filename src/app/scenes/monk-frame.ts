@@ -5,7 +5,7 @@ import type { Limb, Pose } from '../../animation/skeleton';
 import type { FighterEntity } from './fighter-entity';
 
 /**
- * What is drawn of the Spiritual Monk and his spirits beyond an ordinary fighter's pose: he sits folded in the air through everything he does while his
+ * What is drawn of Abbot Jin and his spirits beyond an ordinary fighter's pose: he sits folded in the air through everything he does while his
  * bubble stands and is on his feet at any other time, and a spirit takes shape from the ground up and goes the same way.
  */
 const TAU = Math.PI * 2;

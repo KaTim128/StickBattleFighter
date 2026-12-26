@@ -2,7 +2,7 @@
   "id": "rampage-stats",
   "maxHp": 1260,
   "maxStamina": 100,
-  "staminaRegenPerS": 34,
+  "staminaRegenPerS": 32,
   "staminaRegenDelayS": 0.8,
   "movement": {
     "maxSpeedMps": 3.9,
@@ -21,17 +21,17 @@
   "critMultiplier": 1.6,
   "knockbackResistance": 0.5,
   "multipliers": {
-    "attackSpeed": 0.85,
-    "punchDamage": 1.2,
+    "attackSpeed": 0.66,
+    "punchDamage": 0.98,
     "kickDamage": 1,
     "aerialDamage": 1.1,
     "knockback": 1.4,
     "movementSpeed": 1,
     "jumpForce": 0.85,
     "clashPower": 1.12,
-    "specialCharge": 1
+    "specialCharge": 0.7
   },
-  "hitStunResistance": 0.35,
+  "hitStunResistance": 0.25,
   "objects": {
     "maxLiftKg": 60,
     "throwPower": 1.8,

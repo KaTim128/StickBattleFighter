@@ -9,6 +9,7 @@ import type { ArenaLayout } from '../data/arenas/arena-layout';
 import { CHAIN_CAGE } from '../data/arenas/chain-cage';
 import { COLOSSEUM } from '../data/arenas/colosseum';
 import { OFFICE } from '../data/arenas/office';
+import { SHAOLIN_GARDEN } from '../data/arenas/shaolin-garden';
 import { TOKYO_STREETS } from '../data/arenas/tokyo-streets';
 import { PlayerIntents } from '../input/intents';
 import { initPhysics } from '../physics/physics-world';
@@ -73,6 +74,7 @@ const LAYOUTS: Readonly<Record<OnlineArena, ArenaLayout>> = {
   house: HOUSE_FIGHT,
   'tokyo-streets': TOKYO_STREETS,
   'chain-cage': CHAIN_CAGE,
+  'shaolin-garden': SHAOLIN_GARDEN,
 };
 
 export class FightSim {

@@ -5,6 +5,7 @@ import { gzipSync } from 'node:zlib';
 import { createServer } from 'vite';
 import { beast } from './beast.mjs';
 import { bison, INK_BULL } from './bison.mjs';
+import { gutrot } from './gutrot.mjs';
 import { inferno } from './inferno.mjs';
 import { props } from './props.mjs';
 import { rabbit } from './rabbit.mjs';
@@ -37,6 +38,7 @@ for (const id of readdirSync(`${root}/src/data/characters`)) {
 /** Bodies with their own hand-made model; all others are built from their stored look. */
 const OWN = {
   magma: (def) => inferno(def.bones),
+  rotten: (def) => gutrot(def.bones, PREMIUM_SKINS.rotten),
   rabbit: (def) => rabbit(RABBIT_JOINTS).file({ rest: def.bones }),
   bones: (def) => skeleton(def.bones, { bone: 0xd9ceb2, dark: 0x8a7653 }),
   'bones-brute': (def) => skeleton(def.bones, { bone: 0xc4b8d8, dark: 0x6d5f8a, wide: 1.2, armour: 0x4a3d66 }),

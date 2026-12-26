@@ -2,6 +2,15 @@
 
 Persistent record of project state. Update after every meaningful piece of work (`/session-checkpoint`). **Never mark unverified work complete.**
 
+## Batch 26/12/2026: garden, house, balance, Gutrot (TD-470 to TD-474)
+
+- **Arenas:** `shaolin-garden.ts` with `shaolin-view/buildings/props.ts` and `foliage.ts`; `house-fight.ts` with `home-view.ts` and `home-furniture.ts`; `arena-thumbnails.ts` (depth order), every arena card drawn again.
+- **Balance:** see `FIGHTER_SYSTEM_CHANGELOG.md`; Spiritual Monk renamed Abbot Jin. Protocol 146.
+- **Look:** `gutrot.mjs`, `belly-sway.ts`, `infected-body.ts`.
+- **Tests:** `shaolin-garden.test.ts` (unit and scene), `house-fight.test.ts` (both), `home-furniture.test.ts`, `belly-sway.test.ts`, `door-navigation.test.ts`, `wall-fade-paths.test.ts`.
+- **Not checked:** real phones, two real devices online.
+- **Next task:** the owner's play test.
+
 ## Batch 26/12/2026: Zanei's new kit, Hexon, Iron Pulse, online switch (TD-468, TD-469)
 
 - **Rules:** `shade-world.ts`, `zanei.ts`, `status-effects.ts`, `combatant.ts`, `ability-caster.ts`, `puncture.ts`, `fighter-brain.ts`, `spiritualmonk.ts`, `jade-spirits.ts`, `crazella` ultimate. Protocol 146.

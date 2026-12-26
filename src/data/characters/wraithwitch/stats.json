@@ -1,6 +1,6 @@
 {
   "id": "wraithwitch-stats",
-  "maxHp": 1020,
+  "maxHp": 1200,
   "maxStamina": 100,
   "staminaRegenPerS": 32,
   "staminaRegenDelayS": 0.75,
@@ -15,14 +15,14 @@
     "footRadiusM": 0.35,
     "massKg": 92
   },
-  "power": 1.05,
-  "defence": 1.15,
+  "power": 1.04,
+  "defence": 1.28,
   "critChance": 0.1,
   "critMultiplier": 1.7,
   "knockbackResistance": 0.3,
   "multipliers": {
     "attackSpeed": 0.95,
-    "punchDamage": 1.1,
+    "punchDamage": 1.05,
     "kickDamage": 1.05,
     "aerialDamage": 1,
     "knockback": 1.1,

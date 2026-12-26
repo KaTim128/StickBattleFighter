@@ -4,6 +4,7 @@ import { CHAIN_CAGE } from '../data/arenas/chain-cage';
 import { COLOSSEUM } from '../data/arenas/colosseum';
 import { OFFICE } from '../data/arenas/office';
 import { RUINED_CITY } from '../data/arenas/ruined-city';
+import { SHAOLIN_GARDEN } from '../data/arenas/shaolin-garden';
 import { TOKYO_STREETS } from '../data/arenas/tokyo-streets';
 import { TUTORIAL_ZONE } from '../data/arenas/tutorial-zone';
 import ready from '../data/presentation/arena-pictures.json';
@@ -18,6 +19,7 @@ export const PICTURED_ARENAS: readonly ArenaLayout[] = [
   TOKYO_STREETS,
   RUINED_CITY,
   CHAIN_CAGE,
+  SHAOLIN_GARDEN,
 ];
 
 const FILES = import.meta.glob<string>('../../assets/arena-cards/*.webp', {

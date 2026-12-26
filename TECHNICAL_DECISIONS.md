@@ -3646,3 +3646,41 @@ Addition (owner, later on 25/12/2026): Mimic's old man has no muscles and no fac
 **Alternatives.** A switch only inside the game (could not be reached to turn it on again); hiding the game behind a flag (the code would stay public, which is the point of it).
 
 **Trade-offs.** Offline means all of the game, single player included. Going private loses the repository's stars and watchers. Rehearsed end to end against a stand-in for GitHub (`site-switch-check.mjs`), not on the live repository.
+
+## TD-470: Shaolin Training Garden (26/12/2026) — ACCEPTED
+
+**Context.** Owner: a beautiful Chinese Shaolin training ground, the second largest arena after the zombie map, clear in the middle, usable in every mode and steady on phones.
+
+**Decision.** A normal `ArenaLayout` (`shaolin-garden.ts`) with the flag `look.monastery`; its scenery is its own module (`shaolin-view.ts`, `shaolin-buildings.ts`, `shaolin-props.ts`, `foliage.ts`) painted once into still pictures, with only the waterfall, the koi, the mist and petals moving. Training gear is ordinary breakable props.
+
+**Alternatives.** Reusing the generic walls and floor zones (reads as a room); live drawing (too heavy on phones).
+
+**Trade-offs.** One more scenery module to keep. The courtyard itself is plain on purpose, so fighters read well.
+
+## TD-471: Roster balance pass; Abbot Jin (26/12/2026) — ACCEPTED (protocol 146)
+
+**Context.** Owner: check that nobody is overpowered or too weak; Shroud a bleeding attacker with less health than a tougher Hexon; a better name for the Spiritual Monk.
+
+**Decision.** Measured by computer fights on hard with the published settings: 992 across the roster, then five rounds of the changed fighters against a fixed panel of eight. Strong ones lose health, power or wait longer between abilities; weak ones gain damage, defence or shorter waits. Shroud's cuts now really bleed (`CUT_DPS`). The monk is Abbot Jin; his id stays `spiritualmonk`. Every number is in `FIGHTER_SYSTEM_CHANGELOG.md`. In `published.json` only Shroud's defence and health changed, because the request could not work otherwise.
+
+**Alternatives.** Changing the owner's other published numbers (left alone); one global damage factor (would not change who beats whom).
+
+**Trade-offs.** Sixteen fights per fighter and round carry an error of about twelve points either way, and computer players are not people: play tests decide the rest.
+
+## TD-472: The infection on the body (26/12/2026) — ACCEPTED
+
+Weeping bites, blackened veins, bruised skin and a slow pulse follow the drawn bones and spread with the stacks (`infected-body.ts`), instead of yellow dots on the joints. Presentation only.
+
+## TD-473: Gutrot's body (26/12/2026) — ACCEPTED
+
+His own model (`scripts/models/gutrot.mjs`): folds of belly, love handles, chins, torn flesh, rags, thick creased limbs. The belly hangs on the bone a tail would use and swings on a slow spring (`belly-sway.ts`); his walk is a heavy waddle on the shared gait.
+
+## TD-474: The House rebuilt as a modern home (26/12/2026) — ACCEPTED (protocol 146, supersedes the penthouse look of the House)
+
+**Context.** Owner: wipe the House and recreate it as a high-quality modern home; keep its size, camera, movement and fighting rules.
+
+**Decision.** A new plan and all-new furniture. `look.modernHome` brings its own walls, windows, floors and garden (`home-view.ts`); each piece is modelled in its own frame and turned to any side (`home-furniture.ts`, `PropPlacement.home`), on the same physical kinds as before, so weights, breaking, throwing and climbing are unchanged. Built-in things on inner walls are `wallArt` of kind `fitted`. Large runs (sofa, kitchen, island) are made of near-square modules, which sort correctly against fighters. The arena pictures now sort their contents by depth like a fight does.
+
+**Alternatives.** Restyling the old furniture (the owner refused it); one long sprite per sofa or kitchen (sorts wrongly round fighters).
+
+**Trade-offs.** Hide and Seek's house keeps its own look. No ceiling lamps, because nothing holds them in a cut-away room.

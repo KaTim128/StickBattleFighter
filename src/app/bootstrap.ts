@@ -53,6 +53,7 @@ import { GREYBOX_COLOURS } from '../data/arenas/greybox-arena';
 import { MENU_ARENAS } from '../data/arenas/menu-arenas';
 import { OFFICE } from '../data/arenas/office';
 import { RUINED_CITY } from '../data/arenas/ruined-city';
+import { SHAOLIN_GARDEN } from '../data/arenas/shaolin-garden';
 import { TOKYO_STREETS } from '../data/arenas/tokyo-streets';
 import { TUTORIAL_ZONE } from '../data/arenas/tutorial-zone';
 import { AMBIENCES } from '../data/audio/ambiences';
@@ -605,7 +606,9 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
                           ? RUINED_CITY
                           : sceneName === 'chain-cage'
                             ? CHAIN_CAGE
-                            : OFFICE,
+                            : sceneName === 'shaolin-garden'
+                              ? SHAOLIN_GARDEN
+                              : OFFICE,
               params.get('playerAt'),
               params.get('dummyAt'),
             ),

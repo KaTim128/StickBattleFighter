@@ -5,6 +5,7 @@ import { CHAIN_CAGE } from '../../../src/data/arenas/chain-cage';
 import { COLOSSEUM } from '../../../src/data/arenas/colosseum';
 import { OFFICE } from '../../../src/data/arenas/office';
 import { RUINED_CITY } from '../../../src/data/arenas/ruined-city';
+import { SHAOLIN_GARDEN } from '../../../src/data/arenas/shaolin-garden';
 import { TOKYO_ROAD_NORTH_M, TOKYO_STREETS } from '../../../src/data/arenas/tokyo-streets';
 import { TUTORIAL_ZONE } from '../../../src/data/arenas/tutorial-zone';
 import { buildArenaView } from '../../../src/rendering/arena-view';
@@ -14,7 +15,16 @@ import { buildFloorLight } from '../../../src/rendering/floor-light';
 import { iso } from '../../../src/rendering/projection';
 import { BackWallDepth } from '../../../src/rendering/wall-occlusion';
 
-const ARENAS = { OFFICE, COLOSSEUM, HOUSE_FIGHT, RUINED_CITY, TOKYO_STREETS, CHAIN_CAGE, TUTORIAL_ZONE };
+const ARENAS = {
+  OFFICE,
+  COLOSSEUM,
+  HOUSE_FIGHT,
+  RUINED_CITY,
+  TOKYO_STREETS,
+  CHAIN_CAGE,
+  TUTORIAL_ZONE,
+  SHAOLIN_GARDEN,
+};
 const bright = (c: number): number => ((c >> 16) & 255) * 0.3 + ((c >> 8) & 255) * 0.59 + (c & 255) * 0.11;
 
 /** Owner, 25/12/2026 (TD-418): every arena has its own light, glow and texture, and Tokyo is not too dark. */
@@ -74,8 +84,20 @@ describe("the Chain Cage's crowd", () => {
 });
 
 describe('wall corners (owner, 25/12/2026)', () => {
-  it("the master bedroom's corner stays joined wherever people stand in the living room", () => {
-    const view = buildArenaView(HOUSE_FIGHT);
+  it('a corner whose wall runs on toward the camera stays joined wherever people stand before it', () => {
+    // The corner the owner reported. The House has had another plan since 26/12/2026, so its two walls are set up here as they stood.
+    const wall = { heightM: 2.5, colour: 0xf8f3ea };
+    const view = buildArenaView({
+      ...HOUSE_FIGHT,
+      props: [],
+      doors: [],
+      wallArt: [],
+      interiorWalls: [
+        { x0: 0, y0: 15.4, x1: 7, y1: 15.6, ...wall },
+        { x0: 8.2, y0: 15.4, x1: 9.7, y1: 15.6, ...wall },
+        { x0: 9.5, y0: 15.4, x1: 9.7, y1: 22, ...wall },
+      ],
+    });
     const pieces = view.occluders.flatMap((node, i) => {
       const rect = view.occluderRects[i];
       return rect ? [{ node, rect }] : [];

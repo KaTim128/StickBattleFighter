@@ -61,7 +61,7 @@ async function setup(foeAt = { x: 20, y: 13 }, opponent?: string) {
   return { walk, intents, scene, scenes, run, runUntil, me, foe, spirit, cast, strike, summons };
 }
 
-describe('Spiritual Monk (owner, 26/12/2026)', () => {
+describe('Abbot Jin (owner, 26/12/2026)', () => {
   beforeAll(async () => {
     await initPhysics();
   });
