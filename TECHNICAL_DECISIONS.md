@@ -3544,3 +3544,26 @@ Addition (owner, later on 25/12/2026): Mimic's old man has no muscles and no fac
 - **Reson's arms** (`straightForearms`): the forearm is one even rod that hinges sharply at the elbow, without the swell and the soft bend that made it look like rubber when raised.
 
 **Trade-offs.** More layers for Brock's rocks (pooled). A saved ability arrangement of Brock's that named the old id falls back to his standard four. Win rates were not measured.
+
+## TD-461: The Spiritual Monk and his jade spirits (26/12/2026) — ACCEPTED (protocol 143)
+
+**Context.** Owner's brief: a meditating summoner behind a barrier; "once opponents hit him once, everything goes down"; a quick, strong summon he can direct, about Titan's size with 800 health; a jade palm that knocks back; a heal for the summon. Later the same day the summon became a Chinese-style Monkey King with a staff instead of a knight.
+
+**Decision.**
+- **Barrier** (`Ward`): a pure class on the combatant. One layer; the breaking blow loses `soakHp`, staggers him and dismisses all spirits. Extra layers (Sanctuary, ultimate) are the one exception to "one hit": each stops one blow.
+- **Spirits are ordinary fighters** (`jade-monkey`, `jade-guardian`, `jade-celestial`) on the shared summon system with their own kits, movesets and models. `SpiritMinds` thinks for them; nothing in the combat engine knows the monk.
+- **Sending** (`summon.order`): the call button, pressed while he stands, gives an order instead of a cast. Free, no cooldown beyond a short one.
+- **The staff** (`staffWork`, `layMonkeyStaff`): one prop stretched along its shaft while the end sleeves keep their size. Its length is only drawn; the delivery decides who is hit. The reaching blow is drawn on the true line of the blow.
+- **Online:** the server alone breaks the barrier and sends the spirits' state (`sp`); clients simulate and are eased toward it.
+
+**Alternatives.** Spirits as projectiles or effects (no health, no guard, nothing to fight); a separate control stick for the summon (a sixth control, against INV-9).
+
+**Trade-offs.** A monk with a guardian and king puts two more bodies in the fight. Each spirit's model is 0.8 MB, loaded when needed. Numbers are provisional.
+
+## TD-462: Gutrot larger, hands clear of his belly (26/12/2026) — ACCEPTED
+
+**Context.** Owner, twice in a day: "make gutrot a little bigger", then "Gutrots hand is still inside its belly and its not big enough in ratio".
+
+**Decision.** `girth` holds the arms of a fighter with a great belly out to the sides in depth as well as on the screen; his bones are 1.24 (Titan 1.1), which with his stoop brings him to about Titan's height. Two roster tests that kept him below Titan now allow it, with the reason.
+
+**Trade-offs.** His reach grows slightly with his limbs' drawing only; his body circle and moves are unchanged.

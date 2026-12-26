@@ -24,6 +24,7 @@ export const UPDATES: readonly UpdateNote[] = [
       'Press the same button again to send the Monkey King the way the monk faces.',
       'Jade Palm throws a giant hand out of the barrier and drives whoever it meets far back.',
       'A guardian with two shields takes blows for him, Spiritual Sanctuary mends his spirits, and his ultimate calls a giant with four sweeping blows.',
+      'Gutrot is bigger, and his hands no longer sink into his belly.',
     ],
   },
   {

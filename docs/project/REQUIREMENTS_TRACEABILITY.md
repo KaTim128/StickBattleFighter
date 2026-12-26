@@ -122,3 +122,7 @@ Status: gameplay-verified in the browser for the gorilla, panther and select rou
 ## 26/12/2026: TD-460 (portals, Shatterwave, staff skull, Brock, 32 draw)
 
 Status: gameplay-verified in the browser for the portals, the staff skull, the Ground Wall and Seismic Spikes; the restored Shatterwave and the draw's glide are covered by tests. Next: the owner's play test on a phone.
+
+## 26/12/2026: TD-461, TD-462 (Spiritual Monk, Gutrot larger)
+
+Status: the Monkey King, the barrier, the palm and Gutrot on the select screen gameplay-verified in the browser; online covered by tests. Next: the owner's play test.

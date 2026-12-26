@@ -2,6 +2,14 @@
 
 Persistent record of project state. Update after every meaningful piece of work (`/session-checkpoint`). **Never mark unverified work complete.**
 
+## Batch 26/12/2026: Spiritual Monk and Gutrot's size (TD-461, TD-462)
+
+- **Monk:** `spiritualmonk.ts`, `jade-spirits.ts`, `ward.ts`, `spirit-minds.ts`, `scene-summons.ts`, `scene-abilities.ts`, `monk-frame.ts`, `monk-poses.ts`, `clips.ts` (`staff.*`, `tiger.*`), `jade-vfx.ts`, `jade-sounds.ts`, `scripts/models/monkey-king.mjs`, `props.mjs` (`jade-staff`), `src/data/characters/{spiritualmonk,jade-monkey,jade-guardian,jade-celestial}/`. Protocol 143.
+- **Gutrot:** `figure-pose.ts`, `greybox-motion.ts`, `select-stances.ts`, `gutrot/character.json`, `assets/roster/gutrot-*`.
+- **Tests:** `spiritualmonk.test.ts`, `online-spiritualmonk.test.ts`; the balance harness now knows every fighter but Mimic.
+- **Not checked:** real phones, two real devices online.
+- **Next task:** Zanei (`docs/references/zanei/brief.md`), needs eight abilities to choose from.
+
 ## Batch 26/12/2026: Portals, Shatterwave, Brock's rocks, the 32 draw (TD-460)
 
 - **Files:** `rift-gateway.ts`, `rift-vfx.ts`, `rift-mirror.ts`, `rift-world.ts`; `sound-world.ts`, `sound-vfx.ts`, `reson.ts`; `stone-world.ts`, `stone-vfx.ts`, `quarrion.ts`; `stickman-view.ts` (`cursedStaff`, `auraSkull`); `tournament-screen.ts`, `index.html`.

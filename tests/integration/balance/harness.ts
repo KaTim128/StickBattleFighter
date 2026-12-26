@@ -202,4 +202,15 @@ export const ALL_PLAYABLE = [
   'vesper',
   'rawa',
   'aquaris',
+  // Added 26/12/2026: missed again since then. Mimic is left out: he is only ever an animal in a fight.
+  'goliath',
+  'gutrot',
+  'quarrion',
+  'crazella',
+  'puncture',
+  'sorcerer',
+  'kahrok',
+  'riftwalker',
+  'wraithwitch',
+  'spiritualmonk',
 ] as const;

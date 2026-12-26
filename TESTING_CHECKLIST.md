@@ -1649,3 +1649,11 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [x] Seismic Spikes: three separate rocks, one blow per enemy, missed by leaving the ground; seen in a browser
 - [x] 32 draw at 667x375 and 805x360: controls stay on top, auto-play glides to the next battle
 - [ ] A real phone; two real devices online
+
+## Spiritual Monk (TD-461) and Gutrot's size (TD-462)
+- [x] One blow breaks the barrier and sends every spirit away; it forms again only after a spell unhurt (`spiritualmonk.test.ts`)
+- [x] The four staff abilities land; the send order is free; Sanctuary mends 15%; the palm drives back; spirits go when he falls
+- [x] The server sends the spirits and clears them (`online-spiritualmonk.test.ts`)
+- [x] Monkey King at rest, moving, guarding, chain, smash and all four abilities looked at in the browser
+- [x] Gutrot's hands clear of his belly on the select screen
+- [ ] The monk between two real devices; on a real phone
