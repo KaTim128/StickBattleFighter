@@ -1,0 +1,263 @@
+{
+  "id": "zanei-moveset",
+  "starters": {
+    "tap": "shade-jab",
+    "tap-forward": "shade-cutter",
+    "air-tap": "shade-fall",
+    "heavy": "shade-moonwheel"
+  },
+  "moves": [
+    {
+      "id": "shade-jab",
+      "displayName": "Needle jab",
+      "animationState": "Jab",
+      "category": "punch",
+      "heavy": false,
+      "aerial": false,
+      "startupS": 0.06,
+      "activeS": 0.05,
+      "recoveryS": 0.13,
+      "cancelAt": 0.25,
+      "hitbox": {
+        "reachM": 1.0,
+        "radiusM": 0.5
+      },
+      "damage": 14,
+      "strength": 170,
+      "knockbackMps": 1.0,
+      "lungeMps": 1.3,
+      "moveFactor": 0.5,
+      "impact": "knuckle-light",
+      "shake": 0.13,
+      "zoomPunch": 0.01,
+      "requires": ["canPunch"],
+      "sfx": "hit-shade-jab",
+      "next": {
+        "tap": "shade-palm"
+      }
+    },
+    {
+      "id": "shade-palm",
+      "displayName": "Palm heel",
+      "animationState": "StraightPunch",
+      "category": "punch",
+      "heavy": false,
+      "aerial": false,
+      "startupS": 0.07,
+      "activeS": 0.05,
+      "recoveryS": 0.14,
+      "cancelAt": 0.25,
+      "hitbox": {
+        "reachM": 1.0,
+        "radiusM": 0.55
+      },
+      "damage": 16,
+      "strength": 200,
+      "knockbackMps": 1.2,
+      "lungeMps": 1.1,
+      "moveFactor": 0.5,
+      "impact": "knuckle-light",
+      "shake": 0.13,
+      "zoomPunch": 0.01,
+      "requires": ["canPunch"],
+      "sfx": "hit-shade-palm",
+      "next": {
+        "tap": "shade-elbow"
+      }
+    },
+    {
+      "id": "shade-elbow",
+      "displayName": "Reaping elbow",
+      "animationState": "HeavyPunch",
+      "category": "punch",
+      "heavy": false,
+      "aerial": false,
+      "startupS": 0.09,
+      "activeS": 0.06,
+      "recoveryS": 0.16,
+      "cancelAt": 0.3,
+      "hitbox": {
+        "reachM": 0.95,
+        "radiusM": 0.6
+      },
+      "damage": 20,
+      "strength": 250,
+      "knockbackMps": 1.6,
+      "lungeMps": 1.6,
+      "moveFactor": 0.45,
+      "impact": "knuckle-light",
+      "shake": 0.13,
+      "zoomPunch": 0.01,
+      "requires": ["canPunch"],
+      "sfx": "hit-shade-elbow",
+      "next": {
+        "tap": "shade-crescent"
+      }
+    },
+    {
+      "id": "shade-crescent",
+      "displayName": "Crescent spin",
+      "animationState": "SpinningKick",
+      "category": "kick",
+      "heavy": true,
+      "aerial": false,
+      "startupS": 0.18,
+      "activeS": 0.09,
+      "recoveryS": 0.3,
+      "cancelAt": 1.0,
+      "hitbox": {
+        "reachM": 1.4,
+        "radiusM": 0.7
+      },
+      "damage": 42,
+      "strength": 760,
+      "knockbackMps": 6.5,
+      "lungeMps": 0.9,
+      "moveFactor": 0.4,
+      "impact": "knuckle-heavy",
+      "shake": 0.35,
+      "zoomPunch": 0.035,
+      "requires": ["canPunch", "canUseCombos"],
+      "sfx": "hit-shade-crescent"
+    },
+    {
+      "id": "shade-cutter",
+      "displayName": "Shin cutter",
+      "animationState": "FrontKick",
+      "category": "kick",
+      "heavy": false,
+      "aerial": false,
+      "startupS": 0.12,
+      "activeS": 0.06,
+      "recoveryS": 0.18,
+      "cancelAt": 0.3,
+      "hitbox": {
+        "reachM": 1.3,
+        "radiusM": 0.5
+      },
+      "damage": 18,
+      "strength": 240,
+      "knockbackMps": 1.4,
+      "lungeMps": 2.0,
+      "moveFactor": 0.5,
+      "impact": "knuckle-light",
+      "shake": 0.13,
+      "zoomPunch": 0.01,
+      "requires": ["canPunch"],
+      "sfx": "hit-shade-cutter",
+      "next": {
+        "tap": "shade-backfist"
+      }
+    },
+    {
+      "id": "shade-backfist",
+      "displayName": "Turning backfist",
+      "animationState": "Hook",
+      "category": "punch",
+      "heavy": false,
+      "aerial": false,
+      "startupS": 0.09,
+      "activeS": 0.06,
+      "recoveryS": 0.16,
+      "cancelAt": 0.3,
+      "hitbox": {
+        "reachM": 1.0,
+        "radiusM": 0.65
+      },
+      "damage": 18,
+      "strength": 230,
+      "knockbackMps": 1.4,
+      "lungeMps": 0.9,
+      "moveFactor": 0.45,
+      "impact": "knuckle-light",
+      "shake": 0.13,
+      "zoomPunch": 0.01,
+      "requires": ["canPunch"],
+      "sfx": "hit-shade-backfist",
+      "next": {
+        "tap": "shade-knee"
+      }
+    },
+    {
+      "id": "shade-knee",
+      "displayName": "Rising knee",
+      "animationState": "Uppercut",
+      "category": "kick",
+      "heavy": false,
+      "aerial": false,
+      "startupS": 0.11,
+      "activeS": 0.07,
+      "recoveryS": 0.18,
+      "cancelAt": 0.3,
+      "hitbox": {
+        "reachM": 0.95,
+        "radiusM": 0.6
+      },
+      "damage": 21,
+      "strength": 300,
+      "knockbackMps": 2.0,
+      "lungeMps": 1.4,
+      "moveFactor": 0.4,
+      "impact": "knuckle-light",
+      "shake": 0.13,
+      "zoomPunch": 0.01,
+      "requires": ["canPunch"],
+      "sfx": "hit-shade-knee",
+      "next": {
+        "tap": "shade-crescent"
+      }
+    },
+    {
+      "id": "shade-moonwheel",
+      "displayName": "Moonwheel",
+      "animationState": "HeavyAttack",
+      "category": "kick",
+      "heavy": true,
+      "aerial": false,
+      "startupS": 0.42,
+      "activeS": 0.12,
+      "recoveryS": 0.4,
+      "cancelAt": 1.0,
+      "hitbox": {
+        "reachM": 1.35,
+        "radiusM": 0.75
+      },
+      "damage": 46,
+      "strength": 820,
+      "knockbackMps": 6.5,
+      "lungeMps": 1.4,
+      "moveFactor": 0.15,
+      "impact": "knuckle-heavy",
+      "shake": 0.35,
+      "zoomPunch": 0.035,
+      "requires": ["canPunch", "canUseCombos"],
+      "sfx": "hit-shade-moonwheel"
+    },
+    {
+      "id": "shade-fall",
+      "displayName": "Falling heel",
+      "animationState": "DownwardAerialKick",
+      "category": "kick",
+      "heavy": true,
+      "aerial": true,
+      "startupS": 0.13,
+      "activeS": 0.16,
+      "recoveryS": 0.36,
+      "cancelAt": 1.0,
+      "hitbox": {
+        "reachM": 1.0,
+        "radiusM": 0.7
+      },
+      "damage": 34,
+      "strength": 1200,
+      "knockbackMps": 5.5,
+      "lungeMps": 0,
+      "moveFactor": 0.6,
+      "impact": "kick",
+      "shake": 0.35,
+      "zoomPunch": 0.035,
+      "requires": ["canUseAerialKicks"],
+      "sfx": "hit-shade-fall"
+    }
+  ]
+}

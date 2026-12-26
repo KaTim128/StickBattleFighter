@@ -104,6 +104,12 @@ export function toDrawing(p: Readonly<V>): { x: number; y: number; depth: number
   return { x: p[0] * CT - p[2] * ST, y: -(p[1] * CP - near * SP), depth: near * CP + p[1] * SP };
 }
 
+/** The way a body-space direction runs on the drawing. */
+export const drawnAlong = ([x = 0, y = 0, z = 0]: readonly number[]): Point => ({
+  x: x * CT - z * ST,
+  y: -(y * CP) + (x * ST + z * CT) * SP,
+});
+
 /** The body-space point `z` metres to the near side that is drawn exactly on `at`. */
 function through(at: Point, z: number): V {
   const x = (at.x + z * ST) / CT;

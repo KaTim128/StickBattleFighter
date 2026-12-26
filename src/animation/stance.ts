@@ -1,9 +1,12 @@
-import type { StanceBeat } from '../data/presentation/select-acts';
+import type { HandPair, StanceBeat } from '../data/presentation/select-acts';
 import type { SelectStance } from '../data/presentation/select-stances';
 import { curveAt } from './curve';
+import type { Hands } from './hands';
 import { armIk, type BoneLengths, type Limb, legIk, type Pose } from './skeleton';
 
 const rad = (d: number): number => (d * Math.PI) / 180;
+
+const shapes = ([handFront, handBack]: HandPair = ['loose', 'loose']): Hands => ({ handFront, handBack });
 
 /**
  * A fighter's select-screen stance on its own rig (owner, 13/11/2026). `breath` 0..1 is the
@@ -38,6 +41,7 @@ export function stancePose(s: SelectStance, bones: BoneLengths, breath: number, 
     return { root: 2 * toHand - ik.root - lean, bend: -ik.bend };
   };
   return {
+    ...shapes(s.hands),
     lean,
     head: rad(s.head + (idle?.head ?? 0) * Math.sin(phase * Math.PI * 2 + 0.6)),
     armFront: hand(s.front),
@@ -68,10 +72,14 @@ export function actPose(s: SelectStance, bones: BoneLengths, breath: number, pha
     root: along((i) => read(poses[i]!).root),
     bend: along((i) => read(poses[i]!).bend),
   });
+  // The hands belong to the moment nearest in time (the loop comes round to the stance), and the figure eases its fingers between them.
+  const apart = (b: StanceBeat): number => Math.min(Math.abs(b.at - now), b.at === 0 ? 1 - now : 1);
+  const nearest = beats.reduce((a, b) => (apart(b) < apart(a) ? b : a));
   const leg = bones.thigh + bones.shin;
   const pelvis = along((i) => beats[i]!.pelvis ?? s.pelvis) + s.breath.pelvis * breath;
   const foot = (x: number, up: number) => legIk(x * leg, (pelvis - up) * leg, bones.thigh, bones.shin);
   return {
+    ...shapes(nearest.hands ?? s.hands),
     lean: along((i) => poses[i]!.lean),
     head: along((i) => poses[i]!.head),
     armFront: arm((p) => p.armFront),

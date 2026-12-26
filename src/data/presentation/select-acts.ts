@@ -1,8 +1,11 @@
+import type { HandShape } from '../../animation/hands';
+
 /**
  * What each fighter does while it waits on the select screen (owner, 25/12/2026: "animations for the selection screen ... based on their
  * character personality"): a short routine struck from its own stance and back into it, and what is in the air round it. Hands and feet use the
  * units of `SelectStance`. Every routine ends in the stance it began in, and every effect comes round to where it started, so the loop has no seam.
  */
+export type HandPair = readonly [near: HandShape, far: HandShape];
 type Hand = { readonly x: number; readonly y: number; readonly elbowOut?: boolean };
 
 /** The body at one moment of the routine (`at`, 0..1 of the loop). Whatever a beat leaves out is as in the stance. */
@@ -20,6 +23,8 @@ export interface StanceBeat {
   readonly back?: Hand;
   readonly front2?: Hand;
   readonly back2?: Hand;
+  /** What its empty hands do round this moment, near then far; left out: as in the stance. */
+  readonly hands?: HandPair;
   /** Both feet off the floor, metres. */
   readonly hopM?: number;
 }
@@ -123,8 +128,15 @@ export const SELECT_ACTS: Readonly<Record<string, SelectAct>> = {
   // Two punches and a rising front kick, on the balls of his feet.
   inferno: {
     beats: [
-      { at: 0.1, pelvis: 0.8, front: { x: 0.35, y: 0.12 }, back: { x: 0.96, y: -0.1 }, lean: -17 },
-      { at: 0.19, front: { x: 0.97, y: -0.12 }, back: { x: 0.3, y: 0.15 }, lean: -14 },
+      {
+        at: 0.1,
+        hands: ['fist', 'fist'],
+        pelvis: 0.8,
+        front: { x: 0.35, y: 0.12 },
+        back: { x: 0.96, y: -0.1 },
+        lean: -17,
+      },
+      { at: 0.19, hands: ['fist', 'fist'], front: { x: 0.97, y: -0.12 }, back: { x: 0.3, y: 0.15 }, lean: -14 },
       { at: 0.32, pelvis: 0.8 },
       {
         at: 0.42,
@@ -173,10 +185,10 @@ export const SELECT_ACTS: Readonly<Record<string, SelectAct>> = {
   rampage: {
     beats: [
       { at: 0.16, front: { x: 0.34, y: 0.3 }, head: 4, lean: 0 },
-      { at: 0.32, front: { x: 0.46, y: -0.34 }, head: -6, lean: 5, pelvis: 0.92 },
-      { at: 0.42, front: { x: 0.34, y: -0.38 }, head: -10, lean: 7, pelvis: 0.93 },
-      { at: 0.52, front: { x: 0.46, y: -0.34 }, head: -8, lean: 6, pelvis: 0.92 },
-      { at: 0.62, front: { x: 0.34, y: -0.38 }, head: -10, lean: 7, pelvis: 0.93 },
+      { at: 0.32, hands: ['fist', 'loose'], front: { x: 0.46, y: -0.34 }, head: -6, lean: 5, pelvis: 0.92 },
+      { at: 0.42, hands: ['fist', 'loose'], front: { x: 0.34, y: -0.38 }, head: -10, lean: 7, pelvis: 0.93 },
+      { at: 0.52, hands: ['fist', 'loose'], front: { x: 0.46, y: -0.34 }, head: -8, lean: 6, pelvis: 0.92 },
+      { at: 0.62, hands: ['fist', 'loose'], front: { x: 0.34, y: -0.38 }, head: -10, lean: 7, pelvis: 0.93 },
       { at: 0.8, front: { x: 0.34, y: 0.34 }, head: 0, lean: 2 },
     ],
     fx: [
@@ -209,9 +221,33 @@ export const SELECT_ACTS: Readonly<Record<string, SelectAct>> = {
   // Draws the ground up with both palms, holds it, and lets it down.
   quarrion: {
     beats: [
-      { at: 0.2, front: { x: 0.5, y: 0.72 }, back: { x: 0.4, y: 0.74 }, pelvis: 0.7, lean: -9, head: 6 },
-      { at: 0.46, front: { x: 0.72, y: -0.36 }, back: { x: 0.52, y: -0.3 }, pelvis: 0.8, lean: 2, head: -6 },
-      { at: 0.62, front: { x: 0.72, y: -0.4 }, back: { x: 0.52, y: -0.34 }, pelvis: 0.8, lean: 3, head: -7 },
+      {
+        at: 0.2,
+        hands: ['cup', 'cup'],
+        front: { x: 0.5, y: 0.72 },
+        back: { x: 0.4, y: 0.74 },
+        pelvis: 0.7,
+        lean: -9,
+        head: 6,
+      },
+      {
+        at: 0.46,
+        hands: ['cup', 'cup'],
+        front: { x: 0.72, y: -0.36 },
+        back: { x: 0.52, y: -0.3 },
+        pelvis: 0.8,
+        lean: 2,
+        head: -6,
+      },
+      {
+        at: 0.62,
+        hands: ['cup', 'cup'],
+        front: { x: 0.72, y: -0.4 },
+        back: { x: 0.52, y: -0.34 },
+        pelvis: 0.8,
+        lean: 3,
+        head: -7,
+      },
       { at: 0.76, front: { x: 0.3, y: 0.3 }, back: { x: 0.1, y: 0.45 }, pelvis: 0.74 },
     ],
     fx: [
@@ -302,8 +338,24 @@ export const SELECT_ACTS: Readonly<Record<string, SelectAct>> = {
   sorcerer: {
     beats: [
       { at: 0.22, front: { x: 0.52, y: -0.12 }, back: { x: 0.42, y: 0.0 }, head: 3 },
-      { at: 0.42, front: { x: 0.6, y: -0.62 }, back: { x: 0.34, y: -0.46 }, head: -12, lean: 4, pelvis: 0.96 },
-      { at: 0.62, front: { x: 0.64, y: -0.66 }, back: { x: 0.36, y: -0.5 }, head: -13, lean: 5, pelvis: 0.96 },
+      {
+        at: 0.42,
+        hands: ['cup', 'cup'],
+        front: { x: 0.6, y: -0.62 },
+        back: { x: 0.34, y: -0.46 },
+        head: -12,
+        lean: 4,
+        pelvis: 0.96,
+      },
+      {
+        at: 0.62,
+        hands: ['cup', 'cup'],
+        front: { x: 0.64, y: -0.66 },
+        back: { x: 0.36, y: -0.5 },
+        head: -13,
+        lean: 5,
+        pelvis: 0.96,
+      },
       { at: 0.8, front: { x: 0.8, y: 0.0 }, back: { x: 0.1, y: 0.56 }, head: 2 },
     ],
     fx: [
@@ -316,10 +368,41 @@ export const SELECT_ACTS: Readonly<Record<string, SelectAct>> = {
   wraithwitch: {
     beats: [
       { at: 0.12, front: { x: 0.94, y: -0.12 }, back: { x: 0.1, y: 0.66 }, lean: -9, pelvis: 0.79 },
-      { at: 0.28, front: { x: 0.26, y: 0.5 }, back: { x: 0.62, y: 0.2 }, lean: 9, pelvis: 0.77, head: 2 },
-      { at: 0.36, front: { x: 0.24, y: 0.52 }, back: { x: 0.86, y: 0.1 }, lean: -5, pelvis: 0.78 },
-      { at: 0.52, front: { x: 0.5, y: 0.34 }, back: { x: 0.1, y: 0.64 }, lean: 12, pelvis: 0.76, head: 0 },
-      { at: 0.66, front: { x: 0.5, y: -0.46 }, back: { x: 0.04, y: 0.74 }, lean: 9, pelvis: 0.86, leadLift: 0.2 },
+      {
+        at: 0.28,
+        hands: ['grip', 'grip'],
+        front: { x: 0.26, y: 0.5 },
+        back: { x: 0.62, y: 0.2 },
+        lean: 9,
+        pelvis: 0.77,
+        head: 2,
+      },
+      {
+        at: 0.36,
+        hands: ['grip', 'grip'],
+        front: { x: 0.24, y: 0.52 },
+        back: { x: 0.86, y: 0.1 },
+        lean: -5,
+        pelvis: 0.78,
+      },
+      {
+        at: 0.52,
+        hands: ['grip', 'grip'],
+        front: { x: 0.5, y: 0.34 },
+        back: { x: 0.1, y: 0.64 },
+        lean: 12,
+        pelvis: 0.76,
+        head: 0,
+      },
+      {
+        at: 0.66,
+        hands: ['grip', 'grip'],
+        front: { x: 0.5, y: -0.46 },
+        back: { x: 0.04, y: 0.74 },
+        lean: 9,
+        pelvis: 0.86,
+        leadLift: 0.2,
+      },
       { at: 0.74, front: { x: 0.62, y: 0.4 }, back: { x: 0.0, y: 0.78 }, lean: -14, pelvis: 0.72 },
       { at: 0.82, front: { x: 0.64, y: 0.36 }, back: { x: -0.02, y: 0.78 }, lean: -12, pelvis: 0.73 },
     ],
@@ -334,10 +417,38 @@ export const SELECT_ACTS: Readonly<Record<string, SelectAct>> = {
     beats: [
       { at: 0.14, front: { x: 0.42, y: 0.46 }, back: { x: 0.38, y: 0.5 }, lean: 0, pelvis: 0.84 },
       { at: 0.26, front: { x: 0.36, y: 0.4 }, back: { x: 0.42, y: 0.5 }, lean: 2, pelvis: 0.85, head: 0 },
-      { at: 0.38, front: { x: 0.96, y: 0.08 }, back: { x: 0.24, y: 0.46 }, lean: -8, pelvis: 0.73 },
-      { at: 0.48, front: { x: 0.95, y: 0.1 }, back: { x: 0.24, y: 0.46 }, lean: -8, pelvis: 0.73 },
-      { at: 0.6, front: { x: 0.4, y: 0.44 }, back: { x: 0.92, y: 0.04 }, lean: -7, pelvis: 0.74 },
-      { at: 0.7, front: { x: 0.4, y: 0.44 }, back: { x: 0.91, y: 0.06 }, lean: -7, pelvis: 0.74 },
+      {
+        at: 0.38,
+        hands: ['claw', 'claw'],
+        front: { x: 0.96, y: 0.08 },
+        back: { x: 0.24, y: 0.46 },
+        lean: -8,
+        pelvis: 0.73,
+      },
+      {
+        at: 0.48,
+        hands: ['claw', 'claw'],
+        front: { x: 0.95, y: 0.1 },
+        back: { x: 0.24, y: 0.46 },
+        lean: -8,
+        pelvis: 0.73,
+      },
+      {
+        at: 0.6,
+        hands: ['claw', 'claw'],
+        front: { x: 0.4, y: 0.44 },
+        back: { x: 0.92, y: 0.04 },
+        lean: -7,
+        pelvis: 0.74,
+      },
+      {
+        at: 0.7,
+        hands: ['claw', 'claw'],
+        front: { x: 0.4, y: 0.44 },
+        back: { x: 0.91, y: 0.06 },
+        lean: -7,
+        pelvis: 0.74,
+      },
       { at: 0.86, front: { x: 0.5, y: 0.4 }, back: { x: 0.44, y: 0.46 }, lean: 0, pelvis: 0.82 },
     ],
     fx: [
@@ -415,8 +526,8 @@ export const SELECT_ACTS: Readonly<Record<string, SelectAct>> = {
   necro: {
     beats: [
       { at: 0.16, front: { x: 0.72, y: 0.5 }, head: 6, lean: -2 },
-      { at: 0.42, front: { x: 0.56, y: -0.6 }, back: { x: 0.36, y: 0.46 }, head: -14, lean: 6 },
-      { at: 0.6, front: { x: 0.54, y: -0.64 }, back: { x: 0.36, y: 0.44 }, head: -15, lean: 7 },
+      { at: 0.42, hands: ['cup', 'cup'], front: { x: 0.56, y: -0.6 }, back: { x: 0.36, y: 0.46 }, head: -14, lean: 6 },
+      { at: 0.6, hands: ['cup', 'cup'], front: { x: 0.54, y: -0.64 }, back: { x: 0.36, y: 0.44 }, head: -15, lean: 7 },
       { at: 0.78, front: { x: 0.8, y: -0.1 }, head: 2, lean: 0 },
     ],
     fx: [
@@ -597,10 +708,10 @@ export const SELECT_ACTS: Readonly<Record<string, SelectAct>> = {
     beats: [
       { at: 0.125, pelvis: 0.79, head: 9, lean: -7 },
       { at: 0.25, pelvis: 0.88, head: -4 },
-      { at: 0.375, pelvis: 0.79, head: 9, lean: -7, front: { x: 0.8, y: 0.2 } },
-      { at: 0.5, pelvis: 0.89, head: -8, lean: 3, front: { x: 0.44, y: -0.72 } },
-      { at: 0.625, pelvis: 0.8, head: 8, lean: -6, front: { x: 0.52, y: -0.42 } },
-      { at: 0.75, pelvis: 0.89, head: -8, lean: 3, front: { x: 0.44, y: -0.74 } },
+      { at: 0.375, hands: ['fist', 'loose'], pelvis: 0.79, head: 9, lean: -7, front: { x: 0.8, y: 0.2 } },
+      { at: 0.5, hands: ['fist', 'loose'], pelvis: 0.89, head: -8, lean: 3, front: { x: 0.44, y: -0.72 } },
+      { at: 0.625, hands: ['fist', 'loose'], pelvis: 0.8, head: 8, lean: -6, front: { x: 0.52, y: -0.42 } },
+      { at: 0.75, hands: ['fist', 'loose'], pelvis: 0.89, head: -8, lean: 3, front: { x: 0.44, y: -0.74 } },
       { at: 0.875, pelvis: 0.79, head: 9, lean: -7 },
     ],
     fx: [
@@ -698,11 +809,11 @@ export const SELECT_ACTS: Readonly<Record<string, SelectAct>> = {
       { at: 0.12, pelvis: 0.8 },
       { at: 0.18, hopM: 0.05, pelvis: 0.87 },
       { at: 0.24, pelvis: 0.8 },
-      { at: 0.32, front: { x: 0.95, y: -0.06 }, back: { x: 0.32, y: 0.12 }, lean: -13 },
-      { at: 0.38, front: { x: 0.34, y: 0.1 }, back: { x: 0.94, y: -0.06 }, lean: -13 },
-      { at: 0.44, front: { x: 0.95, y: -0.06 }, back: { x: 0.32, y: 0.12 }, lean: -14 },
-      { at: 0.5, front: { x: 0.34, y: 0.1 }, back: { x: 0.94, y: -0.06 }, lean: -14 },
-      { at: 0.56, front: { x: 0.97, y: -0.06 }, back: { x: 0.32, y: 0.12 }, lean: -15 },
+      { at: 0.32, hands: ['fist', 'fist'], front: { x: 0.95, y: -0.06 }, back: { x: 0.32, y: 0.12 }, lean: -13 },
+      { at: 0.38, hands: ['fist', 'fist'], front: { x: 0.34, y: 0.1 }, back: { x: 0.94, y: -0.06 }, lean: -13 },
+      { at: 0.44, hands: ['fist', 'fist'], front: { x: 0.95, y: -0.06 }, back: { x: 0.32, y: 0.12 }, lean: -14 },
+      { at: 0.5, hands: ['fist', 'fist'], front: { x: 0.34, y: 0.1 }, back: { x: 0.94, y: -0.06 }, lean: -14 },
+      { at: 0.56, hands: ['fist', 'fist'], front: { x: 0.97, y: -0.06 }, back: { x: 0.32, y: 0.12 }, lean: -15 },
       { at: 0.7, pelvis: 0.8 },
       { at: 0.76, hopM: 0.05, pelvis: 0.87 },
       { at: 0.82, pelvis: 0.8 },
@@ -728,8 +839,8 @@ export const SELECT_ACTS: Readonly<Record<string, SelectAct>> = {
     beats: [
       { at: 0.2, front: { x: 0.46, y: 0.02 }, head: 12, lean: -3 },
       { at: 0.4, front: { x: 0.46, y: 0.0 }, head: 13, lean: -3 },
-      { at: 0.58, front: { x: 0.86, y: -0.1 }, head: -2, lean: 1 },
-      { at: 0.76, front: { x: 0.88, y: -0.12 }, head: -3, lean: 2 },
+      { at: 0.58, hands: ['palm', 'loose'], front: { x: 0.86, y: -0.1 }, head: -2, lean: 1 },
+      { at: 0.76, hands: ['palm', 'loose'], front: { x: 0.88, y: -0.12 }, head: -3, lean: 2 },
     ],
     fx: [
       { kind: 'glow', colour: 0xe8b84a, strength: 0.32, beats: 1 },
@@ -741,10 +852,31 @@ export const SELECT_ACTS: Readonly<Record<string, SelectAct>> = {
   prismor: {
     beats: [
       { at: 0.12, front: { x: 0.3, y: 0.42 }, back: { x: 0.2, y: 0.5 }, lean: -4, head: 5 },
-      { at: 0.24, front: { x: 0.3, y: -0.88 }, back: { x: -0.24, y: 0.72 }, lean: 5, head: -14 },
-      { at: 0.38, front: { x: 0.34, y: -0.86 }, back: { x: -0.26, y: 0.7 }, lean: 6, head: -15 },
-      { at: 0.52, front: { x: 0.82, y: 0.3 }, back: { x: -0.62, y: 0.5 }, lean: 6, head: -8 },
-      { at: 0.66, front: { x: 0.84, y: 0.22 }, back: { x: -0.64, y: 0.46 }, lean: 7, head: -9 },
+      {
+        at: 0.24,
+        hands: ['fist', 'loose'],
+        front: { x: 0.3, y: -0.88 },
+        back: { x: -0.24, y: 0.72 },
+        lean: 5,
+        head: -14,
+      },
+      {
+        at: 0.38,
+        hands: ['fist', 'loose'],
+        front: { x: 0.34, y: -0.86 },
+        back: { x: -0.26, y: 0.7 },
+        lean: 6,
+        head: -15,
+      },
+      { at: 0.52, hands: ['open', 'open'], front: { x: 0.82, y: 0.3 }, back: { x: -0.62, y: 0.5 }, lean: 6, head: -8 },
+      {
+        at: 0.66,
+        hands: ['open', 'open'],
+        front: { x: 0.84, y: 0.22 },
+        back: { x: -0.64, y: 0.46 },
+        lean: 7,
+        head: -9,
+      },
       { at: 0.82, front: { x: 0.46, y: 0.3 }, back: { x: 0.34, y: 0.24 }, lean: 3, head: -5 },
     ],
     fx: [
@@ -852,6 +984,75 @@ export const SELECT_ACTS: Readonly<Record<string, SelectAct>> = {
     fx: [
       { kind: 'glow', colour: 0x7a4bff, strength: 0.3, beats: 1 },
       { kind: 'motes', mote: 'shard', path: 'whirl', count: 9, sizeM: 0.04, colours: [0xb79cff, 0x6ad0ff] },
+    ],
+  },
+  // Listens, answers with a palm, an elbow and a kick thrown out of the crouch, and is folded up again before the smoke has moved.
+  zanei: {
+    beats: [
+      { at: 0.16, pelvis: 0.6, lean: -20, head: 14, front: { x: 0.62, y: 0.42 }, back: { x: 0.2, y: 0.4 } },
+      {
+        at: 0.24,
+        hands: ['fist', 'palm'],
+        pelvis: 0.68,
+        lean: -19,
+        head: 7,
+        front: { x: 0.2, y: 0.4 },
+        back: { x: 0.94, y: -0.04 },
+      },
+      {
+        at: 0.31,
+        hands: ['fist', 'palm'],
+        pelvis: 0.68,
+        lean: -17,
+        head: 7,
+        front: { x: 0.2, y: 0.4 },
+        back: { x: 0.92, y: 0 },
+      },
+      {
+        at: 0.38,
+        hands: ['fist', 'fist'],
+        pelvis: 0.66,
+        lean: -22,
+        head: 12,
+        front: { x: 0.52, y: -0.28 },
+        back: { x: -0.24, y: 0.46 },
+      },
+      {
+        at: 0.5,
+        hands: ['fist', 'fist'],
+        pelvis: 0.8,
+        lean: 8,
+        head: -4,
+        leadFoot: 0.92,
+        leadLift: 0.66,
+        front: { x: -0.36, y: 0.5 },
+        back: { x: -0.5, y: 0.2 },
+      },
+      {
+        at: 0.57,
+        hands: ['fist', 'fist'],
+        pelvis: 0.8,
+        lean: 8,
+        head: -4,
+        leadFoot: 0.9,
+        leadLift: 0.64,
+        front: { x: -0.36, y: 0.5 },
+        back: { x: -0.5, y: 0.2 },
+      },
+      { at: 0.72, pelvis: 0.56, lean: -26, head: 20, front: { x: 0.5, y: 0.62 }, back: { x: 0.12, y: 0.5 } },
+    ],
+    fx: [
+      { kind: 'glow', colour: 0x4a3872, strength: 0.3, beats: 1 },
+      {
+        kind: 'motes',
+        mote: 'mist',
+        path: 'whirl',
+        count: 14,
+        sizeM: 0.2,
+        colours: [0x0b0912, 0x2a2140, 0x4a3872],
+        alpha: 0.34,
+      },
+      { kind: 'motes', mote: 'ember', path: 'rise', count: 7, sizeM: 0.013, colours: [0xb9a4e6] },
     ],
   },
   // Sinks into the smoke, looks up, and one cut answers.

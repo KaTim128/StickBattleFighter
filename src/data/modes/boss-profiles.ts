@@ -69,6 +69,12 @@ export const BOSS_PROFILES: Readonly<Record<string, BossProfile>> = {
     rules: { healthMultiplier: 0.9, cooldownMultiplier: 0.82 },
     traits: { agility: 1.12 },
   },
+  zanei: {
+    strength: 'Quicker than any other boss, and his shadow arts come back fast',
+    weakness: 'Almost no body: the least health of any boss, and he flies when hit',
+    rules: { healthMultiplier: 0.85, cooldownMultiplier: 0.78, speedMultiplier: 1.08 },
+    traits: { agility: 1.18, knockbackTaken: 1.15 },
+  },
   goliath: {
     strength: 'A mountain: the most health of any boss, barely pushed',
     weakness: 'The slowest swings of any boss',

@@ -306,6 +306,13 @@ import wraithwitchCharacter from '../data/characters/wraithwitch/character.json'
 import wraithwitchEffects from '../data/characters/wraithwitch/effects.json';
 import wraithwitchMoveset from '../data/characters/wraithwitch/moveset.json';
 import wraithwitchStats from '../data/characters/wraithwitch/stats.json';
+import zaneiAi from '../data/characters/zanei/ai.json';
+import zaneiAnimation from '../data/characters/zanei/animation-profile.json';
+import zaneiAudio from '../data/characters/zanei/audio.json';
+import zaneiCharacter from '../data/characters/zanei/character.json';
+import zaneiEffects from '../data/characters/zanei/effects.json';
+import zaneiMoveset from '../data/characters/zanei/moveset.json';
+import zaneiStats from '../data/characters/zanei/stats.json';
 import zombieBruteAi from '../data/characters/zombie-brute/ai.json';
 import zombieBruteCharacter from '../data/characters/zombie-brute/character.json';
 import zombieBruteEffects from '../data/characters/zombie-brute/effects.json';
@@ -376,6 +383,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     necroCharacter,
     shroudCharacter,
     riftwalkerCharacter,
+    zaneiCharacter,
     vexorisCharacter,
     voltarCharacter,
     wraithwitchCharacter,
@@ -433,6 +441,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     necroAnimation,
     shroudAnimation,
     riftwalkerAnimation,
+    zaneiAnimation,
     vexorisAnimation,
     voltarAnimation,
     wraithwitchAnimation,
@@ -480,6 +489,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     necroMoveset,
     shroudMoveset,
     riftwalkerMoveset,
+    zaneiMoveset,
     vexorisMoveset,
     voltarMoveset,
     wraithwitchMoveset,
@@ -532,6 +542,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     necroStats,
     shroudStats,
     riftwalkerStats,
+    zaneiStats,
     vexorisStats,
     voltarStats,
     wraithwitchStats,
@@ -586,6 +597,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     necroEffects,
     shroudEffects,
     riftwalkerEffects,
+    zaneiEffects,
     vexorisEffects,
     voltarEffects,
     wraithwitchEffects,
@@ -634,6 +646,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     necroAudio,
     shroudAudio,
     riftwalkerAudio,
+    zaneiAudio,
     vexorisAudio,
     voltarAudio,
     wraithwitchAudio,
@@ -680,6 +693,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     necroAi,
     shroudAi,
     riftwalkerAi,
+    zaneiAi,
     vexorisAi,
     voltarAi,
     wraithwitchAi,

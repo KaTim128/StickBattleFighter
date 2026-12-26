@@ -36,6 +36,7 @@ export const FINISHER_STYLES = [
   'manyfaces', // 29 Mimic: the loser is wrenched through shapes not their own, then crumples small and is gone
   'shackled', // 30 Hexon: a hex opens underfoot, golden bands climb the body and drag it down into the seal
   'jade', // 31 Spiritual Monk: a seal of jade opens underfoot, a sphere closes round the loser and lifts them, and it breaks with nobody in it
+  'umbra', // 32 Zanei: the loser's own shadow comes loose from the floor, winds up round them and pulls them down into it
 ] as const;
 
 export type FinisherStyle = (typeof FINISHER_STYLES)[number];
@@ -105,6 +106,7 @@ export const FINISHERS: Record<string, FinisherSetting> = {
   riftwalker: entry(27),
   wraithwitch: entry(30),
   spiritualmonk: entry(31),
+  zanei: entry(32),
 };
 
 /** The finisher of the winner `characterId` as it is now configured, or null when it has none or it is switched off. */

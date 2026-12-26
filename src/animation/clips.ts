@@ -1,5 +1,6 @@
 import { type Blow, blowOf, bodyTurn, carryOn, deliver, planted, recover } from './body-mechanics';
 import { strikeHands } from './hands';
+import { SHADE_STRIKES } from './ninja-poses';
 import { blendPose, type Limb, type Pose } from './skeleton';
 import { wristTo } from './wield';
 
@@ -31,6 +32,8 @@ export interface StrikeClip {
    * prelude -> chamber.
    */
   readonly prelude?: Partial<Pose>;
+  /** The whole body goes once round as the blow is let go: about its own height (`spin`) or head over heels (`flip`). */
+  readonly turn?: 'spin' | 'flip';
 }
 
 /** Built-in code-driven motions (the animator and reaction code implement them). */
@@ -76,6 +79,8 @@ export const PROCEDURAL_CLIPS = [
   'proc.idle.binder',
   'proc.idle.hunter',
   'proc.idle.rift',
+  'proc.idle.shade',
+  'proc.idle.archer',
   'proc.idle.swordsman',
   'proc.walk',
   'proc.run',
@@ -112,6 +117,12 @@ const strike = (chamber: Partial<Pose>, hit: Partial<Pose>, prelude?: Partial<Po
   ...(prelude ? { prelude } : {}),
 });
 
+/** A blow thrown out of a whole turn of the body. */
+const turning = (turn: 'spin' | 'flip', chamber: Partial<Pose>, hit: Partial<Pose>): StrikeClip => ({
+  ...strike(chamber, hit),
+  turn,
+});
+
 /** A pose with where the blade in each hand points, degrees (`wristTo`). */
 const held = (
   pose: Partial<Pose> & Pick<Pose, 'armFront' | 'armBack'>,
@@ -125,6 +136,7 @@ const held = (
 
 /** Keyframed strikes. */
 const STRIKES = {
+  ...SHADE_STRIKES,
   // ---- Boxing (the existing greybox set, unchanged).
   'boxing.jab.straight': strike(
     { lean: deg(-14), armFront: limb(70, 105) },
@@ -1870,7 +1882,8 @@ const STRIKES = {
     ),
   ),
   // Spinning cut: crouched with the blade drawn in tight, then both arms flung out level as the body turns a full circle (the turn is the view's).
-  'prism.long-spin': strike(
+  'prism.long-spin': turning(
+    'spin',
     held(
       {
         lean: deg(-10),
@@ -3943,6 +3956,16 @@ function blowIn(clip: StrikeClip): Blow {
   const blow = blowOf(clip.chamber, clip.strike);
   blows.set(clip, blow);
   return blow;
+}
+
+/** How far round its turn a turning blow is (0..1) at this progress: it starts late in the wind-up and is done as the blow has landed. */
+export function turnAt(
+  progress: number,
+  timing: { readonly windupS: number; readonly activeS: number; readonly recoveryS: number },
+): number {
+  const t = progress * (timing.windupS + timing.activeS + timing.recoveryS);
+  const k = (t - timing.windupS * 0.6) / (timing.activeS + timing.windupS * 0.4);
+  return k > 0 && k < 1 ? k : 0;
 }
 
 /** A wind-up this long is a tap; this much longer again has the whole body behind it. */

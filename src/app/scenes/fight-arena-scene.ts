@@ -56,9 +56,10 @@ import {
   swoopWind,
 } from '../../animation/ability-poses';
 import { smoothing } from '../../animation/animator';
+import { bowDrawAt } from '../../animation/archer-poses';
 import { type ArmName, armTo, shoulderOf } from '../../animation/arm-aim';
 import { CARTWHEEL_TURN_S, CARTWHEEL_TURNS, cartwheelRoll } from '../../animation/cartwheel';
-import { CLIPS, type StrikeClip, strikePose } from '../../animation/clips';
+import { CLIPS, type StrikeClip, strikePose, turnAt } from '../../animation/clips';
 import { LOOSE } from '../../animation/hands';
 import { paintingPose } from '../../animation/painting-pose';
 import {
@@ -8335,6 +8336,9 @@ export class FightArenaScene implements ArenaScene {
     const beyCast = f.caster?.cast?.def.id === 'humanSickleBeyblade' ? f.caster.cast : null;
     const kamawSpin = this.abilities?.world.flurryOf(f.name);
     const spinCycle = this.abilities?.world.spinOf(f.name);
+    const blow = f.combo.attack;
+    const way = blow ? f.strikeClip(blow.animationState, f.combo.variant).turn : undefined;
+    const turn = blow && way ? { way, k: turnAt(f.combo.progress, blow) } : null;
     if (beyCast) {
       // Human Sickle Beyblade: the body speeds up into the spin over the wrap, spins steadily while it runs, and slows as it ends.
       const rate =
@@ -8372,12 +8376,8 @@ export class FightArenaScene implements ArenaScene {
             : a > 0.4 && a < 0.78
               ? -((a - 0.4) / 0.38) * Math.PI * 2
               : 0;
-      } else if (f.combo.attack?.id === 'long-spin') {
-        // The Crystal Longsword's spinning cut: one full turn through the blow's live part, wound up and run out on the spot.
-        const a = f.combo.attack;
-        const total = a.windupS + a.activeS + a.recoveryS;
-        const k = (f.combo.progress * total - a.windupS * 0.6) / (a.activeS + a.windupS * 0.4);
-        f.view.spinAngle = k > 0 && k < 1 ? k * Math.PI * 2 : 0;
+      } else if (turn?.way === 'spin') {
+        f.view.spinAngle = turn.k * Math.PI * 2;
       } else if (f.caster?.cast?.def.id === 'staffCyclone') {
         // Staff Cyclone: right round behind the staff.
         const k = f.caster.cast.phase === 'recovery' ? Math.min(1, f.caster.cast.t / 0.42) : 0;
@@ -8388,7 +8388,8 @@ export class FightArenaScene implements ArenaScene {
       } else f.view.spinAngle = whirl ? whirl.ageS * Math.PI * 2 * 3.2 : 0;
       // Cloud Somersault: once head over heels while it carries him; stopped short, he still comes round onto his feet.
       const over = this.abilities?.world.drivingDef(f.name)?.id === 'cloudSomersault';
-      if (over || f.view.flip > 0) {
+      if (turn?.way === 'flip') f.view.flip = turn.k * Math.PI * 2;
+      else if (over || f.view.flip > 0) {
         const turned = f.view.flip + (frameDtS * Math.PI * 2) / (over ? 0.5 : 0.24);
         f.view.flip = turned < Math.PI * 2 ? turned : over ? Math.PI * 2 - 0.001 : 0;
       }
@@ -8501,6 +8502,7 @@ export class FightArenaScene implements ArenaScene {
         ? Math.min(1, cc.t / Math.max(0.01, cc.def.castS))
         : Math.max(0, 1 - spent)
       : 0;
+    f.view.bowDraw = cc?.phase === 'windup' && cc.def.sfx.cast === 'bow-draw' ? bowDrawAt(f.view.castCharge) : 0;
     if (f.view.castItem === 'hydraulics' && cc) f.view.hammers = this.hammersOf(f, cc.def, frameDtS);
     f.spearForm += ((f.heldWeapon === 'spear' ? 1 : 0) - f.spearForm) * smoothing(9, frameDtS);
     f.view.spearForm = f.spearForm < 0.01 ? 0 : f.spearForm;

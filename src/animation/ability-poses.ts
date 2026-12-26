@@ -1,6 +1,8 @@
+import { archerShot } from './archer-poses';
 import { blowOf, bodyTurn, carryOn, deliver, planted, recover } from './body-mechanics';
 import { castHands } from './hands';
 import { MONK_CASTS } from './monk-poses';
+import { SHADE_CASTS } from './ninja-poses';
 import { isRiftCast, riftCastPose } from './rift-poses';
 import { blendPose, type Limb, type Pose } from './skeleton';
 import { isSpellCast, spellCastPose } from './spell-poses';
@@ -89,6 +91,7 @@ export function registerCustomShapes(
 
 const SHAPES: Record<string, CastShape> = {
   ...MONK_CASTS,
+  ...SHADE_CASTS,
   // ---- Aquaris: every cast is one circling, tai chi motion, the water going where the hands send it.
   // Surf: sinks and scoops both hands back past the hip, then steps up onto the stream with one arm leading.
   surf: {
@@ -350,24 +353,6 @@ const SHAPES: Record<string, CastShape> = {
     settle: 0.5,
   },
   // ---- Kurojin's creatures of ink.
-  // Ink Arrow: the bow arm held out straight, the string hand drawn back to the jaw and let go.
-  inkArrow: {
-    windup: {
-      lean: deg(4),
-      armFront: limb(88, 4),
-      armBack: limb(-62, -112),
-      legFront: limb(26, -16),
-      legBack: limb(-22, -10),
-    },
-    release: {
-      lean: deg(0),
-      armFront: limb(92, 4),
-      armBack: limb(-84, -34),
-      legFront: limb(26, -16),
-      legBack: limb(-22, -10),
-    },
-    settle: 0.6,
-  },
   // Fireball: the lead palm opens out to the side, drawing fire in from the air while the rear fist
   // pulls back to the hip; then the palm thrusts forward and the ball is hurled.
   fireball: {
@@ -2991,6 +2976,7 @@ export function abilityPose(
   if (rift) return { ...rift, ...castHands(abilityId, phase) };
   const spell = spellCastPose(base, abilityId, phase, progress);
   if (spell) return { ...spell, ...castHands(abilityId, phase) };
+  if (abilityId === 'inkArrow') return { ...archerShot(base, phase, progress), ...castHands(abilityId, phase) };
   const ink = inkDrawingPose(base, abilityId, phase, progress);
   if (ink) return ink;
   const shape = SHAPES[abilityId];

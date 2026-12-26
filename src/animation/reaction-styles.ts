@@ -199,6 +199,19 @@ const MANNERS: Partial<Record<IdleStyle, Manner>> = {
     rise: 'spring',
     dodge: HOP,
   },
+  // Bound forearms crossed low before the face, folded right down behind them.
+  shade: {
+    guard: {
+      lean: deg(-26),
+      head: deg(20),
+      armFront: limb(78, 108),
+      armBack: limb(62, 122),
+      legFront: limb(74, -100),
+      legBack: limb(-30, -62),
+    },
+    rise: 'spring',
+    dodge: HOP,
+  },
   tide: { guard: { lean: deg(2), head: deg(6), armFront: limb(100, 58), armBack: limb(48, 42) }, dodge: GLIDE },
   pyro: { guard: { lean: deg(-10), head: deg(22), armFront: limb(84, 112), armBack: limb(56, 130) } },
   hunter: {

@@ -211,6 +211,19 @@ export interface PremiumSkin {
     readonly wrap: number;
     readonly sandal: number;
   };
+  /** Zanei's hood, mask, sleeveless wrapped jacket, bound forearms, shin guards and split-toed socks (`scripts/models/ninja.mjs`). */
+  readonly ninja?: {
+    readonly hood: number;
+    readonly hoodShade: number;
+    readonly band: number;
+    readonly jacket: number;
+    readonly jacketShade: number;
+    readonly trim: number;
+    readonly strap: number;
+    readonly wrap: number;
+    readonly guard: number;
+    readonly sole: number;
+  };
   /** The full plate of a jade spirit: `heavy` deepens it (the guardian), `horned` crowns it with horns and fire (the celestial). */
   readonly jadePlate?: {
     readonly plate: number;
@@ -889,6 +902,50 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
       bead: 0x7a4422,
       wrap: 0xe2d6bc,
       sandal: 0x6b4526,
+    },
+    head: 'own',
+  },
+  // Zanei (owner, 23/12/2026, from the owner's concept art): slim and long-limbed, charcoal from head to foot under a worn brown jacket edged in dusk violet.
+  ninja: {
+    palette: {
+      outline: 0x07070c,
+      skin: 0x363a4c,
+      skinLit: 0x4b5066,
+      skinShade: 0x232634,
+      skinBack: 0x2a2d3c,
+      rim: 0x8d84b8,
+      armour: 0x33374a,
+      armourLit: 0x474c62,
+      armourEdge: 0x14151e,
+      seam: null,
+      lava: null,
+      glow: null,
+      hand: 0x343849,
+    },
+    bulk: 1.02,
+    muscle: 0.9,
+    arms: 0.98,
+    gear: {
+      shoulder: 'none',
+      bracers: false,
+      legs: 'trousers',
+      kneeGuards: false,
+      shinGuards: false,
+      feet: 'bare',
+      belt: false,
+    },
+    fire: { core: false, veins: false, fists: false },
+    ninja: {
+      hood: 0x33374a,
+      hoodShade: 0x1d1f2b,
+      band: 0x565d78,
+      jacket: 0x94633a,
+      jacketShade: 0x6c4627,
+      trim: 0x7a4fa8,
+      strap: 0x7a4a2c,
+      wrap: 0xd2c19a,
+      guard: 0x6f4526,
+      sole: 0x4b2f1c,
     },
     head: 'own',
   },

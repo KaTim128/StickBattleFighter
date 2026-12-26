@@ -2380,7 +2380,7 @@ export type Delivery =
   | BarrageDelivery;
 
 /** The Sorcerer's six ways of drawing a spell (`src/vfx/spell-vfx.ts`). */
-export type SpellStyle = 'bolt' | 'triad' | 'cataclysm' | 'barrage' | 'rift' | 'celestial';
+export type SpellStyle = 'bolt' | 'triad' | 'cataclysm' | 'barrage' | 'rift' | 'celestial' | 'umbra';
 
 /**
  * How a magic attack looks and feels, stage by stage (the Magic Attack VFX Standard,

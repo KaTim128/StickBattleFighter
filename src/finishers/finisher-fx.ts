@@ -669,6 +669,34 @@ const STYLES: Readonly<Record<FinisherStyle, Build>> = {
     };
   },
 
+  // 32 Zanei: the shadow under the loser stirs, winds up round the body in two strands, and draws it down into the floor.
+  umbra: (i, n) => {
+    const climb = ease(span(i.k, 0.1, 0.55));
+    const sink = ease(span(i.k, 0.6, 0.92));
+    const strand = (turn: number): Pt[] =>
+      Array.from({ length: 7 }, (_, q) => {
+        const f = (q / 6) * climb;
+        const p = i.at(f);
+        const a = f * 9 + turn + i.timeS * 3;
+        return { x: p.x + Math.cos(a) * 0.3, y: p.y + Math.sin(a) * 0.3, z: p.z + 0.05 };
+      });
+    return {
+      tint: { colour: 0x0b0912, amount: 0.12 + climb * 0.8 },
+      stretchY: 1 - sink * 0.15,
+      alpha: 1 - ease(span(i.k, 0.7, 0.93)),
+      shake: i.k >= 0.6 && i.k < 0.66 ? 0.2 : 0,
+      dust: [
+        dust(
+          ringPoints(i.foot, 0.9 - sink * 0.6, 12, 0.02, -i.timeS * 1.4),
+          [0x0b0912, 0x17121f, 0x3a2a5c],
+          i.k < 0.94 ? n(130) : 0,
+        ),
+        dust(strand(0), [0x0b0912, 0x2a2140, 0x8f74c8], i.k < 0.85 ? n(110) : 0),
+        dust(strand(Math.PI), [0x0b0912, 0x17121f, 0x6d55a6], i.k < 0.85 ? n(110) : 0),
+      ],
+    };
+  },
+
   // 27 Riftwalker: cyan rings open round the feet and climb; the body brightens, thins and is gone, and the rings snap shut.
   doorway: (i, n) => {
     const open = ease(span(i.k, 0.1, 0.45));

@@ -1,0 +1,21 @@
+{
+  "id": "zanei-animation",
+  "extends": "style-boxing",
+  "states": {
+    "Jab": "zanei.needle-jab",
+    "StraightPunch": "zanei.palm-heel",
+    "HeavyPunch": "zanei.reaping-elbow",
+    "SpinningKick": "zanei.crescent-spin",
+    "FrontKick": "zanei.shin-cutter",
+    "Hook": "zanei.backfist",
+    "Uppercut": "zanei.rising-knee",
+    "HeavyAttack": "zanei.moonwheel",
+    "ClashFinisher": "zanei.crescent-spin",
+    "ClashWin": "zanei.rising-knee",
+    "DownwardAerialKick": "zanei.falling-heel",
+    "Idle": "proc.idle.shade",
+    "FightingStance": "proc.idle.shade",
+    "Turn": "proc.idle.shade",
+    "Dodge": "proc.dodge.roll"
+  }
+}

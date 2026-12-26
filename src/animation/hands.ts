@@ -12,6 +12,8 @@ export type HandShape =
   | 'fist'
   /** Closed round a handle. */
   | 'grip'
+  /** Closed round the grip of a gun, the first fingers to its trigger. */
+  | 'trigger'
   /** Straight and flat, fingers together: a karate chop or a knife hand. */
   | 'chop'
   /** Bent back at the wrist, the heel of the hand leading: a palm strike or a push. */
@@ -33,29 +35,30 @@ const both = (s: HandShape): Pair => [s, s];
 export type Hands = Pick<Pose, 'handFront' | 'handBack'>;
 const named = ([handFront, handBack]: Pair): Hands => ({ handFront, handBack });
 
-/** How each stance holds its empty hands. */
+/**
+ * How each stance holds its empty hands (owner, 26/12/2026: a hand "should only ball up when punching, if not it should be relaxed, or when in the fighting stance
+ * for certain fighters"). Only those who really stand in a guard keep their fists up: the boxers, the brawlers and the ones whose art closes a hand.
+ */
 const STANCE: Readonly<Partial<Record<IdleStyle, Pair>>> = {
   boxer: both('fist'),
   taekwondo: both('fist'),
   heavyweight: both('fist'),
   bruiser: both('fist'),
   karate: ['chop', 'fist'],
-  pyro: both('fist'),
   fourarm: both('fist'),
-  gunslinger: both('fist'),
-  mechanic: both('fist'),
-  crystal: ['open', 'fist'],
-  storm: ['open', 'fist'],
-  hunter: both('fist'),
-  acupuncture: ['point', 'fist'],
+  crystal: ['open', 'loose'],
+  storm: ['open', 'loose'],
+  acupuncture: ['point', 'loose'],
   mage: both('claw'),
   psychic: both('open'),
   sorcerer: both('open'),
-  sonic: ['open', 'fist'],
+  // His raised gauntlet shows the opponent its palm (owner, 26/12/2026).
+  sonic: ['palm', 'loose'],
   temporal: ['cup', 'loose'],
   aerial: both('loose'),
   tide: both('open'),
-  rift: ['chop', 'fist'],
+  rift: ['chop', 'loose'],
+  shade: ['claw', 'fist'],
   silat: ['chop', 'claw'],
   kungfu: both('claw'),
   prowl: both('claw'),
@@ -85,21 +88,41 @@ const NAMED: readonly (readonly [RegExp, HandShape])[] = [
 /** How far forward a hand is, in arm lengths. */
 const reach = (l: Limb | undefined): number => (l ? Math.sin(l.root) + Math.sin(l.root + l.bend) : -2);
 
-/** The hands of a strike: the blow's own shape in the hand that reaches the opponent. The other hand, and both in a kick, stay as the stance has them. */
+/**
+ * The hands of a strike: the blow's own shape in the hand that reaches the opponent. A punch closes the other hand
+ * too, as it draws back; otherwise that one, and both in a kick, stay as the stance has them. */
 export function strikeHands(clipId: string, blow: Blow, strike: Partial<Pose>): Hands {
   const shape = NAMED.find(([word]) => word.test(clipId))?.[1] ?? 'fist';
-  if (blow === 'both') return named(both(shape));
+  if (blow === 'both' || (shape === 'fist' && blow !== 'legFront' && blow !== 'legBack')) return named(both(shape));
   if (blow === 'legFront' || blow === 'legBack') return {};
   return reach(strike.armFront) >= reach(strike.armBack) ? { handFront: shape } : { handBack: shape };
 }
 
-/** What the hands do in each cast: while it gathers, and as it is let go. A cast that is not here is a blow, thrown with the fists. */
+/**
+ * What the hands do in each cast: while it gathers, and as it is let go. A cast that is not here leaves
+ * them easy. */
 const cast = (gather: Pair | HandShape, letGo: Pair | HandShape = gather): readonly [Pair, Pair] => [
   typeof gather === 'string' ? both(gather) : gather,
   typeof letGo === 'string' ? both(letGo) : letGo,
 ];
 const GATHER_THEN_PUSH = cast('cup', 'palm');
 export const CASTS: Readonly<Record<string, readonly [Pair, Pair]>> = {
+  // Punches.
+  eruption: cast('fist'),
+  groundSmash: cast('fist'),
+  crushingStrike: cast('fist'),
+  colossalSweep: cast('fist'),
+  wreckingFist: cast('fist'),
+  relentlessBarrage: cast('fist'),
+  tectonicCataclysm: cast('fist'),
+  rocketFist: cast('fist'),
+  vibrationPunch: cast('fist'),
+  uppercutCombo: cast('fist'),
+  bohemethGroundSmash: cast('fist'),
+  quakeBarrage: cast('fist'),
+  flameDash: cast('fist'),
+  flashstep: cast('fist'),
+  voltageRush: cast('fist'),
   // Aquaris
   surf: cast('cup', 'open'),
   waterCannon: GATHER_THEN_PUSH,
@@ -114,9 +137,9 @@ export const CASTS: Readonly<Record<string, readonly [Pair, Pair]>> = {
   zombieSwarm: cast('claw'),
   halfDead: cast('claw'),
   // Voltar
-  voltOverdrive: cast('fist', 'claw'),
+  voltOverdrive: cast('claw'),
   lightningExecution: cast('claw', 'open'),
-  arcLash: cast(['open', 'fist'], ['chop', 'fist']),
+  arcLash: cast(['open', 'loose'], ['chop', 'loose']),
   // Magix
   grandIllusion: cast('open'),
   disappearingAct: cast('open'),
@@ -125,13 +148,13 @@ export const CASTS: Readonly<Record<string, readonly [Pair, Pair]>> = {
   // Inferno
   fireball: cast('cup', 'palm'),
   fireBeam: GATHER_THEN_PUSH,
-  blueFire: cast('fist'),
-  flameDetonation: cast('fist', 'open'),
+  blueFire: cast('claw'),
+  flameDetonation: cast('cup', 'open'),
   // Brock
   groundWall: cast('cup', 'open'),
-  groundCannons: cast('fist', 'open'),
+  groundCannons: cast('cup', 'open'),
   groundStep: cast('open'),
-  seismicSpikes: cast('fist', 'cup'),
+  seismicSpikes: cast('open'),
   // Dr. Puncture
   nervePin: cast('point'),
   deadArm: cast('point'),
@@ -179,23 +202,26 @@ export const CASTS: Readonly<Record<string, readonly [Pair, Pair]>> = {
   repulseBlaster: cast('palm'),
   attackDrone: cast('open'),
   laserPylons: cast('open'),
+  // The archer of ink: fingers hooked round the string, then opened.
+  inkArrow: cast(['claw', 'grip'], ['open', 'grip']),
   // Reson
-  sonicBoom: cast('fist', 'palm'),
+  sonicBoom: cast('cup', 'palm'),
   resonanceBreak: cast('open', 'palm'),
   harmonicShield: cast('palm'),
   dissonance: cast('open'),
-  shatterwave: cast('fist', 'open'),
+  shatterwave: cast('cup', 'open'),
   // Chronos
   rewindTime: cast('open'),
   timeSnare: cast('cup', 'open'),
   chronoSlash: cast('chop'),
   afterimage: cast('open'),
   ageAcceleration: cast('cup', 'palm'),
-  timeStop: cast('fist', 'open'),
+  timeStop: cast('cup', 'open'),
   // Prismor
   shardVolley: cast('cup', 'open'),
   crystalWall: cast('cup'),
   crystalSlide: cast('open'),
+  crystalGroundstrike: cast('open', 'palm'),
   // Bohemeth
   thunderClap: cast('open', 'chop'),
   grappleSlam: cast('claw', 'grip'),
@@ -222,9 +248,19 @@ export const CASTS: Readonly<Record<string, readonly [Pair, Pair]>> = {
   infiniteDrop: cast('open', 'palm'),
   dimensionalReturn: cast('open', 'chop'),
   reverseDimension: cast('open', 'palm'),
-  dimensionalKick: cast('open', 'fist'),
+  dimensionalKick: cast('open', 'loose'),
   dimensionalReflect: cast('open', 'palm'),
   riftEmergence: cast('open', 'fist'),
+  // Zanei
+  shadowVeil: cast('claw'),
+  shadowJutsu: cast('point'),
+  shadowSubstitution: cast('open'),
+  shadowOrb: cast('cup', 'palm'),
+  shadowZone: cast('claw', 'open'),
+  shadowStorm: cast('claw', 'open'),
+  shadowStepFeint: cast(['point', 'loose']),
+  shadowImpale: cast(['open', 'loose'], ['claw', 'loose']),
+  shadowRealm: cast('open'),
   // Sorcerer
   monsterSlam: cast('claw', 'palm'),
   monsterBreath: cast('claw', 'open'),
@@ -236,5 +272,5 @@ export const CASTS: Readonly<Record<string, readonly [Pair, Pair]>> = {
   celestialAnnihilation: cast('cup', 'open'),
 };
 export function castHands(abilityId: string, phase: 'windup' | 'recovery'): Hands {
-  return named(CASTS[abilityId]?.[phase === 'windup' ? 0 : 1] ?? both('fist'));
+  return named(CASTS[abilityId]?.[phase === 'windup' ? 0 : 1] ?? both('loose'));
 }

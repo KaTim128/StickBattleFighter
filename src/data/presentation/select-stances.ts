@@ -1,4 +1,4 @@
-import { SELECT_ACTS, type SelectAct } from './select-acts';
+import { type HandPair, SELECT_ACTS, type SelectAct } from './select-acts';
 
 /**
  * Fighter select presentation (owner, 13/11/2026: "Stickman Selection Screen and Unique 2.5D
@@ -27,6 +27,8 @@ export interface SelectStance extends SelectAct {
   readonly showcase?: boolean;
   /** Hangs this far above the floor (metres), bobbing a little (Psion floats). */
   readonly floatM?: number;
+  /** What its empty hands do, near then far; left out: they hang easy. A thing held is always gripped. */
+  readonly hands?: HandPair;
   /** Near hand (the knife hand). `elbowOut`: the elbow points forward instead of back (hands on hips). */
   readonly front: { readonly x: number; readonly y: number; readonly elbowOut?: boolean };
   /** The lower pair of a four-armed fighter (Bohemeth): near and far lower hands. Absent: they trail the upper pair. */
@@ -112,6 +114,7 @@ const STANCES: Readonly<Record<string, SelectStance>> = {
     lean: -11,
     head: 24,
     // A corpse on its feet (owner, 26/12/2026): head sunk on the chest, both arms hanging dead outside the belly, and as big as Titan beside him.
+    hands: ['claw', 'claw'],
     front: { x: -0.46, y: 0.82 },
     back: { x: 0.5, y: 0.84 },
     turn: 0.5,
@@ -166,6 +169,7 @@ const STANCES: Readonly<Record<string, SelectStance>> = {
     rearFoot: -0.42,
     lean: 0,
     head: -2,
+    hands: ['open', 'open'],
     front: { x: 0.62, y: 0.02 },
     back: { x: 0.18, y: 0.66 },
     turn: 0.5,
@@ -198,6 +202,7 @@ const STANCES: Readonly<Record<string, SelectStance>> = {
     lean: 1,
     head: 6,
     // The near hand held out palm-up with its light, the far arm low and away so the cloak hangs open.
+    hands: ['open', 'open'],
     front: { x: 0.66, y: 0.24 },
     back: { x: -0.3, y: 0.74 },
     turn: 0.55,
@@ -213,6 +218,7 @@ const STANCES: Readonly<Record<string, SelectStance>> = {
     lean: 5,
     head: 7,
     // As on his picture: the open hand held up at you, the other fist low by the coat.
+    hands: ['claw', 'claw'],
     front: { x: 0.74, y: 0.02 },
     back: { x: -0.16, y: 0.8 },
     turn: 0.62,
@@ -229,6 +235,7 @@ const STANCES: Readonly<Record<string, SelectStance>> = {
     rearFoot: -0.4,
     lean: -3,
     head: 3,
+    hands: ['open', 'open'],
     front: { x: 0.82, y: 0.26 },
     back: { x: 0.34, y: 0.44, elbowOut: false },
     turn: 0.55,
@@ -244,6 +251,7 @@ const STANCES: Readonly<Record<string, SelectStance>> = {
     rearFoot: -0.22,
     lean: -13,
     head: 5,
+    hands: ['point', 'loose'],
     front: { x: 1.0, y: 0.72 },
     back: { x: 0.35, y: 0.5, elbowOut: false },
     turn: 0.55,
@@ -297,6 +305,7 @@ const STANCES: Readonly<Record<string, SelectStance>> = {
     rearFoot: -0.2,
     lean: 4,
     head: -6,
+    hands: ['claw', 'claw'],
     front: { x: 0.62, y: -0.3 },
     back: { x: 0.34, y: 0.6 },
     turn: 0.6,
@@ -332,6 +341,7 @@ const STANCES: Readonly<Record<string, SelectStance>> = {
     lean: -5,
     head: 0,
     // Balanced on bent knees, weight on the balls of the feet, both fists up in a loose guard with the wings settled behind.
+    hands: ['open', 'open'],
     front: { x: 0.82, y: 0.28 },
     back: { x: 0.5, y: 0.04 },
     turn: 0.6,
@@ -365,6 +375,7 @@ const STANCES: Readonly<Record<string, SelectStance>> = {
     head: 8,
     // Floating: he hangs above the floor with the legs loose, the hands raised and open in front of him.
     floatM: 0.3,
+    hands: ['cup', 'cup'],
     front: { x: 0.5, y: 0.2 },
     back: { x: 0.34, y: 0.3 },
     turn: 0.6,
@@ -396,7 +407,8 @@ const STANCES: Readonly<Record<string, SelectStance>> = {
     rearFoot: -0.28,
     lean: -2,
     head: -3,
-    // Listening: the far hand cups his ear (elbow raised out to the side) while the lead gauntlet points dead straight ahead.
+    // Listening: the far hand cups his ear (elbow raised out to the side) while the lead hand is held straight out, palm to the opponent.
+    hands: ['palm', 'loose'],
     front: { x: 0.99, y: 0.0 },
     back: { x: 0.12, y: -0.42, elbowOut: true },
     turn: 0.55,
@@ -429,6 +441,7 @@ const STANCES: Readonly<Record<string, SelectStance>> = {
     rearFoot: -0.3,
     lean: -10,
     head: 4,
+    hands: ['chop', 'claw'],
     front: { x: 0.78, y: 0.2 },
     back: { x: 0.18, y: -0.2 },
     turn: 0.55,
@@ -444,6 +457,7 @@ const STANCES: Readonly<Record<string, SelectStance>> = {
     rearFoot: -0.18,
     lean: -4,
     head: 6,
+    hands: ['claw', 'claw'],
     front: { x: 0.72, y: -0.3 },
     back: { x: 0.2, y: 0.5 },
     turn: 0.55,
@@ -539,6 +553,7 @@ const STANCES: Readonly<Record<string, SelectStance>> = {
     rearFoot: -0.44,
     lean: 0,
     head: 0,
+    hands: ['fist', 'fist'],
     front: { x: 0.82, y: -0.24 },
     back: { x: -0.52, y: -0.52, elbowOut: true },
     front2: { x: 0.7, y: 0.4 },
@@ -558,6 +573,7 @@ const STANCES: Readonly<Record<string, SelectStance>> = {
     rearFoot: -0.2,
     lean: 10,
     head: 15,
+    hands: ['cup', 'loose'],
     front: { x: 0.66, y: 0.46 },
     back: { x: -0.16, y: 0.68 },
     showcase: true,
@@ -565,6 +581,23 @@ const STANCES: Readonly<Record<string, SelectStance>> = {
     scale: 1,
     breath: { lean: 1, pelvis: 0.006, hands: 0.022 },
     idle: { weight: 0.012, head: 2 },
+  },
+  // Zanei (owner brief 23/12/2026): folded low over a wide base, one open hand reaching out of the picture, the other fist closed at his chest.
+  zanei: {
+    title: 'What the Light Left Behind',
+    style: 'Shadow ninja: takes away sight, is never where he seems to be, and strikes while you look for him',
+    pelvis: 0.655,
+    leadFoot: 0.56,
+    rearFoot: -0.5,
+    lean: -13,
+    head: 8,
+    hands: ['claw', 'fist'],
+    front: { x: 0.94, y: 0.2 },
+    back: { x: 0.3, y: 0.34, elbowOut: false },
+    turn: 0.6,
+    scale: 1.04,
+    breath: { lean: 1.3, pelvis: 0.012, hands: 0.02 },
+    idle: { weight: 0.018, head: 3 },
   },
   shroud: {
     title: 'The Unseen Blade',

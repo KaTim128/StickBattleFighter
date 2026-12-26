@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { ABILITY_KITS } from '../../../src/abilities/kits';
 import { abilityPose } from '../../../src/animation/ability-poses';
 import { CLIPS } from '../../../src/animation/clips';
-import { idlePose } from '../../../src/animation/greybox-motion';
-import { CASTS } from '../../../src/animation/hands';
+import { idlePose, idleStyleFor } from '../../../src/animation/greybox-motion';
+import { CASTS, castHands, stanceHands } from '../../../src/animation/hands';
 import { blendPose, type Pose } from '../../../src/animation/skeleton';
 import { BUILT_IN_LIBRARY } from '../../../src/characters/library';
 import { resolveCharacter } from '../../../src/characters/resolve';
@@ -23,6 +23,19 @@ describe('what hands do (owner, 26/12/2026: fingers "based on whether they are h
     expect(Object.values(struck('vesper.claw-swipe'))).toContain('claw');
   });
 
+  it('a hand is a fist only for a punch or in a real guard; everyone else stands with easy or open hands (owner, 26/12/2026)', () => {
+    const guards = ['boxer', 'taekwondo', 'heavyweight', 'bruiser', 'fourarm', 'karate', 'shade'];
+    const styles = Object.values(BUILT_IN_LIBRARY.animation).map((a) => idleStyleFor([a.states.Idle].flat()[0]));
+    for (const style of new Set(styles)) {
+      const { handFront, handBack } = stanceHands(style);
+      expect([handFront, handBack].includes('fist'), style).toBe(guards.includes(style));
+    }
+    expect(struck('goliath.jab')).toMatchObject({ handFront: 'fist', handBack: 'fist' });
+    // A cast that throws no blow leaves them easy.
+    expect(castHands('unshakableStance', 'windup')).toEqual({ handFront: 'loose', handBack: 'loose' });
+    expect(castHands('wreckingFist', 'recovery').handFront).toBe('fist');
+  });
+
   it('the shape goes to the hand that reaches the opponent', () => {
     // Aerion throws his far arm back as his near palm lands.
     expect(struck('aerion.palm').handFront).toBe('palm');
@@ -31,7 +44,9 @@ describe('what hands do (owner, 26/12/2026: fingers "based on whether they are h
 
   it('every hand in the cast table belongs to an ability of the game', () => {
     const ids = new Set(
-      Object.values(ABILITY_KITS).flatMap((kit) => Object.values(kit).flatMap((a) => (a && typeof a === 'object' && 'id' in a ? [a.id] : []))),
+      Object.values(ABILITY_KITS).flatMap((kit) =>
+        Object.values(kit).flatMap((a) => (a && typeof a === 'object' && 'id' in a ? [a.id] : [])),
+      ),
     );
     expect(Object.keys(CASTS).filter((id) => !ids.has(id))).toEqual([]);
   });

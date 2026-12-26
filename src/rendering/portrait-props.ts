@@ -343,6 +343,26 @@ const PROPS: Partial<Record<BodyStyle, Draw>> = {
         painted(g, [from, mid(from, to), to], 0.013, 0x5ff0b0, 0xf0fff8);
       }
   },
+  // Zanei: tongues of shadow curling up behind him, and a thread of it round each bound forearm.
+  ninja: (behind, g, { near, far, head }) => {
+    for (let i = 0; i < 7; i++) {
+      const side = i - 3;
+      const from = off(head, side * 0.2, 0.95);
+      const line = curve(14, (t) =>
+        off(from, Math.sin(t * 4.2 + i * 1.7) * 0.11 * (0.4 + t) + side * 0.05 * t, -t * (0.95 + (i % 3) * 0.24)),
+      );
+      line.forEach((p, n) => {
+        const w = 0.085 * (1 - n / line.length) + 0.006;
+        behind.circle(p.x, p.y, w).fill({ color: i % 2 ? 0x17121f : 0x0b0912, alpha: 0.85 });
+      });
+      behind.poly(flat(line), false).stroke({ width: 0.008, color: 0x8f74c8, alpha: 0.6 });
+    }
+    for (const hand of [near, far]) {
+      const line = curve(18, (t) => off(hand, -0.16 + Math.cos(t * 8) * 0.09 * (1 - t * 0.3), 0.1 - t * 0.3));
+      g.poly(flat(line), false).stroke({ width: 0.012, color: 0x6d55a6, alpha: 0.75 });
+      g.poly(flat(line), false).stroke({ width: 0.004, color: 0xd9ccf2, alpha: 0.9 });
+    }
+  },
   // The Sorcerer: a ring of runes turning round the spell in his hands.
   sorcerer: (behind, g, { near, far }) => {
     const c = off(mid(near, far), 0.04, -0.03);

@@ -8,6 +8,7 @@
  * - `barrage`: small stars that circle the raised hand, leave one by one and trail in four different ways.
  * - `rift`: threads of light drawn from both hands into the circle; the beam tears small rings open where it ends.
  * - `celestial`: a rayed star in two turning orbits; falls as a pillar, waves and a great sign on the floor.
+ * - `umbra` (Zanei): shadow dragged off the floor and pressed into a black orb with a thin violet rim; drinks everything in, then blows it all out.
  */
 import type { Graphics } from 'pixi.js';
 import type { BeamDelivery, MagicLook, SpellStyle } from '../abilities/ability-def';
@@ -50,6 +51,7 @@ const BURST_S: Readonly<Record<SpellStyle, number>> = {
   barrage: 0.3,
   rift: 0.3,
   celestial: 1.25,
+  umbra: 0.85,
 };
 const MARK_S: Readonly<Record<SpellStyle, number>> = {
   bolt: 2.6,
@@ -58,6 +60,7 @@ const MARK_S: Readonly<Record<SpellStyle, number>> = {
   barrage: 1,
   rift: 0.9,
   celestial: 5,
+  umbra: 3.2,
 };
 /** How far above a shot's own height the hand that throws it is (metres). */
 const HAND_RISE_M: Readonly<Record<SpellStyle, number>> = {
@@ -67,6 +70,7 @@ const HAND_RISE_M: Readonly<Record<SpellStyle, number>> = {
   barrage: 0.55,
   rift: 0,
   celestial: 0.2,
+  umbra: 0.15,
 };
 /** At most this many bursts and floor signs at once: with eight fighters the oldest go first. */
 const MAX_BURSTS = 28;
@@ -224,6 +228,36 @@ function celestialStar(g: Graphics, c: Pt, r: number, t: number, pal: Palette): 
   }
 }
 
+const VOID = 0x050308;
+
+/** Zanei's orb: a ball of nothing. Its surface crawls with darker and lighter folds, a thin violet edge catches on one side, and tendrils lick off it. */
+function umbraOrb(g: Graphics, c: Pt, r: number, t: number, pal: Palette): void {
+  if (r < 0.02) return;
+  g.circle(c.x, c.y, r * 1.5).fill({ color: pal.deep, alpha: 0.3 });
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * TAU - t * 2.2 + Math.sin(i * 4.3) * 0.3;
+    const long = 0.4 + 0.3 * Math.sin(t * 6 + i * 2.1);
+    const lick = Array.from({ length: 7 }, (_, n) => {
+      const d = r * (0.85 + long * (n / 6));
+      return { x: c.x + Math.cos(a + n * 0.17) * d, y: c.y + Math.sin(a + n * 0.17) * d };
+    });
+    ribbon(g, lick, r * 0.5, VOID, 1);
+    if (i % 3 === 0) ribbon(g, lick, r * 0.12, pal.bright, 0.55);
+  }
+  g.circle(c.x, c.y, r).fill(VOID);
+  for (let i = 0; i < 4; i++)
+    ribbon(
+      g,
+      arc(c, r * (0.86 - i * 0.18), 0.92, i * 0.7, t * (2.4 + i) + i * 1.9, 2.3),
+      r * 0.2,
+      i % 2 ? pal.hot : pal.deep,
+      0.9,
+    );
+  g.circle(c.x + r * 0.08, c.y + r * 0.05, r * 0.42).fill(VOID);
+  ribbon(g, arc(c, r * 0.97, 1, 0, Math.PI * 1.55 + Math.sin(t * 3) * 0.2, -1.9, 14), r * 0.13, pal.bright, 0.9);
+  g.circle(c.x - r * 0.42, c.y - r * 0.5, r * 0.07).fill({ color: pal.core, alpha: 0.85 });
+}
+
 export class SpellFx {
   private readonly bursts: Burst[] = [];
   /** Which shot of its volley each projectile is: given out as they are first seen. */
@@ -249,7 +283,7 @@ export class SpellFx {
   /** A spell lands: on a fighter, a wall or furniture alike. `r` is the size of the burst in metres. */
   land(spell: SpellStyle, x: number, y: number, r: number, pal: Palette): void {
     const seed = ++this.seed;
-    const great = spell === 'cataclysm' || spell === 'celestial';
+    const great = spell === 'cataclysm' || spell === 'celestial' || spell === 'umbra';
     this.bursts.push({
       spell,
       x,
@@ -364,6 +398,36 @@ export class SpellFx {
       }
       crushedSphere(g, mid, 0.08 + 0.3 * grow, t, pal);
       this.bends.push({ x: c.x, y: c.y, z: hands[0]!.z, radiusM: 0.75 + 0.25 * grow, strength: -0.55 * grow });
+      return;
+    }
+    if (spell === 'umbra') {
+      const grow = k * k * (3 - 2 * k);
+      // His own shadow and those of the things round him run over the floor to him, climb and are pressed together between his palms.
+      f.circle(c.x, c.y, 0.45 + 0.5 * grow).fill({ color: VOID, alpha: 0.34 * grow });
+      for (let i = 0; i < 9; i++) {
+        const u = (t * (0.7 + 0.8 * k) + i * 0.37) % 1;
+        const a = i * 2.4 + u * 0.8;
+        const d = 1.7 * (1 - u);
+        const creep = Array.from({ length: 6 }, (_, n) => {
+          const dd = d + n * 0.1;
+          const b = a + Math.sin(n * 1.3 + i + t * 4) * 0.09;
+          return { x: c.x + Math.cos(b) * dd, y: c.y + Math.sin(b) * dd };
+        });
+        ribbon(f, creep, 0.17, VOID, 0.75 * Math.min(1, u * 3));
+      }
+      for (let i = 0; i < 7; i++) {
+        const u = (t * (1.1 + 0.8 * k) + i * 0.31) % 1;
+        const from = P(c.x + Math.cos(i * 2.4) * 0.5, c.y + Math.sin(i * 2.4) * 0.5, 0);
+        const rope = Array.from({ length: 7 }, (_, n) => {
+          const v = Math.max(0, u - n * 0.06);
+          const swing = Math.sin(v * Math.PI) * 0.3 * (i % 2 ? 1 : -1);
+          return { x: from.x + (mid.x - from.x) * v + swing, y: from.y + (mid.y - from.y) * v };
+        });
+        ribbon(g, rope, 0.13, i % 3 ? VOID : pal.hot, 0.85 * Math.min(1, u * 4) * (0.4 + 0.6 * k));
+      }
+      // The harder he presses, the smaller and blacker it gets.
+      umbraOrb(g, mid, 0.1 + 0.3 * grow - 0.09 * clamp01(k * 4 - 3), t, pal);
+      this.bends.push({ x: c.x, y: c.y, z: hands[0]!.z, radiusM: 0.55 + 0.2 * grow, strength: -0.4 * grow });
       return;
     }
     if (spell === 'rift') {
@@ -548,6 +612,31 @@ export class SpellFx {
       dart(g, at(0), 0.11, t * 13 + n, n, pal, true);
       return;
     }
+    if (look.spell === 'umbra') {
+      f.circle(p.x, p.y, 0.62).fill({ color: VOID, alpha: 0.3 });
+      // It pulls a wake out of the floor under it and drags its own dark after it.
+      for (const side of [-0.2, 0.2]) {
+        const l = Math.min(2, flown);
+        const tail = { x: p.x - p.dir.x * l, y: p.y - p.dir.y * l };
+        inkStroke(f, { x: p.x - p.dir.y * side, y: p.y + p.dir.x * side }, tail, 0.18, 0.5, 0.9, 0);
+      }
+      for (let i = 0; i < 6; i++) {
+        const way = i % 2 ? 1 : -1;
+        ribbon(
+          g,
+          path(2.3 - 0.22 * i, 13, (s) => [
+            way * Math.sin(s * 3.4 - t * 11 + i * 1.3) * (0.08 + 0.13 * s),
+            Math.cos(s * 4.1 - t * 8 + i * 2) * (0.1 + 0.08 * s),
+          ]),
+          i === 5 ? 0.07 : 0.36 - 0.045 * i,
+          i === 5 ? pal.bright : i % 3 === 1 ? pal.hot : i % 3 ? pal.deep : VOID,
+          i === 5 ? 0.7 : 0.85,
+        );
+      }
+      umbraOrb(g, at(0), 0.34, t, pal);
+      this.bends.push({ x: p.x, y: p.y, z, radiusM: 0.75, strength: -0.3 });
+      return;
+    }
     // The ultimate's star.
     glow(1.1, 0.22);
     for (let i = 0; i < 5; i++) {
@@ -680,6 +769,21 @@ export class SpellFx {
         const heat = clamp01(left * 2 - 0.9);
         if (heat > 0) f.moveTo(m.x, m.y).lineTo(e.x, e.y).stroke({ width: 0.03, color: pal.hot, alpha: heat });
       }
+    } else if (b.spell === 'umbra') {
+      // A stain that creeps back into itself, with no glow in it.
+      const rnd = seeded(b.seed, 5);
+      const blot: number[] = [];
+      for (let i = 0; i < 26; i++) {
+        const d = b.r * (0.42 + 0.2 * rnd()) * (0.45 + 0.55 * left) * (i % 3 ? 1 : 1.35);
+        blot.push(x + Math.cos((i / 26) * TAU) * d, y + Math.sin((i / 26) * TAU) * d);
+      }
+      f.poly(blot).fill({ color: VOID, alpha: 0.55 * a });
+      for (let i = 0; i < 7; i++) {
+        const t0 = (i / 7) * TAU + rnd();
+        const far = b.r * (0.55 + 0.35 * rnd()) * (0.4 + 0.6 * left);
+        const tip = { x: x + Math.cos(t0) * far, y: y + Math.sin(t0) * far };
+        inkStroke(f, { x, y }, tip, 0.12, 0.6 * a, 0.9, 0);
+      }
     } else if (b.spell === 'celestial') {
       ring(b.r * 0.5, 0.05, pal.hot, 0.6 * a);
       ring(b.r * 0.4, 0.025, pal.bright, 0.6 * a);
@@ -773,6 +877,50 @@ export class SpellFx {
       this.stones(g, P, b, k, 13, 2.6);
       if (k < 0.5) this.bends.push({ ...b, radiusM: 0.4 + b.r * 1.2 * easeOut(k * 2), strength: 1 - k * 2 });
       flash(0.2, 1.05, 9);
+    } else if (b.spell === 'umbra') {
+      const IN = 0.2;
+      if (k < IN) {
+        // First it swallows: everything near is dragged into it.
+        const u = k / IN;
+        for (let i = 0; i < 12; i++) {
+          const a = (i / 12) * TAU + rnd();
+          const d = b.r * (1 - u) * (0.8 + 0.4 * rnd());
+          const streak = Array.from({ length: 5 }, (_, n) => ({
+            x: c.x + Math.cos(a + n * 0.12) * (d + n * 0.1),
+            y: c.y + Math.sin(a + n * 0.12) * (d + n * 0.1) * 0.75,
+          }));
+          ribbon(g, streak, 0.12, i % 3 ? VOID : pal.bright, 0.9 * u);
+        }
+        umbraOrb(g, c, 0.4 - 0.22 * u, k * 9, pal);
+        this.bends.push({ ...b, radiusM: 0.4 + b.r * 0.6 * (1 - u), strength: -0.7 * u });
+      } else {
+        // Then it all comes out at once: arms of dark curling as they thin, one violet edge racing ahead of them.
+        const u = (k - IN) / (1 - IN);
+        const far = b.r * 1.15 * easeOut(u);
+        wave(IN, b.r * 1.05, 0.42, VOID);
+        wave(IN + 0.05, b.r, 0.07, pal.bright);
+        for (let i = 0; i < 13; i++) {
+          const a = (i / 13) * TAU + rnd() * 0.4;
+          const long = 0.6 + 0.5 * rnd();
+          const curl = (i % 2 ? 1 : -1) * (0.5 + rnd() * 0.5);
+          const arm = Array.from({ length: 9 }, (_, n) => {
+            const v = n / 8;
+            const d = far * (1 - v * 0.75) * long;
+            return { x: c.x + Math.cos(a - v * curl) * d, y: c.y + Math.sin(a - v * curl) * d * 0.75 - 0.25 * u * v };
+          }).reverse();
+          ribbon(
+            g,
+            arm,
+            0.42 * (1 - u) + 0.02,
+            i % 4 === 1 ? pal.hot : i % 4 === 3 ? pal.deep : VOID,
+            0.95 * (1 - u * u),
+          );
+          if (i % 4 === 0) ribbon(g, arm, 0.08 * (1 - u), pal.bright, 0.9 * (1 - u));
+        }
+        if (u < 0.35) g.circle(c.x, c.y, 0.55 * (1 - u / 0.35)).fill({ color: pal.core, alpha: 0.5 * (1 - u / 0.35) });
+        this.stones(g, P, b, k, 7, 2.4);
+        if (u < 0.5) this.bends.push({ ...b, radiusM: 0.4 + b.r * easeOut(u * 2), strength: 0.8 * (1 - u * 2) });
+      }
     } else {
       wave(0, b.r, 0.4, pal.hot);
       wave(0.12, b.r * 0.97, 0.22, pal.bright);

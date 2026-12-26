@@ -49,8 +49,8 @@ const hold = (
   b0: number,
   b1: number,
   lean: number,
-  handFront: HandShape = 'fist',
-  handBack: HandShape = 'fist',
+  handFront: HandShape = 'loose',
+  handBack: HandShape = 'loose',
 ): PortraitPose => ({
   handFront,
   handBack,
@@ -60,7 +60,7 @@ const hold = (
 });
 
 /**
- * The premium portrait pose: chest up and square, chin raised, fists clenched low in front of the
+ * The premium portrait pose: chest up and square, chin raised, hands held low in front of the
  * chest (never across the face), elbows out.
  */
 export function heroPose(def: FighterDef): Pose {
@@ -68,24 +68,26 @@ export function heroPose(def: FighterDef): Pose {
   const body = def.effects.body ?? '';
   // Every fighter strikes a pose of its own, from how it fights (owner, 25/12/2026: no generic standing poses).
   const poses: Record<string, PortraitPose> = {
-    // A fireball raised in one open hand, the other fist waiting.
+    // A fireball raised in one open hand, the other waiting.
     magma: hold(32, 104, 58, 96, -2, 'cup'),
     // One great arm flexed, chest out.
-    muscle: hold(62, 88, -46, 66, 10),
+    muscle: hold(62, 88, -46, 66, 10, 'fist'),
     // Leaning back with open hands: hit me if you dare.
     weathered: hold(56, 58, 74, 56, 12, 'open', 'open'),
     // The walking dead: bent forward from the hips, both arms held out limp in front, one sagging below the other.
     rotten: hold(46, 26, 70, 24, -20, 'claw', 'claw'),
     // A fist raised out of broken ground.
-    stone: hold(34, 96, 60, 80, 2),
+    stone: hold(34, 96, 60, 80, 2, 'fist'),
     // One pom-pom high, one on the hip. The far arm is the raised one, so nothing crosses her face (owner, 25/12/2026).
     cheer: hold(-42, 104, 112, 34, 5),
     // Two straight fingers striking for the point, needles ready by his shoulder.
     doctor: hold(-6, 112, 84, 84, -4, 'point'),
-    // The open hand thrust out at you with the chain running from it, the other fist at his hip.
+    // The open hand thrust out at you with the chain running from it, the other at his hip.
     witch: hold(78, 44, -40, 80, 6, 'open'),
     // Tiger style: one claw reaching out of the frame, the other raised beside his face.
     monk: hold(74, 40, 42, 104, -3, 'claw', 'claw'),
+    // One open hand feeling for you out of the dark, the bound fist close to his chest.
+    ninja: hold(66, 46, 16, 108, -7, 'claw', 'fist'),
     // Bent over the staff in his hands, face clear of them.
     elder: hold(34, 48, 26, 66, -7),
     // Water drawn from the low hand to the high one.
@@ -95,19 +97,19 @@ export function heroPose(def: FighterDef): Pose {
     // The knife raised beside the mask.
     cloak: hold(92, 74, -30, 60, -8),
     // A textbook guard.
-    solid: hold(55, 110, 30, 120, 4),
+    solid: hold(55, 110, 30, 120, 4, 'fist', 'fist'),
     // Tomahawk low and out, so the blade stays clear of his face.
     hunter: hold(45, 52, -25, 110, 4),
     // Both hands on the hilt at the end of the cut.
     samurai: hold(52, 58, 38, 72, -4),
-    // Shards called up out of an open hand, the other fist drawn back (owner, 25/12/2026: no big weapon in his portrait).
+    // Shards called up out of an open hand, the other drawn back (owner, 25/12/2026: no big weapon in his portrait).
     crystal: hold(46, 66, -38, 82, 5, 'cup'),
     // Both palms open under the stones he lifts.
     psychic: hold(26, 92, 64, 84, 6, 'cup', 'cup'),
     // Time in the palm of his hand.
     temporal: hold(34, 100, -30, 40, 3, 'cup', 'loose'),
     // The rocket arm fired.
-    mechanic: hold(70, 22, -34, 104, 2),
+    mechanic: hold(70, 22, -34, 104, 2, 'fist'),
     // A hand raised into the turning wind, wings wide.
     winged: hold(-34, 34, 100, 72, 8, 'loose', 'open'),
     // A toxic jar held up, the other hand back for the next.
@@ -302,6 +304,8 @@ const PREMIUM: Readonly<Record<string, PremiumLook>> = {
   witch: { deep: '#0c0714', mid: '#43325e', glow: '#ffae34', spark: '#ffe6a6', frame: '#d9a441' },
   // The Spiritual Monk (26/12/2026): a dark temple green lit by jade.
   monk: { deep: '#04110c', mid: '#124a35', glow: '#2fe39a', spark: '#eafff4', frame: '#7fdcae' },
+  // Zanei (23/12/2026): charcoal dark with only a breath of violet in it.
+  ninja: { deep: '#07060c', mid: '#262233', glow: '#6d55a6', spark: '#d9ccf2', frame: '#a08bd0' },
   magix: { deep: '#07040f', mid: '#2a1450', glow: '#b3263a', spark: '#ffe08a', frame: '#d9a6ff' },
   bohemeth: { deep: '#0a0402', mid: '#3a1a10', glow: '#e8540f', spark: '#ffc890', frame: '#c8855a' },
   gunslinger: { deep: '#140808', mid: '#5a2a14', glow: '#ff8a3a', spark: '#fff0c0', frame: '#ffb070' },

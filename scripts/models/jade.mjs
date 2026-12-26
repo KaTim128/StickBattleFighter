@@ -4,7 +4,7 @@ import { B } from './person.mjs';
 import { addv, cap, ell, lerp3, mix, norm, smooth, sub } from './solid.mjs';
 
 /** Where the trunk's own surface lies at a height, `a` radians round from straight ahead. */
-function round(parts, y, a, out = 0) {
+export function round(parts, y, a, out = 0) {
   const d = [Math.cos(a), 0, Math.sin(a)];
   let r = 0.05;
   for (const q of parts) {
@@ -18,6 +18,17 @@ function round(parts, y, a, out = 0) {
       r = Math.max(r, Math.max(q.ra, q.rb) + q.a[0] * d[0]);
   }
   return [d[0] * (r + out), y, d[2] * (r + out)];
+}
+
+/** One band of a wrapped front, from a shoulder down to the other hip: `from` and `to` are where it lies round the body, radians from straight ahead. */
+export function wrapFront(m, j, trunk, [from, to], out, half, paint) {
+  const [cy, py] = [j.chest[1], j.pelvis[1]];
+  const at = (u, v) => {
+    const y = mix(cy + 0.075, py + 0.07, u);
+    const a = mix(from, to, u ** 0.8) + (v - 0.5) * 2 * half;
+    return round(trunk, y, a, out + 0.004 * Math.cos((v - 0.5) * 3));
+  };
+  m.sheet(at, 18, 5, (u) => [B.chest, B.pelvis, 1 - smooth(0.5, 1, u)], paint, { flip: true });
 }
 
 /** Round beads on a cord through `points`, evenly spaced. */
@@ -117,21 +128,10 @@ export function monkDress(m, j, w, S, k, trunk) {
     { flip: true },
   );
   // Its two fronts cross over the chest: a broad band of white, then the gilt edge, running from each shoulder to the other hip.
-  const across = (from, to, out, half, paint, edge) => {
-    const at = (u, v) => {
-      const y = mix(cy + 0.075, py + 0.07, u);
-      const a = mix(from, to, u ** 0.8) + (v - 0.5) * 2 * half;
-      return round(trunk, y, a, out + 0.004 * Math.cos((v - 0.5) * 3));
-    };
-    m.sheet(
-      at,
-      18,
-      5,
-      (u) => [B.chest, B.pelvis, 1 - smooth(0.5, 1, u)],
-      (p, n, _u, v) => (edge && (v < 0.24 || v > 0.76) ? gold : paint)(p, n),
-      { flip: true },
+  const across = (from, to, out, half, paint, edge) =>
+    wrapFront(m, j, trunk, [from, to], out, half, (p, n, _u, v) =>
+      (edge && (v < 0.24 || v > 0.76) ? gold : paint)(p, n),
     );
-  };
   across(-0.86, 0.62, 0.011, 0.17, inner, false);
   across(-1.12, 0.36, 0.016, 0.19, robe, true);
   across(0.86, -0.62, 0.017, 0.17, inner, false);

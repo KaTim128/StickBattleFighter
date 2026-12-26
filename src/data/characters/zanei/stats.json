@@ -1,0 +1,39 @@
+{
+  "id": "zanei-stats",
+  "maxHp": 880,
+  "maxStamina": 140,
+  "staminaRegenPerS": 38,
+  "staminaRegenDelayS": 0.7,
+  "movement": {
+    "maxSpeedMps": 5.7,
+    "accelMps2": 78,
+    "decelMps2": 74,
+    "jumpSpeedMps": 7.2,
+    "gravityMps2": 20
+  },
+  "body": {
+    "footRadiusM": 0.28,
+    "massKg": 58
+  },
+  "power": 1.0,
+  "defence": 1.1,
+  "critChance": 0.18,
+  "critMultiplier": 1.6,
+  "knockbackResistance": 0.2,
+  "multipliers": {
+    "attackSpeed": 1.08,
+    "punchDamage": 1,
+    "kickDamage": 1.0,
+    "aerialDamage": 1,
+    "knockback": 1,
+    "movementSpeed": 1.0,
+    "jumpForce": 1.1,
+    "clashPower": 0.92,
+    "specialCharge": 1
+  },
+  "hitStunResistance": 0.03,
+  "objects": {
+    "maxLiftKg": 22,
+    "throwPower": 1
+  }
+}

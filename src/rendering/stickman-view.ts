@@ -42,7 +42,7 @@ import { monkeyTail, type WildAct, wildParts } from './figure3d/wild-parts';
 import { graphicsDetail } from './graphics-quality';
 import { wipe } from './graphics-wipe';
 import { type HammerState, hammerArm } from './hydraulic-arms';
-import { drawInkBow, drawInkBrush, drawInkDrips, drawInkSpear, drawInkSword } from './ink-props';
+import { bowBend, drawInkBow, drawInkBrush, drawInkDrips, drawInkSpear, drawInkSword } from './ink-props';
 import { drawKama } from './kama-blade';
 import { drawWand, drawWandGlint, WAND_LENGTH_M } from './magix-parts';
 import { MagmaModel } from './magma-model';
@@ -355,6 +355,8 @@ const HAMMERS_READY: HammerState = { blow: null, blows: 1, t: 0, at: { x: 1, y: 
 
 /** Things held in both hands, and cast items that leave the hands free. */
 const TWO_HANDED: ReadonlySet<string> = new Set(['staff', 'pistols', 'katana', 'brush', 'greatsword', 'tower-shields']);
+/** Weapons with a long handle that either hand can leave. */
+const POLES: ReadonlySet<string> = new Set(['staff', 'katana', 'brush', 'greatsword']);
 const BARE_HANDED: ReadonlySet<string> = new Set(['hydraulics', 'repulsors', 'fingers', 'siegeCannon']);
 
 export class StickmanView {
@@ -1234,7 +1236,9 @@ export class StickmanView {
     const holding =
       (grips || (this.castItem !== null && !BARE_HANDED.has(this.castItem))) && !this.handEmpty && flame < 0.01;
     const hammer = this.weaponStrike?.kind === 'hammer' && hammerForm(this.weaponStrike.k) > 0.3;
+    const archer = this.held === 'ink-bow';
     const bothHold =
+      archer ||
       (this.held !== null && TWO_HANDED.has(this.held)) ||
       (this.held === 'jade-staff' && this.staff.grip > 0.5) ||
       (crystals && (this.weapon?.kind === 'longsword' || hammer));
@@ -1275,7 +1279,7 @@ export class StickmanView {
         ...(this.premium?.monkeyTail && { tail: monkeyTail(t, this.motion) }),
         blue: this.blueFire,
         outlineM: this.premium?.bent || this.bodyStyle.startsWith('bones') ? FINE_PEN_M : PEN_M,
-        hands: this.fingers(pose, t, holding, bothHold),
+        hands: this.fingers(pose, t, holding && !archer, holding && bothHold),
         tint: this.bodyTint(muscled),
         wings: { spread: this.wingSpread, flap: this.wingFlap },
       });
@@ -1333,6 +1337,16 @@ export class StickmanView {
     this.drawStatus(s, t);
     if (this.legTrap > 0.01) this.drawLegTrap(s, this.legTrap);
     if ((this.held || this.castItem) && !this.handEmpty && flame < 0.01) this.drawHeld(g, s, o);
+    if (holding && this.solid) {
+      const [near, far] = archer
+        ? [null, this.rackBehind.handleAt(s.armBack[2])]
+        : [this.rack.handleAt(s.armFront[2]), bothHold ? this.rack.handleAt(s.armBack[2]) : null];
+      if (near !== null) this.solid.grasp(0, near);
+      if (far !== null) this.solid.grasp(1, far);
+      const pole = this.castItem === null && this.held !== null && POLES.has(this.held);
+      this.letGo[0] = pole && near === null;
+      this.letGo[1] = pole && far === null;
+    }
     this.drawSlash(s, this.slashClockS);
     // Necro's violet magic belongs to the staff: other casters show their power through their VFX.
     if (this.magic > 0 && this.held === 'staff') this.drawMagic(s);
@@ -1344,6 +1358,8 @@ export class StickmanView {
 
   private readonly handsNow = [new Float32Array(HAND_NUMBERS), new Float32Array(HAND_NUMBERS)] as const;
   private handsAtS: number | null = null;
+  /** Whether each hand has left a two-handed weapon in the swing: it opens then instead of clutching at the air. */
+  private readonly letGo: [boolean, boolean] = [false, false];
 
   /** Both hands' fingers for this frame, eased toward what the pose or the thing they hold asks for. A figure posed afresh is there at once. */
   private fingers(pose: Pose, t: number, near: boolean, far: boolean): readonly [Float32Array, Float32Array] {
@@ -1351,8 +1367,17 @@ export class StickmanView {
     const dtS = since === null || since < 0 || since > 0.3 ? null : since;
     this.handsAtS = t;
     const fingersOnly = this.castItem === 'fingers';
-    easeHand(this.handsNow[0], fingersOnly ? 'point' : near ? 'grip' : (pose.handFront ?? 'fist'), dtS);
-    easeHand(this.handsNow[1], near && (far || this.held === 'pompoms') ? 'grip' : (pose.handBack ?? 'fist'), dtS);
+    const grip = this.held === 'pistols' && this.castItem === null ? 'trigger' : 'grip';
+    easeHand(
+      this.handsNow[0],
+      fingersOnly ? 'point' : near && !this.letGo[0] ? grip : (pose.handFront ?? 'loose'),
+      dtS,
+    );
+    easeHand(
+      this.handsNow[1],
+      (far && !this.letGo[1]) || (near && this.held === 'pompoms') ? grip : (pose.handBack ?? 'loose'),
+      dtS,
+    );
     return this.handsNow;
   }
 
@@ -3847,9 +3872,16 @@ export class StickmanView {
       return;
     }
     if (this.held === 'ink-bow') {
-      const solid = this.solidProp('ink-bow');
-      solid?.lay({ ...hand, angle: 0, long: 1 - this.bowDraw * 0.25, yaw: 0.25 });
-      drawInkBow(g, hand, this.last?.facing ?? 1, o, this.bowDraw, solid !== null);
+      // In the far hand, the near one on the string (`archer-poses.ts`): it leans with the arm at rest, and stands square to the arrow once that is on it.
+      const [, bowElbow, grip] = s.armBack;
+      const fore = Math.atan2(grip.y - bowElbow.y, grip.x - bowElbow.x);
+      const nock = this.bowDraw > 0 ? hand : null;
+      const rest = fore * 0.55;
+      const angle = nock ? rest + (angleOf(nock, grip) - rest) * Math.min(1, this.bowDraw * 5) : rest;
+      const { long, wide, middle } = bowBend(grip, angle, this.bowDraw);
+      const solid = this.solidProp('ink-bow', true);
+      solid?.lay({ ...middle, angle, long, wide, yaw: 0.25 });
+      drawInkBow(g, grip, angle, o, this.bowDraw, nock, solid !== null);
       return;
     }
     // Grave blade: one clean tapered blade of dark violet obsidian with a pale cutting edge (it

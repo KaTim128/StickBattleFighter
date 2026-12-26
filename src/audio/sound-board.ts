@@ -13,6 +13,7 @@
 
 import { JADE_RECIPES } from '../data/audio/jade-sounds';
 import { MOVE_RECIPES } from '../data/audio/move-sounds';
+import { ZANEI_RECIPES } from '../data/audio/zanei-sounds';
 import { customSounds } from './custom-sounds';
 
 type Ctx = AudioContext;
@@ -53,6 +54,7 @@ export type Layer =
 const RECIPES: Readonly<Record<string, readonly Layer[]>> = {
   ...MOVE_RECIPES,
   ...JADE_RECIPES,
+  ...ZANEI_RECIPES,
   // Bare knuckles, light: a tight slap-crack over a short body thump.
   'punch-light': [
     { tone: { wave: 'sine', f0: 170, f1: 70, dur: 0.07, gain: 0.55 } },

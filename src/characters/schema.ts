@@ -354,6 +354,7 @@ export const BODY_STYLES = [
   'sorcerer',
   'witch',
   'monk',
+  'ninja',
   'jade-monkey',
   'jade-guardian',
   'jade-celestial',

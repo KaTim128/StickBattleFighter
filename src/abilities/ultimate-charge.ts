@@ -64,6 +64,8 @@ export const ULTIMATE_POWER = {
   celestialAnnihilation: 1.4,
   // Stolen Persona 1.2: no damage itself; 12 s of the opponent's own moves at 90%, behind a shield.
   stolenPersona: 1.2,
+  // Shadow Realm 1.25: 10 s of an arena only he can see across, against slowed opponents, but no damage of its own.
+  shadowRealm: 1.25,
 } as const;
 
 export type UltimateId = keyof typeof ULTIMATE_POWER;

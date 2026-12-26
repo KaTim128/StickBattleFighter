@@ -148,50 +148,80 @@ export function drawInkSword(g: Graphics, elbow: Point, hand: Point, o: number):
   return { tip: at(0.07 + len), inner: at(0.1) };
 }
 
+/** How far ahead of its ends the bow's middle stands, and half its length, metres; `draw` (0..1) bends it deeper and brings its ends together. */
+const BOW = { bellyM: 0.155, halfM: 0.5 } as const;
+export interface BowBend {
+  readonly long: number;
+  readonly wide: number;
+  /** Midway between its ends. */
+  readonly middle: Point;
+}
+export function bowBend(grip: Point, angle: number, draw: number): BowBend {
+  const long = 1 + 0.55 * draw;
+  const back = BOW.bellyM * long;
+  return {
+    long,
+    wide: 1 - 0.14 * draw,
+    middle: { x: grip.x - Math.cos(angle) * back, y: grip.y - Math.sin(angle) * back },
+  };
+}
+
 /**
- * A traditional bow held out in front of the body, upright and slightly forward: a lacquered black limb with a pale string. While
- * `draw` (0..1) rises the string is pulled back along the arrow to the cheek and the arrow nocks.
+ * The ink archer's bow, held by its middle at `grip` and aimed along `angle`: the string, straight from end to end at rest and drawn to the fingers at
+ * `nock` while they have it, and the arrow on it, its head past the bow. The bow itself is a solid model when `stringOnly`.
  */
 export function drawInkBow(
   g: Graphics,
-  hand: Point,
-  facing: 1 | -1,
+  grip: Point,
+  angle: number,
   o: number,
   draw: number,
-  /** Only the string and the arrow: the bow itself is a solid model. */
+  nock: Point | null,
   stringOnly = false,
 ): void {
-  const half = 0.5;
-  const bulge = 0.16 * (1 - draw * 0.25);
-  const top = { x: hand.x - 0.02, y: hand.y - half };
-  const bot = { x: hand.x - 0.02, y: hand.y + half };
+  const { middle, long, wide } = bowBend(grip, angle, draw);
+  const [c, s] = [Math.cos(angle), Math.sin(angle)];
+  const at = (x: number, y: number): Point => ({ x: middle.x + c * x - s * y, y: middle.y + s * x + c * y });
+  const half = BOW.halfM * wide;
+  const [top, bottom] = [at(-0.02 * long, -half), at(-0.02 * long, half)];
   if (!stringOnly) {
-    g.moveTo(top.x, top.y)
-      .quadraticCurveTo(hand.x + bulge * 2, hand.y, bot.x, bot.y)
-      .stroke({ width: 0.044 + o * 2, color: INK_BLACK, cap: 'round' });
-    g.moveTo(top.x, top.y)
-      .quadraticCurveTo(hand.x + bulge * 2, hand.y, bot.x, bot.y)
-      .stroke({ width: 0.03, color: WOOD, cap: 'round' });
-    g.moveTo(top.x + 0.01, top.y + 0.04)
-      .quadraticCurveTo(hand.x + bulge * 1.9, hand.y, bot.x + 0.01, bot.y - 0.04)
-      .stroke({ width: 0.008, color: WOOD_LIT, alpha: 0.7, cap: 'round' });
+    const belly = at(BOW.bellyM * 2 * long, 0);
+    for (const [width, color] of [
+      [0.044 + o * 2, INK_BLACK],
+      [0.03, WOOD],
+    ] as const)
+      g.moveTo(top.x, top.y)
+        .quadraticCurveTo(belly.x, belly.y, bottom.x, bottom.y)
+        .stroke({ width, color, cap: 'round' });
+    g.circle(grip.x, grip.y, 0.04 + o).fill(INK_BLACK);
   }
-  // The string, pulled back as the shot is drawn (toward the body, which is behind the bow for a figure facing +x).
-  const pull = -0.34 * draw * facing;
+  const string = nock ?? at(-0.02 * long, 0);
   g.moveTo(top.x, top.y)
-    .lineTo(hand.x + pull - 0.02, hand.y)
-    .lineTo(bot.x, bot.y)
-    .stroke({ width: 0.007, color: PALE, alpha: 0.9, cap: 'round' });
-  if (draw > 0.15) {
-    const tail = { x: hand.x + pull - 0.02, y: hand.y };
-    const head = { x: hand.x + 0.34 * facing, y: hand.y };
-    g.moveTo(tail.x, tail.y).lineTo(head.x, head.y).stroke({ width: 0.016, color: INK_BLACK, cap: 'round' });
-    g.poly([head.x, head.y - 0.03, head.x + 0.06 * facing, head.y, head.x, head.y + 0.03]).fill(INK_BLACK);
-    g.moveTo(tail.x, tail.y)
-      .lineTo(tail.x + 0.06 * facing, tail.y - 0.03)
-      .stroke({ width: 0.01, color: PALE, alpha: 0.6 });
-  }
-  if (!stringOnly) g.circle(hand.x, hand.y, 0.04 + o).fill(INK_BLACK);
+    .lineTo(string.x, string.y)
+    .lineTo(bottom.x, bottom.y)
+    .stroke({ width: 0.009, color: PALE, alpha: 0.95, cap: 'round', join: 'round' });
+  if (!nock) return;
+  const tip = { x: grip.x + c * 0.16, y: grip.y + s * 0.16 };
+  const [dx, dy] = [tip.x - nock.x, tip.y - nock.y];
+  const l = Math.hypot(dx, dy) || 1;
+  const [ux, uy] = [dx / l, dy / l];
+  g.moveTo(nock.x, nock.y).lineTo(tip.x, tip.y).stroke({ width: 0.026, color: PALE, alpha: 0.55, cap: 'round' });
+  g.moveTo(nock.x, nock.y).lineTo(tip.x, tip.y).stroke({ width: 0.018, color: INK_BLACK, cap: 'round' });
+  g.poly([
+    tip.x - uy * 0.034,
+    tip.y + ux * 0.034,
+    tip.x + ux * 0.09,
+    tip.y + uy * 0.09,
+    tip.x + uy * 0.034,
+    tip.y - ux * 0.034,
+  ])
+    .fill(INK_BLACK)
+    .stroke({ width: 0.006, color: PALE, alpha: 0.6 });
+  // Two feathers just ahead of the fingers.
+  for (const side of [-1, 1])
+    g.moveTo(nock.x + ux * 0.13, nock.y + uy * 0.13)
+      .lineTo(nock.x + ux * 0.05 - uy * 0.035 * side, nock.y + uy * 0.05 + ux * 0.035 * side)
+      .stroke({ width: 0.014, color: PALE, alpha: 0.8, cap: 'round' });
 }
 
 /**

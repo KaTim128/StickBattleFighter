@@ -4,6 +4,7 @@ import { crystalSuit } from './crystal-suit.mjs';
 import { hand, handSize, plainHand } from './hand.mjs';
 import { jadePlate, monkDress } from './jade.mjs';
 import { monkeyKing } from './monkey-king.mjs';
+import { ninjaDress, ninjaHead } from './ninja.mjs';
 import {
   arc,
   belt,
@@ -60,6 +61,7 @@ const MADE_OF = {
   sorcerer: ['cloth', 'leather'],
   witch: ['cloth', 'leather'],
   monk: ['skin', 'cloth'],
+  ninja: ['cloth', 'cloth'],
 };
 
 export function fighter(style, skin, look, bones, { helm = look.head, suit = false } = {}) {
@@ -142,7 +144,9 @@ export function fighter(style, skin, look, bones, { helm = look.head, suit = fal
         ? S.cloth(tone(skin.torsoCloth))
         : skin.monkRobe
           ? S.cloth(tone(skin.monkRobe.robe))
-          : null;
+          : skin.ninja
+            ? S.cloth(tone(skin.ninja.jacket))
+            : null;
   const waist = j.pelvis[1] + 0.03;
   const chestY = j.chest[1];
   const front = (p, w) => p[0] > 0.02 && Math.abs(p[2]) < w;
@@ -176,8 +180,8 @@ export function fighter(style, skin, look, bones, { helm = look.head, suit = fal
         };
       }
     }
-    // A monk's tunic is open at the throat.
-    if (skin.monkRobe && p[1] > waist && front(p, (p[1] - chestY + 0.045) * 0.75)) return flesh(p, n);
+    // A monk's tunic is open at the throat, and so is a ninja's jacket.
+    if ((skin.monkRobe || skin.ninja) && p[1] > waist && front(p, (p[1] - chestY + 0.045) * 0.75)) return flesh(p, n);
     if (skin.robe && p[1] > waist && front(p, 0.014)) return S.cloth(tone(skin.robe.trim))(p);
     if (
       skin.riftSuit &&
@@ -330,6 +334,8 @@ export function fighter(style, skin, look, bones, { helm = look.head, suit = fal
       }
     } else if (skin.monkRobe) {
       feet(m, j, flesh, 0.95);
+    } else if (skin.ninja) {
+      // His split-toed socks are part of his dress.
     } else if (skin.cheer) {
       heels(m, j, S.leather(tone(0xd8184f)), skin.heelM);
     } else if (gear.feet === 'boots') {
@@ -438,6 +444,7 @@ export function fighter(style, skin, look, bones, { helm = look.head, suit = fal
   }
   if (skin.tribal) tribal(m, j, skin.tribal, S, k, bones);
   if (skin.monkRobe) monkDress(m, j, skin.monkRobe, S, k, trunkParts);
+  if (skin.ninja) ninjaDress(m, j, skin.ninja, S, k, trunkParts, flesh);
   if (skin.jadePlate) jadePlate(m, j, skin.jadePlate, S, k, bones);
   if (skin.monkeyKing) monkeyKing(m, j, skin.monkeyKing, S, k, bones);
   if (skin.cape) cape(m, j, S.cloth(tone(skin.cape.cloth)), { lining: S.cloth(tone(skin.cape.lining)), torn: 0.05, k });
@@ -1293,6 +1300,7 @@ function head(m, j, bones, skin, { paintOf, own, c, S, flesh, armour, seam, styl
       q[0] = h[0] + (q[0] - h[0]) * (1 + ((q[1] - h[1]) / R) * 0.07);
       q[2] *= 0.94;
     }
+  if (skin.ninja) ninjaHead(m, j, h, R, skin.ninja, S);
   if (skin.head === 'gasmask') gasMask(m, h, R, S, around);
   if (skin.glasses) {
     // Fitted shades: one dark visor bent round the face, straight along the brow, cut away over the nose and swept back to a point at each side.

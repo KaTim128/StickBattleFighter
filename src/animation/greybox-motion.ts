@@ -1,3 +1,4 @@
+import { archerArms, archerIdle } from './archer-poses';
 import { stanceHands } from './hands';
 import {
   bulwarkArms,
@@ -11,6 +12,7 @@ import {
   monkeyKingIdle,
   sageIdle,
 } from './monk-poses';
+import { shadeArms, shadeIdle, shadeRest } from './ninja-poses';
 import { armIk, type BoneLengths, blendPose, type Limb, legIk, type Pose } from './skeleton';
 
 /**
@@ -171,6 +173,8 @@ export type IdleStyle =
   | 'acupuncture'
   | 'hunter'
   | 'rift'
+  | 'shade'
+  | 'archer'
   | 'swordsman';
 
 /** The movement style for an Idle clip id (`proc.idle.<style>`); anything else is the boxer default. */
@@ -215,6 +219,8 @@ export function idleStyleFor(clipId: string | undefined): IdleStyle {
   if (clipId === 'proc.idle.acupuncture') return 'acupuncture';
   if (clipId === 'proc.idle.hunter') return 'hunter';
   if (clipId === 'proc.idle.rift') return 'rift';
+  if (clipId === 'proc.idle.shade') return 'shade';
+  if (clipId === 'proc.idle.archer') return 'archer';
   if (clipId === 'proc.idle.swordsman') return 'swordsman';
   return 'boxer';
 }
@@ -1078,6 +1084,38 @@ function riftWalkPose(phase: number, bones: BoneLengths, k: number, backwards: b
   });
 }
 
+/** Zanei's steps: quick, short and level, the hips never rising out of his crouch and the leading hand going before him. */
+function shadeWalkPose(phase: number, bones: BoneLengths, k: number): Pose {
+  return gaitPose(phase, bones, {
+    hips: 0.76,
+    bob: 0.004,
+    leadX: 0.12,
+    rearX: -0.1,
+    reach: 0.2 * k,
+    lift: 0.05,
+    lean: -18,
+    sway: 1,
+    head: 11,
+    arms: { lead: { x: 0.46, y: 0.2 }, rear: { x: 0.14, y: 0.22 }, swingX: 0.03, swingY: 0.02 },
+  });
+}
+
+/** SHADE RUN: bent low over long, quick, level strides; `shadeArms` trail behind it. */
+const SHADE_RUN: RunStyle = {
+  hips: 0.86,
+  bob: 0.016,
+  reach: 0.33,
+  push: 0.47,
+  fold: 116,
+  knee: 66,
+  lean: -36,
+  drive: 2,
+  head: 26,
+  pumpFront: { shoulder: 20, elbow: 20 },
+  pumpBack: { shoulder: -20, elbow: 20 },
+};
+const SHADE_SPRINT: RunStyle = { ...SHADE_RUN, hips: 0.84, reach: 0.36, push: 0.5, fold: 124, lean: -48, head: 34 };
+
 /** RIFT RUN: a long, level stride, leant well forward; sprinting, further still. */
 const RIFT_RUN: RunStyle = {
   hips: 0.918,
@@ -1250,6 +1288,8 @@ function standingPose(timeS: number, bones: BoneLengths, style: IdleStyle): Pose
   if (style === 'swordsman') return swordsmanIdle(timeS, bones);
   if (style === 'tide') return tideIdle(timeS, bones);
   if (style === 'rift') return riftIdle(timeS, bones);
+  if (style === 'shade') return shadeIdle(timeS, bones);
+  if (style === 'archer') return archerIdle(timeS, bones);
   if (style === 'prowl') return prowlIdle(timeS, bones);
   if (style === 'looming') return loomingIdle(timeS, bones);
   // Goliath stands and fights exactly like the Training Dummy (owner, 03/12/2026): the boxer guard, and the boxer relaxed stand in `relaxedPose`.
@@ -1579,6 +1619,8 @@ export function walkPose(
   if (style === 'rotting') return rottingWalkPose(phase, bones, k);
   if (style === 'kungfu') return kungfuWalkPose(phase, bones, k);
   if (style === 'rift') return riftWalkPose(phase, bones, k, backwards);
+  if (style === 'shade') return shadeWalkPose(phase, bones, k);
+  if (style === 'archer') return { ...walkPose(phase, bones, 'boxer', strideM, backwards), ...archerArms(phase) };
   if (style === 'cheer') return cheerWalkPose(phase, bones, k);
   if (style === 'acupuncture') return acupunctureWalkPose(phase, bones, k);
   if (style === 'hunter') return hunterWalkPose(phase, bones, k);
@@ -1773,6 +1815,8 @@ export function relaxedPose(timeS: number, bones: BoneLengths, style: IdleStyle 
     return idlePose(timeS, bones, style);
   if (style === 'samurai') return samuraiIdle(timeS, bones, 1);
   if (style === 'rift') return riftRelaxed(timeS, bones);
+  if (style === 'shade') return shadeRest(timeS, bones);
+  if (style === 'archer') return archerIdle(timeS, bones);
   const breath = 0.5 + 0.5 * Math.sin(timeS * TAU * 0.3);
   const shift = Math.sin(timeS * TAU * 0.11);
   const legs = bones.thigh + bones.shin;
@@ -2283,6 +2327,7 @@ const RUN_STYLES: { readonly [K in IdleStyle]?: readonly [RunStyle, RunStyle?] }
   crawler: [CRAWLER_RUN],
   looming: [LOOMING_RUN],
   rift: [RIFT_RUN, RIFT_SPRINT],
+  shade: [SHADE_RUN, SHADE_SPRINT],
 };
 
 /**
@@ -2302,6 +2347,8 @@ export function runningGait(
   const pose = runningPose(phase, bones, mixStyles(run, fast, sprint), strideM);
   if (style === 'fourarm') return fourArmGait(pose, phase, 0.7 + 0.3 * sprint);
   if (style === 'rift') return riftArms(pose, phase, sprint);
+  if (style === 'shade') return { ...pose, ...shadeArms(phase, sprint) };
+  if (style === 'archer') return { ...pose, ...archerArms(phase) };
   if (style === 'swordsman') return { ...pose, ...swordArms((1.6 + 0.8 * sprint) * Math.sin(phase * TAU)) };
   if (style === 'looming') return loomingArms(pose, phase, bones);
   if (style === 'greatsword') return { ...pose, ...greatswordArms(phase, 0.6 + 0.4 * sprint) };

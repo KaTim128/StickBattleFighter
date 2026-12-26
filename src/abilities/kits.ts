@@ -31,6 +31,7 @@ import { VESPER_KIT } from '../data/abilities/vesper';
 import { VEXORIS_KIT } from '../data/abilities/vexoris';
 import { VOLTAR_KIT } from '../data/abilities/voltar';
 import { WRAITHWITCH_KIT } from '../data/abilities/wraithwitch';
+import { ZANEI_KIT } from '../data/abilities/zanei';
 import type { AbilityKit } from './ability-def';
 
 /** Ability kits by id: a Character Definition's `abilityKit` names one (TD-039). */
@@ -48,6 +49,7 @@ export const ABILITY_KITS: Readonly<Record<string, AbilityKit>> = {
   'aquaris-kit': AQUARIS_KIT,
   'necro-kit': NECRO_KIT,
   'riftwalker-kit': RIFTWALKER_KIT,
+  'zanei-kit': ZANEI_KIT,
   'shroud-kit': SHROUD_KIT,
   'vexoris-kit': VEXORIS_KIT,
   'voltar-kit': VOLTAR_KIT,

@@ -9,13 +9,13 @@ import {
   UniformGroup,
   type WebGLRenderer,
 } from 'pixi.js';
-import type { SolvedSkeleton } from '../../animation/skeleton';
+import type { Point, SolvedSkeleton } from '../../animation/skeleton';
 import { graphicsDetail } from '../graphics-quality';
 import { INK_GLSL } from '../painted-light';
 import type { SpiritLook } from '../premium-model';
 import type { FigureModel, FigureParts } from './figure-model';
 import { drawnAt, FIGURE_BONES, FIGURE_VIEW, type Lay, layFlat, poseBones, type TailPose } from './figure-pose';
-import { poseHands } from './hand-pose';
+import { poseHands, tiltHand } from './hand-pose';
 import { poseRabbit } from './rabbit-pose';
 
 const BONES = FIGURE_BONES.length;
@@ -352,6 +352,11 @@ export class FigureMesh extends RenderContainer {
     this.light(look);
   }
 
+  /** Bring a posed hand (0 near, 1 far) round to a handle drawn along `angle`. */
+  grasp(which: 0 | 1, angle: number): void {
+    if (this.model.hand !== undefined) tiltHand(which, angle, this.model.rest, this.bone);
+  }
+
   /** Where a point of the head is in this pose: so far ahead of its middle and above it, in head radii. */
   onHead(ahead: number, up: number): { x: number; y: number } {
     const { rest } = this.model;
@@ -493,9 +498,12 @@ export class FigureMesh extends RenderContainer {
 
 /** One held or worn thing out of the `props` file, laid piece by piece on the line its flat drawing has. */
 export class PropMesh extends FigureMesh {
+  /** Where its pieces lie this frame. */
+  private readonly lies: Lay[] = [];
+
   constructor(
     model: FigureModel,
-    private readonly id: string,
+    readonly id: string,
   ) {
     super(model);
     this.label = `prop-${id}`;
@@ -505,7 +513,19 @@ export class PropMesh extends FigureMesh {
   /** Lay one of its moving pieces (0 is the whole of a one-piece item). */
   lay(at: Lay, slot = 0): this {
     layFlat(at, this.bone, slot);
+    this.lies[slot] = at;
     return this;
+  }
+
+  /** The angle of the piece whose line passes nearest `hand`, and by how much it misses it. */
+  through(hand: Point): { readonly angle: number; readonly missM: number } {
+    let best = { angle: 0, missM: Number.POSITIVE_INFINITY };
+    for (const { x, y, angle } of this.lies) {
+      const [dx, dy] = [hand.x - x, hand.y - y];
+      const missM = Math.abs(dy * Math.cos(angle) - dx * Math.sin(angle)) + 0.02 * Math.hypot(dx, dy);
+      if (missM < best.missM) best = { angle, missM };
+    }
+    return best;
   }
 
   override render(any: Renderer): void {

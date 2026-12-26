@@ -1,6 +1,6 @@
 import type { HandShape } from '../../animation/hands';
 import type { BoneLengths } from '../../animation/skeleton';
-import { FIGURE_BONES } from './figure-pose';
+import { drawnAlong, FIGURE_BONES } from './figure-pose';
 import RIG from './hand-rig.json';
 
 /**
@@ -44,7 +44,8 @@ const ACROSS = [-0.42, -0.62, -0.66] as const;
 /** Palms face inwards, to the body and to each other (owner, 26/12/2026); only a push at the opponent and a hand held under something turn. */
 export const HAND_POSES: Readonly<Record<HandShape, HandPose>> = {
   fist: hand(8, 0, [84, 98, 88, 102], ACROSS, 0, 1),
-  grip: hand(4, 0, [70, 88, 74, 92], ACROSS, 0.026, 1),
+  grip: hand(4, 0, [70, 88, 74, 92], ACROSS, 0.042, 1),
+  trigger: hand(4, 0, [52, 52, 76, 94], [-0.12, -0.86, -0.5], 0.042, 1),
   chop: hand(0, 6, [2, 3, 3, 5], [0.12, -0.95, -0.3], 0, 1),
   palm: hand(62, 68, [10, 16, 14, 22], [0.7, -0.62, -0.35]),
   open: hand(4, 6, [6, 16, 12, 24], [0.86, -0.42, -0.3]),
@@ -176,3 +177,67 @@ export function poseHands(
   }
 }
 const scratch = new Float32Array(12);
+
+/** How far a wrist bends toward the thumb or the little finger to bring a handle round, radians. */
+const WRIST_TILT = 0.72;
+/**
+ * The bend that points the thumb's side of a fist `off` radians round. What lies too far back for a wrist to reach is held the other way up, the point
+ * by the little finger; between the two the wrist passes through straight, so nothing ever jumps.
+ */
+export function wristTilt(off: number): number {
+  const a = Math.abs(off);
+  const [turn, over] = [1.9, 2.4];
+  const k =
+    a < turn
+      ? Math.min(a, WRIST_TILT)
+      : a < over
+        ? WRIST_TILT * (1 - (2 * (a - turn)) / (over - turn))
+        : Math.max(a - Math.PI, -WRIST_TILT);
+  return Math.sign(off) * k;
+}
+
+/**
+ * Bend the wrist of the near (0) or the far (1) hand so that a handle drawn along `angle` (its business end that way; 0 forward, y down) runs through its
+ * closed fingers from one side of the fist to the other, as a real one does (owner, 26/12/2026: "holding weapons correctly and not sticking").
+ */
+export function tiltHand(which: 0 | 1, angle: number, rest: BoneLengths, out: Float32Array): void {
+  const slot = SLOTS[which]!;
+  const wristY = rest.thigh + rest.shin + rest.spine - rest.upperArm - rest.foreArm;
+  const z = WRIST_Z * SIDES[which]!.side;
+  const m = out.subarray(slot.ha, slot.ha + 12);
+  const axis = (c: number): readonly number[] => unit(m[c]!, m[4 + c]!, m[8 + c]!);
+  const [across, along, palm] = [axis(0), axis(1), axis(2)];
+  const [a, b] = [drawnAlong(across), drawnAlong(along)];
+  const [wx, wy] = [Math.cos(angle), Math.sin(angle)];
+  // Turned by t about the palm, the handle lies along a·cos t + b·sin t: solved for the t that lays it on the weapon, point to point.
+  const [ca, cb] = [wx * a.y - wy * a.x, wx * b.y - wy * b.x];
+  let off = Math.atan2(-ca, cb);
+  if ((a.x * wx + a.y * wy) * Math.cos(off) + (b.x * wx + b.y * wy) * Math.sin(off) < 0)
+    off += off > 0 ? -Math.PI : Math.PI;
+  const t = wristTilt(off);
+  if (Math.abs(t) < 1e-3) return;
+  const [c, s] = [Math.cos(t), Math.sin(t)];
+  const [x, y, w] = palm as [number, number, number];
+  const k = 1 - c;
+  const at = (r: number): number => m[r * 4 + 1]! * wristY + m[r * 4 + 2]! * z + m[r * 4 + 3]!;
+  about(
+    [
+      c + k * x * x,
+      k * x * y - s * w,
+      k * x * w + s * y,
+      k * x * y + s * w,
+      c + k * y * y,
+      k * y * w - s * x,
+      k * x * w - s * y,
+      k * y * w + s * x,
+      c + k * w * w,
+    ],
+    at(0),
+    at(1),
+    at(2),
+  );
+  for (const o of [slot.ha, slot.f1, slot.f2, slot.g1, slot.g2, slot.tm]) {
+    times(spun, out.subarray(o, o + 12), scratch);
+    out.set(scratch, o);
+  }
+}

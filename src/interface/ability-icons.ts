@@ -33,7 +33,8 @@ type Theme =
   | 'clinic'
   | 'plains'
   | 'jade'
-  | 'rift';
+  | 'rift'
+  | 'umbra';
 
 /** Backdrop colours per element: core, mid, edge. */
 const THEME: Readonly<Record<Theme, readonly [string, string, string]>> = {
@@ -44,6 +45,7 @@ const THEME: Readonly<Record<Theme, readonly [string, string, string]>> = {
   plains: ['#fff1d6', '#b9824a', '#2a1608'],
   rift: ['#eaffff', '#1668ff', '#031433'],
   jade: ['#eafff4', '#12805a', '#03160f'],
+  umbra: ['#d9ccf2', '#4a3872', '#0a0812'],
   water: ['#e6fbff', '#1f8fe6', '#04203f'],
   soul: ['#ecdcff', '#7a35d0', '#170622'],
   blood: ['#ffb0a8', '#b3121c', '#1a0204'],
@@ -101,6 +103,13 @@ const icon = (theme: Theme, backdrop: string, subject: string) => {
   const [core, mid, edge] = THEME[theme];
   return `<svg viewBox="0 0 48 48" aria-hidden="true" focusable="false" class="ab-icon-svg"><defs>${MATERIALS}<radialGradient id="bg" cx="50%" cy="46%" r="60%"><stop offset="0" stop-color="${core}"/><stop offset=".45" stop-color="${mid}"/><stop offset="1" stop-color="${edge}"/></radialGradient></defs><g clip-path="url(#cp)"><circle cx="24" cy="24" r="24" fill="url(#bg)"/>${backdrop}${subject}<circle cx="24" cy="24" r="24" fill="url(#vg)"/><ellipse cx="20" cy="9" rx="15" ry="7" fill="url(#gs)"/></g><circle cx="24" cy="24" r="23" fill="none" stroke="#000" stroke-opacity=".55" stroke-width="1.2"/></svg>`;
 };
+
+/** Zanei seen small: a hooded head with its empty eye slit, over `body` (one path, drawn in his dark cloth). */
+const ninja = (x: number, y: number, s: number, body: string, opacity = 1) =>
+  `<g transform="translate(${x} ${y}) scale(${s})" opacity="${opacity}" filter="url(#ds)"><path d="${body}" fill="none" stroke="#07070c" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="${body}" fill="none" stroke="#3b3f52" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="0" cy="-9" r="6.2" fill="#3b3f52" stroke="#07070c" stroke-width="1.6"/><path d="M-6 -11.4 C-2 -13 3 -13 6 -11.2 L6 -9 C2 -10.4 -2 -10.4 -6 -9 Z" fill="#5b607a"/><path d="M-1 -9.2 C2 -9.8 4.5 -9.6 6 -8.8 C5 -6.6 1 -6.6 -1 -9.2 Z" fill="#05050a"/></g>`;
+/** A curl of shadow: a dark stroke with a violet edge inside it. */
+const wisp = (d: string, w = 4) =>
+  `<path d="${d}" fill="none" stroke="#0b0912" stroke-width="${w + 2}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#6d55a6" stroke-width="${w}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#c9b6f0" stroke-width="${(w * 0.28).toFixed(1)}" stroke-linecap="round" opacity=".8"/>`;
 
 /** A shaded fist, knuckles toward +x, at (x, y), size `s`. */
 const fist = (x: number, y: number, s: number, fill = 'url(#gr)', line = '#17181d') =>
@@ -248,6 +257,61 @@ export const ABILITY_ICONS: Readonly<Record<string, string>> = {
     'clinic',
     rays(24, 24, 14, '#d8fff4', 0.18),
     `<g filter="url(#ds)"><circle cx="24" cy="12" r="5" fill="#eadfd2" stroke="#0f3d3a" stroke-width="1.4"/><path d="M15 40 C15 24 19 19 24 19 C29 19 33 24 33 40 Z" fill="#eef2f4" stroke="#0f3d3a" stroke-width="1.6"/></g><path d="M6 30 L22 24" stroke="#0f3d3a" stroke-width="3.6" stroke-linecap="round"/><path d="M6 30 L22 24" stroke="#eef6f6" stroke-width="1.8" stroke-linecap="round"/><path d="M42 30 L26 24" stroke="#0f3d3a" stroke-width="3.6" stroke-linecap="round"/><path d="M42 30 L26 24" stroke="#eef6f6" stroke-width="1.8" stroke-linecap="round"/><path d="M8 14 L21 20" stroke="#0f3d3a" stroke-width="3.6" stroke-linecap="round"/><path d="M8 14 L21 20" stroke="#eef6f6" stroke-width="1.8" stroke-linecap="round"/><path d="M40 14 L27 20" stroke="#0f3d3a" stroke-width="3.6" stroke-linecap="round"/><path d="M40 14 L27 20" stroke="#eef6f6" stroke-width="1.8" stroke-linecap="round"/><path d="M24 44 L24 30" stroke="#0f3d3a" stroke-width="3.6" stroke-linecap="round"/><path d="M24 44 L24 30" stroke="#eef6f6" stroke-width="1.8" stroke-linecap="round"/><circle cx="24" cy="24" r="3" fill="#ff3d5a" stroke="#fff" stroke-width="1.2"/>`,
+  ),
+  'shadow-veil': icon(
+    'umbra',
+    rays(38, 22, 12, '#d9ccf2', 0.16),
+    `${wisp('M3 16 C12 10 18 20 28 15', 4)}${wisp('M2 26 C12 20 20 30 30 23', 6)}${wisp('M5 36 C13 31 20 38 29 31', 4)}${ninja(34, 23, 0.95, 'M0 -3 L-1 6 L5 14 M-1 6 L-9 12 M0 -1 L9 1 M0 -1 L-8 3')}`,
+  ),
+  'shadow-jutsu': icon(
+    'umbra',
+    rays(24, 26, 16, '#d9ccf2', 0.16),
+    `${ninja(11, 26, 0.72, 'M0 -3 L1 6 L-5 15 M1 6 L6 14 M0 -1 L10 -3 M0 -1 L-6 4', 0.85)}${ninja(37, 26, 0.72, 'M0 -3 L-1 6 L-6 14 M-1 6 L5 15 M0 -1 L-10 -4 M0 -1 L6 4', 0.85)}${ninja(24, 22, 1.05, 'M0 -3 L0 7 L-7 16 M0 7 L7 16 M0 -1 L-7 4 L0 2 M0 -1 L7 4 L0 2')}`,
+  ),
+  'shadow-substitution': icon(
+    'umbra',
+    rays(16, 24, 12, '#d9ccf2', 0.14),
+    `<g opacity=".95" filter="url(#ds)"><path d="M10 42 L12 24 C9 22 9 10 17 10 C25 10 25 22 22 24 L25 42 Z" fill="url(#sh)" stroke="#07070c" stroke-width="1.6"/><path d="M12 15 C15 13 20 13 22.5 15" stroke="#8f74c8" stroke-width="1.6" fill="none"/><path d="M17 24 L14 31 L19 34 L16 42 M22 28 L19 34" stroke="#c9b6f0" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>${wisp('M24 14 C29 8 34 10 37 15', 2.6)}${ninja(37, 28, 0.72, 'M0 -3 L-1 5 L-6 13 M-1 5 L6 12 M0 -1 L-8 2 M0 -1 L7 3')}`,
+  ),
+  'shadow-orb': icon(
+    'umbra',
+    rays(24, 24, 16, '#d9ccf2', 0.2),
+    `${wisp('M6 34 C8 14 26 6 38 12', 3.4)}${wisp('M42 14 C41 34 24 43 10 37', 3.4)}<g filter="url(#ds)"><circle cx="24" cy="24" r="11.5" fill="#07060c" stroke="#8f74c8" stroke-width="2.2"/><path d="M16 24 C17 17 25 15 30 19 M32 25 C30 31 23 33 18 30" stroke="#6d55a6" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="24" cy="24" r="3" fill="#efe8ff"/></g>`,
+  ),
+  'shadow-zone': icon(
+    'umbra',
+    rays(24, 26, 12, '#d9ccf2', 0.12),
+    `<g filter="url(#ds)"><path d="M4 35 C4 12 44 12 44 35 Z" fill="#0b0912" stroke="#6d55a6" stroke-width="2"/><ellipse cx="24" cy="35" rx="20" ry="7" fill="#17121f" stroke="#8f74c8" stroke-width="1.8"/></g>${wisp('M9 33 C15 26 18 35 25 29 C31 24 34 32 40 28', 2.6)}<path d="M18 22 L22.5 24.2 M30 22 L25.5 24.2" stroke="#efe8ff" stroke-width="2.4" stroke-linecap="round"/>`,
+  ),
+  'shadow-storm': icon(
+    'umbra',
+    rays(24, 24, 14, '#d9ccf2', 0.14),
+    `<g filter="url(#ds)"><path d="M3 9 C10 5 20 5 25 9 C24 20 17 26 16 43 C12 30 5 22 3 9 Z" fill="#0b0912" stroke="#6d55a6" stroke-width="1.6"/><path d="M27 14 C32 11 41 11 45 14 C44 23 39 28 38 42 C34 32 29 25 27 14 Z" fill="#0b0912" stroke="#6d55a6" stroke-width="1.6"/></g><path d="M5 12 C11 15 19 15 24 11 M7 19 C12 22 18 21 21 18 M10 26 C13 28 17 27 18.5 25 M29 17 C33 20 40 20 44 16 M31 24 C34 26 39 26 41 23 M34 31 C36 32 38 32 39.5 30" stroke="#b9a4e6" stroke-width="1.7" fill="none" stroke-linecap="round"/>`,
+  ),
+  'shadow-step-feint': icon(
+    'umbra',
+    rays(24, 24, 12, '#d9ccf2', 0.14),
+    `${ninja(13, 22, 0.8, 'M0 -3 L-2 6 L-8 13 M-2 6 L5 13 M0 -1 L8 1 M0 -1 L-8 -6', 0.28)}${ninja(23, 22, 0.86, 'M0 -3 L-2 6 L-8 13 M-2 6 L5 13 M0 -1 L8 1 M0 -1 L-8 -6', 0.5)}${ninja(33, 22, 0.95, 'M0 -3 L-2 6 L-9 13 M-2 6 L5 14 M0 -1 L9 1 M0 -1 L-8 -7')}<path d="M4 41 H36" stroke="#c9b6f0" stroke-width="1.8" stroke-dasharray="5 4" stroke-linecap="round" opacity=".8"/>`,
+  ),
+  'shadow-impale': icon(
+    'umbra',
+    rays(24, 34, 14, '#d9ccf2', 0.16),
+    `<ellipse cx="24" cy="39" rx="20" ry="6" fill="#0b0912" stroke="#6d55a6" stroke-width="1.6"/><g filter="url(#ds)" stroke="#07070c" stroke-width="1.4" stroke-linejoin="round"><path d="M8 38 L7 20 L15 38 Z" fill="#2a2140"/><path d="M40 38 L42 21 L32 38 Z" fill="#2a2140"/><path d="M14 40 L15 14 L23 40 Z" fill="#3a2a5c"/><path d="M18 41 L27 3 L34 41 Z" fill="#4a3872"/></g><path d="M27 5 L25 40 M15.4 16 L17.5 39 M41.6 23 L36 37" stroke="#c9b6f0" stroke-width="1.5" stroke-linecap="round" opacity=".85"/>`,
+  ),
+  'shadow-realm': icon(
+    'umbra',
+    rays(24, 32, 18, '#d9ccf2', 0.2),
+    `<g filter="url(#ds)"><path d="M0 30 C8 20 13 31 20 22 C27 13 34 27 48 17 V48 H0 Z" fill="#0b0912" stroke="#8f74c8" stroke-width="2"/></g>${wisp('M3 40 C13 32 20 43 30 35 C36 31 41 37 46 33', 3)}${ninja(24, 25, 0.9, 'M0 -3 L-4 7 L5 9 L4 15 M-4 7 L-9 14 M-1 0 L7 8 L9 14 M-1 0 L-9 4')}`,
+  ),
+  'zanei-combo': icon(
+    'umbra',
+    rays(30, 24, 14, '#d9ccf2', 0.16),
+    `${wisp('M3 33 C10 22 14 32 21 26', 4)}<g filter="url(#ds)"><path d="M4 28 L24 24" stroke="#07070c" stroke-width="13" stroke-linecap="round"/><path d="M4 28 L22 24.4" stroke="#d8c8a2" stroke-width="10" stroke-linecap="round"/><path d="M7 22 L10 33 M13 21 L16 32 M19 20 L22 31" stroke="#9c8a62" stroke-width="1.6"/></g>${fist(32, 23, 0.95, '#3b3f52', '#07070c')}`,
+  ),
+  'zanei-heavy': icon(
+    'umbra',
+    rays(26, 22, 14, '#d9ccf2', 0.16),
+    `${wisp('M8 38 C2 20 16 4 34 8 C42 10 45 18 43 26', 4.4)}<g filter="url(#ds)"><path d="M10 40 L24 28 L40 30" stroke="#07070c" stroke-width="11" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 40 L24 28 L30 28.8" stroke="#3b3f52" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M26 28.4 L39 30" stroke="#7a5230" stroke-width="8.4" stroke-linecap="round"/><path d="M29 24.6 L30 32.6 M34 25.2 L35 33.4" stroke="#c99a62" stroke-width="1.5"/></g>`,
   ),
   'infinite-drop': icon(
     'rift',
