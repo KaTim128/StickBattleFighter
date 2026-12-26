@@ -144,6 +144,7 @@ export class SceneAbilities implements AbilityHost {
   summonSource: (f: FighterEntity, spec: SummonSpec) => void = () => {};
   /** Stolen Persona: the scene copies the opponent (it owns the bodies and drawings). */
   personaSource: (f: FighterEntity, def: AbilityDef) => void = () => {};
+  dropSource: (f: FighterEntity) => void = () => {};
   /** How many more minions this fighter may raise right now (the scene counts the living ones). */
   summonRoom: (f: FighterEntity, spec: SummonSpec) => number = () => Number.POSITIVE_INFINITY;
   /** Where a fighter is steering its beam (set by the scene: player input or the AI's target). */
@@ -1081,6 +1082,8 @@ export class SceneAbilities implements AbilityHost {
   buff(casterId: string, buff: BuffEffect | null, abilityId?: string): void {
     const f = this.byName(casterId);
     if (!f) return;
+    // An animal turning back lets go of what it held.
+    if (f.buff?.beast && !buff?.beast) this.dropSource(f);
     f.buff = buff ? { ...buff, leftS: buff.durationS } : null;
     f.buffSourceId = buff ? (abilityId ?? null) : null;
     f.caster?.setForm(buff?.beast ?? null);

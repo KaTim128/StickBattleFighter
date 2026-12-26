@@ -63,6 +63,8 @@ const FAINT_S = 0.72;
 const FADE_S = 0.2;
 const BLEND_RATE = 22;
 const LAND_S = 0.24;
+/** A throw's follow-through, as long as the fight keeps it. */
+const THROW_SHOW_S = 0.28;
 /** A gorilla or bear swinging round on the spot faster than this steps round with its feet, radians a second; each radian is this much ground. */
 const STEPPING_RAD_S = 1.4;
 const STEP_ROUND_M = 0.5;
@@ -90,6 +92,9 @@ interface Doing {
   readonly moving: boolean;
   readonly running: boolean;
   readonly airborne: boolean;
+  /** How far through heaving up what it holds (1: overhead), or null; and 1 falling to 0 just after a throw. */
+  readonly carry: number | null;
+  readonly thrown: number;
   /** 0 to 1 through the touch-down, or null. */
   readonly landing: number | null;
   /** The tap or heavy attack under way: how far through, and which. */
@@ -119,7 +124,10 @@ function moveOf(b: Beast): MoveAct | null {
   return { move: m.move, part: b.phase, k: clamp(b.phaseS / Math.max(0.01, partS(b, m))), s: b.phaseS };
 }
 
-function animOf(b: Beast, doing: Doing): Pick<BeastAct, 'anim' | 'k' | 'move' | 'other' | 'hit' | 'close'> {
+function animOf(
+  b: Beast,
+  doing: Doing,
+): Pick<BeastAct, 'anim' | 'k' | 'move' | 'other' | 'hit' | 'close' | 'carry' | 'thrown'> {
   const move = moveOf(b);
   if (move) return { anim: 'move', k: move.k, move };
   if (doing.attack) {
@@ -128,8 +136,12 @@ function animOf(b: Beast, doing: Doing): Pick<BeastAct, 'anim' | 'k' | 'move' | 
   }
   if (doing.airborne) return { anim: 'leap', k: 0.5 };
   if (doing.landing !== null) return { anim: 'land', k: doing.landing };
-  if (doing.running) return { anim: 'run', k: 0 };
-  return { anim: doing.moving ? 'walk' : 'idle', k: 0 };
+  const hands = {
+    ...(doing.carry === null ? {} : { carry: doing.carry }),
+    ...(doing.thrown ? { thrown: doing.thrown } : {}),
+  };
+  if (doing.running) return { anim: 'run', k: 0, ...hands };
+  return { anim: doing.moving ? 'walk' : 'idle', k: 0, ...hands };
 }
 
 /** What is remembered of one animal between frames: its gait, its turning, how it stood last, and how far it is off its feet. */
@@ -191,6 +203,8 @@ export class BeastFrames {
       moving: speed > WALKING_MPS,
       running: speed > RUNNING_MPS,
       airborne: f.airborne,
+      carry: f.carrying ? (f.liftS > 0 && f.liftTotalS > 0 ? 1 - f.liftS / f.liftTotalS : 1) : null,
+      thrown: Math.min(1, f.throwFollowS / THROW_SHOW_S),
       landing: m.landS > 0 ? 1 - m.landS / LAND_S : null,
       attack: attack
         ? {

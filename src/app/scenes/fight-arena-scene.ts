@@ -2114,6 +2114,7 @@ export class FightArenaScene implements ArenaScene {
     this.abilities.releaseAimSource = (f, def) => this.aiBeamAim(f, def);
     this.abilities.summonSource = (f, spec) => this.summons.spawn(f, spec);
     this.abilities.personaSource = (f, def) => this.takePersona(f, def);
+    this.abilities.dropSource = (f) => this.dropCarried(f, 0);
     this.abilities.summonRoom = (f, spec) => this.summons.room(f, spec);
     this.abilities.teleportSource = (f, to) => this.teleportTo(f, to);
     this.abilities.imageSpotSource = (at) => this.imageSpot(at);
@@ -3126,7 +3127,9 @@ export class FightArenaScene implements ArenaScene {
     const k = this.liftProgress(f);
     const eased = k * k * (3 - 2 * k);
     const k0 = f.def.sizeScale ?? 1; // a bigger fighter holds it higher
-    const heightM = (THROWING.liftStartHeightM + (THROWING.holdHeightM - THROWING.liftStartHeightM) * eased) * k0;
+    // An animal with hands holds it over its own head, which is higher than a man's.
+    const holdM = this.abilities?.world.beast.of(f.name)?.d.holdM ?? THROWING.holdHeightM * k0;
+    const heightM = THROWING.liftStartHeightM * k0 + (holdM - THROWING.liftStartHeightM * k0) * eased;
     return { x: f.x + f.aim.x * 0.08, y: f.y + f.aim.y * 0.08 + 0.02, heightM: heightM + f.hop.heightM };
   }
 
@@ -4581,7 +4584,8 @@ export class FightArenaScene implements ArenaScene {
   }
 
   private endPersona(f: FighterEntity): void {
-    // What the copy set going leaves with it: casts, holds, shots, fields, buffs and minions.
+    // What it held in the copy's hands falls, and what the copy set going leaves with it: casts, holds, shots, fields, buffs and minions.
+    this.dropCarried(f, 0);
     this.summons.clearOwnedBy(f);
     if (this.abilities) {
       this.abilities.world.clearOf(f.name, this.abilities);
@@ -6411,6 +6415,7 @@ export class FightArenaScene implements ArenaScene {
   }
 
   render(alpha: number, frameDtS: number): void {
+    this.beastFrames.step(frameDtS);
     if (!this.view || !this.camera) return;
     // Clash slow motion: animation, particles and effects slow with the simulation; the camera and shake stay on the real clock so the framing stays smooth.
     const realDtS = frameDtS;

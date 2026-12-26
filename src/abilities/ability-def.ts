@@ -1952,6 +1952,10 @@ export interface ShiftDelivery {
   readonly heavyName: string;
   /** It has hands: it can lift, carry and throw things. */
   readonly hands?: boolean;
+  /** How high its hands hold a thing over its head, metres. */
+  readonly holdM?: number;
+  /** The heaviest thing it can lift, kg (the old man's own limit does not apply to it). */
+  readonly liftKg?: number;
   readonly reachFactor: number;
   readonly knockbackFactor: number;
   readonly attackSpeedFactor: number;

@@ -25,6 +25,9 @@ export const UPDATES: readonly UpdateNote[] = [
       "Kurojin's ink snake fades away where it coiled instead of floating back to where it appeared.",
       "Reson's Shatterwave now comes out of his mouth, cannot be stopped once it starts and catches anyone right beside him.",
       'No animal heals itself. The gorilla is slow and strong, the panther bleeds, the eagle is hard to catch and the crocodile and bear hit hardest.',
+      'The gorilla heaves what it holds up over its head and punches with its whole shoulder, the panther pounces for its heavy blow, Rending Claws flows paw over paw and the eagle beats its wings.',
+      'Mimic as himself can no longer lift a crate, and whatever he holds as an animal or a copy drops when he turns back.',
+      'Gutrot, Titan, Gear Grind and Goliath each have a new routine of their own on the select screen.',
     ],
   },
   {

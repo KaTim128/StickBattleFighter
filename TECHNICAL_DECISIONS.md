@@ -3459,3 +3459,11 @@ Addition (owner, later on 25/12/2026): Mimic's old man has no muscles and no fac
 **Context (owner, 26/12/2026):** animals must not heal themselves; gorilla strong but slow with a slow jump; panther scratches and bites with bleeding; eagle evasive and attacking; crocodile a strong attacker; bear a charging brute.
 
 **Decision (amends TD-449):** the bear's mending is removed with its plumbing; it takes less from heavy blows instead. Gorilla: slower walk and swings, Primal Crash has a minimum air time (`travel.minS`). Panther: claws and fangs bleed (`ShiftDelivery.bleed`, move payloads), heavy blow is a bite. Eagle: faster, harder blows and more dodging. Crocodile: harder bites. Bear: longer, harder charge. All numbers provisional (OQ-05).
+
+## TD-453: Animal weight, held objects and select routines (26/12/2026) — ACCEPTED
+
+**Context (owner, 26/12/2026):** better gorilla carrying and punching; every heavy attack must look heavy (the panther's did not); more natural Rending Claws; the eagle's wings were still; what Mimic holds in another shape must drop when he turns back; Mimic himself must not lift crates; Gutrot's hand sat in his belly on the select screen; every fighter needs its own routine there.
+
+**Decision:** the animals' idle clock is now advanced each frame (it never was, which froze wings and breathing). Gorilla: driven straight punch, two-fisted slam on someone under him (the sideways swing is unchanged), a two-legged carry and throw, object held over its own head (`ShiftDelivery.holdM`), lifts up to `liftKg`. Panther heavy is a pounce. Rending Claws is one continuous paw-over-paw cycle. Mimic's own lift limit is 20 kg (was 40). Turning back from an animal or a copy drops what is held. Crocodile roll tick 11 and bear rush damage 60 (were 14 and 80): the earlier figures broke the per-ability damage ceiling. New select routines for Gutrot, Titan, Gear Grind and Goliath.
+
+**Limitation:** online screens are not told who is holding what, so no fighter raises its arms there (unchanged).

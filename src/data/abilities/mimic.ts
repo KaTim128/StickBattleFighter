@@ -93,6 +93,8 @@ const gorilla = form(
     tapName: 'Ape punch',
     heavyName: 'Two-arm smash',
     hands: true,
+    holdM: 2.4,
+    liftKg: 90,
     reachFactor: 1.35,
     knockbackFactor: 1.3,
     attackSpeedFactor: 0.85,
@@ -389,7 +391,7 @@ const CROCODILE: FormKit = {
       grip: {
         holdS: 1.6,
         tickS: 0.36,
-        tickDamage: 14,
+        tickDamage: 11,
         liftM: 0.45,
         maxKg: 90,
         end: { damage: 31, knockbackMps: 5 },
@@ -494,7 +496,7 @@ const BEAR: FormKit = {
     description:
       'Drops to all fours and charges a long way with his head down, bulldozing everyone in the way for {payload.damage} damage, and ends with a rising blow of the paw.',
     aimRangeM: 8.5,
-    payload: { damage: 80, knockbackMps: 9, heavy: false, strength: 800, impact: 'knuckle-heavy' },
+    payload: { damage: 60, knockbackMps: 9, heavy: false, strength: 800, impact: 'knuckle-heavy' },
     sfx: ['mimic-bear-roar', 'mimic-bear-maul'],
     shake: 0.4,
     momentum: true,

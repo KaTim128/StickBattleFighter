@@ -1601,3 +1601,10 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 ## TD-452 (26/12/2026)
 
 - [ ] No animal regains health by itself. Gorilla is slow and its leap is a slow arc. Panther cuts and bite bleed. Eagle is hard to catch. Crocodile and bear hit hard; the bear's charge reaches far.
+
+## TD-453 (26/12/2026)
+
+- [ ] Gorilla lifts a crate from the floor to over its head, walks with it and throws it; its punch and slam read as heavy.
+- [ ] Panther heavy is a pounce; Rending Claws alternates paws smoothly; the eagle beats its wings while standing.
+- [ ] Mimic as himself cannot lift a crate; turning back from the gorilla or a copy drops the object.
+- [ ] Select screen: Gutrot's hands stay clear of his belly; Gutrot, Titan, Gear Grind and Goliath each move differently.

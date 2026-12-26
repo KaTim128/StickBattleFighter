@@ -2317,3 +2317,7 @@ A 4 vs 4 server fight (eight seats, all AI) produces snapshots of about 950 byte
 - Verified: unit tests (`acupuncture-step`, `fighter-pool`); in the browser Kahrok slid to the dummy's flank, damaged it (1000 to 946) and the cooldown started. Not verified: online sync, the hit pose by eye, the fighter pool toggle in the admin UI.
 - Not done: Puncture footwork/combination/syringe-closing overhaul and its own dodge/knockdown sets, club retrieve animation, all-roster texture pass (task 105).
 - 21/12/2026 (later): Kahrok spear is thrown overhead; Whirling Club spins the whole body three times (one turn per blow) then staggers to regain balance (`kahrok-club.test.ts`). Kahrok's look: even brown skin, wraps on shoulders/forearms/shins, rope belt with feather fan, two-layer headdress, three-row mantle with medallion (strip renderer 14). Verified by eye from the gameplay camera: spear windup, club first swing, wraps, belt, headdress. Not verified: the third club spin and the stagger in the browser (the dummy is knocked out of reach, ending the flurry early), the mantle at other angles.
+
+## 26/12/2026: TD-453 (animal animations, held objects, select routines)
+
+Status: gameplay-verified in the browser for the gorilla, panther and select routines; the lift limit and drop rules are covered by tests. Next: deploy, then the owner's play test.

@@ -246,48 +246,107 @@ interface Blow {
 const HANG: Arm = [0, 0.1, 0];
 const REST: Key = { arm: HANG, free: 0 };
 
+/** The gorilla's two-fisted slam. */
+const SLAM: Blow = {
+  gather: {
+    rear: 0.03,
+    squash: 0.24,
+    forward: -0.2,
+    head: -0.06,
+    arm: [0.1, 0.5, 0.35],
+    off: [0.1, 0.5, 0.35],
+    offFree: 1,
+    free: 1,
+    gape: 0.3,
+  },
+  drawn: {
+    rear: -0.92,
+    squash: 0,
+    forward: -0.14,
+    head: -0.1,
+    arm: [-3.05, 0.55, 0.2],
+    off: [-3.05, 0.55, 0.2],
+    offFree: 1,
+    free: 1,
+    gape: 1.1,
+  },
+  lands: {
+    rear: -0.14,
+    squash: 0.2,
+    forward: 0.5,
+    chest: 0.3,
+    head: 0.12,
+    arm: [-1.45, 0.04, -0.06],
+    off: [-1.45, 0.04, -0.06],
+    offFree: 1,
+    free: 1,
+    step: 0.36,
+    gape: 1,
+  },
+  through: {
+    rear: -0.05,
+    squash: 0.27,
+    forward: 0.52,
+    chest: 0.32,
+    head: 0.16,
+    arm: [-1.0, 0.12, 0],
+    off: [-1.0, 0.12, 0],
+    offFree: 1,
+    free: 1,
+    step: 0.36,
+    gape: 0.6,
+  },
+  throughFor: 0.08,
+  holdFor: 0.14,
+};
+
 const BLOWS: Readonly<Record<HeavyKind, Readonly<Record<'tap' | 'sweep' | 'down', Blow>>>> = {
   gorilla: {
-    // Propped on one set of knuckles, the other long arm slung round and across with the shoulder behind it.
+    // A straight punch: the fist hauled back beside his head as he comes up off his knuckles, then driven out with the whole shoulder behind it.
     tap: {
       drawn: {
-        rear: -0.2,
-        squash: 0.08,
-        forward: -0.06,
-        chest: 0.06,
-        wring: 0.42,
-        roll: 0.06,
-        arm: [-0.95, 0.95, 1.05],
+        rear: -0.27,
+        squash: 0.1,
+        forward: -0.14,
+        wring: 0.55,
+        roll: 0.07,
+        arm: [-0.55, 2.0, 0.55],
+        off: [-0.75, 1.0, 0.2],
+        offFree: 0.6,
         free: 1,
         gape: 0.4,
       },
       lands: {
-        rear: -0.2,
-        squash: 0.06,
-        forward: 0.24,
-        chest: 0.12,
-        wring: -0.18,
-        roll: -0.05,
-        arm: [-1.38, 0.16, 0.1],
+        rear: -0.25,
+        squash: 0.04,
+        forward: 0.46,
+        chest: 0.14,
+        wring: -0.42,
+        roll: -0.07,
+        arm: [-1.69, 0.02, 0.02],
+        off: [0.15, 0.8, 0.35],
+        offFree: 0.6,
         free: 1,
-        step: 0.24,
-        gape: 0.8,
+        step: 0.4,
+        gape: 0.9,
       },
       through: {
-        rear: -0.1,
-        squash: 0.1,
-        forward: 0.3,
-        chest: 0.16,
-        wring: -0.38,
-        roll: -0.09,
+        rear: -0.24,
+        squash: 0.08,
+        forward: 0.52,
+        chest: 0.2,
+        wring: -0.45,
+        roll: -0.1,
         head: 0.05,
-        arm: [-0.8, 0.3, -0.38],
+        arm: [-1.4, 0.15, -0.18],
+        off: [0.1, 0.6, 0.3],
+        offFree: 0.3,
         free: 1,
-        step: 0.3,
+        step: 0.42,
         gape: 0.6,
       },
-      throughFor: 0.2,
-      holdFor: 0.02,
+      throughFor: 0.14,
+      holdFor: 0.08,
     },
     // Sunk on his haunches and wrung right round, then the whole of him unwinds behind one straight arm.
     sweep: {
@@ -344,62 +403,8 @@ const BLOWS: Readonly<Record<HeavyKind, Readonly<Record<'tap' | 'sweep' | 'down'
       throughFor: 0.15,
       holdFor: 0.05,
     },
-    // Someone right under him: the arm goes up behind his head and comes down like a felled tree.
-    down: {
-      gather: {
-        rear: 0.02,
-        squash: 0.17,
-        forward: -0.16,
-        wring: 0.22,
-        head: -0.06,
-        arm: [-0.5, 0.9, 0.35],
-        free: 1,
-        gape: 0.2,
-      },
-      drawn: {
-        rear: -0.52,
-        squash: 0.08,
-        forward: -0.16,
-        wring: 0.52,
-        roll: 0.08,
-        head: -0.05,
-        arm: [-2.95, 0.95, 0.4],
-        off: [-0.35, 0.5, 0.25],
-        offFree: 1,
-        free: 1,
-        step: 0.1,
-        gape: 0.8,
-      },
-      lands: {
-        rear: -0.26,
-        squash: 0.06,
-        forward: 0.32,
-        chest: 0.16,
-        wring: -0.16,
-        roll: -0.05,
-        arm: [-1.3, 0.14, 0.08],
-        off: [0.2, 0.4, 0.3],
-        offFree: 0.6,
-        free: 1,
-        step: 0.4,
-        gape: 1,
-      },
-      through: {
-        rear: 0.02,
-        squash: 0.16,
-        forward: 0.4,
-        chest: 0.24,
-        wring: -0.42,
-        roll: -0.09,
-        head: 0.06,
-        arm: [-0.62, 0.36, -0.3],
-        free: 1,
-        step: 0.42,
-        gape: 0.7,
-      },
-      throughFor: 0.14,
-      holdFor: 0.06,
-    },
+    // Someone right under him: reared to his full height with both fists locked high over his head, then all of him thrown down behind them.
+    down: SLAM,
   },
   bear: {
     // Low and quick off the shoulder: the paw comes up out to the side and rakes across his face, his weight going with it.
@@ -600,19 +605,72 @@ const EARLY = 0.85;
 /** How much of the tipping back is made up by standing up out of the hips. */
 const OVER_HIPS = 0.85;
 
-function striking(kind: HeavyKind, a: BeastAct, gape: { k: number }): BeastPose {
-  const heavy = a.anim === 'strike';
-  const hit = (a.hit ?? (heavy ? 0.45 : 0.27)) * EARLY;
-  const q = moment(BLOWS[kind][heavy ? (a.close ? 'down' : 'sweep') : 'tap'], clamp(a.k), hit);
-  const body = still();
-  for (const n of ['rear', 'squash', 'forward', 'roll'] as const) body[n] = q[n]!;
-  // Rearing tips the whole body back about its heels; standing up keeps the hips over the feet instead of sitting down behind them.
+/** Rearing tips the whole body back about its heels; standing up keeps the hips over the feet instead of sitting down behind them. */
+function overHips(kind: HeavyKind, body: Carriage): void {
   const { rearOn, bones: joints } = BEAST_BODIES[kind];
   const hip = joints.find((b) => b.name === 'nh1')!.pivot;
   const [hx, hz] = [hip[0] - rearOn[0], hip[1] - rearOn[1]];
   const [c, sn] = [Math.cos(body.rear), Math.sin(body.rear)];
   body.forward += OVER_HIPS * (hx - (hx * c + hz * sn));
   body.up += OVER_HIPS * (hz - (hz * c - hx * sn));
+}
+
+/**
+ * Up on his hind legs with what he holds: heaved from the floor to over his head (`lift` 0 to 1), carried there on a rolling two-legged walk, and flung
+ * forward as it leaves him (`thrown`, 1 falling to 0).
+ */
+function holding(kind: HeavyKind, a: BeastAct, lift: number, thrown: number): BeastPose {
+  const up = ease(lift);
+  const fling = ease(thrown);
+  const walking = a.anim === 'walk' || a.anim === 'run';
+  const u = share(a.stride / TAU);
+  const breath = Math.sin(a.t * 1.9);
+  const body = still();
+  body.rear = mix(-0.25, -0.72, up) + 0.45 * fling;
+  body.squash = 0.24 * (1 - up) + 0.1 * fling + breath * 0.008;
+  body.forward = 0.1 * (1 - up) + 0.3 * fling;
+  body.roll = walking ? 0.09 * Math.sin(u * TAU) : 0.015 * Math.sin(a.t * 0.85);
+  overHips(kind, body);
+  const chest = 0.28 * (1 - up) + 0.24 * fling + breath * 0.012;
+  const trunk = body.rear + chest;
+  // Reaching down for it, then pressed up overhead with the elbows a little bent; a throw carries both arms through and down.
+  const swing = mix(mix(-0.9, -2.62, up), -1.0, fling);
+  const elbow = mix(mix(0.25, 0.5, up), 0.08, fling);
+  const bones: Angles = { chest, head: -trunk * 0.8 };
+  const sway: Angles = {};
+  for (const limb of ['nf', 'ff'] as const) {
+    bones[`${limb}1`] = swing - trunk;
+    bones[`${limb}2`] = -elbow;
+    sway[`${limb}1`] = 0.22 * (limb === 'nf' ? 1 : -1);
+  }
+  const pose: BeastPose = { bones, sway, body };
+  const feet = square(kind);
+  if (walking)
+    for (const [limb, at] of [
+      ['nh', 0],
+      ['fh', 0.5],
+    ] as const) {
+      const v = share(u - at);
+      const half = 0.24;
+      feet[limb] =
+        v < 0.6
+          ? { fw: feet[limb].fw + half - (v / 0.6) * half * 2, z: feet[limb].z }
+          : {
+              fw: feet[limb].fw - half + ease((v - 0.6) / 0.4) * half * 2,
+              z: feet[limb].z + 0.12 * Math.sin(((v - 0.6) / 0.4) * Math.PI),
+            };
+    }
+  stand(kind, pose, feet, { nf: 1, ff: 1 });
+  return pose;
+}
+
+function striking(kind: HeavyKind, a: BeastAct, gape: { k: number }): BeastPose {
+  const heavy = a.anim === 'strike';
+  const hit = (a.hit ?? (heavy ? 0.45 : 0.27)) * EARLY;
+  const q = moment(BLOWS[kind][heavy ? (a.close ? 'down' : 'sweep') : 'tap'], clamp(a.k), hit);
+  const body = still();
+  for (const n of ['rear', 'squash', 'forward', 'roll'] as const) body[n] = q[n]!;
+  overHips(kind, body);
   // The arms are aimed against the room, so whatever the trunk is doing is taken back out of them.
   const trunk = body.rear + body.pitch + q.chest!;
   const bones: Angles = { chest: q.chest!, head: q.head! - (body.rear + q.chest!) * 0.8 };
@@ -639,6 +697,10 @@ function striking(kind: HeavyKind, a: BeastAct, gape: { k: number }): BeastPose 
 
 /** A gorilla or bear standing, going or striking; `gape` is widened by a roar. Null for anything they do as the other animals do. */
 export function heavyPose(kind: HeavyKind, a: BeastAct, gape: { k: number }): BeastPose | null {
+  if (a.anim === 'idle' || a.anim === 'walk' || a.anim === 'run') {
+    if (a.carry !== undefined) return holding(kind, a, a.carry, 0);
+    if (a.thrown) return holding(kind, a, 1, a.thrown);
+  }
   if (a.anim === 'idle') return waiting(kind, a.t);
   if (a.anim === 'walk' || a.anim === 'run') return going(kind, a.anim === 'run', a.stride, a.t);
   if (a.anim === 'swipe' || a.anim === 'strike') return striking(kind, a, gape);

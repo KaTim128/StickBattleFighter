@@ -114,3 +114,7 @@ Both Word documents are kept in `docs/references/` (`Stickman_Arena_Additional_R
 | TD-434 to TD-437 | Instant select screens, lighter fights, animals and ink creatures in the drawn style, the painting and ink monster | owner 25/12/2026 | gameplay-verified in a desktop browser; real phone heat and frame rate not checked |
 | TD-438 | No black flicker, dummy round obstacles, names and health apart, Customize Abilities in Open Zone, ink thorns with depth | owner 25/12/2026 | gameplay-verified in a desktop browser; real phone and two players online not checked |
 | TD-439 | 4 against 4: only your own health bar at the top, none when spectating | owner 25/12/2026 | gameplay-verified in a browser |
+
+## 26/12/2026: TD-453 (animal animations, held objects, select routines)
+
+Status: gameplay-verified in the browser for the gorilla, panther and select routines; the lift limit and drop rules are covered by tests. Next: deploy, then the owner's play test.

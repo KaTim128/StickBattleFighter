@@ -371,3 +371,7 @@ Waves come from his mouth, nothing can stop the cast, and anyone within 1.8 m is
 ## 26/12/2026: Mimic's animals, second pass (TD-452)
 
 No healing (bear now resists heavy blows); slow strong gorilla; bleeding panther with a bite; quicker eagle; harder crocodile; longer, harder bear charge.
+
+## 26/12/2026: animal weight, held objects, select routines (TD-453)
+
+Gorilla carry, throw, punch and slam; panther pounce; flowing Rending Claws; eagle wingbeats; Mimic's lift limit 20 kg and held objects drop on turning back; new select routines for Gutrot, Titan, Gear Grind and Goliath.

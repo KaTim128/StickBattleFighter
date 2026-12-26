@@ -102,7 +102,7 @@ const STANCES: Readonly<Record<string, SelectStance>> = {
     scale: 1.28,
     breath: { lean: 1.5, pelvis: 0.01, hands: 0.02 },
   },
-  // Gutrot (owner, 10/12/2026): a slime-caked giant (second reference sheet): feet planted wide, a fat belly forward and both heavy fists hanging at his sides.
+  // Gutrot (owner, 10/12/2026): a slime-caked giant (second reference sheet): feet planted wide, a fat belly forward and heavy hands hanging clear of it.
   gutrot: {
     title: 'The Walking Feast',
     style: 'Slowest fighter alive: soaks everything, sends the dead ahead of him, grabs and bites',
@@ -111,8 +111,9 @@ const STANCES: Readonly<Record<string, SelectStance>> = {
     rearFoot: -0.28,
     lean: -6,
     head: 8,
-    front: { x: 0.3, y: 0.66 },
-    back: { x: 0.0, y: 0.7 },
+    // Hands clear of the belly (owner, 26/12/2026): one groping out ahead of it, the other hanging behind his hip.
+    front: { x: 0.68, y: 0.56 },
+    back: { x: -0.28, y: 0.68 },
     turn: 0.5,
     shoulderSpread: 1,
     scale: 1.05,

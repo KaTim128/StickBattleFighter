@@ -34,6 +34,10 @@ export interface BeastAct {
   readonly down: number;
   /** Knocked out for good: it no longer breathes. */
   readonly out?: boolean;
+  /** Carrying something in its hands: how far through heaving it up (1: overhead). */
+  readonly carry?: number;
+  /** Just thrown it: 1 at the release, falling to 0 as the arms come down. */
+  readonly thrown?: number;
   /** The blow is the other paw's turn: blows alternate. */
   readonly other?: boolean;
   /** How far through the move its blow lands, and whether the foe is right under it. */
@@ -107,6 +111,33 @@ const legs = (fore: number, foreLow: number, hind: number, hindLow: number): Ang
   nh2: hindLow,
   fh2: hindLow * 0.9,
 });
+
+/** How long a pose takes to catch up with what is asked of it, as lead time on a blow. */
+const EARLY = 0.85;
+
+/**
+ * The panther's heavy blow: it sinks right down on its haunches, launches its whole weight at its foe with both forepaws up, and comes down on them with jaws
+ * and claws, the landing driven into its shoulders. `hit` is the share of the move at which the blow lands.
+ */
+function pounce(p: { body: Carriage; b: Angles; sway: Angles }, k: number, hit: number): void {
+  const { body, b, sway } = p;
+  const load = ease(clamp(k / (hit * 0.6)));
+  const fly = clamp((k - hit * 0.6) / (hit * 0.4));
+  const land = k < hit ? 0 : 1 - ease(clamp((k - hit - 0.12) / Math.max(0.1, 0.9 - hit)));
+  // Coiled low until it goes.
+  const coil = load * (1 - ease(clamp(fly * 2.5)));
+  const air = Math.sin(fly * Math.PI) * (k < hit ? 1 : 0);
+  body.squash = 0.34 * coil + 0.3 * land * (1 - ease(clamp((k - hit) / 0.35)));
+  body.forward = -0.3 * coil + 1.05 * ease(fly) * (k < hit ? 1 : land);
+  body.up = 0.62 * air;
+  body.stretch = 0.16 * air;
+  body.rear = -0.55 * Math.sin(fly * Math.PI * 0.75) * (k < hit ? 1 : 0);
+  body.pitch = -0.12 * coil + 0.24 * land;
+  add(b, legs(-1.7 * air - 0.5 * land, -0.3 * air + 0.55 * land, 0.9 * air - 0.6 * coil, 1.1 * coil + 0.2 * air));
+  add(b, { head: -0.25 * coil - 0.3 * air + 0.45 * land, chest: -0.1 * air + 0.16 * land });
+  sway.nf1 = 0.65 * air - 0.2 * land;
+  sway.ff1 = -0.65 * air + 0.2 * land;
+}
 
 function quadruped(kind: Exclude<BeastKind, 'eagle'>, a: BeastAct): BeastPose {
   const rig = BEAST_BODIES[kind];
@@ -189,14 +220,11 @@ function quadruped(kind: Exclude<BeastKind, 'eagle'>, a: BeastAct): BeastPose {
         body.stretch = 0.05 * blow;
       }
     } else if (kind === 'panther' && anim === 'strike') {
-      // The bite: it coils on its haunches, then drives head and jaws in and shuts them.
-      const up = ease(clamp(k / 0.24)) * (1 - ease(clamp((k - 0.7) / 0.3)));
-      body.forward = blow * 0.55 - back * 0.15;
-      body.stretch = 0.12 * blow;
-      body.rear = -0.16 * up;
-      add(b, legs(-0.7 * blow, 0.2 * up, 0.55 * blow, 0.3 * up));
-      add(b, { chest: 0.12 * blow, head: -0.3 * back + 0.34 * blow });
-      gape = k < 0.5 ? ease(clamp(k / 0.3)) * 1.25 : 1.25 * (1 - ease(clamp((k - 0.5) / 0.1)));
+      pounce({ body, b, sway }, k, (a.hit ?? 0.45) * EARLY);
+      gape =
+        k < (a.hit ?? 0.45) * EARLY
+          ? ease(clamp(k / 0.3)) * 1.3
+          : 1.3 * (1 - ease(clamp((k - (a.hit ?? 0.45)) / 0.12)));
     } else {
       // Half up on the hind legs, claws spread: one paw raked across, or for a heavy blow both of them, flung wide and brought raking in together.
       const both = anim === 'strike';
@@ -260,9 +288,9 @@ function eagle(a: BeastAct): BeastPose {
   const e = strikeCurve(k);
   const blow = anim === 'swipe' || anim === 'strike' ? Math.max(0, e) : 0;
   /** Wingbeats a second, how deep, and how far the wings are swept back. */
-  let [rate, depth] = [1.5, 0.34];
+  let [rate, depth] = [1.05, 0.46];
   let legsOut = -0.15;
-  if (anim === 'walk') [rate, depth] = [2.4, 0.46];
+  if (anim === 'walk') [rate, depth] = [1.6, 0.5];
   else if (anim === 'run') {
     // At speed it holds its wings out and glides, with a beat now and then.
     const beating = t % 1.6 < 0.5;
@@ -291,12 +319,27 @@ function eagle(a: BeastAct): BeastPose {
     nf1: legsOut,
     nf2: legsOut * 0.6,
   };
-  if (anim === 'swipe' || anim === 'strike') {
-    // It rocks back and throws its talons, one beat of the wings behind a heavy blow.
+  if (anim === 'strike') {
+    // The heavy blow: up high on wings raised to their fullest, then the whole bird dropped on them talons first, the wings slammed down behind it.
+    const hit = (a.hit ?? 0.45) * EARLY;
+    const rise = ease(clamp(k / (hit * 0.65)));
+    const drop = ease(clamp((k - hit * 0.65) / (hit * 0.35)));
+    const spent = ease(clamp((k - hit - 0.15) / Math.max(0.1, 0.85 - hit)));
+    const up = rise * (1 - drop);
+    const down = drop * (1 - spent);
+    body.up = 0.85 * up - 0.12 * down;
+    body.forward = -0.25 * up + 0.75 * down;
+    body.pitch = -0.5 * up - 0.25 * down;
+    const wings = 1.25 * up - 0.75 * down;
+    const hold = 1 - rise * (1 - spent);
+    for (const name of ['nw1', 'fw1', 'nw2', 'fw2'] as const)
+      bones[name] = bones[name]! * hold + wings * (name.endsWith('1') ? 1.2 : 0.8);
+    add(bones, { nf1: 0.5 * up - 0.95 * down, nf2: 0.4 * up - 0.5 * down, head: -0.2 * up + 0.4 * down });
+  } else if (anim === 'swipe') {
+    // It rocks back and throws its talons.
     body.pitch = -0.42 * Math.max(blow, -e * 1.5);
     body.forward = blow * 0.35;
     add(bones, { nf1: -0.45 * blow, nf2: -0.3 * blow, head: 0.25 * blow });
-    if (anim === 'strike') add(bones, { nw1: 0.6 * blow, nw2: 0.35 * blow, fw1: 0.6 * blow, fw2: 0.35 * blow });
   }
   let gape = Math.max(blow, a.hurt);
   if (a.move) {

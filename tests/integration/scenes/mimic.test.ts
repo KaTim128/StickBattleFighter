@@ -521,4 +521,51 @@ describe('only the gorilla has hands (owner, 25/12/2026)', () => {
     expect(airborne).toBeGreaterThan(0.8);
     t.scenes.clear();
   }, 60_000);
+
+  it.each(['gorilla', 'persona'] as const)(
+    'what he holds as the %s drops when he turns back (owner, 26/12/2026)',
+    async (shape) => {
+      const t = await setup('training-dummy', 7, [{ kind: 'office-chair', x: 13.6, y: 13 }]);
+      t.still();
+      if (shape === 'gorilla') t.become('gorilla');
+      else {
+        t.me().caster!.fillMeter();
+        t.cast('ult');
+        t.run(2);
+        expect(t.me().persona).not.toBeNull();
+      }
+      t.run(0.3);
+      t.intents.interactPress();
+      t.run(STEP * 2);
+      t.intents.interactRelease();
+      t.run(1);
+      expect(t.me().carrying).not.toBeNull();
+      if (shape === 'gorilla') t.scene.abilities!.world.beast.leave(t.me().name, t.scene.abilities!);
+      else t.me().persona!.leftS = 0;
+      t.run(1.5);
+      expect(shape === 'gorilla' ? t.me().buff : t.me().persona).toBeNull();
+      expect(t.me().carrying).toBeNull();
+      t.scenes.clear();
+    },
+    60_000,
+  );
+
+  it('the old man cannot lift a crate, and the gorilla can (owner, 26/12/2026)', async () => {
+    const t = await setup('training-dummy', 7, [{ kind: 'crate', x: 13.6, y: 13 }]);
+    t.still();
+    const press = () => {
+      t.intents.interactPress();
+      t.run(STEP * 2);
+      t.intents.interactRelease();
+      t.run(1);
+    };
+    t.run(0.3);
+    press();
+    expect(t.me().carrying).toBeNull();
+    t.become('gorilla');
+    t.run(STEP * 2);
+    press();
+    expect(t.me().carrying).not.toBeNull();
+    t.scenes.clear();
+  }, 60_000);
 });

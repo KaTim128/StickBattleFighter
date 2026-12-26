@@ -33,7 +33,7 @@
   },
   "hitStunResistance": 0,
   "objects": {
-    "maxLiftKg": 40,
+    "maxLiftKg": 20,
     "throwPower": 1.0
   }
 }

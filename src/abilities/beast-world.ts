@@ -108,6 +108,7 @@ export class BeastWorld {
         // The form's own clock ends it; the buff only has to outlast it.
         durationS: d.durationS * 4,
         speedFactor: d.speedFactor,
+        ...(d.liftKg ? { objects: { maxLiftKg: d.liftKg } } : {}),
         ...(d.bleed ? { meleeBleed: true, meleeBleedDps: d.bleed.dps, meleeBleedS: d.bleed.durationS } : {}),
         damageTakenFactor: 1,
         tapDamage: d.tapDamage,

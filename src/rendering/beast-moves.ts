@@ -52,7 +52,8 @@ const hind = (n1: number, n2: number, f1 = n1 * 0.92, f2 = n2 * 0.9): Angles => 
 /** Poses the body for one moment of a move and says how far the jaws open (0 shut, 1 a full roar). */
 type Acting = (p: Posing, part: MovePart, k: number, s: number) => number;
 
-/** Rending Claws: one swipe in this long, and when the backhand begins. */
+/** Rending Claws: when the first swipe lands, one swipe in this long, and when the backhand begins. */
+const FIRST_SWIPE_S = 0.05;
 const SWIPE_S = 0.14;
 const BACKHAND_AT_S = 0.75;
 
@@ -179,23 +180,28 @@ const ACTING: Readonly<Record<BeastMove, Acting>> = {
       return 0.25;
     }
     if (part === 'strike' && s < BACKHAND_AT_S) {
-      const i = Math.floor(s / SWIPE_S);
-      const q = (s % SWIPE_S) / SWIPE_S;
-      const cut = arch(q);
-      const near = i % 2 === 0;
-      const across = Math.cos(q * Math.PI) * 0.7;
-      body.rear = -0.34;
-      body.turn = (near ? -1 : 1) * 0.2 * cut;
-      const [reach, tuck] = [-0.35 - 1.05 * cut, -0.2 * cut];
-      Object.assign(b, near ? fore(reach, tuck, -0.2, 0.6) : fore(-0.2, 0.6, reach, tuck), hind(0.2, 0.15));
-      if (near) sway.nf1 = across;
-      else sway.ff1 = -across;
-      b.head = -0.1;
+      // Paw over paw on its haunches: each one circles up, comes down forward on the blow and rakes back low while the other is on its way.
+      const up = ease(s / 0.1);
+      const turn = ((s - FIRST_SWIPE_S) / (SWIPE_S * 2)) * Math.PI * 2;
+      // Lifted folded and high (the elbow bent), thrown out straight and hauled down to rake under its chest.
+      const paw = (a: number) => [-1.0 - 0.9 * Math.sin(a), -0.1 + 1.3 * Math.max(0, Math.cos(a))] as const;
+      const near = paw(turn);
+      const far = paw(turn + Math.PI);
+      body.rear = -0.48 * up;
+      body.forward = (0.14 + 0.09 * Math.cos(turn * 2)) * up;
+      body.turn = 0.24 * Math.sin(turn) * up;
+      body.roll = 0.1 * Math.sin(turn) * up;
+      Object.assign(b, fore(near[0] * up, near[1] * up, far[0] * up, far[1] * up), hind(0.3 * up, 0.22 * up));
+      sway.nf1 = 0.28 * Math.cos(turn) * up;
+      sway.ff1 = -0.28 * Math.cos(turn + Math.PI) * up;
+      sway.head = 0.16 * Math.sin(turn) * up;
+      b.head = -0.08 + 0.1 * Math.cos(turn * 2);
+      b.chest = 0.11 * Math.cos(turn * 2);
       return 0.85;
     }
     // The backhand: drawn across the chest, then flung out.
     const out = part === 'strike' ? ease((s - BACKHAND_AT_S - 0.09) / 0.12) : 1 - ease(k);
-    const drawn = part === 'strike' ? 1 - out : 0;
+    const drawn = part === 'strike' ? ease((s - BACKHAND_AT_S) / 0.1) * (1 - out) : 0;
     body.turn = -0.7 * drawn + 0.6 * out;
     body.rear = -0.42 * Math.max(drawn, out);
     body.forward = 0.2 * out;
