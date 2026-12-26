@@ -15,6 +15,12 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-26-reson-points',
+    date: '26/12/2026',
+    title: 'Reson points at you',
+    items: ['In his fighting stance Reson points two fingers of his front hand straight at his opponent.'],
+  },
+  {
     id: '2026-12-26-monkey-king-ultimate',
     date: '26/12/2026',
     title: 'Spiritual Monk: become the Monkey King',

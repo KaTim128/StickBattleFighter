@@ -52,8 +52,8 @@ const STANCE: Readonly<Partial<Record<IdleStyle, Pair>>> = {
   mage: both('claw'),
   psychic: both('open'),
   sorcerer: both('open'),
-  // His raised gauntlet shows the opponent its palm (owner, 26/12/2026).
-  sonic: ['palm', 'loose'],
+  // The first two fingers of his lead hand point at the opponent (owner, 26/12/2026; before that he showed his palm).
+  sonic: ['point', 'loose'],
   temporal: ['cup', 'loose'],
   aerial: both('loose'),
   tide: both('open'),

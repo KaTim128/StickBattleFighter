@@ -363,18 +363,18 @@ function mechanicIdle(timeS: number, bones: BoneLengths): Pose {
 
 /**
  * SONIC (Reson): he stands on the beat. The weight rocks from foot to foot twice a second, the shoulders and chest pulse with
- * it, and both gauntlets are held up in front of the chest, forearms vertical, the rings facing the opponent.
+ * it, the lead hand points two fingers at the opponent and the other is held up at the ear.
  */
 function sonicIdle(timeS: number, bones: BoneLengths): Pose {
   const beat = Math.sin(timeS * TAU * 1.0);
   const pulse = 0.5 + 0.5 * Math.sin(timeS * TAU * 2.0);
   const legs = bones.thigh + bones.shin;
   return {
-    // Leaning back on the rear leg like a DJ, the front foot out and tapping, one gauntlet thrust out toward the opponent, the
+    // Leaning back on the rear leg like a DJ, the front foot out and tapping, two fingers of one hand levelled at the opponent, the
     // other hand up at the ear.
     lean: deg(4 + beat * 1.2),
     head: deg(-4 + beat * 1.0),
-    armFront: { root: deg(84 + pulse * 4), bend: deg(12) },
+    armFront: { root: deg(80 + pulse * 3), bend: deg(6) },
     armBack: { root: deg(140 - pulse * 3), bend: deg(122) },
     legFront: legIk(0.36 + beat * 0.02, legs * 0.97 - pulse * 0.02, bones.thigh, bones.shin),
     legBack: legIk(-0.1 + beat * 0.02, legs * 0.88 - (1 - pulse) * 0.014, bones.thigh, bones.shin),

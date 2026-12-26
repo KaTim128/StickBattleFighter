@@ -398,7 +398,7 @@ const STANCES: Readonly<Record<string, SelectStance>> = {
     scale: 1,
     breath: { lean: 1, pelvis: 0.01, hands: 0.02 },
   },
-  // Reson: on the beat, weight rocking, both gauntlets raised in front of the chest.
+  // Reson: on the beat, weight rocking, one hand at his ear and two fingers of the other pointing.
   reson: {
     title: 'The Tuned Fist',
     style: 'Sonic specialist: a scream, launching punches, defence-breaking screeches and a shattering ultimate',
@@ -407,8 +407,8 @@ const STANCES: Readonly<Record<string, SelectStance>> = {
     rearFoot: -0.28,
     lean: -2,
     head: -3,
-    // Listening: the far hand cups his ear (elbow raised out to the side) while the lead hand is held straight out, palm to the opponent.
-    hands: ['palm', 'loose'],
+    // Listening: the far hand cups his ear (elbow raised out to the side) while the lead hand is held straight out, two fingers pointing at the opponent.
+    hands: ['point', 'loose'],
     front: { x: 0.99, y: 0.0 },
     back: { x: 0.12, y: -0.42, elbowOut: true },
     turn: 0.55,

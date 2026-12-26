@@ -59,4 +59,8 @@ describe('what hands do (owner, 26/12/2026: fingers "based on whether they are h
     expect(blendPose(idle, push, 0.2).handFront).toBe('fist');
     expect(blendPose(idle, push, 0.8).handFront).toBe('palm');
   });
+
+  it('Reson points two fingers at his opponent in his stance (owner, 26/12/2026)', () => {
+    expect(stanceHands('sonic')).toEqual({ handFront: 'point', handBack: 'loose' });
+  });
 });
