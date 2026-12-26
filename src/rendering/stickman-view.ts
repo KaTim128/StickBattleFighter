@@ -199,15 +199,15 @@ const SKULL: Record<
     [1.02, 0.5],
     [0.97, 0.72],
     [0.82, 0.82],
-    [0.65, 0.89],
-    [0.67, 1.2],
-    [0.64, 1.56],
-    [0.48, 1.76],
-    [0.22, 1.8],
-    [0, 1.72],
-    [-0.13, 1.45],
-    [-0.27, 1.1],
-    [-0.5, 1.01],
+    [0.63, 0.88],
+    [0.61, 1.12],
+    [0.52, 1.28],
+    [0.32, 1.35],
+    [0.1, 1.33],
+    [-0.08, 1.24],
+    [-0.17, 1.04],
+    [-0.3, 0.96],
+    [-0.52, 0.97],
     [-0.76, 0.93],
     [-0.87, 0.72],
     [-0.88, 0.5],
@@ -260,6 +260,8 @@ const SKULL: Record<
     [0.19, 0.69],
   ],
 };
+/** Which way the jaw lies from the middle of the skull above (radians). */
+const SKULL_JAW = Math.atan2(1.02, 0.22);
 /** The corners of a closed shape softened, each cut twice. */
 function rounded(pts: readonly (readonly [number, number])[]): [number, number][] {
   let out = pts.map(([x, y]): [number, number] => [x, y]);
@@ -2410,8 +2412,11 @@ export class StickmanView {
       x: butt.x + ux * LENGTH * k + nx * side,
       y: butt.y + uy * LENGTH * k + ny * side,
     });
-    const r = 0.155;
-    const head = { x: top.x + ux * r * 0.85, y: top.y + uy * r * 0.85 };
+    // Small, its chin resting on the very tip of the shaft, in the middle of the claws.
+    const r = 0.125;
+    const head = { x: top.x + ux * r * 0.95, y: top.y + uy * r * 0.95 };
+    // Its jaw points straight down the shaft, however the staff is held (owner, 26/12/2026).
+    const tilt = Math.atan2(-uy, -ux) - SKULL_JAW;
     const flare = 0.85 + 0.35 * m;
     const solid = this.solidProp('staff');
     if (solid) {
@@ -2423,7 +2428,7 @@ export class StickmanView {
           alpha: (0.025 + 0.045 * m) * pulse,
         });
       layStaff(solid, butt, Math.atan2(uy, ux));
-      this.auraSkull(this.status, head, r);
+      this.auraSkull(this.status, head, r, tilt);
       this.skullFront(head, r, flare);
       return;
     }
@@ -2537,7 +2542,7 @@ export class StickmanView {
       );
       taper(g, claw, tw, Math.abs(side) > 0.6 ? boneShade : bone);
     }
-    this.auraSkull(g, head, r);
+    this.auraSkull(g, head, r, tilt);
     this.skullFront(head, r, flare);
   }
 
@@ -2545,7 +2550,9 @@ export class StickmanView {
    * The skull on the staff (owner, 26/12/2026: "exactly like an aura skeleton ... like a holograph, not flat but just a little round"): dark violet light one can
    * nearly see through, a burning rim, lit sockets, nose and teeth. It is turned a little to where he faces and sways, its face sliding across its own ball.
    */
-  private auraSkull(g: Graphics, head: Point, r: number): void {
+  private auraSkull(g: Graphics, head: Point, r: number, tilt: number): void {
+    // (Each step is applied after the last: to the origin, turned, and back.)
+    g.save().translateTransform(-head.x, -head.y).rotateTransform(tilt).translateTransform(head.x, head.y);
     const t = this.clockS;
     const turn = Math.sin(t * 1.3) * 0.045;
     const k = r * 1.08;
@@ -2582,31 +2589,27 @@ export class StickmanView {
     g.poly(at(SKULL.far, 0.3)).fill({ color: 0x5b2bd0, alpha: 0.6 });
     g.poly(at(SKULL.crown, 0.5)).fill({ color: 0xa04cf0, alpha: 0.8 });
     g.poly(at(SKULL.near, 0.3)).fill({ color: 0xc874ff, alpha: 0.85 });
-    for (const x of [-0.06, 0.12, 0.3, 0.47])
-      g.poly(
-        at(
-          [
-            [x, 1.0],
-            [x + 0.09, 0.99],
-            [x + 0.1, 1.33],
-            [x + 0.02, 1.34],
-          ],
-          0.9,
-        ),
-      ).fill({ color: 0x4b2478, alpha: 0.75 });
-    for (const [x, low] of [
-      [0.0, 1.56],
-      [0.155, 1.63],
-      [0.31, 1.63],
-      [0.46, 1.55],
-    ] as const)
+    // One short row of teeth, dark between them, on a small chin.
+    g.poly(
+      at(
+        rounded([
+          [-0.13, 0.9],
+          [0.6, 0.88],
+          [0.57, 1.13],
+          [0.3, 1.17],
+          [-0.04, 1.13],
+        ]),
+        0.9,
+      ),
+    ).fill({ color: 0x4b2478, alpha: 0.8 });
+    for (const x of [-0.09, 0.045, 0.18, 0.315, 0.45])
       g.poly(
         at(
           rounded([
-            [x, 1.38],
-            [x + 0.125, 1.38],
-            [x + 0.115, low],
-            [x + 0.02, low],
+            [x, 0.93],
+            [x + 0.105, 0.93],
+            [x + 0.095, 1.1],
+            [x + 0.015, 1.1],
           ]),
           0.9,
         ),
@@ -2626,6 +2629,7 @@ export class StickmanView {
         alpha: 0.85 * lit,
       });
     g.poly(rim).stroke({ width: k * 0.055, color: 0xf0b4ff, join: 'round' });
+    g.restore();
   }
 
   /** Small front licks of flame over the staff skull's crown, and embers rising off it. */

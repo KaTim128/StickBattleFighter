@@ -47,8 +47,9 @@ for (const size of [
     const fit = (await screen.locator('.tn-fit').boundingBox())!;
     const actions = (await screen.locator('.tn-actions').boundingBox())!;
     expect(actions.height, 'actions are one slim row').toBeLessThan(size.height * 0.2);
-    expect(fit.y + fit.height).toBeLessThanOrEqual(actions.y + 1);
-    expect(actions.y + actions.height).toBeLessThanOrEqual(size.height + 1);
+    expect(actions.y).toBeGreaterThanOrEqual(0);
+    expect(actions.y + actions.height, 'the draw starts below the actions').toBeLessThanOrEqual(fit.y + 1);
+    expect(fit.y + fit.height).toBeLessThanOrEqual(size.height + 1);
     // Every action stays on screen and tappable: Fight, Participants. There is no Skip while your own fight waits (TD-375).
     await expect(screen.locator('.tn-skip-all')).toHaveCount(0);
     for (const cls of ['.tn-fight', '.tn-participants']) {

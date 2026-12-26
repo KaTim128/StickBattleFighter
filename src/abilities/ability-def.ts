@@ -858,9 +858,6 @@ export interface RiftMirrorDelivery {
   readonly aheadM: number;
   /** How far aside it hangs when he faces the viewer straight on, so that it does not hide him. */
   readonly clearM: number;
-  /** The second portal, from the first: this far to the side and this far on. */
-  readonly sideM: number;
-  readonly onM: number;
   /** Shots this close to the mouth are drawn in toward its middle. */
   readonly pullM: number;
   /** Between one shot out and the next (sooner when there are many). */
@@ -1816,13 +1813,17 @@ export interface GroundStepDelivery {
 }
 
 /**
- * Seismic Fist (Brock): the spot he aimed at (at most `rangeM` away) shows a warning ring of `radiusM` for `warnS`; then a stone fist erupts there. Anyone
- * inside takes the payload and is thrown `liftM` up over `liftS`, and falls for `fallDamage`.
+ * Seismic Spikes (Brock): the ground cracks for `warnS` round the spot he aimed at (at most `rangeM` away); then `count` tall rocks shoot up one after
+ * another, `gapS` apart, each `spreadM` from the middle. Anyone within `radiusM` of one takes the payload (once for the whole cast), is thrown `liftM` up over
+ * `liftS`, and falls for `fallDamage`.
  */
-export interface StoneFistDelivery {
-  readonly type: 'stoneFist';
+export interface StoneSpikesDelivery {
+  readonly type: 'stoneSpikes';
   readonly rangeM: number;
   readonly warnS: number;
+  readonly count: number;
+  readonly gapS: number;
+  readonly spreadM: number;
   readonly radiusM: number;
   readonly liftS: number;
   readonly liftM: number;
@@ -1927,8 +1928,6 @@ export interface SoundWavesDelivery {
   readonly halfRad: number;
   /** How deep the front is, metres. */
   readonly thickM: number;
-  /** Anyone this close is caught whichever way they stand: the burst at his mouth, metres. */
-  readonly nearM: number;
   readonly finish: AbilityPayload;
 }
 
@@ -2158,7 +2157,7 @@ export type Delivery =
   | GroundWallDelivery
   | RockCannonsDelivery
   | GroundStepDelivery
-  | StoneFistDelivery
+  | StoneSpikesDelivery
   | StoneHandsDelivery
   | CataclysmDelivery
   | CardsDelivery
@@ -2424,8 +2423,6 @@ export interface AbilityDef {
    * `breaksOnHit` channel or an interruptible wind-up stops it. Editable per ability in the admin.
    */
   readonly survivesKnockdown?: boolean;
-  /** Once begun nothing short of a KO stops it: no flinch, stun, fall, grab or bind until it has all gone out (Shatterwave). */
-  readonly unstoppable?: boolean;
   /**
    * The ability ends the moment its user is knocked down (owner, 17/12/2026): its spin, strikes and effects stop at once instead of playing out over a body lying
    * on the floor (Aerion's Wind Blade). Ignored when `survivesKnockdown` is on.

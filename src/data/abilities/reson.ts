@@ -201,7 +201,7 @@ export const RESON_KIT: AbilityKit = {
     name: 'Shatterwave',
     label: 'SHATTER',
     description:
-      'Gathers sound until the floor trembles, then sends {delivery.count} huge sound waves rolling out ahead, one after another, up to {delivery.rangeM|metres}. Nothing can stop him once he starts, and anyone right beside him is caught whichever way they stand. Each deals {payload.damage} damage to everyone it passes, and the last deals {delivery.finish.damage} and knocks them down. Walls and furniture stop them, and each wave can be dodged.',
+      'Gathers sound until the floor trembles, then sends {delivery.count} huge sound waves rolling out ahead, one after another, up to {delivery.rangeM|metres}. Each deals {payload.damage} damage to everyone it passes, and the last deals {delivery.finish.damage} and knocks them down. Walls and furniture stop them, and each wave can be dodged.',
     icon: 'shatterwave',
     slot: 'ult',
     staminaCost: 0,
@@ -211,7 +211,6 @@ export const RESON_KIT: AbilityKit = {
     aimRangeM: 9,
     moveFactor: 0,
     interruptible: false,
-    unstoppable: true,
     payload: {
       damage: 95,
       knockbackMps: 2,
@@ -229,14 +228,12 @@ export const RESON_KIT: AbilityKit = {
       rangeM: 11,
       halfRad: 0.75,
       thickM: 0.9,
-      nearM: 1.8,
       finish: { damage: 150, knockbackMps: 11, heavy: true, strength: 1200, impact: 'knuckle-heavy', sonic: true },
     },
     vfx: 'shatterwave',
     sfx: { cast: 'sonic-charge', release: 'shatter-start', impact: 'shatterwave-hit' },
     look: {
       palette: SONIC,
-      shout: 'scream',
       impact: { flashM: 1.2, sparks: 16, motes: 12, ringM: 1.6, smoke: 0, groundFire: false, shake: 0.25, rings: 2 },
       hitFlash: 0xeafcff,
     },

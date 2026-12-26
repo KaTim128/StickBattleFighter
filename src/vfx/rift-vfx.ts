@@ -8,7 +8,7 @@ import {
   type RiftWorld,
 } from '../abilities/rift-world';
 import { iso } from '../rendering/projection';
-import { drawGateway, drawGatewayFront } from './rift-gateway';
+import { drawGatewayFront, drawPortal } from './rift-gateway';
 import { drawMirror } from './rift-mirror';
 import type { VolumeLayer } from './volume-layer';
 
@@ -17,8 +17,6 @@ import type { VolumeLayer } from './volume-layer';
  * Flat portals go on the floor layer; upright ones, and the arms and legs that come out of them, are drawn among the fighters in depth order.
  */
 export const RIFT_CYAN = 0x22e6ff;
-const RIFT_BLUE = 0x1668ff;
-const RIFT_DEEP = 0x04204f;
 const WHITE = 0xeaffff;
 
 export interface RiftLimbLook {
@@ -41,57 +39,6 @@ export interface RiftDrawInput {
 }
 
 const clamp01 = (k: number): number => Math.max(0, Math.min(1, k));
-
-/**
- * One portal centred on screen at (x, y), `rx` by `ry`, turned flat or upright by those two. `open` 0..1 grows it; `hot` brightens it as something
- * is about to come through.
- */
-export function drawPortal(
-  g: Graphics,
-  x: number,
-  y: number,
-  rx: number,
-  ry: number,
-  open: number,
-  timeS: number,
-  hot = 0,
-): void {
-  const k = clamp01(open);
-  if (k <= 0) return;
-  const w = rx * k;
-  const h = ry * k;
-  g.ellipse(x, y, w * 1.2, h * 1.2).fill({ color: RIFT_CYAN, alpha: 0.12 + 0.18 * hot });
-  g.ellipse(x, y, w, h).fill({ color: RIFT_DEEP, alpha: 0.92 });
-  // Three arms of light spiralling into the middle.
-  for (let arm = 0; arm < 3; arm++) {
-    const start = timeS * 4.2 + (arm * Math.PI * 2) / 3;
-    for (let i = 0; i <= 7; i++) {
-      const u = i / 7;
-      const a = start + u * 2.6;
-      const r = 0.92 - u * 0.78;
-      const px = x + Math.cos(a) * w * r;
-      const py = y + Math.sin(a) * h * r;
-      if (i === 0) g.moveTo(px, py);
-      else g.lineTo(px, py);
-    }
-    g.stroke({ width: 0.04 * k, color: arm === 0 ? RIFT_CYAN : RIFT_BLUE, alpha: 0.85, cap: 'round' });
-  }
-  g.ellipse(x, y, w, h).stroke({ width: 0.075 + 0.05 * hot, color: RIFT_CYAN, alpha: 0.95 });
-  g.ellipse(x, y, w * 0.86, h * 0.86).stroke({ width: 0.025, color: WHITE, alpha: 0.35 + 0.5 * hot });
-  for (let i = 0; i < 5; i++) {
-    const a = timeS * 2.3 + i * 1.257;
-    g.circle(x + Math.cos(a) * w * 1.08, y + Math.sin(a) * h * 1.08, 0.028 * k).fill({ color: WHITE, alpha: 0.85 });
-  }
-  // Ripples running outward when it is about to be used.
-  if (hot > 0) {
-    const ph = (timeS * 3) % 1;
-    g.ellipse(x, y, w * (1.1 + ph * 0.5), h * (1.1 + ph * 0.5)).stroke({
-      width: 0.03,
-      color: RIFT_CYAN,
-      alpha: (1 - ph) * hot,
-    });
-  }
-}
 
 /** Infinite Drop: light pouring down the shaft between the two portals, thicker and faster as the loops build (`hard` 0..1). */
 function fallStreaks(
@@ -170,7 +117,7 @@ function drawDrop(input: RiftDrawInput, r: DropRift, open: number): void {
   flat(input, r, r.radiusM + 0.1 + hard * 0.15, growing * floorOpen, r.phase === 'open' ? 0.8 : hard);
   const p = iso(r.x, r.y, r.heightM);
   const top = input.solid(r, 1);
-  drawPortal(top, p.x, p.y, r.radiusM, r.radiusM * 0.5, growing * shut, input.timeS * (1 + hard * 2), hard);
+  drawPortal(top, p.x, p.y, r.radiusM, r.radiusM * 0.5, growing * shut, input.timeS * (1 + hard * 2), { hot: hard });
   if (r.phase === 'close') {
     // Broken floor where they hit.
     for (let i = 0; i < 9; i++) {
@@ -205,7 +152,7 @@ const smooth = (k: number): number => {
 
 /** A gateway on the floor with its near rim in front of whoever is in it. */
 function gateway(input: RiftDrawInput, at: { x: number; y: number }, open: number, alpha: number, hot: number): void {
-  drawGateway(input.floor, at.x, at.y, GATE_M, open, input.timeS, alpha, hot);
+  drawPortal(input.floor, at.x, at.y, GATE_M, GATE_M, open, input.timeS, { alpha, hot });
   drawGatewayFront(input.solid(at, 0.2), at.x, at.y, GATE_M, open, input.timeS, alpha);
 }
 
@@ -227,16 +174,9 @@ function drawEmerge(input: RiftDrawInput, r: EmergeRift): void {
     if (input.hides(r.casterId)) return;
     // Still on the spot he went down, the exit waits for the entrance to seal, so the closing is seen; steered away, it opens at once.
     const apart = clamp01(Math.hypot(r.bx - r.ax, r.by - r.ay) / (GATE_M * 2));
-    drawGateway(
-      input.floor,
-      exit.x,
-      exit.y,
-      GATE_M,
-      smooth((r.t - SEAL_S * (1 - apart)) / 0.25),
-      input.timeS,
-      CHOOSING_ALPHA,
-      0,
-    );
+    drawPortal(input.floor, exit.x, exit.y, GATE_M, GATE_M, smooth((r.t - SEAL_S * (1 - apart)) / 0.25), input.timeS, {
+      alpha: CHOOSING_ALPHA,
+    });
     // The time left to choose, running out round the rim.
     homeDial(input.floor, exit, 0.7, 1 - r.t / r.durationS, input.timeS);
     return;
@@ -283,30 +223,14 @@ function homeDial(g: Graphics, at: { x: number; y: number }, r: number, left: nu
   }
 }
 
-/** Reverse Dimension: a tall doorway with light drawn sideways into its edges. */
+/** Reverse Dimension: a tall doorway. */
 function doorway(input: RiftDrawInput, at: { x: number; y: number }, open: number, hot = 0): void {
-  const k = clamp01(open);
-  if (k <= 0) return;
   const p = iso(at.x, at.y, 1.1);
-  const g = input.solid(at, -0.25);
-  drawPortal(g, p.x, p.y, 0.46, 1.2, k, input.timeS, hot);
-  for (const side of [-1, 1]) {
-    g.moveTo(p.x + side * 0.56 * k, p.y - 1.15 * k)
-      .lineTo(p.x + side * 0.56 * k, p.y + 1.15 * k)
-      .stroke({ width: 0.045, color: RIFT_CYAN, alpha: 0.8, cap: 'round' });
-    for (let i = 0; i < 4; i++) {
-      const u = (input.timeS * 2 + i * 0.27) % 1;
-      const x = p.x + side * (1.3 - u * 0.75);
-      const y = p.y - 0.8 + i * 0.52;
-      g.moveTo(x, y)
-        .lineTo(x - side * 0.28, y)
-        .stroke({ width: 0.03, color: WHITE, alpha: 0.6 * u * k, cap: 'round' });
-    }
-  }
+  drawPortal(input.solid(at, -0.25), p.x, p.y, 0.6, 1.1, clamp01(open), input.timeS, { hot });
 }
 
-/** Dimensional Kick: a round ring bristling with spikes, and at the exit arrows the way the kicked one will fly. */
-function burstRing(
+/** Dimensional Kick: a broad round portal, and at the exit arrows the way the kicked one will fly. */
+function kickPortal(
   input: RiftDrawInput,
   at: { x: number; y: number },
   open: number,
@@ -316,15 +240,7 @@ function burstRing(
   const k = clamp01(open);
   if (k <= 0) return;
   const p = iso(at.x, at.y, 1);
-  const g = input.solid(at, -0.25);
-  drawPortal(g, p.x, p.y, 0.72, 0.9, k, input.timeS, hot);
-  for (let i = 0; i < 10; i++) {
-    const a = (i * Math.PI) / 5 - input.timeS * 1.8;
-    const long = i % 2 === 0 ? 1.45 : 1.25;
-    g.moveTo(p.x + Math.cos(a) * 0.8 * k, p.y + Math.sin(a) * k)
-      .lineTo(p.x + Math.cos(a) * 0.72 * long * k, p.y + Math.sin(a) * 0.9 * long * k)
-      .stroke({ width: 0.05, color: i % 2 === 0 ? RIFT_CYAN : RIFT_BLUE, alpha: 0.9, cap: 'round' });
-  }
+  drawPortal(input.solid(at, -0.25), p.x, p.y, 0.74, 0.86, k, input.timeS, { hot });
   if (!dir) return;
   for (let i = 0; i < 3; i++) {
     const far = 0.7 + i * 0.45 + ((input.timeS * 2) % 0.45);
@@ -342,13 +258,13 @@ function burstRing(
 /** An upright portal standing on the floor spot, its centre `z` up. */
 function upright(input: RiftDrawInput, at: { x: number; y: number }, z: number, r: number, open: number, hot = 0) {
   const p = iso(at.x, at.y, z);
-  drawPortal(input.solid(at, -0.25), p.x, p.y, r * 0.62, r, open, input.timeS, hot);
+  drawPortal(input.solid(at, -0.25), p.x, p.y, r * 0.68, r, open, input.timeS, { hot });
 }
 
 /** A flat portal on the floor. */
 function flat(input: RiftDrawInput, at: { x: number; y: number }, r: number, open: number, hot = 0): void {
   // The floor layer is in world metres (the scene projects it), so a round portal is a plain circle here.
-  drawPortal(input.floor, at.x, at.y, r, r, open, input.timeS, hot);
+  drawPortal(input.floor, at.x, at.y, r, r, open, input.timeS, { hot });
 }
 
 /** His own limb out in the open: rimmed with energy and trimmed like his suit, so it reads against any floor. */
@@ -422,8 +338,8 @@ function drawOne(input: RiftDrawInput, r: Rift): void {
   }
   if (r.kind === 'kick') {
     const fade = r.phase === 'out' ? clamp01(1 - r.t / 0.35) : 1;
-    burstRing(input, { x: r.ax, y: r.ay }, open * fade, 0);
-    burstRing(input, { x: r.bx, y: r.by }, (r.phase === 'out' ? 1 : open) * fade, r.phase === 'through' ? 1 : 0, {
+    kickPortal(input, { x: r.ax, y: r.ay }, open * fade, 0);
+    kickPortal(input, { x: r.bx, y: r.by }, (r.phase === 'out' ? 1 : open) * fade, r.phase === 'through' ? 1 : 0, {
       x: r.dx,
       y: r.dy,
     });

@@ -71,7 +71,7 @@ describe('Brock (owner, 11/12/2026): the earthbender', () => {
       'groundWall',
       'groundCannons',
       'groundStep',
-      'seismicFist',
+      'seismicSpikes',
       'boulderSnare',
       'tectonicCataclysm',
     ]);
@@ -348,31 +348,38 @@ describe('Brock (owner, 11/12/2026): the earthbender', () => {
     });
   });
 
-  describe('Seismic Fist', () => {
-    it('shows a ground warning, then erupts at the aimed spot (not under him) and launches whoever is there', async () => {
+  describe('Seismic Spikes', () => {
+    it('cracks the aimed spot, then three tall rocks shoot up at separate places round it and throw whoever is there, once', async () => {
       const { intents, run, stone, me, foe, hpLost, scenes } = await setup('training-dummy', 6);
       intents.pressAbility('a4');
       run(0.9);
-      const fist = stone.fists[0]!;
-      expect(fist).toBeDefined();
-      expect(Math.hypot(fist.x - me.x, fist.y - me.y)).toBeGreaterThan(3);
-      expect(Math.hypot(fist.x - foe.x, fist.y - foe.y)).toBeLessThan(2);
-      expect(fist.phase).toBe('warn');
+      const cast = stone.spikes[0]!;
+      expect(cast.spikes).toHaveLength(3);
+      expect(Math.hypot(cast.x - me.x, cast.y - me.y)).toBeGreaterThan(3);
+      expect(Math.hypot(cast.x - foe.x, cast.y - foe.y)).toBeLessThan(1);
+      for (const [i, a] of cast.spikes.entries())
+        for (const b of cast.spikes.slice(i + 1)) expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(1.2);
+      expect(cast.spikes.every((k) => k.ageS < 0)).toBe(true);
       expect(hpLost()).toBe(0);
-      run(1.2);
-      expect(hpLost()).toBeGreaterThan(60);
+      run(0.9);
+      const blow = hpLost();
+      expect(blow).toBeGreaterThan(60);
+      expect(foe.abilityLift).toBeGreaterThan(0.5);
+      run(2);
+      // The landing is all that is added: the second and third rocks do not strike the same body again.
+      expect(hpLost() - blow).toBeLessThan(40);
+      expect(stone.spikes).toHaveLength(0);
       scenes.clear();
     });
 
-    it('a target that leaves the marked ring is missed', async () => {
-      const { run, stone, foe, hpLost, release, me, scenes } = await setup('training-dummy', 6);
+    it('a target that leaves the cracked ground is missed', async () => {
+      const { run, stone, foe, hpLost, release, scenes } = await setup('training-dummy', 6);
       release(KIT.a4, { x: foe.x, y: foe.y });
       run(0.3);
-      expect(stone.fists).toHaveLength(1);
+      expect(stone.spikes).toHaveLength(1);
       foe.placeAt({ x: foe.x + 4, y: foe.y });
       run(1.6);
       expect(hpLost()).toBe(0);
-      expect(me).toBeDefined();
       scenes.clear();
     });
   });
@@ -626,7 +633,7 @@ describe('Brock (owner, 11/12/2026): the earthbender', () => {
         stone.rocks.length +
         stone.hands.length +
         stone.lines.length +
-        stone.fists.length +
+        stone.spikes.length +
         stone.quakes.length,
     ).toBe(0);
     scenes.clear();

@@ -17,7 +17,7 @@ function snareLayers(axisX: number, axisY: number): Spot[] {
     phase: 'hold',
     phaseS: 1,
   };
-  const world = { walls: [], lines: [], fists: [], hands: [hands], quakes: [], rocks: [] };
+  const world = { walls: [], lines: [], spikes: [], hands: [hands], quakes: [], rocks: [] };
   const P = (x: number, y: number, z = 0) => iso(x, y, z);
   drawStone(new Graphics(), new Graphics(), P, world as never, 0, (at, bias = 0) => {
     seen.push({ ...at, bias });

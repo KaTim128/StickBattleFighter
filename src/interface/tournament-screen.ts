@@ -17,12 +17,18 @@ import { switchButton } from './ui-controls';
 
 /** The smallest the draw is shown before it scrolls instead. */
 const MIN_SCALE = 0.5;
+/** Once it scrolls, it may grow this large to use the screen's width. */
+const SCROLL_SCALE = 0.7;
+/** Where the draw was left (this tab): the page is loaded afresh after every battle, and the draw then glides on from here to the next one. */
+const SCROLL_KEY = 'stickman-arena.tn-scroll';
+/** How long the draw takes to glide to the next battle. */
+const GLIDE_MS = 900;
 
 /**
  * The tournament screen (owner, 13/11/2026): the whole bracket with every fighter's portrait, the
  * current stage, winners and eliminated fighters, upcoming pairings and the player's place
  * (highlighted); then what to do next: fight your match, or tap any AI battle in the draw to watch
- * it (no limit), with one Skip button under the draw that settles the rest of the stage; and the
+ * it (no limit), with one Skip button above the draw that settles the rest of the stage; and the
  * champion's screen at the end. It updates after every match.
  * Original design; interface owner (src/interface).
  */
@@ -59,6 +65,9 @@ export class TournamentScreen {
       },
       { passive: true },
     );
+    // A hand on the draw always wins over the glide.
+    for (const type of ['wheel', 'pointerdown', 'touchstart'])
+      this.root.addEventListener(type, () => this.stopGlide(), { passive: true });
   }
 
   /** Portrait images by fighter id (drawn by the game once the page is idle). */
@@ -79,7 +88,7 @@ export class TournamentScreen {
     this.latest = text;
   }
 
-  /** Auto-play all fights one after another (a switch under the draw), and the note counting down to the next battle. */
+  /** Auto-play all fights one after another (a switch above the draw), and the note counting down to the next battle. */
   autoplayOn = false;
   /** Lifetime tournament statistics (the leaderboard and the played counter). */
   /** The stored record, read afresh each time the board is drawn so it is never stale. */
@@ -94,6 +103,7 @@ export class TournamentScreen {
   show(state: TournamentState, history: readonly TournamentRecord[]): void {
     this.last = { state, history };
     const seen = this.root.hidden ? null : { at: this.fitBox?.fit.scrollTop ?? 0, next: this.nextId };
+    const left = seen?.at ?? this.leftAt(state);
     this.root.hidden = false;
     this.root.replaceChildren();
     const taken = new Set<string>();
@@ -111,14 +121,24 @@ export class TournamentScreen {
         : stageName(fightersInRound(state, state.stage)),
     );
     head.append(title, stage);
-    this.root.appendChild(head);
+    // The heading and the controls share one bar that stays at the top while the draw scrolls under it (owner, 26/12/2026).
+    const bar = el('div', 'tn-bar');
+    bar.appendChild(head);
+    this.root.appendChild(bar);
     // The whole draw on one landscape screen: scaled to the space left (owner, 13/11/2026).
     const fit = el('div', 'tn-fit');
     const bracket = this.bracket(state);
     fit.appendChild(bracket);
     this.root.appendChild(fit);
     this.fitBox = { fit, bracket };
-    fit.addEventListener('scroll', () => this.markEdges(fit), { passive: true });
+    fit.addEventListener(
+      'scroll',
+      () => {
+        this.markEdges(fit);
+        this.keepPlace(state, fit.scrollTop);
+      },
+      { passive: true },
+    );
     const actions = el('div', 'tn-actions');
     if (this.latest) actions.appendChild(el('p', 'tn-latest', this.latest));
     const out = !stillIn(state).has(me.id);
@@ -166,20 +186,72 @@ export class TournamentScreen {
         this.show(state, history);
       }),
     );
-    this.root.appendChild(actions);
+    bar.appendChild(actions);
     // On the page itself, not inside the scaled draw: the leaderboard covers the whole screen.
     document.querySelector('.tn-board')?.remove();
     if (this.boardOpen) document.body.appendChild(this.board(state, history));
     this.fit();
-    // A draw that scrolls opens on the player's next fight, else on the next battle; drawn again with nothing new, it stays where it was left.
-    this.nextId = (playerMatch(state) ?? nextInDrawOrder(state))?.id ?? null;
-    if (seen && seen.next === this.nextId) fit.scrollTop = seen.at;
-    else if (fit.classList.contains('tn-scrolls') && this.nextId)
-      bracket.querySelector(`[data-match="${this.nextId}"]`)?.scrollIntoView({ block: 'center' });
+    // The draw follows the tournament: it glides to the player's own fight, else to the next battle, else to the champion. Drawn again with nothing new, it
+    // stays where it was left, and a glide under way carries on.
+    // With auto-play on, that is strictly the next one in the order of the draw.
+    const next = (this.autoplayOn ? null : playerMatch(state)) ?? nextInDrawOrder(state);
+    this.nextId = next?.id ?? null;
+    const target = bracket.querySelector<HTMLElement>(next ? `[data-match="${next.id}"]` : '.tn-champ-slot');
+    if (!state.champion) target?.classList.add('tn-next');
+    if (left !== null) fit.scrollTop = left;
+    if (fit.classList.contains('tn-scrolls') && target && (!seen || seen.next !== this.nextId))
+      this.glideTo(target, left !== null);
     this.markEdges(fit);
   }
 
   private nextId: string | null = null;
+  private glide = 0;
+
+  private stopGlide(): void {
+    cancelAnimationFrame(this.glide);
+  }
+
+  /** Bring `target` to the middle of the scrolling draw: at an even, gentle pace, or at once. The draw may be drawn again meanwhile. */
+  private glideTo(target: HTMLElement, smooth: boolean): void {
+    this.stopGlide();
+    const fit = this.fitBox!.fit;
+    const box = target.getBoundingClientRect();
+    const view = fit.getBoundingClientRect();
+    // On a page scaled as a whole, a length on the screen is not a length in the page.
+    const unit = view.height / Math.max(1, fit.offsetHeight) || 1;
+    const from = fit.scrollTop;
+    const want = from + (box.top + box.height / 2 - view.top - view.height / 2) / unit;
+    const to = Math.max(0, Math.min(fit.scrollHeight - fit.clientHeight, want));
+    if (!smooth || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      fit.scrollTop = to;
+      return;
+    }
+    const start = performance.now();
+    const step = (now: number): void => {
+      const k = Math.min(1, Math.max(0, (now - start) / GLIDE_MS));
+      if (this.fitBox) this.fitBox.fit.scrollTop = from + (to - from) * (k * k * (3 - 2 * k));
+      if (k < 1) this.glide = requestAnimationFrame(step);
+    };
+    this.glide = requestAnimationFrame(step);
+  }
+
+  /** Where this same tournament's draw was left, or null when it has not been scrolled in this tab. */
+  private leftAt(state: TournamentState): number | null {
+    try {
+      const [draw, at] = JSON.parse(sessionStorage.getItem(SCROLL_KEY) ?? '[]') as [string?, number?];
+      return draw === drawKey(state) && typeof at === 'number' ? at : null;
+    } catch {
+      return null;
+    }
+  }
+
+  private keepPlace(state: TournamentState, at: number): void {
+    try {
+      sessionStorage.setItem(SCROLL_KEY, JSON.stringify([drawKey(state), at]));
+    } catch {
+      // private mode: the draw opens on the next battle without the glide
+    }
+  }
 
   /** Which edges of a scrolling draw have more past them. */
   private markEdges(fit: HTMLElement): void {
@@ -234,7 +306,7 @@ export class TournamentScreen {
     const [wide, high] = [box.fit.clientWidth / Math.max(1, w), box.fit.clientHeight / Math.max(1, h)];
     // A 32-fighter draw is too tall for a phone: it is shown across the full width and scrolls up and down instead of shrinking past reading.
     const scrolls = high < MIN_SCALE && wide > high;
-    const k = Math.min(cap, wide, scrolls ? Math.max(high, MIN_SCALE) : high);
+    const k = Math.min(cap, wide, scrolls ? SCROLL_SCALE : high);
     box.fit.classList.toggle('tn-scrolls', scrolls);
     box.bracket.style.marginBottom = scrolls ? `${Math.round(h * (k - 1))}px` : '';
     box.bracket.style.transform = k !== 1 ? `scale(${k})` : '';
@@ -270,8 +342,10 @@ export class TournamentScreen {
     // A 16-fighter draw on a phone (owner, 09/12/2026) is packed tighter so the whole draw can be shown larger: narrower boxes and gaps, shorter rows.
     // A 32-fighter draw is packed the same way on every screen.
     const compact = R >= 5 || (R >= 4 && document.documentElement.classList.contains('short'));
-    const W = compact ? 152 : 170;
-    const GAP = compact ? 20 : 46;
+    // On a phone the 32 draw's boxes are narrower still: the draw is as wide as the screen, so every point saved here makes the names larger.
+    const slim = R >= 5 && document.documentElement.classList.contains('short');
+    const W = slim ? 130 : compact ? 152 : 170;
+    const GAP = slim ? 14 : compact ? 20 : 46;
     const ROW = compact ? 48 : 52;
     const MH = ROW * 2;
     const PITCH = MH + (compact ? 16 : 32);
@@ -309,7 +383,7 @@ export class TournamentScreen {
       });
     });
     const height = HEAD + shift + bodyH + 60;
-    const grid = el('div', `tn-bracket tn-sym${compact ? ' tn-compact' : ''}`);
+    const grid = el('div', `tn-bracket tn-sym${compact ? ' tn-compact' : ''}${slim ? ' tn-slim' : ''}`);
     grid.style.width = `${width}px`;
     grid.style.height = `${height}px`;
     const xOf = (r: number, side: 'L' | 'R' | 'C'): number => colOf(r, side) * (W + GAP);
@@ -428,7 +502,7 @@ export class TournamentScreen {
     grid.appendChild(champBox);
     const cx = xOf(R - 1, 'C') + W / 2;
     line(
-      `M${cx},${centreY.get(finalM.id)! - MH / 2} V${centreY.get(finalM.id)! - MH / 2 - 14}`,
+      `M${cx},${centreY.get(finalM.id)! - MH / 2 - 26} V${centreY.get(finalM.id)! - MH / 2 - 38}`,
       'C',
       !!state.champion,
       finalM.id,
@@ -572,3 +646,6 @@ function button(cls: string, text: string, onClick: () => void): HTMLButtonEleme
   b.addEventListener('click', onClick);
   return b;
 }
+
+/** Tells one tournament's draw from another's. */
+const drawKey = (state: TournamentState): string => state.entrants.map((e) => e.fighter).join();

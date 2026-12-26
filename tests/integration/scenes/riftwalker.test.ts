@@ -1,7 +1,13 @@
 import { Container } from 'pixi.js';
 import { beforeAll, describe, expect, it } from 'vitest';
-import type { AbilityDef } from '../../../src/abilities/ability-def';
-import { type DropRift, renameRifts } from '../../../src/abilities/rift-world';
+import type { AbilityDef, RiftMirrorDelivery } from '../../../src/abilities/ability-def';
+import {
+  type DropRift,
+  MIRROR_SECOND,
+  MIRROR_TALL_M,
+  mirrorWidth,
+  renameRifts,
+} from '../../../src/abilities/rift-world';
 import { idlePose, relaxedPose, runPose, walkPose } from '../../../src/animation/greybox-motion';
 import { riftBlockPose, riftDodgePose } from '../../../src/animation/rift-motion';
 import {
@@ -22,6 +28,7 @@ import { COLOSSEUM } from '../../../src/data/arenas/colosseum';
 import { TRAINING_YARD } from '../../../src/data/arenas/training-yard';
 import { PlayerIntents } from '../../../src/input/intents';
 import { initPhysics } from '../../../src/physics/physics-world';
+import { iso } from '../../../src/rendering/projection';
 
 const STEP = 1 / 60;
 
@@ -319,6 +326,30 @@ describe('Riftwalker in the fight scene (TD-383)', () => {
     expect(t.me.combatant.hp).toBe(t.me.combatant.stats.maxHp);
     t.wait(1);
     expect(t.rift()).toBeNull();
+  });
+
+  it('the second portal of Dimensional Reflect never overlaps the first on the screen, whichever way he faces', async () => {
+    const { widthM } = kit.a5!.delivery as RiftMirrorDelivery;
+    for (let i = 0; i < 8; i++) {
+      const t = await setup(6, 'inferno');
+      (t.scene as unknown as { controlAi: () => void }).controlAi = () => {};
+      const [cx, cy, a] = [18, 11, (i * Math.PI) / 4];
+      t.move(t.me, cx - Math.cos(a) * 3, cy - Math.sin(a) * 3);
+      t.move(t.foe, cx + Math.cos(a) * 3, cy + Math.sin(a) * 3);
+      t.world.rift.release(t.me.name, kit.a5!, { x: t.foe.x, y: t.foe.y }, t.scene.abilities!);
+      t.world.release(t.foe.name, t.foe.caster!.def('a1'), { x: t.me.x, y: t.me.y }, t.scene.abilities!);
+      let r = t.world.rift.mirrorOf(t.me.name)!;
+      for (let n = 0; n < 200 && r.openedS < 0; n++) {
+        t.run(STEP);
+        r = t.world.rift.mirrorOf(t.me.name)!;
+        expect(r, `facing ${i * 45}°`).not.toBeNull();
+      }
+      expect(r.openedS, `facing ${i * 45}°`).toBeGreaterThan(0);
+      const [first, second] = [iso(r.ax, r.ay), iso(r.bx, r.by)];
+      const wide = (widthM / 2) * (mirrorWidth(r.dx, r.dy) + MIRROR_SECOND * mirrorWidth(r.ex, r.ey)) * 1.15;
+      const tall = MIRROR_TALL_M * (1 + MIRROR_SECOND) * 1.15;
+      expect(Math.hypot((second.x - first.x) / wide, (second.y - first.y) / tall)).toBeGreaterThan(1);
+    }
   });
 
   it('a returned shot that would carry off its thrower leaves Riftwalker at his portals', async () => {

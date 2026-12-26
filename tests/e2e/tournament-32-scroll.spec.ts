@@ -1,14 +1,17 @@
 import { expect, type Page, test } from '@playwright/test';
-import { createTournament } from '../../src/modes/tournament/tournament';
+import { createTournament, recordResult, type TournamentState } from '../../src/modes/tournament/tournament';
 import { slow, snap } from './slow';
 
 const POOL =
   'inferno rampage goliath necro shroud vexoris voltar vesper rawa gunsmith aerion kenshiro psion prismor magix reson wraithwitch chronos sorcerer mimic aquaris bohemeth gutrot kahrok puncture riftwalker geargrind crazella inkmaster';
 
 /** The 32-fighter draw is taller than a short screen: it scrolls, by finger or by wheel, from the first pair to the last (owner, 26/12/2026). */
-async function open(page: Page): Promise<void> {
+function draw(): TournamentState {
   const pool = POOL.split(' ').map((id) => ({ fighter: id, name: id }));
-  const state = createTournament(32, { fighter: 'inferno', name: 'You' }, pool, () => 0.37);
+  return createTournament(32, { fighter: 'inferno', name: 'You' }, pool, () => 0.37);
+}
+
+async function open(page: Page, state = draw()): Promise<void> {
   await page.addInitScript(
     (saved) => localStorage.setItem('stickman-arena.tournament.v1', saved),
     JSON.stringify({ state, arena: 'office', difficulty: 'normal' }),
@@ -43,7 +46,7 @@ test('tournament: the 32 draw scrolls with the wheel, wherever the pointer is', 
   await page.mouse.wheel(0, 40);
   await expect.poll(() => top(page)).toBeGreaterThan(20);
   const before = await top(page);
-  await page.mouse.move(528, 480); // over the buttons
+  await page.mouse.move(528, 20); // over the buttons
   await page.mouse.wheel(0, 3000);
   await expect.poll(() => top(page)).toBeGreaterThan(before);
   await reachesTheEnd(page);
@@ -67,3 +70,69 @@ test('tournament: the 32 draw scrolls with a finger', async ({ page }, testInfo)
   await reachesTheEnd(page);
   await snap(page, { path: 'test-results/tournament32-phone.png' });
 });
+
+for (const size of [
+  { width: 667, height: 375 },
+  { width: 805, height: 360 },
+]) {
+  test(`tournament: auto-play glides down the 32 draw to the next battle, under controls that stay put, at ${size.width}x${size.height}`, async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop-chromium', 'the viewport is set here');
+    await page.setViewportSize(size);
+    // The first six battles are over, so the next one is near the bottom of the left half; the draw was left at the top.
+    const state = draw();
+    state.entrants.find((e) => e.isPlayer)!.ai = true;
+    for (const m of state.rounds[0]!.slice(0, 6)) recordResult(state, m.id, m.a!, 'watched');
+    await page.addInitScript(() => {
+      localStorage.setItem('stickman-arena.tournament-autoplay.v1', '0');
+      // Every place the draw is at, frame by frame, from the moment it is told to go on.
+      const w = window as unknown as { trace: number[] };
+      w.trace = [];
+      const look = () => {
+        const fit = document.querySelector('.tn-fit');
+        if (fit) w.trace.push(fit.scrollTop);
+        requestAnimationFrame(look);
+      };
+      requestAnimationFrame(look);
+    });
+    await open(page, state);
+    const controls = async () =>
+      Promise.all(
+        ['.tn-autoplay', '.tn-participants', '.tn-skip-all'].map(async (c) => (await page.locator(c).boundingBox())!),
+      );
+    const before = await controls();
+    await page.evaluate(() => {
+      (window as unknown as { trace: number[] }).trace = [];
+    });
+    await page.locator('.tn-autoplay [role="switch"]').click();
+    const next = page.locator('.tn-next');
+    await expect(next).toHaveAttribute('data-match', state.rounds[0]![6]!.id);
+    await expect
+      .poll(() =>
+        // Read in one go: the draw is made anew every second of the countdown.
+        page.evaluate(() => {
+          const [box, fit] = ['.tn-next', '.tn-fit'].map((c) => document.querySelector(c)!.getBoundingClientRect());
+          return box!.top >= fit!.top && box!.bottom <= fit!.bottom;
+        }),
+      )
+      .toBe(true);
+    await page.waitForTimeout(1000);
+    const trace = await page.evaluate(() => (window as unknown as { trace: number[] }).trace);
+    const end = Math.max(...trace);
+    expect(end).toBeGreaterThan(40);
+    const moves = trace.slice(1).map((v, i) => v - trace[i]!);
+    expect(Math.min(...moves), 'it never goes back').toBeGreaterThanOrEqual(-1);
+    expect(moves.filter((m) => m > 0).length, 'it passes through many places on the way').toBeGreaterThan(5);
+    // The controls are above the draw, on the screen, and have not scrolled with it.
+    const fit = (await page.locator('.tn-fit').boundingBox())!;
+    expect(fit.height, 'the draw keeps most of the screen').toBeGreaterThan(size.height * 0.78);
+    for (const [i, box] of (await controls()).entries()) {
+      expect(box.y).toBeCloseTo(before[i]!.y, 0);
+      expect(box.y + box.height).toBeLessThanOrEqual(fit.y + 1);
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(size.width);
+    }
+    await snap(page, { path: `test-results/tournament32-follow-${size.width}x${size.height}.png` });
+  });
+}

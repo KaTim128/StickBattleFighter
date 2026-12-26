@@ -8284,10 +8284,7 @@ export class FightArenaScene implements ArenaScene {
     // A shout (Reson): the mouth opens through the wind-up and stays open while the scream pours.
     {
       const sl = f.caster?.cast?.def.look?.shout;
-      const screaming =
-        ((this.abilities?.world.beams.some((b) => b.casterId === f.name && b.def.look?.shout) ?? false) ||
-          this.abilities?.world.sound.unstoppable(f.name)) ??
-        false;
+      const screaming = this.abilities?.world.beams.some((b) => b.casterId === f.name && b.def.look?.shout) ?? false;
       // The whole view trembles for as long as the scream pours (owner, 21/11/2026: a shaking feel).
       if (screaming) this.shake.addTrauma(Math.max(0, 0.4 - this.shake.trauma));
       f.view.shout = sl

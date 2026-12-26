@@ -175,6 +175,14 @@ export const DROP_SINK_M = 1.6;
 /** Dimensional Reflect: the second portal swells this long before the first shot leaves it, and both take this long to shut. */
 export const MIRROR_BURST_S = 0.32;
 export const MIRROR_SHUT_S = 0.3;
+/** The two portals as the viewer sees them: half their height, how the second one's size goes with the first's, and the share of their width seen edge on. */
+export const MIRROR_TALL_M = 1.05;
+export const MIRROR_SECOND = 0.86;
+export const MIRROR_EDGE = 0.62;
+/** The marks round a rim reach this far out: the portals keep far enough apart on the screen that not even those touch. */
+const MIRROR_RIM = 1.42;
+/** Where the second one may open, turned from the way the first one faces, the best first. */
+const MIRROR_TURNS = [1, -1, 1.5, -1.5, 0.5, -0.5, 2, -2, 0, 2.6, -2.6, 3.14] as const;
 /** Everything held leaves within about this long, however many there are, and the pair stays this long after the last. */
 const MIRROR_EMPTY_S = 1.3;
 const MIRROR_LINGER_S = 0.4;
@@ -259,6 +267,10 @@ export function emergeFade(r: Pick<EmergeRift, 'phase' | 't'>): number {
   const k = Math.min(1, up / (EMERGE_RISE_S + EMERGE_HIT_S + 0.05));
   return 0.35 + 0.65 * k * k * (3 - 2 * k);
 }
+
+/** How much of a portal's width the viewer sees when it faces this way, 0..1: never quite edge on. */
+export const mirrorWidth = (dx: number, dy: number): number =>
+  MIRROR_EDGE + (1 - MIRROR_EDGE) * Math.abs(dx + dy) * 0.707;
 
 /** How far along a→b the segment crosses the mirror's entrance from in front, 0..1, or null. */
 export function mirrorCrossing(m: MirrorRift, from: Vec2, to: Vec2): number | null {
@@ -930,26 +942,21 @@ export class RiftWorld {
   }
 
   /**
-   * Where the second portal opens: beside the first and a little on, where it has a clear shot at an enemy; both sides being as good, the one that
-   * stands more to the side of it on the screen. Against a wall it opens closer in.
+   * Where the second portal opens: beside the first, as near as it can be without the two overlapping on the screen, where it has a clear shot at an
+   * enemy.
    */
   private besideMirror(r: MirrorRift, d: RiftMirrorDelivery, host: AbilityHost): Vec2 {
     const mouth = { x: r.ax, y: r.ay };
-    const look = r.dx >= r.dy ? 0.3 : -0.3;
-    const aside = (p: Vec2): number => {
-      const x = p.x - mouth.x - (p.y - mouth.y);
-      return Math.abs(x) + Math.sign(x) * look;
-    };
-    const spots = [1, 0.6].flatMap((k) =>
-      [1, -1]
-        .map((s) => ({
-          x: mouth.x - r.dy * s * d.sideM * k + r.dx * d.onM * k,
-          y: mouth.y + r.dx * s * d.sideM * k + r.dy * d.onM * k,
-        }))
-        .sort((a, b) => aside(b) - aside(a)),
-    );
+    // Half the first one's width, as it is seen, and the second's at its broadest: it turns from one enemy to the next.
+    const wide = (r.widthM / 2) * (mirrorWidth(r.dx, r.dy) + MIRROR_SECOND) * MIRROR_RIM;
+    const tall = MIRROR_TALL_M * (1 + MIRROR_SECOND) * MIRROR_RIM;
+    const spots = MIRROR_TURNS.map((by, i) => {
+      const way = turn({ x: r.dx, y: r.dy }, by);
+      const m = 1 / Math.hypot(((way.x - way.y) * 0.707) / wide, ((way.x + way.y) * 0.354) / tall);
+      return { x: mouth.x + way.x * m, y: mouth.y + way.y * m, cost: m + i * 0.12 };
+    }).sort((a, b) => a.cost - b.cost);
     const free = spots.filter((p) => host.blocked(mouth, p, true, true) === null && host.standable?.(p) !== false);
-    return free.find((p) => this.mirrorTargets(r.casterId, p, d.seekM, host).clear) ?? free[0] ?? spots[2]!;
+    return free.find((p) => this.mirrorTargets(r.casterId, p, d.seekM, host).clear) ?? free[0] ?? spots[0]!;
   }
 
   private stepMirror(r: MirrorRift, def: AbilityDef, caster: AbilityTarget, host: AbilityHost): void {

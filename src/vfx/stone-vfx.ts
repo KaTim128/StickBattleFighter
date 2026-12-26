@@ -9,11 +9,11 @@ import {
   SNARE_CLOSED_M,
   SNARE_HALF_D_M,
   SNARE_HALF_W_M,
-  type StoneFist,
   type StoneHands,
   type StoneLine,
   type StonePillar,
   type StoneRock,
+  type StoneSpikes,
   type StoneWall,
   type StoneWorld,
   wallHealth,
@@ -26,8 +26,8 @@ export type StoneLayer = (at: { x: number; y: number }, bias?: number) => Graphi
 
 /**
  * Brock's stone, drawn from the stone world's state every frame: the wall (rising, standing, cracking as it is worn down, sliding, crumbling), the four
- * cannon boulders (each its own shape and tumble), the line of slabs, the warning ring and giant fist, the two snaring hands, and the quake (spreading floor cracks,
- * ringed warnings, pillars). Flat things (warning rings, cracks, shadows) go on the floor layer; solids are small prisms drawn among the fighters in depth order.
+ * cannon boulders (each its own shape and tumble), the line of slabs, the three seismic spikes, the two snaring hands, and the quake (spreading floor cracks,
+ * ringed warnings, pillars). Flat things (warning rings, cracks, shadows) go on the floor layer; every rock is drawn among the fighters at the depth of its own foot.
  */
 const OUTLINE = 0x1d1a16;
 // Warm sandstone: sunlit cream on top, honey on the faces, umber where it turns from the light.
@@ -36,6 +36,7 @@ const LIT = 0xbca682;
 const SIDE_A = 0x978064;
 const SIDE_B = 0x6d5843;
 const DARK = 0x40322a;
+const EARTH = 0x57453a;
 const GOLD = 0xe2c887;
 const DUST = 0xc4ad88;
 
@@ -114,26 +115,6 @@ function boulder(
   g.poly(flat).stroke({ width: 0.04, color: OUTLINE, alpha: 0.8, join: 'round' });
 }
 
-/** Cracks across a prism's face, more of them the more it is worn down. */
-function cracks(g: Graphics, P: Project, w: StoneWall, height: number, damage: number): void {
-  const n = Math.floor(damage * 7);
-  const px = -w.dirY;
-  const py = w.dirX;
-  const hw = w.widthM / 2;
-  const hd = w.spec.thicknessM / 2;
-  for (let i = 0; i < n; i++) {
-    const u = ((i * 0.37 + 0.13) % 1) * 2 - 1;
-    const a = P(w.x + w.dirX * hd + px * hw * u, w.y + w.dirY * hd + py * hw * u, height * 0.95);
-    const m = P(
-      w.x + w.dirX * hd + px * hw * (u + 0.08 * ((i % 3) - 1)),
-      w.y + w.dirY * hd + py * hw * (u + 0.08),
-      height * 0.5,
-    );
-    const b = P(w.x + w.dirX * hd + px * hw * (u - 0.05), w.y + w.dirY * hd + py * hw * (u - 0.05), height * 0.05);
-    g.moveTo(a.x, a.y).lineTo(m.x, m.y).lineTo(b.x, b.y).stroke({ width: 0.025, color: OUTLINE, alpha: 0.85 });
-  }
-}
-
 /** A puff of dust at floor point (x, y): soft, fading discs. */
 function puff(f: Graphics, x: number, y: number, r: number, alpha: number): void {
   f.circle(x, y, r).fill({ color: DUST, alpha: alpha * 0.35 });
@@ -154,21 +135,26 @@ function warnRing(f: Graphics, x: number, y: number, r: number, k: number, t: nu
   }
 }
 
-function drawWall(f: Graphics, P: Project, layer: StoneLayer, w: StoneWall, t: number): void {
+function drawWall(f: Graphics, P: Project, layer: StoneLayer, w: StoneWall): void {
   const d = w.spec;
   const full = 1.7;
   const rise = w.phase === 'rise' ? ease(w.ageS / d.riseS) : 1;
   const crumble = w.phase === 'crumble' ? clamp01(w.crumbleS / CRUMBLE_S) : 0;
   const h = full * rise * (1 - crumble * 0.9);
   const dir = { x: w.dirX, y: w.dirY };
-  const g = layer({ x: w.x, y: w.y });
-  const hurt = clamp01(1 - w.hurtS / 0.15);
   if (rise < 1) puff(f, w.x, w.y, w.widthM * 0.4 * rise, 0.7 * (1 - rise));
-  f.ellipse(w.x, w.y, w.widthM * 0.6, d.thicknessM * 0.9).fill({ color: 0x000000, alpha: 0.25 * rise });
   if (h <= 0.01) return;
-  // One uneven mass of rock, erupting out of broken ground and settling as it rises. Its own seed keeps its shape.
   const px = -w.dirY;
   const py = w.dirX;
+  // Its shadow lies along the wall, whichever way it faces.
+  f.poly(
+    Array.from({ length: 20 }, (_, i) => {
+      const a = (i / 20) * Math.PI * 2;
+      const [u, v] = [Math.cos(a) * w.widthM * 0.57, Math.sin(a) * d.thicknessM * 1.15];
+      return [w.x + px * u + dir.x * v + 0.14, w.y + py * u + dir.y * v - 0.1];
+    }).flat(),
+  ).fill({ color: 0x000000, alpha: 0.26 * rise * (1 - crumble) });
+  // One uneven mass of rock, erupting out of broken ground and settling as it rises. Its own seed keeps its shape.
   const seed = seedOf(w.id);
   // The broken ground is part of the floor: it stays where the wall rose, at the wall's original width, however far the wall is pushed. A piece broken
   // off the wall does not draw it again.
@@ -184,42 +170,30 @@ function drawWall(f: Graphics, P: Project, layer: StoneLayer, w: StoneWall, t: n
     );
   // Two staggered rows of crags shoulder to shoulder, and low rubble banked against the near foot.
   const n = Math.max(3, Math.round(w.widthM * 1.35));
-  const piece = (
-    row: number,
-    i: number,
-    tall: number,
-    wide: number,
-  ): { foot: Point; tip: Point; wide: number; seed: number } => {
+  const wear: Wear = {
+    flash: clamp01(1 - w.hurtS / 0.15) * 0.4,
+    cracks: crumble === 0 ? Math.floor((1 - wallHealth(w)) * 4) : 0,
+  };
+  const piece = (row: number, i: number, tall: number, wide: number): Crag => {
     const u = ((i + 0.5 + row * 0.5 + (jitter(seed, i + row * 20) - 0.5) * 0.3) / (n + 0.5) - 0.5) * w.widthM;
     const a = (row - 0.5) * d.thicknessM * 0.7;
     const [x, y] = [w.x + px * u + dir.x * a, w.y + py * u + dir.y * a];
     const top = h * tall * (1.12 - 0.45 * Math.abs((2 * u) / w.widthM)) * (0.8 + 0.4 * jitter(seed, i + row * 20 + 9));
     const lean = (jitter(seed, i + row * 20 + 5) - 0.4) * 0.3;
-    return { foot: P(x, y, 0), tip: P(x + px * lean, y + py * lean, top), wide, seed: seed + row * 31 + i };
+    return { x, y, tip: P(x + px * lean, y + py * lean, top), wide, seed: seed + row * 31 + i };
   };
-  [
-    ...Array.from({ length: n }, (_, i) => piece(0, i, 1.15, 1.05)),
-    ...Array.from({ length: n }, (_, i) => piece(1, i, 0.85, 0.95)),
-    piece(1.6, 0, 0.32, 0.6),
-    piece(1.6, n - 2, 0.26, 0.55),
-    piece(-0.6, 1, 0.3, 0.6),
-  ]
-    .sort((a, b) => a.foot.y - b.foot.y)
-    .forEach((c) => {
-      crag(g, c.foot, c.tip, c.wide, c.seed);
-    });
-  if (hurt > 0) {
-    const half = w.widthM / 2;
-    const quad = [
-      P(w.x - px * half, w.y - py * half, h * 0.45),
-      P(w.x + px * half, w.y + py * half, h * 0.45),
-      P(w.x + px * half, w.y + py * half, 0),
-      P(w.x - px * half, w.y - py * half, 0),
-    ];
-    g.poly(quad.flatMap((q) => [q.x, q.y])).fill({ color: 0xffffff, alpha: hurt * 0.4 });
-  }
-  const damage = 1 - wallHealth(w);
-  if (damage > 0.1 && crumble === 0) cracks(g, P, w, h, damage);
+  standCrags(
+    P,
+    layer,
+    [
+      ...Array.from({ length: n }, (_, i) => piece(0, i, 1.15, 1.05)),
+      ...Array.from({ length: n }, (_, i) => piece(1, i, 0.85, 0.95)),
+      piece(1.6, 0, 0.32, 0.6),
+      piece(1.6, n - 2, 0.26, 0.55),
+      piece(-0.6, 1, 0.3, 0.6),
+    ],
+    wear,
+  );
   if (w.phase === 'slide') {
     for (let i = 0; i < 3; i++)
       puff(
@@ -231,6 +205,7 @@ function drawWall(f: Graphics, P: Project, layer: StoneLayer, w: StoneWall, t: n
       );
   }
   if (crumble > 0) {
+    const g = layer({ x: w.x, y: w.y }, 0.02);
     for (let i = 0; i < 8; i++) {
       const a = i * 0.9 + w.x;
       const fall = crumble * crumble;
@@ -242,7 +217,6 @@ function drawWall(f: Graphics, P: Project, layer: StoneLayer, w: StoneWall, t: n
       g.circle(p.x, p.y, 0.09 + 0.03 * (i % 3)).fill({ color: i % 2 ? SIDE_A : SIDE_B });
     }
   }
-  void t;
 }
 
 function drawRock(f: Graphics, P: Project, layer: StoneLayer, r: StoneRock, t: number): void {
@@ -583,29 +557,35 @@ function drawLine(f: Graphics, P: Project, layer: StoneLayer, l: StoneLine, t: n
     const sink = clamp01((s.ageS - d.lingerS) / 0.4);
     const k = rise * (1 - sink);
     if (k < 0.04) continue;
-    const g = layer({ x: s.x, y: s.y });
     // It surges up and forward: starting low and behind, leaning further over as it rises.
     const surge = (1 - rise) * -0.9;
     const c = { x: s.x + dir.x * surge, y: s.y + dir.y * surge };
     const Pl: Project = (x, y, z = 0) => P(x + dir.x * z * lean * rise, y + dir.y * z * lean * rise, z);
     const scale = scaleOf(s.index);
-    crags(g, Pl, c, dir, d.wallM * 0.42, d.widthM * 0.42, k * scale * 1.5, 9, s.index + 1);
+    crags(layer, Pl, c, dir, d.wallM * 0.42, d.widthM * 0.42, k * scale * 1.5, 9, s.index + 1);
     // Rubble along the leading foot.
     for (let j = 0; j < 4; j++) {
       const u = (jitter(s.index * 3 + 1, j) - 0.5) * d.widthM * 1.1;
-      const o = P(c.x + dir.x * (d.wallM * 0.5 + 0.1) + px * u, c.y + dir.y * (d.wallM * 0.5 + 0.1) + py * u, 0);
+      const o = { x: c.x + dir.x * (d.wallM * 0.5 + 0.1) + px * u, y: c.y + dir.y * (d.wallM * 0.5 + 0.1) + py * u };
       const r = (0.07 + 0.08 * jitter(s.index * 3 + 2, j)) * k;
-      g.poly([o.x - r, o.y, o.x - r * 0.2, o.y - r * 1.1, o.x + r, o.y - r * 0.3, o.x + r * 0.6, o.y + r * 0.4]).fill({
+      f.poly([o.x - r, o.y, o.x - r * 0.2, o.y - r * 1.1, o.x + r, o.y - r * 0.3, o.x + r * 0.6, o.y + r * 0.4]).fill({
         color: j % 2 ? SIDE_A : SIDE_B,
       });
     }
   }
 }
 
+/** How a rock has suffered: a white flash as it is struck (0..1) and the extra cracks across it. */
+interface Wear {
+  readonly flash: number;
+  readonly cracks: number;
+}
+const SOUND: Wear = { flash: 0, cracks: 0 };
+
 /**
  * One crag thrust up out of the floor from `foot` to `tip`, `w` wide: a broken point with a sunlit side, a dark side and a stepped ridge between them.
  */
-function crag(g: Graphics, foot: Point, tip: Point, w: number, seed: number): void {
+function crag(g: Graphics, foot: Point, tip: Point, w: number, seed: number, wear: Wear = SOUND): void {
   const rnd = (i: number): number => jitter(seed, i + 900);
   const up = (k: number, across: number): Point => ({
     x: foot.x + (tip.x - foot.x) * k + across * w,
@@ -644,12 +624,62 @@ function crag(g: Graphics, foot: Point, tip: Point, w: number, seed: number): vo
     .lineTo(crack.x + w * 0.16, crack.y + w * 0.1)
     .lineTo(crack.x + w * 0.2, crack.y + w * 0.3)
     .stroke({ width: 0.02, color: OUTLINE, alpha: 0.6, join: 'round' });
+  // Worn down: more cracks run across it, and it whitens as it is struck.
+  for (let i = 0; i < wear.cracks; i++) {
+    const from = up(0.2 + 0.6 * rnd(20 + i), i % 2 ? 0.3 : -0.32);
+    const side = (i % 2 ? -1 : 1) * w;
+    g.moveTo(from.x, from.y)
+      .lineTo(from.x + side * 0.22, from.y + w * (0.1 + 0.16 * rnd(30 + i)))
+      .lineTo(from.x + side * 0.3, from.y + w * 0.42)
+      .stroke({ width: 0.03, color: OUTLINE, alpha: 0.85, join: 'round' });
+  }
+  if (wear.flash > 0) g.poly(flat(...left, ...right, low)).fill({ color: 0xffffff, alpha: wear.flash });
   g.poly(flat(...left, ...right, low)).stroke({ width: 0.03, color: OUTLINE, alpha: 0.9, join: 'round' });
+  // The earth it broke through is heaped against its foot, so it grows out of the floor.
+  const heap = Array.from({ length: 7 }, (_, i) => {
+    const u = i / 6 - 0.5;
+    return { x: foot.x + u * w * 1.24, y: foot.y - w * (0.04 + 0.13 * rnd(40 + i)) * (1 - Math.abs(u) * 1.5) };
+  });
+  g.poly(flat(...heap, { x: foot.x + w * 0.34, y: foot.y + w * 0.17 }, { x: foot.x - w * 0.3, y: foot.y + w * 0.15 }))
+    .fill({ color: EARTH })
+    .stroke({ width: 0.018, color: OUTLINE, alpha: 0.55, join: 'round' });
+  for (let i = 0; i < 2; i++) {
+    const [x, y, r] = [foot.x + (rnd(50 + i) - 0.5) * w, foot.y + w * 0.08, w * (0.05 + 0.05 * rnd(54 + i))];
+    g.poly([x - r, y, x - r * 0.2, y - r, x + r, y - r * 0.2, x + r * 0.4, y + r * 0.5]).fill(i ? SIDE_A : LIT);
+  }
 }
 
-/** Crags standing together over an oblong of floor, the tallest in its middle, drawn from the back to the front. */
+/** One rock of a group: where it stands on the floor, its tip on the screen, its width and its own shape. */
+interface Crag {
+  readonly x: number;
+  readonly y: number;
+  readonly tip: Point;
+  readonly wide: number;
+  readonly seed: number;
+}
+
+/** How deep a slice of a group shares one layer: thinner than a body, so a fighter is always sorted against the rock beside him. */
+const SLICE_M = 0.16;
+
+/**
+ * Rocks standing together, from the back to the front, each at the depth of its own foot (owner, 26/12/2026): a fighter beside a wall is in front of the rocks
+ * behind him and behind the ones in front of him, instead of the whole group being drawn before or after him.
+ */
+function standCrags(P: Project, layer: StoneLayer, rocks: readonly Crag[], wear?: Wear): void {
+  let g: Graphics | null = null;
+  let slice = 0;
+  for (const { r, foot } of rocks.map((r) => ({ r, foot: P(r.x, r.y, 0) })).sort((a, b) => a.foot.y - b.foot.y)) {
+    if (!g || foot.y - slice > SLICE_M) {
+      g = layer(r);
+      slice = foot.y;
+    }
+    crag(g, foot, r.tip, r.wide, r.seed, wear);
+  }
+}
+
+/** Crags standing together over an oblong of floor, the tallest in its middle. */
 function crags(
-  g: Graphics,
+  layer: StoneLayer,
   P: Project,
   c: Point,
   dir: Point,
@@ -659,146 +689,124 @@ function crags(
   n: number,
   seed: number,
 ): void {
-  Array.from({ length: n }, (_, i) => {
-    const out = Math.sqrt((i + 0.35) / n);
-    const a = i * 2.4 + seed;
-    const [u, v] = [Math.cos(a) * out, Math.sin(a) * out];
-    const x = c.x + dir.x * u * halfAlong - dir.y * v * halfAcross;
-    const y = c.y + dir.y * u * halfAlong + dir.x * v * halfAcross;
-    return { x, y, u, v, out, foot: P(x, y, 0), i };
-  })
-    .sort((p, q) => p.foot.y - q.foot.y)
-    .forEach(({ x, y, u, v, out, foot, i }) => {
+  standCrags(
+    P,
+    layer,
+    Array.from({ length: n }, (_, i): Crag => {
+      const out = Math.sqrt((i + 0.35) / n);
+      const a = i * 2.4 + seed;
+      const [u, v] = [Math.cos(a) * out, Math.sin(a) * out];
+      const x = c.x + dir.x * u * halfAlong - dir.y * v * halfAcross;
+      const y = c.y + dir.y * u * halfAlong + dir.x * v * halfAcross;
       const tall = h * (1.08 - 0.62 * out) * (0.85 + 0.3 * jitter(seed, i + 40));
       const lean = tall * 0.2;
-      const tip = P(x + (dir.x * u - dir.y * v) * lean, y + (dir.y * u + dir.x * v) * lean, tall);
-      crag(
-        g,
-        foot,
-        tip,
-        (0.5 + 0.22 * jitter(seed, i + 60)) * Math.min(1.5, 0.55 + h * 0.34) * (halfAcross / 0.9) ** 0.5,
-        seed * 7 + i,
-      );
-    });
+      return {
+        x,
+        y,
+        tip: P(x + (dir.x * u - dir.y * v) * lean, y + (dir.y * u + dir.x * v) * lean, tall),
+        wide: (0.5 + 0.22 * jitter(seed, i + 60)) * Math.min(1.5, 0.55 + h * 0.34) * (halfAcross / 0.9) ** 0.5,
+        seed: seed * 7 + i,
+      };
+    }),
+  );
 }
 
-/** An irregular chunk of rock (not a rounded box): a jittered polygon with a lit facet and a dark one, outlined. */
-function chunk(g: Graphics, cx: number, cy: number, w: number, h: number, seed: number, lit: number): void {
-  const n = 7;
-  const pts = Array.from({ length: n }, (_, i) => {
-    const a = (i / n) * Math.PI * 2 + 0.3;
-    const wob = 0.78 + 0.35 * jitter(seed, i + 500);
-    return { x: cx + Math.cos(a) * w * 0.5 * wob, y: cy + Math.sin(a) * h * 0.5 * wob };
-  });
-  const flat = pts.flatMap((q) => [q.x, q.y]);
-  // A front face set towards the light, its bevel lit above and dark below.
-  const face = pts.map((q) => ({ x: cx - w * 0.05 + (q.x - cx) * 0.62, y: cy - h * 0.07 + (q.y - cy) * 0.62 }));
-  g.poly(flat).fill({ color: SIDE_B });
-  for (let i = 0; i < n; i++) {
-    const [a, b, fa, fb] = [pts[i]!, pts[(i + 1) % n]!, face[i]!, face[(i + 1) % n]!];
-    const up = (cy - (a.y + b.y) / 2) / h - ((a.x + b.x) / 2 - cx) / w;
-    g.poly([a.x, a.y, b.x, b.y, fb.x, fb.y, fa.x, fa.y]).fill({ color: up > 0.22 ? TOP : up > -0.18 ? SIDE_A : DARK });
-  }
-  g.poly(face.flatMap((q) => [q.x, q.y])).fill({ color: lit });
-  g.poly(flat).stroke({ width: 0.035, color: OUTLINE, alpha: 0.9, join: 'round' });
-}
+/** How tall a seismic spike stands, metres. */
+const SPIKE_TALL_M = 3.5;
 
 /**
- * A stone fist on a whole arm of rock (owner, 15/12/2026: the fist must never be detached): the arm climbs out of broken ground as one continuous
- * column, so every part is joined to the next. A dark silhouette of the whole arm (shoulder mound, upper arm, a slight bend at the elbow, forearm, wrist)
- * is filled first, so there is never a gap between segments, then craggy stone is laid over it from the ground up with each piece overlapping the last,
- * ending in the fist: a heavy palm-stone with four knuckles along its top and a thumb folded in at its side.
- * `k` is how far it has risen (0..1); the fingers uncurl a little as it breaks the surface and close into the fist as it tops out.
+ * Seismic Spikes (owner, 26/12/2026): the ground splits from the middle out to each spot while it waits, then one tall rock after another shoots up there, past
+ * its full height and back, in a burst of dust and flying stone.
  */
-function fistShape(
-  f: Graphics,
-  g: Graphics,
-  P: Project,
-  x: number,
-  y: number,
-  h: number,
-  r: number,
-  facing: Point,
-  seed: number,
-  k: number,
-): void {
-  const dir = { x: facing.x, y: facing.y };
-  groundBreak(f, { x, y }, dir, r * 1.5, r * 1.3, clamp01(h / 1.2), seed);
-  // Where the arm runs: the centre line from the ground to the fist, bending forward at the elbow (a third of the way up).
-  const top = Math.max(0.2, h - r * 0.9);
-  const bend = (z: number): number => Math.sin(clamp01(z / Math.max(0.1, top)) * Math.PI) * r * 0.35;
-  const centre = (z: number): Point => {
-    const q = P(x + dir.x * bend(z), y + dir.y * bend(z), z);
-    return { x: q.x, y: q.y };
-  };
-  // The arm's width from the shoulder mound (broad) to the wrist (narrow).
-  const widthAt = (z: number): number => r * (1.55 - 0.7 * clamp01(z / Math.max(0.1, top)));
-  const steps = 9;
-  const left: number[] = [];
-  const right: number[] = [];
-  for (let i = 0; i <= steps; i++) {
-    const z = (top * i) / steps;
-    const c = centre(z);
-    const w = widthAt(z) * (1 + (jitter(seed, i + 60) - 0.5) * 0.22);
-    left.push(c.x - w * 0.5, c.y);
-    right.unshift(c.x + w * 0.5 * (1 + (jitter(seed, i + 80) - 0.5) * 0.2), c.y);
-  }
-  g.poly([...left, ...right]).fill({ color: SIDE_B });
-  g.poly([...left, ...right]).stroke({ width: 0.035, color: OUTLINE, alpha: 0.9, join: 'round' });
-  // Craggy stone over the column, bottom to top, each piece overlapping the one below it.
-  const pieces = 8;
-  for (let i = 0; i < pieces; i++) {
-    const z = (top * (i + 0.4)) / pieces;
-    const c = centre(z);
-    const w = widthAt(z) * (1.05 + 0.2 * jitter(seed, i + 100));
-    const side = (i % 2 ? 1 : -1) * w * 0.08;
-    chunk(g, c.x + side, c.y, w, (top / pieces) * 2.1, seed + 120 + i, i % 3 === 0 ? TOP : i % 3 === 1 ? LIT : SIDE_A);
-  }
-  // Rubble heaped round the shoulder where the arm leaves the ground.
-  for (let i = 0; i < 5; i++) {
-    const a = (i / 5) * Math.PI * 2 + 0.4;
-    const o = P(x + Math.cos(a) * r * 1.1, y + Math.sin(a) * r * 0.9, 0);
-    chunk(g, o.x, o.y - r * 0.12, r * (0.5 + 0.3 * jitter(seed, i + 140)), r * 0.45, seed + 150 + i, SIDE_A);
-  }
-  // The wrist, a broad rim of stone binding the forearm to the palm.
-  const wrist = centre(top);
-  chunk(g, wrist.x, wrist.y - r * 0.1, r * 1.35, r * 0.75, seed + 170, SIDE_A);
-  // The fist: a heavy palm-stone, its four knuckles along the top (uncurling as it rises) and the thumb folded across.
-  const fist = centre(top + r * 0.55);
-  chunk(g, fist.x, fist.y, r * 2.1, r * 1.5, seed + 180, TOP);
-  const curl = ease(k * 1.6);
-  for (let i = 0; i < 4; i++) {
-    const kx = fist.x - r * 0.78 + i * r * 0.52;
-    const lift = (1 - curl) * r * (0.45 + 0.12 * (i % 2));
-    chunk(g, kx, fist.y - r * 0.7 - lift, r * 0.62, r * 0.78, seed + 190 + i, i % 2 ? TOP : LIT);
-  }
-  chunk(g, fist.x - r * 1.05, fist.y - r * 0.05, r * 0.72, r * 0.75, seed + 210, LIT);
-}
-
-function drawFist(f: Graphics, P: Project, layer: StoneLayer, fist: StoneFist, t: number): void {
-  const d = fist.spec;
-  if (fist.phase === 'warn') {
-    warnRing(f, fist.x, fist.y, d.radiusM, clamp01(fist.phaseS / d.warnS), t);
-    return;
-  }
-  const full = 3.2;
-  const h = fist.phase === 'erupt' ? full * ease(fist.phaseS / 0.3) : full * (1 - clamp01(fist.phaseS / PILLAR_SINK_S));
-  const g = layer({ x: fist.x, y: fist.y });
-  puff(f, fist.x, fist.y, d.radiusM * (0.8 + 0.5 * clamp01(fist.phaseS / 0.4)), 0.6 * (1 - clamp01(fist.phaseS / 0.8)));
-  f.circle(fist.x, fist.y, d.radiusM * 1.05).stroke({ width: 0.05, color: OUTLINE, alpha: 0.5 });
-  if (h > 0.05)
-    fistShape(
-      f,
-      g,
-      P,
-      fist.x,
-      fist.y,
-      h,
-      d.radiusM * 0.55,
-      { x: 1, y: 0 },
-      seedOf(`${fist.x.toFixed(1)}${fist.y.toFixed(1)}`),
-      fist.phase === 'erupt' ? clamp01(fist.phaseS / 0.35) : 1,
-    );
+function drawSpikes(f: Graphics, P: Project, layer: StoneLayer, s: StoneSpikes, t: number): void {
+  const d = s.spec;
+  s.spikes.forEach((k, i) => {
+    const seed = seedOf(`${k.x.toFixed(1)}${k.y.toFixed(1)}${i}`);
+    const wait = clamp01(1 + k.ageS / d.warnS);
+    const gone = clamp01((k.ageS - PILLAR_STAND_S) / PILLAR_SINK_S);
+    const [ox, oy] = [k.x - s.x, k.y - s.y];
+    // The split in the floor, glowing as the rock pushes up under it.
+    const seam = Array.from({ length: 6 }, (_, j) => {
+      const u = (j / 5) * wait;
+      const wob = j === 0 ? 0 : (jitter(seed, j + 700) - 0.5) * 0.3;
+      return { x: s.x + ox * u - oy * wob, y: s.y + oy * u + ox * wob };
+    });
+    const glow = k.ageS < 0 ? 0.55 + 0.45 * Math.sin(t * 18 + i) : 1 - clamp01(k.ageS / 0.5);
+    for (const [width, color, alpha] of [
+      [0.16, OUTLINE, 0.7 * (1 - gone)],
+      [0.06, 0xffc061, glow * wait],
+    ] as const) {
+      f.moveTo(seam[0]!.x, seam[0]!.y);
+      for (const q of seam.slice(1)) f.lineTo(q.x, q.y);
+      f.stroke({ width, color, alpha, join: 'round', cap: 'round' });
+    }
+    if (k.ageS < 0) {
+      f.circle(k.x, k.y, d.radiusM).fill({ color: GOLD, alpha: 0.08 + 0.18 * wait });
+      f.circle(k.x, k.y, d.radiusM).stroke({ width: 0.05, color: 0xffd36a, alpha: 0.45 + 0.4 * glow });
+      groundBreak(f, k, { x: 1, y: 0 }, 0.2, 0.2, wait * 0.75, seed);
+      // Pebbles hop on the shaking ground.
+      const g = layer(k);
+      for (let j = 0; j < 5; j++) {
+        const a = jitter(seed, j + 720) * Math.PI * 2;
+        const p = P(
+          k.x + Math.cos(a) * 0.45,
+          k.y + Math.sin(a) * 0.45,
+          Math.abs(Math.sin(t * 13 + j * 2)) * 0.28 * wait,
+        );
+        g.circle(p.x, p.y, 0.035 + 0.02 * (j % 3)).fill(j % 2 ? SIDE_A : LIT);
+      }
+      return;
+    }
+    // Up in a tenth of a second, a little past its height, then settled.
+    const up = clamp01(k.ageS / 0.1);
+    const over = k.ageS < 0.1 ? up : 1 + 0.12 * Math.exp(-(k.ageS - 0.1) * 14) * Math.cos((k.ageS - 0.1) * 38);
+    const h = SPIKE_TALL_M * (0.92 + 0.16 * jitter(seed, 730)) * over * (1 - gone);
+    f.ellipse(k.x + 0.2, k.y - 0.15, 0.85, 0.6).fill({ color: 0x000000, alpha: 0.28 * (1 - gone) });
+    groundBreak(f, k, { x: 1, y: 0 }, 0.5, 0.5, 1 - gone, seed);
+    if (h > 0.05) {
+      const rock = (dx: number, dy: number, tall: number, wide: number, n: number): Crag => ({
+        x: k.x + dx,
+        y: k.y + dy,
+        tip: P(k.x + dx * 1.7 + ox * 0.12, k.y + dy * 1.7 + oy * 0.12, h * tall),
+        wide,
+        seed: seed + n,
+      });
+      standCrags(P, layer, [
+        rock(0, 0, 1, 0.88, 0),
+        rock(-0.26, 0.16, 0.4, 0.5, 1),
+        rock(0.26, -0.1, 0.5, 0.52, 2),
+        rock(0.16, 0.26, 0.22, 0.42, 3),
+      ]);
+    }
+    // The blast: dust rolling out along the floor and up the rock, and stones thrown clear.
+    const burst = clamp01(k.ageS / 0.6);
+    if (burst < 1) {
+      puff(f, k.x, k.y, d.radiusM * (0.8 + 1.1 * ease(burst)), 1 - burst);
+      const g = layer(k, 0.2);
+      for (let j = 0; j < 6; j++) {
+        const a = (j / 6) * Math.PI * 2 + seed;
+        const out = 0.35 + 0.75 * ease(burst);
+        const p = P(k.x + Math.cos(a) * out, k.y + Math.sin(a) * out, 0.2 + 0.7 * ease(burst) * jitter(seed, j + 740));
+        g.circle(p.x, p.y, 0.2 + 0.32 * burst).fill({ color: DUST, alpha: 0.42 * (1 - burst) });
+      }
+      for (let j = 0; j < 9; j++) {
+        const a = jitter(seed, j + 750) * Math.PI * 2;
+        const out = 0.3 + burst * (0.8 + 1.2 * jitter(seed, j + 760));
+        const rise = burst * (3.4 + 3 * jitter(seed, j + 770)) - burst * burst * 6.4;
+        const p = P(k.x + Math.cos(a) * out, k.y + Math.sin(a) * out, Math.max(0, rise));
+        const r = (0.06 + 0.09 * jitter(seed, j + 780)) * (1 - burst * 0.4);
+        const spin = a + burst * 9;
+        g.poly(
+          [0, 1.9, 3.3, 5].flatMap((q, n) => [
+            p.x + Math.cos(q + spin) * r * (n % 2 ? 0.8 : 1.2),
+            p.y + Math.sin(q + spin) * r * (n % 2 ? 1.1 : 0.8),
+          ]),
+        )
+          .fill({ color: [LIT, SIDE_A, SIDE_B][j % 3]! })
+          .stroke({ width: 0.015, color: OUTLINE, alpha: 0.8 });
+      }
+    }
+  });
 }
 
 /**
@@ -945,14 +953,13 @@ function drawPillar(f: Graphics, P: Project, layer: StoneLayer, p: StonePillar, 
   }
   const full = p.big ? 5 : 3;
   const h = p.phase === 'erupt' ? full * ease(p.phaseS / 0.2) : full * (1 - clamp01(p.phaseS / PILLAR_SINK_S));
-  const g = layer({ x: p.x, y: p.y });
   puff(f, p.x, p.y, p.radiusM * (1 + 0.6 * clamp01(p.phaseS / 0.5)), 0.7 * (1 - clamp01(p.phaseS / PILLAR_STAND_S)));
   if (h > 0.05) {
     // A spire of broken rock with shorter crags leaning out round its foot, rising out of upheaved, cracked ground.
     const seed = seedOf(`${p.x.toFixed(1)}${p.y.toFixed(1)}`);
     const jag = { x: Math.cos(seed), y: Math.sin(seed) };
     groundBreak(f, { x: p.x, y: p.y }, jag, p.radiusM * 0.9, p.radiusM * 0.9, clamp01(h / 2), seed);
-    crags(g, P, { x: p.x, y: p.y }, jag, p.radiusM * 0.75, p.radiusM * 0.75, h, p.big ? 9 : 7, seed);
+    crags(layer, P, { x: p.x, y: p.y }, jag, p.radiusM * 0.75, p.radiusM * 0.75, h, p.big ? 9 : 7, seed);
   }
 }
 
@@ -965,9 +972,9 @@ export function drawStone(
   t: number,
   layer: StoneLayer,
 ): void {
-  for (const w of world.walls) drawWall(f, P, layer, w, t);
+  for (const w of world.walls) drawWall(f, P, layer, w);
   for (const l of world.lines) drawLine(f, P, layer, l, t);
-  for (const fist of world.fists) drawFist(f, P, layer, fist, t);
+  for (const s of world.spikes) drawSpikes(f, P, layer, s, t);
   for (const h of world.hands) drawHands(f, P, layer, h, t);
   for (const q of world.quakes) {
     // The circle fills in over the first part of the quake, with dust rising along its edge (no crack lines inside it).

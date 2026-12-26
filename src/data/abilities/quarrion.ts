@@ -4,7 +4,7 @@ import { chargeFor } from '../../abilities/ultimate-charge';
 /**
  * Brock's kit (owner, 11/12/2026): a medium earthbender who fights with raised stone. Ground Wall stamps a stone wall up in front of him that he can
  * punch forward; Ground Cannons hang four boulders round him and fire them one by one; Ground Step walks a line of slabs at an enemy while he stands still;
- * Seismic Fist drives a stone fist up under a marked spot; Boulder Snare closes two stone hands round a marked spot; the ultimate, Tectonic Cataclysm, splits
+ * Seismic Spikes shoots three tall rocks up round a marked spot; Boulder Snare closes two stone hands round a marked spot; the ultimate, Tectonic Cataclysm, splits
  * the floor and raises pillars across a wide circle. Everything is data (the admin panel edits any number and the descriptions follow). Every attack
  * is aimed and shows a warning, so each can be dodged, and the wall and the snare can be broken. All numbers PROVISIONAL (OQ-05).
  */
@@ -109,7 +109,7 @@ const groundStep: AbilityDef = {
     tiltDeg: 40,
     liftS: 0.5,
     liftM: 2.2,
-    fallDamage: 20, // the landing hurts once more, the same as Seismic Fist's (owner, 17/12/2026)
+    fallDamage: 20, // the landing hurts once more, the same as Seismic Spikes' (owner, 17/12/2026)
     shoveMps: 9,
   },
   vfx: 'stone-step',
@@ -117,13 +117,13 @@ const groundStep: AbilityDef = {
   look: STONE_LOOK,
 };
 
-const seismicFist: AbilityDef = {
-  id: 'seismicFist',
-  name: 'Seismic Fist',
-  label: 'FIST',
+const seismicSpikes: AbilityDef = {
+  id: 'seismicSpikes',
+  name: 'Seismic Spikes',
+  label: 'SPIKES',
   description:
-    'Punches the ground and marks a spot up to {delivery.rangeM|metres} away with a warning ring. After {delivery.warnS|secs} a giant stone fist erupts there, hitting everyone in the ring for {payload.damage} damage and throwing them {delivery.liftM|metres} into the air. They take {delivery.fallDamage} more damage when they land.',
-  icon: 'seismic-fist',
+    'Slams both palms down and cracks the ground around a spot up to {delivery.rangeM|metres} away. After {delivery.warnS|secs} {delivery.count} tall rocks shoot up there one after another, each at its own place. An enemy caught by one takes {payload.damage} damage and is thrown {delivery.liftM|metres} into the air, then takes {delivery.fallDamage} more on landing. Each enemy is hit only once.',
+  icon: 'seismic-spikes',
   slot: 'a4',
   staminaCost: 35,
   cooldownS: 14,
@@ -133,9 +133,21 @@ const seismicFist: AbilityDef = {
   moveFactor: 0.2,
   interruptible: true,
   payload: { damage: 85, knockbackMps: 0, heavy: true, strength: 1800, impact: 'knuckle-heavy' },
-  delivery: { type: 'stoneFist', rangeM: 9, warnS: 0.9, radiusM: 1.3, liftS: 0.8, liftM: 3, fallDamage: 20 },
-  vfx: 'stone-fist',
-  sfx: { cast: 'stone-punch', release: 'stone-fist-erupt', impact: 'stone-fist-hit' },
+  delivery: {
+    type: 'stoneSpikes',
+    rangeM: 9,
+    warnS: 0.9,
+    count: 3,
+    gapS: 0.09,
+    // Together they cover the same ground as the single blow they came from.
+    spreadM: 0.9,
+    radiusM: 0.75,
+    liftS: 0.8,
+    liftM: 3,
+    fallDamage: 20,
+  },
+  vfx: 'stone-spikes',
+  sfx: { cast: 'stone-palms', release: 'stone-spikes-erupt', impact: 'stone-spikes-hit' },
   look: STONE_LOOK,
 };
 
@@ -209,7 +221,7 @@ export const QUARRION_KIT: AbilityKit = {
   a1: groundWall,
   a2: groundCannons,
   a3: groundStep,
-  a4: seismicFist,
+  a4: seismicSpikes,
   a5: boulderSnare,
   ult: tectonicCataclysm,
   charge: chargeFor('tectonicCataclysm'),

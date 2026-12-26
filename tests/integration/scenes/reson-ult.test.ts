@@ -9,7 +9,7 @@ import { initPhysics } from '../../../src/physics/physics-world';
 const STEP = 1 / 60;
 
 /** Reson in the real fight scene, the training dummy put `(dx, dy)` metres from him, and the ultimate pressed. */
-async function ult(dx: number, dy: number, hurt?: { atS: number; how: 'punched' | 'floored' | 'grabbed' | 'bound' }) {
+async function ult(dx: number, dy: number, flooredAtS?: number) {
   const intents = new PlayerIntents();
   const scene = new FightArenaScene(
     { ...TRAINING_YARD, playerStart: { x: 12, y: 13 }, dummyStart: { x: 18, y: 13 } },
@@ -36,20 +36,11 @@ async function ult(dx: number, dy: number, hurt?: { atS: number; how: 'punched' 
   me.caster!.fillMeter();
   const hp = foe.combatant.hp;
   intents.pressAbility('ult');
-  if (hurt) {
-    run(hurt.atS);
-    if (hurt.how === 'grabbed') scene.abilities!.hold(me.name, 2);
-    else if (hurt.how === 'bound') scene.abilities!.bind(me.name, 2);
-    else
-      me.combatant.receive({
-        baseDamage: 20,
-        attackerPower: 1,
-        heavy: hurt.how === 'floored',
-        fromFront: true,
-        critRoll: 1,
-      });
+  if (flooredAtS !== undefined) {
+    run(flooredAtS);
+    me.combatant.receive({ baseDamage: 20, attackerPower: 1, heavy: true, fromFront: true, critRoll: 1 });
     run(STEP);
-    expect(me.combatant.state).toBe('free');
+    expect(me.combatant.state).toBe('knockdown');
   }
   run(4);
   const lost = hp - foe.combatant.hp;
@@ -57,38 +48,23 @@ async function ult(dx: number, dy: number, hurt?: { atS: number; how: 'punched' 
   return lost;
 }
 
-describe("Reson's Shatterwave up close (owner, 26/12/2026: nothing happened with the opponent near him)", () => {
+describe("Reson's Shatterwave (owner, 26/12/2026: back to the version before it came from his mouth)", () => {
   beforeAll(async () => {
     await initPhysics();
   });
 
   it.each([
-    ['in front, touching', 0.6, 0],
-    ['beside him', 0, 0.8],
-    ['behind him', -0.8, 0],
-    ['on top of him', 0.1, 0],
-    ['mid range', 5, 0],
+    ['in front, touching', 0.6],
+    ['mid range', 5],
   ])(
-    'hits a foe %s',
-    async (_where, dx, dy) => {
-      expect(await ult(dx as number, dy as number)).toBeGreaterThan(100);
+    'all three waves reach a foe %s',
+    async (_where, dx) => {
+      expect(await ult(dx as number, 0)).toBeGreaterThan(300);
     },
     60_000,
   );
 
-  it.each([
-    ['punched', 0.3],
-    ['floored', 0.3],
-    ['grabbed', 0.3],
-    ['bound', 0.3],
-    ['punched', 1.2],
-    ['floored', 1.2],
-    ['grabbed', 1.2],
-  ] as const)(
-    'cannot be %s out of it, %f s in',
-    async (how, atS) => {
-      expect(await ult(0.8, 0, { atS, how })).toBeGreaterThan(300);
-    },
-    60_000,
-  );
+  it('no longer keeps him on his feet: a heavy blow floors him in the middle of it', async () => {
+    expect(await ult(3, 0, 0.3)).toBeGreaterThan(0);
+  }, 60_000);
 });

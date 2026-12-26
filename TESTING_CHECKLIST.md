@@ -1641,3 +1641,11 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [x] Dimensional Reflect: catches, holds, opens the second portal at 2 s, fires each shot back unchanged (`riftwalker.test.ts`); seen in a browser with shots, bullets, fire and water beams, from four directions
 - [x] 4 against 4: shots shared among enemies, an ally's shots not caught; online screen follows the server's list (`riftwalker.test.ts`)
 - [ ] Two real devices online; a real phone
+
+## TD-460 (26/12/2026)
+
+- [x] Riftwalker's portals: one look, drawn where they stand, the two Reflect portals apart at eight angles; seen in a browser
+- [x] Ground Wall at four angles with a fighter on each side: each rock in front or behind correctly; seen in a browser
+- [x] Seismic Spikes: three separate rocks, one blow per enemy, missed by leaving the ground; seen in a browser
+- [x] 32 draw at 667x375 and 805x360: controls stay on top, auto-play glides to the next battle
+- [ ] A real phone; two real devices online

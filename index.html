@@ -884,6 +884,8 @@
       .tournament[hidden] { display: none; }
       .tn-head { flex: none; display: flex; align-items: baseline; gap: 14px; justify-content: center; text-align: center; padding-right: 48px; }
       .tn-champion, .tn-actions { flex: none; }
+      /* The controls stay above the draw, which scrolls under them (owner, 26/12/2026). */
+      .tn-bar { flex: none; display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; padding-bottom: 4px; box-sizing: border-box; border-bottom: 1px solid rgba(232, 237, 245, 0.12); }
       .tn-title { margin: 0; font: 900 clamp(18px, calc(3.4 * var(--vw, 1vw)), 30px) system-ui, sans-serif; letter-spacing: 0.14em; color: #ffb347; text-shadow: 0 2px 0 #3a1a06, 0 0 18px rgba(255, 140, 40, 0.45); }
       .tn-stage { margin-top: 2px; font: 700 15px system-ui, sans-serif; letter-spacing: 0.08em; opacity: 0.85; text-transform: uppercase; }
       .tn-bracket { flex: none; display: flex; gap: 14px; align-items: stretch; max-width: 100%; overflow-x: auto; padding-bottom: 6px; }
@@ -1750,16 +1752,22 @@
       /* Phone-sized draw (owner, 09/12/2026: "for a group of 16 make the draw bigger ... not overly small"): the heading and the actions each
          take one slim row, so the bracket gets the rest of the height and is scaled up less often. */
       html.short .tournament { padding-top: 4px; padding-bottom: calc(4px + env(safe-area-inset-bottom)); gap: 4px; }
-      html.short .tn-head { gap: 10px; padding-right: 52px; }
+      html.short .tn-bar { flex-direction: row; gap: 12px; justify-content: space-between; padding-right: 52px; }
+      html.short .tn-head { flex: none; gap: 10px; padding-right: 0; }
       html.short .tn-title { font-size: 16px; letter-spacing: 0.12em; }
       html.short .tn-stage { font-size: 12px; }
-      html.short .tn-actions { flex-wrap: nowrap; gap: 8px; width: 100%; justify-content: center; }
+      html.short .tn-actions { flex: 0 1 auto; min-width: 0; flex-wrap: nowrap; gap: 8px; justify-content: flex-end; }
       html.short .tn-actions .tn-note { display: none; }
-      html.short .tn-actions .tn-latest { flex: 0 1 auto; max-width: 34vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; padding: 3px 10px; }
+      html.short .tn-actions .tn-latest { flex: 0 1 auto; min-width: 0; max-width: 34vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; padding: 3px 10px; }
       html.short .tn-actions :is(.tn-fight, .tn-skip-all, .tn-participants) { min-height: 34px; padding: 4px 16px; font-size: 13px; white-space: nowrap; }
       html.short .tn-actions .tn-autoplay { font-size: 12px; white-space: nowrap; }
       html.short .tn-actions .tn-autoplay .ui-switch { min-height: 34px; padding: 3px 10px; }
       .tn-compact .tn-entry { gap: 7px; padding: 3px 7px; font-size: 13px; }
+      .tn-slim .tn-entry { gap: 5px; padding: 3px 4px; font-size: 15px; letter-spacing: 0; }
+      .tn-slim .tn-face { width: 34px; height: 34px; }
+      .tn-slim .tn-round-name { font-size: 14px; }
+      .tn-slim .tn-watch-tag { font-size: 11px; }
+      @media (max-width: 760px) { html.short .tn-title { display: none; } html.short .tn-actions .tn-latest { max-width: 20vw; } }
       .tn-compact .tn-round-name { white-space: nowrap; }
       .tn-compact .tn-entry .tn-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .tn-compact .tn-face { width: 32px; height: 32px; }
@@ -2228,6 +2236,7 @@
       .tn-sym .tn-entry.loser::after { content: ''; position: absolute; left: 8px; width: 42px; top: 50%; border-top: 3px solid rgba(224, 88, 74, 0.9); transform: rotate(-35deg); }
       .tn-sym .tn-out { position: absolute; right: 6px; top: 6px; padding: 1px 5px; border-radius: 4px; background: #5a1f1f; border: 1px solid #c25a4a; color: #ffb4a8; font: 900 9px var(--ui-font); letter-spacing: 0.14em; }
       .tn-sym .tn-match.watchable { cursor: pointer; border-color: var(--ui-accent-orange); }
+      .tn-sym .tn-match.tn-next { border-color: #ffd36b; box-shadow: 0 0 0 2px rgba(255, 211, 107, 0.55), 0 0 22px rgba(255, 190, 90, 0.5); }
       .tn-sym .tn-match.watchable:hover, .tn-sym .tn-match.watchable:focus-visible { outline: none; box-shadow: 0 0 0 2px #ff8a3d, 0 0 20px rgba(255, 138, 61, 0.55); }
       .tn-sym .tn-watch-tag { position: absolute; left: 50%; bottom: -11px; transform: translateX(-50%); padding: 1px 8px; border-radius: 4px; white-space: nowrap; }
       /* The champion's place is 112 px tall and ends above the Grand Final heading (the slot sits 150 px over the final, the heading 26 px): the card lays out sideways inside it, so the winner never covers the Grand Final or the Top 4 headings (owner, 02/12/2026). */

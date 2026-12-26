@@ -4,6 +4,7 @@ Changes to fighter statistics, abilities, combat mechanics, status effects and f
 
 | Date | Change | Files | Why | Tests |
 |---|---|---|---|---|
+| 26/12/2026 | Brock: Seismic Fist becomes Seismic Spikes (three rocks, same damage, launch, cost and cooldown). Reson: Shatterwave back to its earlier version, he can be floored during it. Riftwalker: one portal look, the two Reflect portals never overlap (TD-460). | stone-world.ts, quarrion.ts, sound-world.ts, rift-world.ts | Owner's request | quarrion.test.ts, reson-ult.test.ts, riftwalker.test.ts |
 | 26/12/2026 | Riftwalker's Dimensional Reflect stores shots and beams for 2 s (3.2 s at most) and fires them back from a second portal at the enemies nearby, unchanged; he stands still while he holds it and a staggering blow ends it (TD-459). | riftwalker.ts, rift-world.ts, ability-world.ts, rift-mirror.ts | Owner's brief | riftwalker.test.ts |
 | 26/12/2026 | Necro's Undead Army lasts 20 s (was 10) and rises at least 2.2 m apart; the skeletons keep off one another as they walk (TD-458). | necro.ts, scene-summons.ts | Owner's request | necro.test.ts |
 | 26/12/2026 | New fighter Hexon: chain hook, grave chains, twin chain blades, hexes and a seal ultimate; all numbers provisional (TD-455). | wraithwitch.ts, twin-reapers.ts, witch-world.ts | Owner's brief | wraithwitch.test.ts |

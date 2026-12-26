@@ -3530,3 +3530,16 @@ Addition (owner, later on 25/12/2026): Mimic's old man has no muscles and no fac
 **Alternatives.** Sending the stored shots in the snapshot: more data for something each screen already has. Drawing the tunnel from many shapes: slower and flatter.
 
 **Trade-offs.** Thrown furniture and lobbed blasts are still not caught (they are not projectiles). Numbers are provisional; win rates were not measured.
+
+## TD-460: One portal look, the earlier Shatterwave, Brock's rocks and the 32 draw (26/12/2026) — ACCEPTED (protocol 142)
+
+**Context.** Owner: every Riftwalker portal in the style of the floor vortex, blue, never overlapping; Reson's ultimate back to its previous version ("bad and overpowered"); a small skull with a short jaw in the staff's claws, tilted so the jaw lines up with the shaft; Brock's rocks sorted properly; Seismic Fist becomes Seismic Spikes; the 32 draw easier to follow on a phone.
+
+**Decision.**
+- **Portals.** `drawPortal` (`rift-gateway.ts`) is the only portal drawing; the `gate` kind of TD-459 is gone. The second Reflect portal is a slightly deeper blue and takes the nearest spot where the two rims do not meet on the screen (`besideMirror`).
+- **Shatterwave.** Back to the version before TD-451 (supersedes it): gauntlets raised and slammed, no catch at close range, and he can be floored during it. Damage per wave never differed between the two (95, 95, 150) and is unchanged.
+- **Rocks.** `standCrags` gives each rock the depth of its own foot, in slices of 0.16 m, instead of one depth for a whole wall, slab or pillar. Each has a heap of earth at its foot; the wall's shadow lies along the wall.
+- **Seismic Spikes** (`stoneSpikes`, id `seismicSpikes`): three rocks 0.09 s apart, each 0.9 m from the aimed spot with 0.75 m reach. Together they cover about the ground the fist's 1.3 m circle did. Damage, launch, stamina, warning and cooldown are unchanged; an enemy is struck once per cast.
+- **Draw.** Heading and controls share one bar above the draw. The draw's place is kept for the tab, because the page loads afresh after each battle, and it glides (0.9 s) to the next battle; a touch or the wheel stops the glide. On phones the boxes are narrower, so everything is shown larger.
+
+**Trade-offs.** More layers for Brock's rocks (pooled). A saved ability arrangement of Brock's that named the old id falls back to his standard four. Win rates were not measured.

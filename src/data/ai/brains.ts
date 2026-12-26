@@ -764,11 +764,11 @@ export const BRAIN_DESIGNS: Readonly<Record<string, BrainDesign>> = {
       ['a1', 'a3'],
     ],
   },
-  // Brock: a medium earthbender who controls the ground. He walls the enemy off, snipes with cannon rocks, stamps a line of slabs at range, marks the floor with
-  // the fist, snares whoever stands still and quakes the arena when hurt.
+  // Brock: a medium earthbender who controls the ground. He walls the enemy off, snipes with cannon rocks, stamps a line of slabs at range, cracks the floor for
+  // the spikes, snares whoever stands still and quakes the arena when hurt.
   'quarrion-ai': {
     style:
-      'Ground controller: raises a wall to cover, fires cannon rocks and a slab line from range, drops the seismic fist on where the enemy is going, snares and quakes when hurt.',
+      'Ground controller: raises a wall to cover, fires cannon rocks and a slab line from range, raises the seismic spikes under where the enemy is going, snares and quakes when hurt.',
     preferredRangeM: [3.5, 7],
     movement: 'direct',
     meleeBias: 0.4,

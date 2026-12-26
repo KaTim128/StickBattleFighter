@@ -5,15 +5,15 @@ import type {
   GroundStepDelivery,
   GroundWallDelivery,
   RockCannonsDelivery,
-  StoneFistDelivery,
   StoneHandsDelivery,
+  StoneSpikesDelivery,
 } from './ability-def';
 import type { AbilityHost, AbilityTarget } from './ability-world';
 
 type Vec2 = { x: number; y: number };
 
 /**
- * Brock's stone (owner, 11/12/2026): the Ground Wall, the Ground Cannons, the Ground Step line, the Seismic Fist, the Boulder Snare and the Tectonic
+ * Brock's stone (owner, 11/12/2026): the Ground Wall, the Ground Cannons, the Ground Step line, the Seismic Spikes, the Boulder Snare and the Tectonic
  * Cataclysm. Simulated here and drawn from this state by `src/vfx/stone-vfx.ts`; every hit goes through `AbilityHost.hitFighter`, so stone obeys the
  * shared combat rules. The wall is also a real solid in the physics world (`AbilityHost.solid`), so bodies cannot walk through it.
  */
@@ -28,7 +28,7 @@ const SNARE_PULL_MPS = 12;
 /** How fast loose furniture slides out of a Ground Snare's circle while the ground erupts. */
 const SNARE_SWEEP_MPS = 2.6;
 export const ROCK_BURST_S = 0.35;
-/** How long a pillar or fist stays up before it sinks again. */
+/** How long a pillar or spike stays up before it sinks again. */
 export const PILLAR_STAND_S = 0.7;
 export const PILLAR_SINK_S = 0.4;
 /** A standing pillar's solid is this share of its radius across (a square inside the round rock, so a body never snags on a corner it cannot see). */
@@ -122,15 +122,23 @@ export interface StoneLine {
   readonly struck: Set<string>;
 }
 
-export interface StoneFist {
-  readonly casterId: string;
-  readonly def: AbilityDef;
-  readonly spec: StoneFistDelivery;
+export interface StoneSpike {
   readonly x: number;
   readonly y: number;
+  /** Seconds since it broke the ground; negative while it is still to come. */
   ageS: number;
-  phase: 'warn' | 'erupt' | 'sink';
-  phaseS: number;
+}
+
+export interface StoneSpikes {
+  readonly casterId: string;
+  readonly def: AbilityDef;
+  readonly spec: StoneSpikesDelivery;
+  readonly x: number;
+  readonly y: number;
+  readonly spikes: StoneSpike[];
+  ageS: number;
+  /** Opponents one of them has thrown: each takes the blow once. */
+  readonly struck: Set<string>;
 }
 
 export interface StoneHands {
@@ -247,7 +255,7 @@ export class StoneWorld {
   readonly walls: StoneWall[] = [];
   readonly rocks: StoneRock[] = [];
   readonly lines: StoneLine[] = [];
-  readonly fists: StoneFist[] = [];
+  readonly spikes: StoneSpikes[] = [];
   readonly hands: StoneHands[] = [];
   readonly quakes: Cataclysm[] = [];
   private seq = 0;
@@ -292,7 +300,8 @@ export class StoneWorld {
     for (const r of this.rocks)
       if (r.casterId === casterId && r.phase !== 'burst' && r.phase !== 'sink') ids.add(r.def.id);
     for (const l of this.lines) if (l.casterId === casterId && !this.lineDone(l)) ids.add(l.def.id);
-    for (const f of this.fists) if (f.casterId === casterId && f.phase !== 'sink') ids.add(f.def.id);
+    for (const f of this.spikes)
+      if (f.casterId === casterId && f.spikes.some((k) => k.ageS < PILLAR_STAND_S)) ids.add(f.def.id);
     for (const h of this.hands) if (h.casterId === casterId && h.phase !== 'break') ids.add(h.def.id);
     for (const q of this.quakes) if (q.casterId === casterId) ids.add(q.def.id);
     return ids.size ? [...ids] : [];
@@ -414,9 +423,20 @@ export class StoneWorld {
         });
         return true;
       }
-      case 'stoneFist': {
+      case 'stoneSpikes': {
         const spot = this.spotWithin(at, aim, d.rangeM);
-        this.fists.push({ casterId, def, spec: d, x: spot.x, y: spot.y, ageS: 0, phase: 'warn', phaseS: 0 });
+        // Spread evenly round the spot, the first one beyond it; one that would rise outside the arena comes up nearer the middle.
+        const turn = Math.atan2(dir.y, dir.x);
+        const spikes = Array.from({ length: Math.max(1, Math.round(d.count)) }, (_, i): StoneSpike => {
+          const a = turn + (i / d.count) * Math.PI * 2;
+          const from = (k: number): Vec2 => ({
+            x: spot.x + Math.cos(a) * d.spreadM * k,
+            y: spot.y + Math.sin(a) * d.spreadM * k,
+          });
+          const k = [1, 0.5].find((share) => host.standable?.(from(share), false) ?? true) ?? 0;
+          return { ...from(k), ageS: -d.warnS - i * d.gapS };
+        });
+        this.spikes.push({ casterId, def, spec: d, x: spot.x, y: spot.y, spikes, ageS: 0, struck: new Set() });
         host.emit({
           kind: 'telegraph',
           ability: def.id,
@@ -425,7 +445,7 @@ export class StoneWorld {
           sfx: def.sfx.cast,
           x: spot.x,
           y: spot.y,
-          radiusM: d.radiusM,
+          radiusM: d.spreadM + d.radiusM,
         });
         return true;
       }
@@ -908,34 +928,32 @@ export class StoneWorld {
 
   // ------------------------------------------------------------------ fist
 
-  private stepFist(f: StoneFist, dtS: number, host: AbilityHost): boolean {
-    const d = f.spec;
-    f.ageS += dtS;
-    f.phaseS += dtS;
-    if (f.phase === 'warn' && f.phaseS >= d.warnS) {
-      f.phase = 'erupt';
-      f.phaseS = 0;
+  private stepSpikes(s: StoneSpikes, dtS: number, host: AbilityHost): boolean {
+    const d = s.spec;
+    s.ageS += dtS;
+    for (const k of s.spikes) {
+      const waiting = k.ageS < 0;
+      k.ageS += dtS;
+      if (!waiting || k.ageS < 0) continue;
       host.emit({
         kind: 'impact',
-        ability: f.def.id,
-        look: f.def.look,
-        vfx: f.def.vfx,
-        sfx: f.def.sfx.release,
-        x: f.x,
-        y: f.y,
+        ability: s.def.id,
+        look: s.def.look,
+        vfx: s.def.vfx,
+        sfx: s.def.sfx.release,
+        x: k.x,
+        y: k.y,
         radiusM: d.radiusM,
       });
-      for (const t of this.enemies(f.casterId, host)) {
-        if (Math.hypot(t.x - f.x, t.y - f.y) > d.radiusM + t.radiusM * 0.5) continue;
-        const dir = norm({ x: t.x - f.x, y: t.y - f.y });
-        if (!this.strike(host, f.casterId, f.def, t, f.def.payload, dir)) continue;
-        this.lift(f.casterId, f.def, dir, t, { liftS: d.liftS, liftM: d.liftM, fallDamage: d.fallDamage }, host);
+      for (const t of this.enemies(s.casterId, host)) {
+        if (s.struck.has(t.id) || Math.hypot(t.x - k.x, t.y - k.y) > d.radiusM + t.radiusM * 0.5) continue;
+        s.struck.add(t.id);
+        const dir = norm({ x: t.x - k.x, y: t.y - k.y });
+        if (!this.strike(host, s.casterId, s.def, t, s.def.payload, dir)) continue;
+        this.lift(s.casterId, s.def, dir, t, { liftS: d.liftS, liftM: d.liftM, fallDamage: d.fallDamage }, host);
       }
-    } else if (f.phase === 'erupt' && f.phaseS >= PILLAR_STAND_S) {
-      f.phase = 'sink';
-      f.phaseS = 0;
     }
-    return f.phase === 'sink' && f.phaseS >= PILLAR_SINK_S;
+    return s.spikes.every((k) => k.ageS >= PILLAR_STAND_S + PILLAR_SINK_S);
   }
 
   // ------------------------------------------------------------------ hands
@@ -1207,8 +1225,8 @@ export class StoneWorld {
       if (this.stepRock(this.rocks[i]!, dtS, host)) this.rocks.splice(i, 1);
     for (let i = this.lines.length - 1; i >= 0; i--)
       if (this.stepLine(this.lines[i]!, dtS, host)) this.lines.splice(i, 1);
-    for (let i = this.fists.length - 1; i >= 0; i--)
-      if (this.stepFist(this.fists[i]!, dtS, host)) this.fists.splice(i, 1);
+    for (let i = this.spikes.length - 1; i >= 0; i--)
+      if (this.stepSpikes(this.spikes[i]!, dtS, host)) this.spikes.splice(i, 1);
     for (let i = this.hands.length - 1; i >= 0; i--)
       if (this.stepHands(this.hands[i]!, dtS, host)) this.hands.splice(i, 1);
     for (let i = this.quakes.length - 1; i >= 0; i--)
@@ -1248,7 +1266,7 @@ export class StoneWorld {
         this.dropLine(this.lines[i]!, host);
         this.lines.splice(i, 1);
       }
-    for (let i = this.fists.length - 1; i >= 0; i--) if (this.fists[i]!.casterId === casterId) this.fists.splice(i, 1);
+    for (let i = this.spikes.length - 1; i >= 0; i--) if (this.spikes[i]!.casterId === casterId) this.spikes.splice(i, 1);
     for (let i = this.hands.length - 1; i >= 0; i--) {
       const h = this.hands[i]!;
       if (h.casterId !== casterId) continue;

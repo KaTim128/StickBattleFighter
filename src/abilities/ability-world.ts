@@ -239,8 +239,6 @@ export interface AbilityHost {
   reflectDamage?(targetId: string, amount: number): void;
   /** Is the target's guard up and turned toward the caster? A thrown chain is turned aside by it. Optional. */
   guarding?(casterId: string, targetId: string): boolean;
-  /** Nothing may seize this fighter right now (an unstoppable ability). Optional. */
-  unmovable?(targetId: string): boolean;
   /** Water Vortex: is this fighter ringed by a vortex that turns shots and beams aside? Optional. */
   shotWarded?(targetId: string): boolean;
   legTrapState?(targetId: string): { heightM: number; trappedS: number };
@@ -2274,7 +2272,7 @@ export class AbilityWorld {
       case 'groundWall':
       case 'rockCannons':
       case 'groundStep':
-      case 'stoneFist':
+      case 'stoneSpikes':
       case 'stoneHands':
       case 'cataclysm':
         this.stone.release(casterId, def, aim, host);

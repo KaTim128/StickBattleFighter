@@ -118,3 +118,7 @@ Both Word documents are kept in `docs/references/` (`Stickman_Arena_Additional_R
 ## 26/12/2026: TD-453 (animal animations, held objects, select routines)
 
 Status: gameplay-verified in the browser for the gorilla, panther and select routines; the lift limit and drop rules are covered by tests. Next: deploy, then the owner's play test.
+
+## 26/12/2026: TD-460 (portals, Shatterwave, staff skull, Brock, 32 draw)
+
+Status: gameplay-verified in the browser for the portals, the staff skull, the Ground Wall and Seismic Spikes; the restored Shatterwave and the draw's glide are covered by tests. Next: the owner's play test on a phone.

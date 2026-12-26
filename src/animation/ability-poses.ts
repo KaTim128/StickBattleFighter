@@ -446,23 +446,23 @@ const SHAPES: Record<string, CastShape> = {
     },
     settle: 0.2,
   },
-  // Seismic Fist: the rear fist raised high over the head, then driven straight down into the floor.
-  seismicFist: {
+  // Seismic Spikes: both open hands raised in front of him, then slammed flat to the floor from a deep crouch.
+  seismicSpikes: {
     windup: {
-      lean: deg(14),
-      head: deg(-18),
-      armBack: limb(176, 24),
-      armFront: limb(60, 110),
-      legFront: limb(30, -48),
-      legBack: limb(-30, -58),
+      lean: deg(12),
+      head: deg(-14),
+      armFront: limb(142, 42),
+      armBack: limb(128, 50),
+      legFront: limb(48, -92),
+      legBack: limb(-14, -40),
     },
     release: {
-      lean: deg(-58),
-      head: deg(36),
-      armBack: limb(30, 6),
-      armFront: limb(46, 100),
-      legFront: limb(46, -96),
-      legBack: limb(-26, -72),
+      lean: deg(-50),
+      head: deg(34),
+      armFront: limb(52, 4),
+      armBack: limb(24, 10),
+      legFront: limb(70, -122),
+      legBack: limb(-34, -84),
     },
     settle: 0.5,
   },
@@ -1839,27 +1839,26 @@ const SHAPES: Record<string, CastShape> = {
     },
     settle: 0.35,
   },
-  // Shatterwave: a huge breath, chest back and arms drawn wide, then the whole body thrown forward behind the roar with the head out and arms flung back.
+  // Shatterwave: both gauntlets raised overhead and brought together, shuddering, then slammed apart and down.
   shatterwave: {
     windup: {
-      lean: deg(-18),
-      head: deg(-28),
-      armFront: limb(64, 40),
-      armBack: limb(-64, 30),
+      lean: deg(2),
+      head: deg(-8),
+      armFront: limb(158, 50),
+      armBack: limb(152, 54),
       legFront: limb(24, -36),
       legBack: limb(-30, -32),
     },
     tremble: deg(3),
     release: {
-      lean: deg(22),
-      head: deg(8),
-      armFront: limb(-42, 34),
-      armBack: limb(-66, 24),
-      legFront: limb(40, -44),
-      legBack: limb(-36, -18),
+      lean: deg(-24),
+      head: deg(-2),
+      armFront: limb(40, 4),
+      armBack: limb(-30, 6),
+      legFront: limb(36, -36),
+      legBack: limb(-32, -20),
     },
-    // Held while the three fronts pour out of him.
-    settle: 1.4,
+    settle: 0.55,
   },
 
   // ---- Chronos (master plan section 4): precise, with the dial arm doing the work.

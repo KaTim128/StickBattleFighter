@@ -153,8 +153,6 @@ const dimensionalReflect: AbilityDef = {
     widthM: 2,
     aheadM: 1.8,
     clearM: 0.6,
-    sideM: 1.35,
-    onM: 1,
     pullM: 2,
     gapS: 0.16,
     seekM: 14,

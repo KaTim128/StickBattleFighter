@@ -46,7 +46,7 @@ Owner brief "10. Mandatory Visual Audit and Phase-by-Phase Implementation". Sect
 | Titan | Ground Smash, Titan's Charge | Crushing Strike, Grapple Slam, Bastion Anchor | |
 | Goliath | Overhand Smash | Hit Me If You Dare, Unshakable Stance, Wrecking Fist | Unbreakable Instinct (pose only until hit †) |
 | Gutrot | Ripper Pouncer, Flesh Explosion | Vigorous Infection, Half Dead † | Vomit Spill (a small puff) |
-| Brock | Ground Wall, Ground Cannons, Ground Step, Boulder Snare, Seismic Fist | | |
+| Brock | Ground Wall, Ground Cannons, Ground Step, Boulder Snare, Seismic Spikes | | |
 | Stacey | Heartbreaker, Showstopper, Jealous Rage | Sweet Kiss †, Flying Handbag † | |
 | Dr. Pulse | | Dead Arm, Needle Fan, Adrenaline Point | Nerve Pin, Nerve Lock (text only, no visible strike) |
 | Kahrok | Hunter's Net, Whirling Club, Tribal Spear Warriors | Sharp Boomerang †, Spear Throw † | |

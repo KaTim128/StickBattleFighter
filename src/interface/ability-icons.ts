@@ -1477,10 +1477,10 @@ export const ABILITY_ICONS: Readonly<Record<string, string>> = {
     rays(24, 24, 14, '#fff0c8', 0.16),
     `<g filter="url(#ds)"><path d="M3 38 L10 32 H18 L14 38 Z" fill="#9a8f7e" stroke="#1d1a16" stroke-width="1.6"/><path d="M15 32 L22 26 H30 L26 32 Z" fill="#9a8f7e" stroke="#1d1a16" stroke-width="1.6"/><path d="M27 26 L34 20 H42 L38 26 Z" fill="#9a8f7e" stroke="#1d1a16" stroke-width="1.6"/></g><path d="M8 40 L44 14" stroke="#f3d79a" stroke-width="1.6" stroke-dasharray="2 3" opacity=".7"/><path d="M5 20 L10 12 M12 22 L16 14" stroke="#e6d9bd" stroke-width="2" stroke-linecap="round" opacity=".7"/>`,
   ),
-  'seismic-fist': icon(
+  'seismic-spikes': icon(
     'earth',
     rays(24, 24, 14, '#fff0c8', 0.16),
-    `<ellipse cx="24" cy="41" rx="17" ry="4.5" fill="#1d1a16" opacity=".6"/><path d="M8 40 L16 34 M40 40 L32 34 M14 44 L20 38" stroke="#1d1a16" stroke-width="1.6" stroke-linecap="round"/>${fist(24, 24, 1.5, '#9a8f7e', '#1d1a16')}<path d="M14 12 L10 6 M34 12 L38 6 M24 8 V2" stroke="#f3d79a" stroke-width="2" stroke-linecap="round"/>`,
+    `<ellipse cx="24" cy="41" rx="19" ry="5" fill="#1d1a16" opacity=".6"/><path d="M4 38 L10 41 L7 45 M44 38 L38 41 L42 45 M20 45 L24 42 L29 46" stroke="#f3d79a" stroke-width="1.6" fill="none" stroke-linecap="round"/><g filter="url(#ds)"><path d="M18 37 L19.2 18.3 L23.4 3 L28.2 16.6 L30 37 Z" fill="#9a8f7e" stroke="#1d1a16" stroke-width="1.6" stroke-linejoin="round"/><path d="M19.5 18.6 L23.4 4.5 L23.7 21.7 Z" fill="#d8c69e"/><path d="M6.5 41 L7.6 25.6 L11.4 13 L15.8 24.2 L17.5 41 Z" fill="#9a8f7e" stroke="#1d1a16" stroke-width="1.6" stroke-linejoin="round"/><path d="M7.9 25.9 L11.4 14.5 L11.7 28.4 Z" fill="#d8c69e"/><path d="M30.5 42 L31.6 25.0 L35.5 11 L39.9 23.4 L41.5 42 Z" fill="#9a8f7e" stroke="#1d1a16" stroke-width="1.6" stroke-linejoin="round"/><path d="M31.9 25.3 L35.5 12.5 L35.7 28.1 Z" fill="#d8c69e"/></g>`,
   ),
   'boulder-snare': icon(
     'earth',

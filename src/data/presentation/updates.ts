@@ -15,6 +15,19 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-26-seismic-spikes',
+    date: '26/12/2026',
+    title: 'Seismic Spikes, new portals and a better tournament draw',
+    items: [
+      "Brock's Seismic Fist is now Seismic Spikes: the ground cracks, then three tall rocks shoot up one after another round his target.",
+      "The rocks of Brock's walls, ridges and pillars grow out of broken earth, and each one stands properly in front of or behind the fighters.",
+      "All of Riftwalker's portals share one look: a dark blue whirlpool with a jagged, bright blue rim. The two portals of Dimensional Reflect never overlap.",
+      "Reson's Shatterwave is back to its earlier version: he slams his gauntlets down, and he can be knocked over while he does it.",
+      "The skull on Necro's staff is smaller, has a short jaw and sits between the claws at the tip.",
+      'In the tournament the buttons stay at the top while the draw scrolls under them, and the draw glides to the next battle by itself.',
+    ],
+  },
+  {
     id: '2026-12-26-dimensional-reflect',
     date: '26/12/2026',
     title: "Riftwalker's Dimensional Reflect, rebuilt",

@@ -259,17 +259,17 @@ export class WitchWorld {
     if (c.kind === 'eclipse' && !SETTLING.has(c.phase)) host.drive(c.casterId, null, 0);
     // Marks and a seal still counting down hold nobody.
     if (c.phase === 'burrow' || c.phase === 'grow' || c.phase === 'warn' || SETTLING.has(c.phase)) return;
-    if (c.kind === 'hook' && !this.holds(host, c)) return;
+    if (c.kind === 'hook' && !this.holds(c)) return;
     for (const id of c.ids) {
       host.drive(id, null, 0);
       host.unhold?.(id);
     }
   }
 
-  /** Does the chain keep the hooked enemy helpless? Not the hex he follows himself, and not a body nothing can hold. */
-  private holds(host: AbilityHost, c: WitchCast): boolean {
+  /** Does the chain keep the hooked enemy helpless? Not the hex he follows himself. */
+  private holds(c: WitchCast): boolean {
     const d = c.def.delivery;
-    return d.type === 'chainHook' && d.pulls === 'lighter' && host.unmovable?.(c.ids[0]!) !== true;
+    return d.type === 'chainHook' && d.pulls === 'lighter';
   }
 
   private stepHook(c: WitchCast, d: ChainHookDelivery, dtS: number, host: AbilityHost): boolean {
@@ -296,7 +296,7 @@ export class WitchWorld {
         }
         c.ids = [f.id];
         const mine = this.fighter(host, c.casterId)?.massKg ?? 0;
-        c.zip = d.pulls === 'self' || host.unmovable?.(f.id) === true || (f.massKg ?? 0) > mine;
+        c.zip = d.pulls === 'self' || (f.massKg ?? 0) > mine;
         this.fx(host, c.def, f, 'impact', 'hex-mark', c.def.sfx.impact, 0.8);
         this.next(c, 'reel', REEL_MAX_S);
         return false;
@@ -322,17 +322,17 @@ export class WitchWorld {
       const v = arrived ? 0 : Math.min(d.reelMps, (gap - d.meetM) / dtS);
       const leftS = REEL_MAX_S - c.t + d.windS;
       const pull = c.zip ? 0 : -v;
-      if (this.holds(host, c)) this.grip(host, foe, leftS, { x: toFoe.x * pull, y: toFoe.y * pull }, 0);
+      if (this.holds(c)) this.grip(host, foe, leftS, { x: toFoe.x * pull, y: toFoe.y * pull }, 0);
       if (c.zip)
         host.drive(c.casterId, { x: toFoe.x * v, y: toFoe.y * v }, arrived ? 0.5 : 0.35 + 0.45 * Math.min(1, gap / 4));
       if (arrived) this.next(c, 'wind', d.windS);
       return false;
     }
-    if (this.holds(host, c)) this.grip(host, foe, d.windS, { x: 0, y: 0 }, 0);
+    if (this.holds(c)) this.grip(host, foe, d.windS, { x: 0, y: 0 }, 0);
     if (c.zip) host.drive(c.casterId, { x: 0, y: 0 }, 0.5 * (1 - c.t / Math.max(0.01, c.dur)));
     if (c.t < c.dur) return false;
     host.drive(c.casterId, null, 0);
-    if (this.holds(host, c)) {
+    if (this.holds(c)) {
       host.drive(foe.id, null, 0);
       host.unhold?.(foe.id);
     }
@@ -357,7 +357,7 @@ export class WitchWorld {
       if (c.t < c.dur) return false;
       c.ids = [];
       for (const f of host.fighters()) {
-        if (!f.hittable || this.friendly(f, c.casterId, host) || host.unmovable?.(f.id)) continue;
+        if (!f.hittable || this.friendly(f, c.casterId, host)) continue;
         if (f.dodging || (f.feetM ?? 0) > d.jumpOverM) continue;
         if (Math.hypot(f.x - c.x, f.y - c.y) > d.radiusM + f.radiusM) continue;
         const out = unit(f.x - c.x, f.y - c.y);
@@ -387,11 +387,7 @@ export class WitchWorld {
       host
         .fighters()
         .filter(
-          (f) =>
-            f.hittable &&
-            !this.friendly(f, c.casterId, host) &&
-            !host.unmovable?.(f.id) &&
-            Math.hypot(f.x - c.x, f.y - c.y) <= d.radiusM,
+          (f) => f.hittable && !this.friendly(f, c.casterId, host) && Math.hypot(f.x - c.x, f.y - c.y) <= d.radiusM,
         )
         .map((f) => f.id);
     if (c.phase === 'grow' || c.phase === 'warn') {

@@ -256,10 +256,13 @@ export const ABILITY_SPECIFIC: Readonly<Record<string, Readonly<Record<string, S
     'delivery.fallDamage': s('Damage on landing', 0, 300, 1),
     'delivery.shoveMps': s('Shove along the ridge (m/s)', 0, 25, 0.5),
   },
-  seismicFist: {
+  seismicSpikes: {
     'delivery.rangeM': s('Aim range (m)', 2, 30, 0.5),
     'delivery.warnS': s('Warning before it erupts (s)', 0.2, 5, 0.05),
-    'delivery.radiusM': s('Fist radius (m)', 0.3, 6, 0.1),
+    'delivery.count': s('Rocks', 1, 8, 1),
+    'delivery.gapS': s('Seconds between rocks', 0, 1, 0.01),
+    'delivery.spreadM': s('Each rock this far from the middle (m)', 0, 5, 0.05),
+    'delivery.radiusM': s('Reach of each rock (m)', 0.3, 4, 0.05),
     'delivery.liftS': s('Time in the air (s)', 0.2, 3, 0.05),
     'delivery.liftM': s('Launch height (m)', 0.5, 10, 0.1),
     'delivery.fallDamage': s('Damage on landing', 0, 300, 1),

@@ -314,7 +314,7 @@ export const MOVE_RECIPES: Readonly<Record<string, readonly Layer[]>> = {
     noise('lowpass', 300, 120, 0.8, 0.5, 1, 0, { attack: 0.15, flutter: 11 }),
     tone('sine', 55, 40, 0.8, 0.5, 0, 0.2),
   ],
-  'stone-punch': [
+  'stone-palms': [
     tone('triangle', 200, 80, 0.2, 0.5),
     noise('bandpass', 900, 300, 0.18, 0.5, 1.4, 0, { attack: 0.005 }),
   ],
@@ -349,12 +349,12 @@ export const MOVE_RECIPES: Readonly<Record<string, readonly Layer[]>> = {
     noise('bandpass', 1000, 380, 0.2, 0.55, 2, 0, { attack: 0.004 }),
     tone('triangle', 130, 60, 0.2, 0.4, 0, 0.5),
   ],
-  'stone-fist-erupt': [
+  'stone-spikes-erupt': [
     noise('lowpass', 700, 120, 0.6, 0.7, 1.3, 0, { attack: 0.02 }),
     tone('sine', 70, 30, 0.6, 0.8),
     noise('bandpass', 2600, 800, 0.3, 0.3, 1.8, 0.1),
   ],
-  'stone-fist-hit': [
+  'stone-spikes-hit': [
     noise('bandpass', 600, 180, 0.4, 0.75, 1.5, 0, { attack: 0.003 }),
     tone('sine', 60, 28, 0.5, 0.85),
     tone('sawtooth', 160, 70, 0.2, 0.25, 0, 0.5),

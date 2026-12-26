@@ -2,15 +2,26 @@ import type { Graphics } from 'pixi.js';
 import { iso } from '../rendering/projection';
 
 /**
- * Rift Emergence's floor gateway (TD-391): a torn textured rim, turning dimensional rings, a well that goes down in layers, spiralling energy and
- * motes drawn into the middle. `g` is the floor layer, so everything is a circle in world metres. `open` 0..1 is its size (it seals by shrinking to
- * nothing) and `alpha` how solid it is (it fades in as he comes out). Nothing here allocates per point.
+ * The one look of every portal Riftwalker opens (TD-391; for all of them since TD-460): a torn textured rim, turning dimensional rings, a well that goes
+ * down in layers, spiralling energy and motes drawn into the middle. Nothing here allocates per point.
  */
-const DEEP = 0x04204f;
-const ABYSS = 0x010818;
-const BLUE = 0x1668ff;
-const CYAN = 0x22e6ff;
-const WHITE = 0xeaffff;
+export interface PortalTones {
+  readonly deep: number;
+  readonly abyss: number;
+  readonly blue: number;
+  readonly cyan: number;
+  readonly white: number;
+}
+export const RIFT_TONES: PortalTones = {
+  deep: 0x04204f,
+  abyss: 0x010818,
+  blue: 0x1668ff,
+  cyan: 0x22e6ff,
+  white: 0xeaffff,
+};
+const { cyan: CYAN, white: WHITE } = RIFT_TONES;
+/** The lines are drawn for a portal this big (metres) and thin or thicken with it. */
+const MADE_FOR_M = 0.78;
 const TAU = Math.PI * 2;
 
 /** A fixed raggedness round the rim, so the edge is torn the same way every frame. */
@@ -38,22 +49,55 @@ function arc(g: Graphics, x: number, y: number, r: number, from: number, sweep: 
   }
 }
 
-export function drawGateway(
+export interface PortalLook {
+  /** 0..1: how solid it is (it fades in as he comes out). Default 1. */
+  readonly alpha?: number;
+  /** 0..1: brighter as something is about to come through. */
+  readonly hot?: number;
+  readonly tones?: PortalTones;
+  /** The energy turns outward instead of in. */
+  readonly pours?: boolean;
+}
+
+/**
+ * One portal centred on (x, y), `rx` by `ry`: a circle on the floor layer (which is projected), an ellipse for one that stands up or hangs overhead.
+ * `open` is its size; past 1 it springs a little beyond it, and it seals by shrinking to nothing.
+ */
+export function drawPortal(
   g: Graphics,
   x: number,
   y: number,
-  radiusM: number,
+  rx: number,
+  ry: number,
   open: number,
   timeS: number,
-  alpha: number,
-  hot = 0,
+  look: PortalLook = {},
 ): void {
-  const k = Math.max(0, Math.min(1, open));
-  if (k <= 0 || alpha <= 0) return;
-  const r = radiusM * k;
+  const { alpha = 1, hot = 0, tones = RIFT_TONES, pours = false } = look;
+  if (open <= 0 || alpha <= 0) return;
+  // Drawn as a circle of its height, squeezed to its width, then set in place (each step applies after the last, so the squeeze comes first).
+  g.save();
+  g.scaleTransform(rx / ry, 1);
+  g.translateTransform(x, y);
+  swirl(g, ry * open, open, pours ? -timeS : timeS, timeS, alpha, hot, tones, Math.sqrt(rx * ry) / MADE_FOR_M);
+  g.restore();
+}
+
+function swirl(
+  g: Graphics,
+  r: number,
+  k: number,
+  timeS: number,
+  clockS: number,
+  alpha: number,
+  hot: number,
+  { deep: DEEP, abyss: ABYSS, blue: BLUE, cyan: CYAN, white: WHITE }: PortalTones,
+  size: number,
+): void {
+  const [x, y] = [0, 0];
   // The last sliver thins out as well as shrinking, so it seals without a pop.
   const a = alpha * Math.min(1, k * 4);
-  const line = Math.min(1, k * 2);
+  const line = Math.min(1, k * 2) * Math.max(0.6, Math.min(1.5, size));
 
   // Light spilling onto the floor round it.
   for (let i = 3; i > 0; i--) g.circle(x, y, r * (1 + i * 0.14)).fill({ color: CYAN, alpha: a * (0.035 + 0.02 * hot) });
@@ -129,7 +173,7 @@ export function drawGateway(
 
   // Motes pulled in from outside, leaving short tails.
   for (let i = 0; i < 22; i++) {
-    const u = (timeS * (0.7 + (i % 5) * 0.09) + i * 0.618) % 1;
+    const u = (((timeS * (0.7 + (i % 5) * 0.09) + i * 0.618) % 1) + 1) % 1;
     const t = i * 2.39996 + u * 2.6;
     const rr = r * (1.55 - u * 1.48);
     const back = t - 0.22;

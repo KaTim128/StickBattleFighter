@@ -2,6 +2,13 @@
 
 Persistent record of project state. Update after every meaningful piece of work (`/session-checkpoint`). **Never mark unverified work complete.**
 
+## Batch 26/12/2026: Portals, Shatterwave, Brock's rocks, the 32 draw (TD-460)
+
+- **Files:** `rift-gateway.ts`, `rift-vfx.ts`, `rift-mirror.ts`, `rift-world.ts`; `sound-world.ts`, `sound-vfx.ts`, `reson.ts`; `stone-world.ts`, `stone-vfx.ts`, `quarrion.ts`; `stickman-view.ts` (`cursedStaff`, `auraSkull`); `tournament-screen.ts`, `index.html`.
+- **Tests:** `riftwalker.test.ts`, `rift-portal-place.test.ts`, `reson-ult.test.ts`, `quarrion.test.ts`, `ground-wall-depth.test.ts`, `tournament-32-scroll.spec.ts`, `tournament-16-layout.spec.ts`.
+- **Not checked:** real phones, two real devices online, win rates.
+- **Next task:** the Spiritual Monk (`docs/references/spiritual-monk/brief.md`), partly built outside the tree.
+
 ## Batch 26/12/2026: Hexon and a wider select picture (TD-455, TD-456)
 
 - **Hexon:** `witch-world.ts`, `wraithwitch.ts`, `twin-reapers.ts`, `witch-vfx.ts`, `witch-poses.ts`, `src/data/characters/wraithwitch/`, `scripts/models/roster.mjs` (`battleCoat`). Tests: `wraithwitch.test.ts`. Protocol 142.
