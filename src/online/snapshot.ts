@@ -1,6 +1,7 @@
 import type { BeastSnap } from '../abilities/beast-world';
 import type { IllusionSnap } from '../abilities/illusion';
 import type { Rift } from '../abilities/rift-world';
+import type { SoulSealView } from '../abilities/soul-seal-world';
 import type { PropSnap } from '../environment/arena-props';
 
 /**
@@ -57,6 +58,8 @@ export interface FightSnapshot {
   readonly acked: readonly number[];
   /** Illusion Surgery's illusions under way (TD-381); absent when there is none. */
   readonly ill?: readonly IllusionSnap[];
+  /** Necro's Soul Tether symbols, fighters named by seat number. */
+  readonly seals?: readonly SoulSealView[];
   /** Riftwalker's portals under way (TD-383), fighters named by fight seat; absent when there is none. */
   readonly rift?: readonly Rift[];
   /**

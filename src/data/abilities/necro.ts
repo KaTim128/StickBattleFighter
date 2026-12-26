@@ -158,15 +158,19 @@ export const NECRO_KIT: AbilityKit = {
       impact: { flashM: 0.4, sparks: 6, motes: 18, ringM: 2.2, smoke: 6, groundFire: false, smokeColour: 0x2e2438 },
     },
   },
-  // A5 (master plan B13): Soul Tether. A slow bolt of bound souls: it drags the target part of the way in, to 3.5 m, and binds it with a
-  // purple chain for 5 s; whatever the bound target does to Necro it suffers itself (owner 08/12/2026; no healing). The
-  // alternative to Grave Chains (it takes the a4 slot when equipped). Reuses the Soul Drain look (greybox).
+  // A5 (master plan B13): Soul Tether (reworked by the owner, 26/12/2026: no chain). A death symbol opens beneath the opponent and charges; staying
+  // in it for a full second links the two, and most of the damage Necro then takes is taken from the opponent too. The alternative to Grave
+  // Chains (it takes the a4 slot when equipped).
   a5: {
     id: 'soulTether',
     name: 'Soul Tether',
     label: 'TETHER',
     description:
+      'Opens a death symbol beneath the nearest enemy. If it stays inside for {delivery.chargeS|secs} without leaving, it is linked to Necro for {delivery.linkS|secs}: {delivery.reflect|pct}% of all damage Necro takes is dealt to it as well. Stepping out in time breaks the spell.',
+    retiredDescriptions: [
       'A bolt of bound souls that reels the target in to {payload.pull.stopM|metres} and binds it with a purple chain for {payload.tether.durationS|secs}. Every point of damage the bound target deals to Necro is dealt back to it, one way only.',
+    ],
+    retiredFields: ['payload.tether.durationS', 'payload.pull.speedMps', 'payload.pull.stopM', 'payload.damage'],
     icon: 'soul-tether',
     slot: 'a4',
     staminaCost: 25,
@@ -176,22 +180,13 @@ export const NECRO_KIT: AbilityKit = {
     aimRangeM: 9,
     moveFactor: 0.3,
     interruptible: true,
-    payload: {
-      damage: 50,
-      knockbackMps: 0,
-      heavy: false,
-      strength: 150,
-      impact: 'knuckle-light',
-      tether: { durationS: 5 },
-      pull: { speedMps: 7, stopM: 3.5 },
-    },
-    delivery: { type: 'projectile', speedMps: 12, radiusM: 0.3, maxRangeM: 9 },
+    payload: { damage: 0, knockbackMps: 0, heavy: false, strength: 0, noFlinch: true },
+    delivery: { type: 'soulSeal', rangeM: 9, radiusM: 1.3, chargeS: 1, linkS: 5, reflect: 0.8 },
     vfx: 'soul-drain',
     sfx: { cast: 'soul-gather', release: 'tether-cast', impact: 'tether-bind' },
     look: {
       palette: SOUL,
       charge: { gatherRadiusM: 0.9, motesPerS: 45, coreMaxM: 0.2 },
-      flight: { trailPerS: 100, sparksPerS: 26, shimmer: true },
       impact: { flashM: 0.8, sparks: 22, motes: 30, ringM: 1, smoke: 8, groundFire: false, smokeColour: 0x3a2850 },
       hitFlash: 0xd9c8ff,
     },

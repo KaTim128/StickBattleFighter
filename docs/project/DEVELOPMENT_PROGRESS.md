@@ -2321,3 +2321,7 @@ A 4 vs 4 server fight (eight seats, all AI) produces snapshots of about 950 byte
 ## 26/12/2026: TD-453 (animal animations, held objects, select routines)
 
 Status: gameplay-verified in the browser for the gorilla, panther and select routines; the lift limit and drop rules are covered by tests. Next: deploy, then the owner's play test.
+
+## 26/12/2026: TD-454 (Soul Tether symbol)
+
+Done: chain Soul Tether replaced by a charging death symbol that reflects 80% of Necro's damage; synced online (protocol 141). Files: soul-seal-world.ts, soul-seal-vfx.ts, necro.ts, ability-world.ts, scene-abilities.ts, combatant.ts, ability-settings.ts, online snapshot. Not verified: two real devices online.

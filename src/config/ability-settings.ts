@@ -112,9 +112,10 @@ export const ABILITY_SPECIFIC: Readonly<Record<string, Readonly<Record<string, S
     'payload.strength': s('Impact strength', 0, 5000, 10),
   },
   soulTether: {
-    'payload.tether.durationS': s('Chain lasts (s)', 0.5, 60, 0.5),
-    'payload.pull.speedMps': s('Pull speed (m/s)', 1, 100, 1),
-    'payload.pull.stopM': s('Pulled to within (m)', 0.2, 10, 0.1),
+    'delivery.radiusM': s('Symbol radius (m)', 0.3, 6, 0.1),
+    'delivery.chargeS': s('Time inside before it links (s)', 0.2, 5, 0.1),
+    'delivery.linkS': s('Link lasts (s)', 0.5, 60, 0.5),
+    'delivery.reflect': s('Share of Necro’s damage reflected (0–1)', 0, 1, 0.05),
   },
   timeSnare: {
     'delivery.armS': s('Field shows before it bites (s)', 0, 5, 0.1),

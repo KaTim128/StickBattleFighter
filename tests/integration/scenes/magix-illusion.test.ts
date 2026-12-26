@@ -258,6 +258,7 @@ describe('the illusion of Grand Illusion', () => {
       others: [snap.fighters[1]!],
       illusions,
       rifts: [],
+      seals: [],
       timeS: 1,
       props: [],
       broken: null,

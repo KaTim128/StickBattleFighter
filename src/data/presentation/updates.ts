@@ -15,6 +15,15 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-26-soul-tether-symbol',
+    date: '26/12/2026',
+    title: "Necro's Soul Tether is now a death symbol",
+    items: [
+      'Soul Tether opens a death symbol under the opponent. Stay inside it for 1 second and you are linked to Necro for 5 seconds; step out in time and nothing happens.',
+      'While linked, 80% of all damage Necro takes is dealt to the opponent as well. The chain is gone.',
+    ],
+  },
+  {
     id: '2026-12-26-infinite-drop-and-main-menu',
     date: '26/12/2026',
     title: 'Unique animals for Mimic, a bigger Infinite Drop and one Main Menu',

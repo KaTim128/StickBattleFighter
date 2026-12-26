@@ -1608,3 +1608,10 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [ ] Panther heavy is a pounce; Rending Claws alternates paws smoothly; the eagle beats its wings while standing.
 - [ ] Mimic as himself cannot lift a crate; turning back from the gorilla or a copy drops the object.
 - [ ] Select screen: Gutrot's hands stay clear of his belly; Gutrot, Titan, Gear Grind and Goliath each move differently.
+
+## TD-454 (26/12/2026): Soul Tether symbol
+
+- [x] Symbol charges with a closing arc under the opponent, then follows it once linked (browser screenshot)
+- [x] 1 s inside links; leaving early never links, even on stepping back (necro.test.ts)
+- [x] 80% reflected from any source; reflected damage is never reflected again (necro.test.ts)
+- [ ] Owner play test: radius and timing feel; online match with two devices

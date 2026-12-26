@@ -18,6 +18,7 @@ import { believe, figureOf, type Illusion, type IllusionSnap } from '../../abili
 import { applyLoadout, equippedIds, type Loadout, randomLoadout } from '../../abilities/loadout';
 import { PYLON_LEAVE_S, type Pylon } from '../../abilities/pylon-world';
 import { renameRifts } from '../../abilities/rift-world';
+import { renameSeals } from '../../abilities/soul-seal-world';
 import { AI_LEAD_S, aimPoint, type BrainView, FighterBrain, type Hazard } from '../../ai/fighter-brain';
 import { shouldTargetGenerator, shouldTargetPylon } from '../../ai/generator-target';
 import { timingOf } from '../../ai/move-timing';
@@ -1255,6 +1256,11 @@ export class FightArenaScene implements ArenaScene {
       ...(this.abilities && this.abilities.world.rift.list.length > 0
         ? { rift: renameRifts(this.abilities.world.rift.list, (id) => String(all.findIndex((f) => f.name === id))) }
         : {}),
+      ...(this.abilities && this.abilities.world.seals.list.length > 0
+        ? {
+            seals: renameSeals(this.abilities.world.seals.view(), (id) => String(all.findIndex((f) => f.name === id))),
+          }
+        : {}),
       ...(t
         ? {
             team: {
@@ -1430,6 +1436,7 @@ export class FightArenaScene implements ArenaScene {
     if (this.abilities) {
       this.abilities.world.illusionsRemote = true;
       this.abilities.world.rift.remote = true;
+      this.abilities.world.seals.remote = true;
     }
     if (this.props) this.props.replica = true; // the server decides wrecks and explosions; this phone draws them when told
     // The countdown runs on the server's clock: combat unlocks here when it does there.
@@ -1467,6 +1474,7 @@ export class FightArenaScene implements ArenaScene {
     if (view.fresh && this.abilities) {
       const seats = this.seatFighters();
       this.abilities.world.rift.list = renameRifts(view.rifts, (n) => seats[Number(n)]?.name ?? '');
+      this.abilities.world.seals.list = renameSeals(view.seals, (n) => seats[Number(n)]?.name ?? '');
     }
     const sinceSnapS = Math.max(0, view.timeS - this.lastSnapTimeS);
     if (view.fresh) this.lastSnapTimeS = view.timeS;
@@ -2373,10 +2381,6 @@ export class FightArenaScene implements ArenaScene {
       f.flashS = Math.max(0, f.flashS - stepS);
       f.sinceFlashS += stepS;
       f.shieldS = Math.max(0, f.shieldS - stepS);
-      if (f.tether) {
-        f.tether.leftS -= stepS;
-        if (f.tether.leftS <= 0 || f.combatant.isKo || f.tether.by.combatant.isKo) f.tether = null;
-      }
       // Wither Spores: cooldowns recover slowly while it lasts.
       f.witherS = f.combatant.isKo ? 0 : Math.max(0, f.witherS - stepS);
       if (f.witherS <= 0) f.witherFactor = 1;
@@ -5338,9 +5342,6 @@ export class FightArenaScene implements ArenaScene {
       if (shared > 0) target.combatant.heal(shared);
     }
     this.tallyHit(attacker, target, lost, wasDown, result.outcome);
-    // Soul Tether: damage a bound fighter deals to its binder is dealt back to it, one way (the return is unguarded, so it never loops).
-    if (attacker.tether?.by === target && attacker.tether.leftS > 0 && !attacker.combatant.isKo && lost > 0)
-      attacker.combatant.takeUnguardedDamage(lost);
     // Magix's rabbit going off is not a knock-out: no "KO!" pops up over it.
     if (!(result.outcome === 'ko' && target.summon?.rabbit))
       this.events.push({
@@ -7195,15 +7196,6 @@ export class FightArenaScene implements ArenaScene {
       });
       if (steel) out.set(t.casterId, { x: t.x, y: t.y });
     }
-    // Soul Tether: the purple chain between Necro and the bound fighter, for as long as it holds.
-    for (const f of this.fighters) {
-      const by = f.tether?.by;
-      const look = by?.caster
-        ? ABILITY_SLOTS.map((sl) => by.caster?.def(sl)).find((d) => d?.payload.tether)?.look
-        : undefined;
-      if (by && look && f.tether)
-        chains.push({ from: { x: by.x, y: by.y }, to: { x: f.x, y: f.y }, palette: look.palette });
-    }
     world.forEachPull((casterId, targetId) => {
       const caster = this.fighterByName(casterId);
       const target = this.fighterByName(targetId);
@@ -7312,6 +7304,7 @@ export class FightArenaScene implements ArenaScene {
         fuseS: h.def.delivery.type === 'projectile' && h.def.delivery.heart ? h.def.delivery.heart.fuseS : 1,
       })),
       stone: this.abilities?.world.stone,
+      seals: this.abilities?.world.seals.list,
       rift: this.abilities
         ? {
             world: this.abilities.world.rift,

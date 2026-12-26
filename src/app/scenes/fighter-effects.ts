@@ -73,7 +73,8 @@ export function fighterEffects(f: FighterEntity, world: AbilityWorld | null): Hu
     if (m.targetId === f.name && m.phase === 'ready')
       add('mark', m.def.name, m.leftS, { detail: `×${markFactor(m.def)}` });
 
-  if (f.tether) add('tether', 'Soul Tether', f.tether.leftS);
+  for (const s of world?.seals.list ?? [])
+    if (s.targetId === f.name && s.phase === 'link') add('tether', 'Soul Tether', s.dur - s.t);
 
   if (c.barrierHp > 0) add('barrier', 'Shield', c.barrierLeftS, { good: true, detail: String(Math.ceil(c.barrierHp)) });
   if (c.crystalArmourHp > 0) add('armour', 'Crystal Armour', c.crystalArmourLeftS, { good: true });

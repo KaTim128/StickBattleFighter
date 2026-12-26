@@ -398,6 +398,7 @@ describe('Mimic', () => {
       others: [{ ...at(t.foe()), ...other }],
       illusions: [],
       rifts: [],
+      seals: [],
       timeS: 1,
       props: [],
       broken: null,

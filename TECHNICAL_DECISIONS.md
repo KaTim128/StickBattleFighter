@@ -3467,3 +3467,11 @@ Addition (owner, later on 25/12/2026): Mimic's old man has no muscles and no fac
 **Decision:** the animals' idle clock is now advanced each frame (it never was, which froze wings and breathing). Gorilla: driven straight punch, two-fisted slam on someone under him (the sideways swing is unchanged), a two-legged carry and throw, object held over its own head (`ShiftDelivery.holdM`), lifts up to `liftKg`. Panther heavy is a pounce. Rending Claws is one continuous paw-over-paw cycle. Mimic's own lift limit is 20 kg (was 40). Turning back from an animal or a copy drops what is held. Crocodile roll tick 11 and bear rush damage 60 (were 14 and 80): the earlier figures broke the per-ability damage ceiling. New select routines for Gutrot, Titan, Gear Grind and Goliath.
 
 **Limitation:** online screens are not told who is holding what, so no fighter raises its arms there (unchanged).
+
+## TD-454: Soul Tether is a charging death symbol (26/12/2026) — ACCEPTED
+
+**Context (owner, 26/12/2026):** remove Soul Tether's chain. A dark death symbol appears beneath the opponent; 1 continuous second inside its radius links them, leaving early has no effect; while linked 80% of all damage dealt to Necro is reflected onto that opponent, with no damage loop and existing immunity rules.
+
+**Decision:** a `soulSeal` delivery with its own small world (`soul-seal-world.ts`) replaces the `tether` payload. Base numbers: radius 1.3 m, charge 1 s, link 5 s (kept), reflect 0.8, range 9 m. Reflection answers all health Necro really loses (after his defence, from any source), but never damage that was itself reflected (`Combatant.linkableLoss`), so two links cannot feed each other. It goes straight to health, is skipped while the target is invulnerable, and is not absorbed by shields or guard. Dodging at the moment the second completes breaks the spell. The link ends at its time or when either is knocked out; the blow that fells Necro is still answered. The symbols are in the online snapshot (protocol 141).
+
+**Superseded:** the bolt, pull and purple chain, and the 100% return of only the bound fighter's damage (spec §22 SUP-454).

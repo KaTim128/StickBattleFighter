@@ -748,7 +748,6 @@ export class SceneAbilities implements AbilityHost {
       }
     }
     // Soul Tether: a purple chain binds the target; what it does to the caster comes back to it.
-    if (landed && payload.tether) target.tether = { by: attacker, leftS: payload.tether.durationS };
     // Soul Drain (HL, N2): the caster takes back a share of the HP the blow actually removed; a blocked,
     // absorbed or missed blow removes none, so it heals none.
     if (landed && payload.lifesteal && !attacker.combatant.isKo) {
@@ -850,6 +849,14 @@ export class SceneAbilities implements AbilityHost {
 
   empowersLeap(casterId: string): boolean {
     return this.byName(casterId)?.buff?.empowersLeap === true;
+  }
+
+  damageTaken(id: string): number {
+    return this.byName(id)?.combatant.linkableLoss ?? 0;
+  }
+
+  reflectDamage(targetId: string, amount: number): void {
+    this.byName(targetId)?.combatant.takeReflectedDamage(amount);
   }
 
   hold(targetId: string, seconds: number): void {

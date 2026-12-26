@@ -81,18 +81,16 @@ describe('fifth abilities in a fight (B13)', () => {
     scenes.clear();
   });
 
-  it('Soul Tether: damages, binds and reels the target in to 3.5 m, and heals Necro nothing', async () => {
+  it('Soul Tether: the cast opens a symbol under the foe that links it, pulling and healing nothing', async () => {
     const { intents, scene, scenes, run } = await setup('necro', { x: 8, y: 13 }, { x: 16, y: 13 }, 'a4');
-    (scene.playerFighter.def.stats as { critChance: number }).critChance = 0;
     scene.playerFighter.combatant.hp = 500;
+    const before = { x: scene.dummy.x, hp: scene.dummy.hp };
     intents.pressAbility('a4');
-    run(2.6);
-    expect(1000 - scene.dummy.hp).toBeGreaterThanOrEqual(scene.playerFighter.def.abilities!.a4.payload.damage); // 45 in the base data; a Public Save may retune it
-    expect(scene.playerFighter.combatant.hp).toBeLessThanOrEqual(500); // owner 08/12/2026: no lifesteal
-    expect(scene.dummyFighter.tether?.by).toBe(scene.playerFighter);
-    const gap = scene.dummy.x - scene.player.x;
-    expect(gap).toBeLessThan(3.9);
-    expect(gap).toBeGreaterThan(3.1);
+    run(1.8);
+    expect(scene.abilities!.world.seals.list[0]).toMatchObject({ targetId: scene.dummyFighter.name, phase: 'link' });
+    expect(scene.dummy.hp).toBe(before.hp);
+    expect(Math.abs(scene.dummy.x - before.x)).toBeLessThan(0.2);
+    expect(scene.playerFighter.combatant.hp).toBeLessThanOrEqual(500);
     scenes.clear();
   });
 

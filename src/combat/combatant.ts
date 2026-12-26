@@ -227,6 +227,21 @@ export class Combatant {
 
   /** All the health ever taken off this fighter, whichever body he was in: the difference across a blow is what it really cost. */
   healthLost = 0;
+  /** The part of `healthLost` that was reflected onto this fighter by a link. */
+  private reflectedLost = 0;
+
+  /** Health lost from everything but a reflection: what a link answers for. */
+  get linkableLoss(): number {
+    return this.healthLost - this.reflectedLost;
+  }
+
+  /** Reflected damage: straight from health (the blow it echoes was already reduced by the victim's defence), never while nothing can hurt. */
+  takeReflectedDamage(damage: number): void {
+    if (this.invulnerable) return;
+    const before = this.healthLost;
+    this.takeUnguardedDamage(damage);
+    this.reflectedLost += this.healthLost - before;
+  }
 
   /** Lose health (a hit, chip, burn), unless the server owns it. */
   private loseHp(amount: number, floor = 0): void {

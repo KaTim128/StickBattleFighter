@@ -376,3 +376,7 @@ No healing (bear now resists heavy blows); slow strong gorilla; bleeding panther
 
 Gorilla carry, throw, punch and slam; panther pounce; flowing Rending Claws; eagle wingbeats; Mimic's lift limit 20 kg and held objects drop on turning back; new select routines for Gutrot, Titan, Gear Grind and Goliath.
 - Select screen (26/12/2026, owner): Geargrind's far elbow no longer bends the wrong way, and Titan's routine ends on a grip and throw in place of the double flex.
+
+## 26/12/2026: Necro's Soul Tether (TD-454)
+
+The bolt, pull and chain are gone. A death symbol (radius 1.3 m) charges under the opponent; 1 s inside links it to Necro for 5 s and 80% of all damage Necro takes is dealt to it too.

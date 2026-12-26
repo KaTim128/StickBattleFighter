@@ -111,11 +111,6 @@ export interface AbilityPayload {
    */
   readonly soulSkeletons?: { readonly perHp: number; readonly summon: SummonSpec };
   /**
-   * Soul Tether (owner, 08/12/2026): a chain binds the target for `durationS`; every point of health it takes from the caster's side while
-   * bound is dealt back to it, one way only (the return never triggers another return).
-   */
-  readonly tether?: { readonly durationS: number };
-  /**
    * Blinds the target this long when it lands (Soul Drain, owner 12/11/2026): it cannot lock on
    * to anyone; a computer-controlled fighter cannot find its target; a player's view goes dark.
    */
@@ -2048,6 +2043,19 @@ export interface BeastMoveDelivery {
   readonly recoverS: number;
 }
 
+/**
+ * Soul Tether (Necro): a symbol under the nearest enemy within `rangeM`. Staying inside `radiusM` for `chargeS` without leaving links that enemy for
+ * `linkS`, during which `reflect` (0..1) of all the health the caster loses is taken from the enemy too.
+ */
+export interface SoulSealDelivery {
+  readonly type: 'soulSeal';
+  readonly rangeM: number;
+  readonly radiusM: number;
+  readonly chargeS: number;
+  readonly linkS: number;
+  readonly reflect: number;
+}
+
 /** Back to the old man before the form's time is up. */
 export interface UnshiftDelivery {
   readonly type: 'unshift';
@@ -2067,6 +2075,7 @@ export interface PersonaDelivery {
 }
 
 export type Delivery =
+  | SoulSealDelivery
   | ShiftDelivery
   | BeastMoveDelivery
   | UnshiftDelivery

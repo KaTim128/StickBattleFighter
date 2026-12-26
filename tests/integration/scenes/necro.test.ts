@@ -152,32 +152,55 @@ describe('Necro (owner, 12/11/2026): the death mage', () => {
     scenes.clear();
   }, 60_000);
 
-  it('Soul Tether: a 5 s chain; what the bound foe does to Necro comes back to it, one way, and Necro never heals', async () => {
-    const { scene, scenes, run } = await setup({ x: 13, y: 13 }, { x: 15, y: 13 });
+  /** Puts Necro's symbol under the foe, as the cast does. */
+  const openSeal = (scene: FightArenaScene) => {
     const necro = scene.playerFighter;
     const foe = scene.dummyFighter;
-    expect(K.a5!.payload.tether?.durationS).toBe(5);
-    necro.combatant.hp = 600;
-    scene.abilities!.hitFighter(necro.name, foe.name, K.a5!.payload, { x: 1, y: 0 });
-    expect(foe.tether?.by).toBe(necro);
-    expect(necro.combatant.hp).toBe(600); // no lifesteal
-    // The foe hits Necro: it takes the same loss back; Necro is not healed.
-    const necroBefore = necro.combatant.hp;
-    const foeBefore = foe.combatant.hp;
-    blow(scene, foe, necro, 100);
-    const lost = necroBefore - necro.combatant.hp;
-    expect(lost).toBeGreaterThan(0);
-    expect(foeBefore - foe.combatant.hp).toBeCloseTo(lost, 5);
-    // One way: Necro hitting the foe does not hurt Necro.
-    const n2 = necro.combatant.hp;
-    blow(scene, necro, foe, 100);
-    expect(necro.combatant.hp).toBe(n2);
-    // After 5 s the chain is gone.
-    run(5.2);
-    expect(foe.tether).toBeNull();
-    const f2 = foe.combatant.hp;
-    blow(scene, foe, necro, 100);
-    expect(foe.combatant.hp).toBe(f2);
+    const d = K.a5!.delivery;
+    if (d.type !== 'soulSeal') throw new Error('soulSeal');
+    scene.abilities!.world.seals.open(necro.name, K.a5!, d, { x: foe.x, y: foe.y }, foe.name, scene.abilities!);
+    return { necro, foe, seals: scene.abilities!.world.seals };
+  };
+
+  it('Soul Tether: a symbol under the foe links after 1 second inside; 80% of all Necro takes is taken from the foe too', async () => {
+    const { scene, scenes, run } = await setup({ x: 13, y: 13 }, { x: 18, y: 13 });
+    const { necro, foe, seals } = openSeal(scene);
+    run(0.8);
+    expect(seals.list[0]?.phase).toBe('charge');
+    const unlinked = foe.combatant.hp;
+    necro.combatant.takeUnguardedDamage(50); // before it is charged nothing comes back
+    run(0.4);
+    expect(seals.list[0]?.phase).toBe('link');
+    expect(foe.combatant.hp).toBe(unlinked); // the link itself does no damage
+    const [n0, f0] = [necro.combatant.hp, foe.combatant.hp];
+    necro.combatant.takeUnguardedDamage(100); // any source, not only the bound foe
+    run(0.05);
+    expect(f0 - foe.combatant.hp).toBeCloseTo(80, 5);
+    expect(necro.combatant.hp).toBe(n0 - 100);
+    // The reflected damage is never itself answered, so two links could not feed each other.
+    expect(foe.combatant.linkableLoss).toBeLessThan(foe.combatant.healthLost);
+    run(5);
+    const f1 = foe.combatant.hp;
+    necro.combatant.takeUnguardedDamage(100);
+    run(0.05);
+    expect(foe.combatant.hp).toBe(f1);
+    scenes.clear();
+  }, 60_000);
+
+  it('Soul Tether: stepping out before the second is up breaks it for good, even on stepping back', async () => {
+    const { scene, scenes, run } = await setup({ x: 13, y: 13 }, { x: 18, y: 13 });
+    const { necro, foe, seals } = openSeal(scene);
+    const home = { x: foe.x, y: foe.y };
+    run(0.5);
+    foe.body!.setTranslation({ x: home.x + 4, y: home.y }, true);
+    run(0.1);
+    foe.body!.setTranslation(home, true);
+    run(1.5);
+    expect(seals.list.some((s) => s.phase === 'link')).toBe(false);
+    const f0 = foe.combatant.hp;
+    necro.combatant.takeUnguardedDamage(100);
+    run(0.05);
+    expect(foe.combatant.hp).toBe(f0);
     scenes.clear();
   }, 60_000);
 

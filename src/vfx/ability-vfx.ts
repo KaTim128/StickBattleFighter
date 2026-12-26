@@ -14,6 +14,7 @@ import type { CrystalWallWorld } from '../abilities/crystal-wall-world';
 import type { InkWorld } from '../abilities/ink-world';
 import type { MagixWorld } from '../abilities/magix-world';
 import type { RiftWorld } from '../abilities/rift-world';
+import type { SoulSealView } from '../abilities/soul-seal-world';
 import type { SoundWorld } from '../abilities/sound-world';
 import type { StoneWorld } from '../abilities/stone-world';
 import type { WaterWorld } from '../abilities/water-world';
@@ -78,6 +79,7 @@ import { lensM, PylonRack } from './pylon-rack';
 import { drawRifts, type RiftLimbLook } from './rift-vfx';
 import { SnakeRack } from './snake-rack';
 import { drawRiftCircle, drawSkyOrb, type RiftCircle, type SkyOrb } from './sorcerer-vfx';
+import { drawSoulSeals } from './soul-seal-vfx';
 import { drawSound } from './sound-vfx';
 import { SpellFx } from './spell-vfx';
 import { drawStone } from './stone-vfx';
@@ -441,6 +443,8 @@ export interface AbilityVfxInput {
   readonly hearts?: readonly HeartView[];
   /** Brock's stone: the wall, the cannon rocks, the slab line, the fist, the snaring hands and the quake. */
   readonly stone?: StoneWorld;
+  /** Necro's Soul Tether symbols on the floor. */
+  readonly seals?: readonly SoulSealView[];
   /** Riftwalker's portals, and the colours of whoever's limbs come out of them. */
   readonly rift?: {
     readonly world: RiftWorld;
@@ -2527,6 +2531,7 @@ export class AbilityVfx {
         },
         input.rift.world,
       );
+    if (input.seals?.length) drawSoulSeals(f, g, P, input.seals, t);
     if (input.stone) drawStone(f, g, P, input.stone, t, (at, bias = 0) => this.mineLayer(at, g, bias));
     if (input.crystalWalls)
       drawCrystalWalls(f, P, input.crystalWalls, t, (at, bias = 0) => this.mineLayer(at, g, bias));

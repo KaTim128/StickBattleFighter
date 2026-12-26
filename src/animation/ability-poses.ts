@@ -1275,10 +1275,10 @@ const SHAPES: Record<string, CastShape> = {
     release: { lean: deg(8), armFront: limb(-15, 30), armBack: limb(-25, 30), legFront: limb(40, -50) },
     settle: 0.5,
   },
-  // Soul Tether (Necro, B13): the free hand reaches out and hooks back, the staff held low.
+  // Soul Tether (Necro, B13): the free hand raised high, then driven down to open the symbol in the floor, the staff held low.
   soulTether: {
-    windup: { lean: deg(4), armBack: limb(110, 50), armFront: limb(50, 95) },
-    release: { lean: deg(-12), head: deg(8), armBack: limb(92, 8), armFront: limb(-10, 40), legFront: limb(26, -26) },
+    windup: { lean: deg(8), head: deg(-6), armBack: limb(160, 30), armFront: limb(40, 80) },
+    release: { lean: deg(-24), head: deg(10), armBack: limb(50, 10), armFront: limb(-10, 40), legFront: limb(36, -44) },
     settle: 0.4,
   },
   // ---- Vexoris (TD-114): a soldier's drills, not a mage's gestures.

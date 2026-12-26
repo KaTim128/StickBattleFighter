@@ -38,6 +38,7 @@ import { InkWorld } from './ink-world';
 import { MagixWorld } from './magix-world';
 import { PylonWorld } from './pylon-world';
 import { RiftWorld } from './rift-world';
+import { SoulSealWorld } from './soul-seal-world';
 import { SoundWorld } from './sound-world';
 import { StoneWorld } from './stone-world';
 import { WARD_RADIUS_M, WaterWorld } from './water-world';
@@ -226,6 +227,10 @@ export interface AbilityHost {
   /** What Crystal Prison needs to know about a fighter: its height off the floor, whether it flies, and how long its legs are still held. Optional. */
   /** Ink Serpent: bind the target (no abilities, attacks, jumps or dodges; walking stays free) for `seconds`; 0 frees it. */
   bind?(targetId: string, seconds: number): void;
+  /** Health this fighter has lost so far, not counting what was reflected onto it (so two links can never feed each other). Optional. */
+  damageTaken?(id: string): number;
+  /** Take reflected damage straight from a fighter's health, unless nothing can hurt it right now. Optional. */
+  reflectDamage?(targetId: string, amount: number): void;
   /** Water Vortex: is this fighter ringed by a vortex that turns shots and beams aside? Optional. */
   shotWarded?(targetId: string): boolean;
   legTrapState?(targetId: string): { heightM: number; trappedS: number };
@@ -982,6 +987,8 @@ export class AbilityWorld {
     () => this.rng(),
     (c, def, dir, f, spec, h) => this.beginLift(c, def, dir, f, { ...spec, immuneS: 0 }, h),
   );
+  /** Necro's Soul Tether symbols. */
+  readonly seals = new SoulSealWorld((f, casterId, host) => this.friendly(f, casterId, host));
   /** Riftwalker's portals. */
   /** Mimic's animal forms. */
   readonly beast = new BeastWorld(
@@ -2200,6 +2207,12 @@ export class AbilityWorld {
       case 'tide':
         this.water.release(casterId, def, aim, host);
         break;
+      case 'soulSeal': {
+        const foe = this.nearestEnemy(casterId, at, d.rangeM, host);
+        const ahead = { x: at.x + dir.x * d.rangeM * 0.5, y: at.y + dir.y * d.rangeM * 0.5 };
+        this.seals.open(casterId, def, d, foe ? { x: foe.x, y: foe.y } : ahead, foe?.id ?? null, host);
+        break;
+      }
       case 'soundWaves':
         this.sound.release(casterId, def, d, dir, host);
         break;
@@ -2736,6 +2749,7 @@ export class AbilityWorld {
     this.crystalWalls.clearOf(casterId);
     this.water.clearOf(casterId);
     this.sound.clearOf(casterId, true);
+    this.seals.clearOf(casterId);
     this.rift.clearOf(casterId);
     if (host) this.beast.end(casterId, host);
     else this.beast.list = this.beast.list.filter((b) => b.casterId !== casterId);
@@ -2790,6 +2804,7 @@ export class AbilityWorld {
     this.crystalWalls.update(dtS, host);
     this.water.update(dtS, host);
     this.sound.update(dtS, host);
+    this.seals.update(dtS, host);
     this.rift.update(dtS, host);
     this.beast.update(dtS, host);
     for (let i = this.slideTrail.length - 1; i >= 0; i--) {
