@@ -20,8 +20,6 @@ export interface LobbyOptions {
   readonly fighters: readonly LobbyFighter[];
   playerName(): string | null;
   onBack(): void;
-  /** Leave for the main menu (title) once the room was left or closed (owner, 05/12/2026); falls back to onBack. */
-  onMainMenu?(): void;
   /** Open the game's fighter selection screen for one seat; `done` gets the chosen fighter id (or null when the player backs out). */
   pickFighter(
     req: { title: string; current: string; taken: readonly string[] },
@@ -197,6 +195,17 @@ export class OnlineLobby {
   }
 
   /** Leave this page WITHOUT leaving the room: the host's room stays open, a guest's seat is held for the reconnect window. */
+  /** Settings → Main Menu from this page: a guest leaves the room for good (their seat is freed); a host's room stays open until they close it. */
+  leaveForMainMenu(): void {
+    const me = this.view?.members.find((m) => m.id === this.view?.you);
+    if (me && !me.host) {
+      this.client.leave();
+      this.forget();
+    }
+    this.dispose();
+    this.root.remove();
+  }
+
   dispose(): void {
     document.removeEventListener('visibilitychange', this.onVisible);
     window.removeEventListener('online', this.onVisible);
@@ -624,27 +633,26 @@ export class OnlineLobby {
     const copy = btn('Copy code', 'fe-back ol-copy', () => this.copyCode(v.code, copy));
     codeBox.append(el('span', 'ol-label', host ? 'ROOM CODE' : 'ROOM'), el('div', 'ol-code', v.code), copy);
     const leave = el('div', 'ol-leave');
-    leave.append(
-      btn('Back', 'fe-back', () => this.o.onBack()),
-      // A guest's "Main Menu" leaves the room for good (their seat is freed for someone else) and goes to the title. The host's button keeps its
-      // name: closing the room ends it for everyone, so it asks first.
-      btn(host ? 'Close room' : 'Main Menu', 'fe-back ol-danger', () => {
-        const leaveNow = (): void => {
-          this.client.leave();
-          this.forget();
-          this.view = null;
-          (this.o.onMainMenu ?? this.o.onBack)();
-        };
-        if (!host) return leaveNow();
-        void gameConfirm('Close the room? Everyone in it returns to the menu.', {
-          title: 'Close room',
-          confirmLabel: 'Close room',
-          danger: true,
-        }).then((ok) => {
-          if (ok) leaveNow();
-        });
-      }),
-    );
+    leave.append(btn('Back', 'fe-back', () => this.o.onBack()));
+    // Closing the room ends it for everyone, so it asks first. A guest leaves through Settings → Main Menu (owner, 26/12/2026).
+    if (host)
+      leave.append(
+        btn('Close room', 'fe-back ol-danger', () => {
+          const leaveNow = (): void => {
+            this.client.leave();
+            this.forget();
+            this.view = null;
+            this.o.onBack();
+          };
+          void gameConfirm('Close the room? Everyone in it returns to the menu.', {
+            title: 'Close room',
+            confirmLabel: 'Close room',
+            danger: true,
+          }).then((ok) => {
+            if (ok) leaveNow();
+          });
+        }),
+      );
     bar.append(codeBox, leave);
     box.append(bar);
 

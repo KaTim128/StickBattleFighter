@@ -26,7 +26,6 @@ export interface TournamentActions {
   fight(): void;
   watch(matchId: string): void;
   skipAll(): void;
-  leave(): void;
   /** The auto-play toggle was switched (owner 30/11/2026): all following fights play one after another without clicking Watch. */
   autoplay?(on: boolean): void;
 }
@@ -148,7 +147,6 @@ export class TournamentScreen {
         this.show(state, history);
       }),
     );
-    actions.appendChild(button('tn-leave', 'Main Menu', () => this.actions.leave()));
     this.root.appendChild(actions);
     // On the page itself, not inside the scaled draw: the leaderboard covers the whole screen.
     document.querySelector('.tn-board')?.remove();

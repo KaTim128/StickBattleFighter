@@ -1579,3 +1579,10 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [x] Every playable fighter's abilities against Prismor behind his wall (automated); no gaps seen (browser)
 - [x] Rabbit bowled over onto its back (browser)
 - [ ] The same in an online match between two people (owner)
+
+## TD-447 and TD-448 (26/12/2026)
+
+- [x] Infinite Drop on a knocked-down opponent: portal under the middle of the body, head and feet inside it (both ways of falling).
+- [x] Settings → Main Menu from the tournament draw, a multiplayer room (guest and host), Hide and Seek and the finished tutorial.
+- [ ] The same on a real phone.
+

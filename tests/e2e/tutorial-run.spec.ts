@@ -219,7 +219,7 @@ test('the tutorial plays through on a phone: tips, highlights, the dodge button,
   await until(page, 'rules', () => tap(page, '.melee-button'), 40_000);
   await next(page);
   await expect(card.locator('.tut-count')).toHaveText('COMPLETE');
-  await expect(card.locator('button')).toHaveText(['Open Zone', 'Main menu']);
+  await expect(card.locator('button')).toHaveText(['Open Zone']);
   await snap(page, { path: testInfo.outputPath('9-done.png') });
   expect(errors).toEqual([]);
 });

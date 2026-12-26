@@ -937,7 +937,6 @@
       .tn-skip-all { padding: 10px 44px; border-radius: 12px; border: 0; background: #ff8a3d; color: #1b120a; font: 900 16px system-ui, sans-serif; letter-spacing: 0.14em; cursor: pointer; }
       .tn-autoplay { display: inline-flex; align-items: center; gap: 6px; font: 700 12px system-ui, sans-serif; cursor: pointer; }
       .tn-autoplay-note { font-style: normal; opacity: 0.8; margin-left: 6px; }
-      .tn-leave { padding: 6px 14px; border-radius: 8px; border: 1px solid rgba(232, 237, 245, 0.35); background: transparent; color: inherit; font: 700 13px system-ui, sans-serif; cursor: pointer; }
       .tn-champion { display: flex; align-items: center; gap: 18px; padding: 14px 22px; border-radius: 16px; background: linear-gradient(135deg, rgba(255, 179, 71, 0.22), rgba(20, 24, 32, 0.9)); border: 2px solid #ffb347; box-shadow: 0 0 30px rgba(255, 160, 50, 0.35); }
       .tn-champion .tn-face { width: 110px; height: 110px; border-radius: 14px; }
       .tn-champion-title { font: 900 14px system-ui, sans-serif; letter-spacing: 0.3em; color: #ffb347; }
@@ -1739,7 +1738,6 @@
       html.short .tn-note, html.short .tn-latest { font-size: 12px; }
       html.short .tn-latest { padding: 3px 10px; }
       html.short .tn-participants { padding: 4px 10px; font-size: 11px; }
-      html.short .tn-leave { padding: 4px 10px; font-size: 11px; }
       html.short .tn-stage { font-size: 12px; }
       /* Phone-sized draw (owner, 09/12/2026: "for a group of 16 make the draw bigger ... not overly small"): the heading and the actions each
          take one slim row, so the bracket gets the rest of the height and is scaled up less often. */
@@ -1750,7 +1748,7 @@
       html.short .tn-actions { flex-wrap: nowrap; gap: 8px; width: 100%; justify-content: center; }
       html.short .tn-actions .tn-note { display: none; }
       html.short .tn-actions .tn-latest { flex: 0 1 auto; max-width: 34vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; padding: 3px 10px; }
-      html.short .tn-actions :is(.tn-fight, .tn-skip-all, .tn-participants, .tn-leave) { min-height: 34px; padding: 4px 16px; font-size: 13px; white-space: nowrap; }
+      html.short .tn-actions :is(.tn-fight, .tn-skip-all, .tn-participants) { min-height: 34px; padding: 4px 16px; font-size: 13px; white-space: nowrap; }
       html.short .tn-actions .tn-autoplay { font-size: 12px; white-space: nowrap; }
       html.short .tn-actions .tn-autoplay .ui-switch { min-height: 34px; padding: 3px 10px; }
       .tn-compact .tn-entry { gap: 7px; padding: 3px 7px; font-size: 13px; }
@@ -1963,7 +1961,7 @@
         --ui-font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
         --ui-font-head: 'Arial Black', Impact, system-ui, sans-serif;
       }
-      .ui-btn, :is(.fe-back, .fe-go, .tn-leave, .tn-participants, .tn-board-close, .tn-skip-battle, .settings-leave, .settings-lobby, .settings-creator, .settings-fighter-keys, .settings-change-character, .settings-change-opponent, .settings-customize, .settings-name-save, .tut-skip, .tut-keys, .hs-result-btn) {
+      .ui-btn, :is(.fe-back, .fe-go, .tn-participants, .tn-board-close, .tn-skip-battle, .settings-leave, .settings-lobby, .settings-creator, .settings-fighter-keys, .settings-change-character, .settings-change-opponent, .settings-customize, .settings-name-save, .tut-skip, .tut-keys, .hs-result-btn) {
         --btn-bg: linear-gradient(#2a3342, #181e29);
         --btn-fg: var(--ui-text);
         --btn-edge: var(--ui-border-gold);
@@ -1974,12 +1972,12 @@
         box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), inset 0 -3px 0 rgba(0, 0, 0, 0.35), 0 3px 0 rgba(0, 0, 0, 0.55);
         cursor: pointer; transition: transform 0.06s linear, filter 0.12s linear, box-shadow 0.06s linear;
       }
-      .ui-btn:hover:not(:disabled), :is(.fe-back, .fe-go, .tn-leave, .tn-participants, .tn-board-close, .tn-skip-battle, .settings-leave, .settings-lobby, .settings-creator, .settings-fighter-keys, .settings-change-character, .settings-change-opponent, .settings-customize, .settings-name-save, .tut-skip, .tut-keys, .hs-result-btn):hover:not(:disabled) { filter: brightness(1.18); transform: translateY(-1px); }
-      .ui-btn:active:not(:disabled), :is(.fe-back, .fe-go, .tn-leave, .tn-participants, .tn-board-close, .tn-skip-battle, .settings-leave, .settings-lobby, .settings-creator, .settings-fighter-keys, .settings-change-character, .settings-change-opponent, .settings-customize, .settings-name-save, .tut-skip, .tut-keys, .hs-result-btn):active:not(:disabled) {
+      .ui-btn:hover:not(:disabled), :is(.fe-back, .fe-go, .tn-participants, .tn-board-close, .tn-skip-battle, .settings-leave, .settings-lobby, .settings-creator, .settings-fighter-keys, .settings-change-character, .settings-change-opponent, .settings-customize, .settings-name-save, .tut-skip, .tut-keys, .hs-result-btn):hover:not(:disabled) { filter: brightness(1.18); transform: translateY(-1px); }
+      .ui-btn:active:not(:disabled), :is(.fe-back, .fe-go, .tn-participants, .tn-board-close, .tn-skip-battle, .settings-leave, .settings-lobby, .settings-creator, .settings-fighter-keys, .settings-change-character, .settings-change-opponent, .settings-customize, .settings-name-save, .tut-skip, .tut-keys, .hs-result-btn):active:not(:disabled) {
         transform: translateY(2px); box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.35), 0 1px 0 rgba(0, 0, 0, 0.55); filter: brightness(0.94);
       }
-      .ui-btn:disabled, :is(.fe-back, .fe-go, .tn-leave, .tn-participants, .tn-board-close, .tn-skip-battle, .settings-leave, .settings-lobby, .settings-creator, .settings-fighter-keys, .settings-change-character, .settings-change-opponent, .settings-customize, .settings-name-save, .tut-skip, .tut-keys, .hs-result-btn):disabled { opacity: 0.45; cursor: not-allowed; filter: grayscale(0.5); }
-      .ui-btn:focus-visible, :is(.fe-back, .fe-go, .tn-leave, .tn-participants, .tn-board-close, .tn-skip-battle, .settings-leave, .settings-lobby, .settings-creator, .settings-fighter-keys, .settings-change-character, .settings-change-opponent, .settings-customize, .settings-name-save, .tut-skip, .tut-keys, .hs-result-btn):focus-visible { outline: 3px solid var(--ui-focus); outline-offset: 2px; }
+      .ui-btn:disabled, :is(.fe-back, .fe-go, .tn-participants, .tn-board-close, .tn-skip-battle, .settings-leave, .settings-lobby, .settings-creator, .settings-fighter-keys, .settings-change-character, .settings-change-opponent, .settings-customize, .settings-name-save, .tut-skip, .tut-keys, .hs-result-btn):disabled { opacity: 0.45; cursor: not-allowed; filter: grayscale(0.5); }
+      .ui-btn:focus-visible, :is(.fe-back, .fe-go, .tn-participants, .tn-board-close, .tn-skip-battle, .settings-leave, .settings-lobby, .settings-creator, .settings-fighter-keys, .settings-change-character, .settings-change-opponent, .settings-customize, .settings-name-save, .tut-skip, .tut-keys, .hs-result-btn):focus-visible { outline: 3px solid var(--ui-focus); outline-offset: 2px; }
       /* Variants. */
       .ui-btn--primary, :is(.fe-go, .tn-fight, .tn-skip-all) { --btn-bg: linear-gradient(#ffa866, #e86f1f); --btn-fg: #1b120a; --btn-edge: #ffd9a8; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35); }
       .ui-btn--secondary { --btn-bg: linear-gradient(#5a3fb0, #3a2680); --btn-edge: #b9a2ff; }
@@ -2019,8 +2017,7 @@
       .fe-tile.taken { opacity: 0.35; cursor: not-allowed; }
       .ui-btn--skip, :is(.tn-skip-battle) { --btn-bg: linear-gradient(rgba(30, 36, 48, 0.95), rgba(13, 15, 20, 0.95)); --btn-fg: var(--ui-gold); }
       :is(.tn-fight, .tn-skip-all) { padding: 12px 44px; font-size: 16px; letter-spacing: 0.14em; border-radius: var(--ui-radius); }
-      .tn-leave, .fe-back { --btn-edge: var(--ui-border); }
-      .tn-leave { padding: 5px 14px; min-height: 28px; font-size: 12px; }
+      .fe-back { --btn-edge: var(--ui-border); }
       :is(.tn-fight, .tn-skip-all) { padding: 9px 40px; min-height: 0; }
       /* Panels and headings. */
       .ui-panel { background: var(--ui-panel); border: 2px solid var(--ui-border-gold); border-radius: 12px; color: var(--ui-text); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.06); }

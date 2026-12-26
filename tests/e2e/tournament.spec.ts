@@ -118,12 +118,9 @@ test('tournament: 4 fighters, Top 4, skip the other battle, win the Top 2, champ
   await page.goto('/?mode=tournament&mute&play');
   await expect(page.locator('.tournament .tn-champion')).toBeVisible({ timeout: slow(60_000) });
   expect(await playedAfter()).toBe(1);
-  // PARTICIPANTS sits beside Main Menu and opens the leaderboard.
+  // PARTICIPANTS opens the leaderboard. The draw has no Main Menu button of its own: Settings has it (owner, 26/12/2026).
   await expect(screen.locator('.tn-participants')).toBeVisible();
-  await expect(screen.locator('.tn-leave')).toBeVisible();
-  const actions = await box(screen.locator('.tn-participants'));
-  const mainMenu = await box(screen.locator('.tn-leave'));
-  expect(actions.x + actions.width <= mainMenu.x || mainMenu.x + mainMenu.width <= actions.x).toBe(true);
+  await expect(screen.getByRole('button', { name: 'Main Menu' })).toHaveCount(0);
   await screen.locator('.tn-participants').click();
   // The whole roster is listed (newcomers at zero); the four who played have a tournament on record.
   expect(await page.locator('.tn-board-row').count()).toBeGreaterThanOrEqual(4);
@@ -134,8 +131,9 @@ test('tournament: 4 fighters, Top 4, skip the other battle, win the Top 2, champ
   await snap(page, { path: 'test-results/tournament-board.png' });
   await page.locator('.tn-board-close').click();
   await expect(page.locator('.tn-board')).toHaveCount(0);
-  await expect(screen.locator('.tn-leave')).toHaveText('Main Menu');
-  await screen.locator('.tn-leave').click();
+  await page.locator('.settings-button').click();
+  await page.locator('.settings-leave').click();
+  await expect(screen).toBeHidden(); // the draw is gone, not lying over the title
   await expect(page.locator('.front-end [data-screen="title"]')).toBeVisible(); // Main Menu goes to the title (owner, 05/12/2026)
   expect(errors).toEqual([]);
 });

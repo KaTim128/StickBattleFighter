@@ -3415,3 +3415,18 @@ Addition (owner, later on 25/12/2026): Mimic's old man has no muscles and no fac
 **Context (owner, 26/12/2026):** exact health beside every small bar in a 4 vs 4; for a spectator, the two fighters with the least health of each team in the top bars, the next one up when one falls, a single bar when one is left. This replaces the empty top of TD-439 for spectators; players still see only their own bar there.
 
 **Decision:** `weakestTwo` (`src/interface/weakest-two.ts`) picks by hit points left. A fighter already shown keeps its place and an equal one never pushes it out, so bars do not trade sides on every blow. The last to fall stays at 0. The bars use the 2 vs 2 look; the face and the damage trail change with the fighter.
+
+## TD-447: Infinite Drop opens under the middle of a body that is down (26/12/2026) — ACCEPTED
+
+**Context (owner, 26/12/2026):** the floor portal should be the size of a knocked-down body and, on a knocked-down opponent, centred on that body. A fighter's position is its feet and a lying body is drawn turned about them, so the portal opened under the feet with the head outside it.
+
+**Decision:** `AbilityTarget` carries `bodyHalfM` and, while the fighter lies on the floor, `lyingAt` (the body's middle, worked out from its facing, which way it fell and its height; animals fall their own way and have none). Infinite Drop uses it for where the portal opens, who it catches and the pull down. The radius is 1.2 m (was 0.9 m) and never less than half the target's length plus 0.25 m. Protocol 138.
+
+**Trade-off:** the larger rim also catches a slightly wider area around a standing opponent; the opening time still lets them step out.
+
+## TD-448: Settings is the one way to the main menu (26/12/2026) — ACCEPTED
+
+**Context (owner, 26/12/2026):** the Main Menu buttons on the tournament draw and other screens repeat the one in Settings, and on the draw the Settings one did nothing: the title opened underneath the tournament screen (and the multiplayer page).
+
+**Decision:** the buttons on the draw, the Hide and Seek result, the finished tutorial and the multiplayer room (a guest's) are removed. Settings → Main Menu now closes the draw first (`ctx.setLeave`) and takes down the multiplayer page (`FrontEnd.leaveLobby`): a guest leaves the room for good, a host's room stays open until they press Close room, which is kept. Auto-play's countdown waits while Settings is open.
+

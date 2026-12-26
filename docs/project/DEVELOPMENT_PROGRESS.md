@@ -2,6 +2,12 @@
 
 Persistent record of project state. Update after every meaningful piece of work (`/session-checkpoint`). **Never mark unverified work complete.**
 
+## Batch 26/12/2026: Infinite Drop on a fallen body, one Main Menu (TD-447, TD-448)
+
+- **Portal:** `rift-world.ts`, `ability-world.ts`, `scene-abilities.ts`, `riftwalker.ts`; test in `riftwalker.test.ts`. Protocol 138.
+- **Main Menu:** `tournament-page.ts`, `tournament-screen.ts`, `front-end.ts`, `online-lobby.ts`, `hide-seek-hud.ts`, `tutorial-overlay.ts`. e2e specs follow the new way out. Two-player room checked in a browser against a local Worker.
+- **Next:** Mimic's animals, each with a speciality, a strength and a weakness.
+
 ## Batch 26/12/2026: effects list, Gear Grind's look, lost graphics, clashes, bison, Crystal Wall, rabbit, 4 vs 4 bars (TD-440 to TD-446)
 
 - **Effects list:** `src/app/scenes/fighter-effects.ts`, `src/interface/effect-list.ts`, `top-hud.ts`; soonest to end on top, ∞ last. Tests: `fighter-effects.test.ts`, `effect-list.spec.ts`.

@@ -25,7 +25,7 @@ export class TutorialOverlay {
   constructor(
     parent: HTMLElement,
     private readonly keys: () => Readonly<Record<string, string>>,
-    private readonly actions: { next(): void; openZone(): void; menu(): void },
+    private readonly actions: { next(): void; openZone(): void },
   ) {
     this.root = document.createElement('div');
     this.root.className = 'tutorial-card';
@@ -78,10 +78,7 @@ export class TutorialOverlay {
       this.text.textContent =
         'You have learned the screen, movement, combos, blocking, the dodge, grabbing and throwing, every ability, the ultimate and the Punch Clash. Try every fighter in the Open Zone, or take on a tournament.';
       this.bar.style.width = '100%';
-      this.actionsRow.replaceChildren(
-        this.button('tut-open', 'Open Zone', () => this.actions.openZone()),
-        this.button('tut-menu', 'Main menu', () => this.actions.menu()),
-      );
+      this.actionsRow.replaceChildren(this.button('tut-open', 'Open Zone', () => this.actions.openZone()));
       return;
     }
     const step = run.step!;

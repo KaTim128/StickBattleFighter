@@ -172,7 +172,7 @@ const infiniteDrop: AbilityDef = {
     type: 'riftDrop',
     rangeM: 10,
     openS: 0.65,
-    radiusM: 0.9,
+    radiusM: 1.2, // as wide as a body lying down is long
     loops: 8,
     firstLoopsPerS: 1.1,
     lastLoopsPerS: 9,

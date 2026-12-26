@@ -127,6 +127,34 @@ describe('Riftwalker in the fight scene (TD-383)', () => {
     }
   });
 
+  it('Infinite Drop opens under the middle of a body that is down, not its feet, and takes all of it (owner, 26/12/2026)', async () => {
+    for (const face of ['up', 'down'] as const) {
+      const t = await setup(5);
+      t.foe.combatant.receive({ baseDamage: 5, attackerPower: 50, heavy: true, fromFront: true, critRoll: 0.9 });
+      t.run(0.2);
+      t.foe.combatant.downFacing = face;
+      t.run(0.6);
+      expect(t.foe.combatant.state).toBe('knockdown');
+      const feet = { x: t.foe.x, y: t.foe.y };
+      t.cast('ult');
+      for (let i = 0; i < 90 && !drop(t); i++) t.run(STEP);
+      const r = drop(t)!;
+      const body = t.scene.abilities!.fighters().find((f) => f.id === t.foe.name)!;
+      // Head at one end, feet at the other: both inside the rim.
+      const half = body.bodyHalfM!;
+      expect(half).toBeGreaterThan(0.6);
+      expect(Math.hypot(r.x - feet.x, r.y - feet.y)).toBeCloseTo(half, 1);
+      expect(r.radiusM).toBeGreaterThanOrEqual(half + 0.2);
+      // On its back the head lies away from the way it faces, on its face toward it (across the screen).
+      const acrossScreen = r.x - r.y - (feet.x - feet.y);
+      expect(Math.sign(acrossScreen)).toBe(t.foe.facing * (face === 'up' ? -1 : 1));
+      // It goes under where it lies: it is not dragged along so that its feet sit in the middle.
+      t.run(kit.ult.delivery.type === 'riftDrop' ? kit.ult.delivery.openS : 0);
+      expect(drop(t)!.targets).toContain(t.foe.name);
+      expect(Math.hypot(t.foe.x - feet.x, t.foe.y - feet.y)).toBeLessThan(0.15);
+    }
+  });
+
   it('Infinite Drop misses someone who leaves the floor portal in time', async () => {
     const t = await setup(5);
     t.cast('ult');

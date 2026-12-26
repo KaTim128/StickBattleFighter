@@ -1454,6 +1454,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       return;
     }
     menu.setOpen(false);
+    front.leaveLobby();
     front.setOpen(true, 'title');
   };
   // Fighter Controls (Phase 1 A3): one fighter's own keys, from Fighter Selection, Practice, the
@@ -2409,7 +2410,6 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
         front.setOpen(true);
         front.openSelect('practice');
       },
-      menu: () => front.setOpen(true, 'title'),
     });
     let last = { x: f.x, y: f.y, hits: f.hits };
     let wasDodging = false;
@@ -2497,6 +2497,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
     roster: menuFighters().map((f) => f.id),
     names: Object.fromEntries(menuFighters().map((f) => [f.id, f.name])),
     setPaused,
+    settingsOpen: () => pausedBy.has('settings'),
     openMenu: (screen = 'modes') => front.setOpen(true, screen),
     setLeave: (fn) => {
       leave = fn;

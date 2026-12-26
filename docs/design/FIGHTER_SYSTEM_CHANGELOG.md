@@ -81,6 +81,10 @@ Changes to fighter statistics, abilities, combat mechanics, status effects and f
 | 25/11/2026 | New fighter Inkmaster with a brush, five abilities, the ultimate The Masterpiece and three summons (sword clone, bow clone, ink monster). Four new deliveries (`serpent`, `dragon`, `vortex`, `masterpiece`), `nudge`, summon variants and per-kind caps, summons with their own kits | `src/abilities/ink-world.ts`, `src/data/abilities/inkmaster.ts`, `src/data/abilities/ink-summons.ts`, `src/data/characters/ink*/`, `src/vfx/ink-vfx.ts`, `src/rendering/ink-*.ts` | Owner request 25/11/2026 | `tests/unit/abilities/ink-world.test.ts`, `tests/integration/scenes/inkmaster.test.ts` |
 | 25/11/2026 | Inkmaster balance probe (Hard, office, 3 seeds each side against each of the other 12 fighters, 72 fights): 26 wins, 36 %. Weak against Inferno and Prismor (0 of 6 each), even or ahead of Psion and Shroud. Small sample (about ±11 points); not a full matrix; ability hit rates not measured. Buffs after the first probe: Slash 54 damage and 5 s, serpent and dragon 46, dragon breath every 3.6 s, cyclone 11 and 50, sword clone 190 health, monster 620 health | `src/data/abilities/inkmaster.ts`, `src/data/characters/ink-*/stats.json` | Framework rule 5 (win rate 35 to 65 %) | probe only |
 
+## 26/12/2026: Riftwalker's Infinite Drop (TD-447)
+
+- The floor portal is bigger and opens under the middle of a knocked-down body, not its feet.
+
 ## 25/11/2026 — Reson: Dissonance buffed
 - Dissonance now hurts as well as scrambles movement: damage 24 → 55 (description updated). Still no push or stun, same 3.2 m radius, 10 s cooldown and 22 stamina. Reason: owner asked for a buff that makes it deal real damage. The balance harness test still passes; no full matrix was run.
 

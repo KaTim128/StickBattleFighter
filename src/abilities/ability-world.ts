@@ -76,6 +76,10 @@ export interface AbilityTarget {
   readonly dodging?: boolean;
   /** How high its feet are off the floor, metres (a jump clears a charging beast's horns). */
   readonly feetM?: number;
+  /** Half the length of its body, head to foot, metres. */
+  readonly bodyHalfM?: number;
+  /** The middle of its body while it lies on the floor: its position is where its feet are. Absent while it is up. */
+  readonly lyingAt?: Vec2;
 }
 
 export type FxKind = 'cast' | 'release' | 'impact' | 'telegraph' | 'fizzle' | 'drain';

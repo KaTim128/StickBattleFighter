@@ -48,9 +48,10 @@ export interface TournamentPageContext {
   /** Current display name by fighter id (follows admin renames). */
   readonly names: Readonly<Record<string, string>>;
   setPaused(key: string, paused: boolean): void;
-  /** Opens the front end: Game Modes by default, the title (main menu) for the bracket's Main Menu button. */
+  settingsOpen(): boolean;
+  /** Opens the front end: Game Modes by default, the title (main menu) when Settings leaves the bracket. */
   openMenu(screen?: 'modes' | 'title'): void;
-  /** What Settings → Leave does on this page (a tournament fight is settled rather than abandoned). */
+  /** What Settings → Main Menu does on this page (the bracket closes itself; a tournament fight is settled rather than abandoned). */
   setLeave(leave: () => void): void;
 }
 
@@ -260,6 +261,11 @@ export function setupTournamentPage(ctx: TournamentPageContext): TournamentScree
     let left = 3;
     const tick = (): void => {
       if (!autoplayOn()) return;
+      // The countdown waits while Settings is open, so there is time to press Main Menu.
+      if (ctx.settingsOpen()) {
+        autoTimer = window.setTimeout(tick, 1000);
+        return;
+      }
       if (left <= 0) {
         goToMatch(saved, next.id, !isPlayersOwn(saved, next), ctx.muted);
         return;
@@ -272,6 +278,15 @@ export function setupTournamentPage(ctx: TournamentPageContext): TournamentScree
     tick();
   };
   ctx.setPaused('tournament', true);
+  // Settings → Main Menu is the one way off the draw (owner, 26/12/2026). The title opens underneath this screen, so the screen has to go first.
+  ctx.setLeave(() => {
+    stopAutoplay();
+    if (saved.state.champion) clearTournament();
+    screen.hide();
+    ctx.setPaused('tournament', false);
+    // Main Menu (owner, 05/12/2026): the title. An unfinished tournament stays saved, so Game Modes still offers to continue it or start a new one.
+    ctx.openMenu('title');
+  });
   const screen = new TournamentScreen(document.body, {
     fight: () => {
       const pm = playerMatch(saved.state);
@@ -302,14 +317,6 @@ export function setupTournamentPage(ctx: TournamentPageContext): TournamentScree
         stopAutoplay();
         screen.show(saved.state, tournamentHistory());
       }
-    },
-    leave: () => {
-      stopAutoplay();
-      if (saved.state.champion) clearTournament();
-      screen.hide();
-      ctx.setPaused('tournament', false);
-      // Main Menu (owner, 05/12/2026): the title. An unfinished tournament stays saved, so Game Modes still offers to continue it or start a new one.
-      ctx.openMenu('title');
     },
   });
   screen.readStats = loadStats;

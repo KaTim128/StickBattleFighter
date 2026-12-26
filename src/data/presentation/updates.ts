@@ -15,6 +15,15 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-26-infinite-drop-and-main-menu',
+    date: '26/12/2026',
+    title: 'Infinite Drop takes the whole body, and one Main Menu button',
+    items: [
+      "Riftwalker's floor portal is bigger. On a knocked-down opponent it opens under the middle of the body, not the feet.",
+      'Main Menu now lives in Settings only, and it works from the tournament draw and the multiplayer room.',
+    ],
+  },
+  {
     id: '2026-12-26-effects-list-and-geargrind',
     date: '26/12/2026',
     title: 'Every effect and its time, fairer clashes and a new look for Gear Grind',

@@ -180,6 +180,9 @@ const turn = (v: Vec2, a: number): Vec2 => ({
   y: v.x * Math.sin(a) + v.y * Math.cos(a),
 });
 
+/** How far the floor portal's rim reaches past the head and feet of the body it opens under. */
+const DROP_RIM_M = 0.25;
+
 type DropTiming = Pick<DropRift, 'heightM' | 'firstLoopsPerS' | 'lastLoopsPerS' | 'of'>;
 
 /** Seconds to sink from standing into the floor portal, reaching the first loop's speed as they go under. */
@@ -379,13 +382,15 @@ export class RiftWorld {
     } else if (d.type === 'riftDrop') {
       const foe = this.nearest(casterId, at, d.rangeM, host);
       const reach = Math.min(d.rangeM, Math.hypot(aim.x - at.x, aim.y - at.y));
-      const spot = foe ?? { x: at.x + dir.x * reach, y: at.y + dir.y * reach };
+      // Under the middle of a body that is down, and wide enough to take all of it (owner, 26/12/2026).
+      const spot = foe ? (foe.lyingAt ?? foe) : { x: at.x + dir.x * reach, y: at.y + dir.y * reach };
+      const radiusM = Math.max(d.radiusM, (foe?.bodyHalfM ?? 0) + DROP_RIM_M);
       this.list.push({
         ...base,
         kind: 'drop',
         x: spot.x,
         y: spot.y,
-        radiusM: d.radiusM,
+        radiusM,
         heightM: d.heightM,
         of: d.loops,
         firstLoopsPerS: d.firstLoopsPerS,
@@ -395,7 +400,7 @@ export class RiftWorld {
         loops: 0,
         z: 0,
       });
-      this.fx(host, def, 'rift-warn', def.sfx.release, spot, d.radiusM);
+      this.fx(host, def, 'rift-warn', def.sfx.release, spot, radiusM);
     } else if (d.type === 'riftReverse') {
       const foe = this.nearest(casterId, at, d.rangeM, host);
       const face = foe ? norm(foe.x - at.x, foe.y - at.y) : dir;
@@ -562,7 +567,7 @@ export class RiftWorld {
           f.hittable &&
           !f.dodging &&
           !r.targets.includes(f.id) &&
-          Math.hypot(f.x - r.x, f.y - r.y) <= radiusM,
+          Math.hypot((f.lyingAt ?? f).x - r.x, (f.lyingAt ?? f).y - r.y) <= radiusM,
       );
   }
 
@@ -572,7 +577,7 @@ export class RiftWorld {
     if (r.phase === 'open') {
       if (r.t < d.openS) return;
       // Only those still standing on the floor portal fall in: walking or dodging off it in time is the way out.
-      const caught = this.onPortal(r, d.radiusM, host);
+      const caught = this.onPortal(r, r.radiusM, host);
       r.t = 0;
       if (caught.length === 0) {
         r.phase = 'close';
@@ -580,7 +585,7 @@ export class RiftWorld {
       }
       r.phase = 'sink';
       r.targets = caught.map((f) => f.id);
-      this.fx(host, def, 'rift-in', 'rift-warp', r, d.radiusM);
+      this.fx(host, def, 'rift-in', 'rift-warp', r, r.radiusM);
       return;
     }
     if (r.phase === 'close') {
@@ -594,10 +599,10 @@ export class RiftWorld {
     }
     // While the pair is open, stepping between the portals means falling with the rest, for the loops that are left.
     if (r.phase !== 'slam') {
-      const late = this.onPortal(r, d.radiusM, host);
+      const late = this.onPortal(r, r.radiusM, host);
       if (late.length > 0) {
         r.targets = [...r.targets, ...late.map((f) => f.id)];
-        this.fx(host, def, 'rift-in', 'rift-warp', r, d.radiusM);
+        this.fx(host, def, 'rift-in', 'rift-warp', r, r.radiusM);
       }
     }
     if (r.phase === 'sink' && r.t >= dropSinkS(r)) {
@@ -610,7 +615,7 @@ export class RiftWorld {
         r.loops++;
         for (const id of r.targets)
           this.hit(host, r.casterId, id, def.payload, { x: 0, y: 0 }, def.look?.hitFlash, def.id, def);
-        this.fx(host, def, 'rift-through', 'rift-warp', r, d.radiusM * (1 + (r.loops / r.of) * 0.9));
+        this.fx(host, def, 'rift-through', 'rift-warp', r, r.radiusM * (1 + (r.loops / r.of) * 0.9));
       }
       if (r.loops >= r.of) {
         // The eighth loop is done: the floor portal shuts and there is ground under them again.
@@ -625,8 +630,9 @@ export class RiftWorld {
       host.hold?.(id, 0.2);
       // Drawn gently to the middle of the portal as they go under; several fall side by side rather than through each other.
       const a = (i / r.targets.length) * Math.PI * 2;
-      const spread = r.targets.length > 1 ? d.radiusM * 0.5 : 0;
-      const pull = { x: (r.x + Math.cos(a) * spread - target.x) * 8, y: (r.y + Math.sin(a) * spread - target.y) * 8 };
+      const spread = r.targets.length > 1 ? r.radiusM * 0.5 : 0;
+      const middle = target.lyingAt ?? target; // a body lying down goes in by its middle, not its feet
+      const pull = { x: (r.x + Math.cos(a) * spread - middle.x) * 8, y: (r.y + Math.sin(a) * spread - middle.y) * 8 };
       host.drive(id, pull, r.z);
     }
     if (r.phase !== 'slam' || r.t < DROP_SLAM_S) return;

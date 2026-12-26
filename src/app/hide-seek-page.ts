@@ -123,7 +123,6 @@ export async function bootstrapHideSeek(elements: { container: HTMLElement; stat
         lastMode = 'patrol';
         for (const k of ['sprint', 'peek'] as const) intents[k] = false;
       },
-      menu: leaveToMenu,
     },
   );
   new SettingsPanel(

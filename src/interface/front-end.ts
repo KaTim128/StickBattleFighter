@@ -269,6 +269,7 @@ export class FrontEnd {
     done: (id: string | null) => void;
   } | null = null;
   private afterName: FrontScreen = 'modes';
+  private lobby: OnlineLobby | null = null;
   private resume: (() => void) | null = null;
   private readonly portraits = new Map<string, string>();
   private readonly arenaPictures = new Map<string, string>();
@@ -654,17 +655,21 @@ export class FrontEnd {
         });
       },
       onBack: () => {
+        this.lobby = null;
         lobby.dispose();
         lobby.root.remove();
-      },
-      onMainMenu: () => {
-        lobby.dispose();
-        lobby.root.remove();
-        this.show('title');
       },
     });
+    this.lobby = lobby;
     lobby.root.classList.add('ol-overlay');
     this.root.append(lobby.root);
+  }
+
+  /** The multiplayer page covers every screen of the front end, so leaving for the main menu has to take it down. */
+  leaveLobby(): void {
+    this.onlinePick = null;
+    this.lobby?.leaveForMainMenu();
+    this.lobby = null;
   }
 
   private get keypad() {

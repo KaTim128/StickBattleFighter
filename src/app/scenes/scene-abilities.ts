@@ -34,6 +34,7 @@ import type { ArenaProps } from '../../environment/arena-props';
 import { type BreakableDoor, circleTouchesRect } from '../../environment/breakable-door';
 import type { BreakableWalls } from '../../environment/breakable-wall';
 import type { PhysicsWorld } from '../../physics/physics-world';
+import { ISO_C } from '../../rendering/projection';
 import type { FighterEntity } from './fighter-entity';
 import { INVISIBLE_TELL_M } from './invisible';
 
@@ -105,6 +106,21 @@ export function massOf(f: FighterEntity): number {
 const EXIT_CLEAR_M = 0.5;
 /** The longest a portal ever keeps a fighter out of sight, seconds (the veil is lifted by the portal itself). */
 const VEIL_MAX_S = 2;
+
+/**
+ * How long a fighter's body is, and where its middle lies while it is down: it is drawn turned about the feet, a quarter turn across the screen,
+ * away from the way it faces when on its back and toward it on its face. An animal falls its own way.
+ */
+function bodyOnFloor(f: FighterEntity): { bodyHalfM: number; lyingAt?: Vec2 } {
+  const b = f.def.bones;
+  const bodyHalfM = ((b.thigh + b.shin + b.spine + b.neck + 2 * b.headRadius) * (f.def.sizeScale ?? 1) * f.growth) / 2;
+  const c = f.combatant;
+  const lying = c.state === 'knockdown' || (c.state === 'gettingUp' && c.getUpProgress < 0.45);
+  if (!lying || f.view?.animal) return { bodyHalfM };
+  // Across the screen is along (1, -1) on the floor.
+  const along = -f.facing * (c.downFacing === 'down' ? -1 : 1) * bodyHalfM * ISO_C;
+  return { bodyHalfM, lyingAt: { x: f.x + along, y: f.y - along } };
+}
 
 export class SceneAbilities implements AbilityHost {
   readonly world = new AbilityWorld();
@@ -538,6 +554,7 @@ export class SceneAbilities implements AbilityHost {
       facing: { x: f.aim.x, y: f.aim.y },
       dodging: f.combatant.state === 'dodging',
       feetM: f.hop.heightM,
+      ...bodyOnFloor(f),
     }));
     return this.world.illusions.length === 0 ? real : [...real, ...this.world.imageTargets(real)];
   }

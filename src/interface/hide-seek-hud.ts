@@ -41,7 +41,6 @@ export interface HideBubble {
 
 export interface HideSeekActions {
   restart(): void;
-  menu(): void;
 }
 
 export class HideSeekHud {
@@ -103,7 +102,7 @@ export class HideSeekHud {
       b.addEventListener('click', run);
       return b;
     };
-    buttons.append(button('Restart', actions.restart), button('Main Menu', actions.menu));
+    buttons.append(button('Restart', actions.restart));
     this.result.append(this.resultTitle, this.resultText, buttons);
     this.root.append(
       this.vignette,
