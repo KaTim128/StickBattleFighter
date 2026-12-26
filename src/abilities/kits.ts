@@ -10,7 +10,7 @@ import { GUTROT_KIT } from '../data/abilities/gutrot';
 import { INFERNO_KIT } from '../data/abilities/inferno';
 import { INK_CLONE_BOW_KIT, INK_MONSTER_KIT } from '../data/abilities/ink-summons';
 import { INKMASTER_KIT } from '../data/abilities/inkmaster';
-import { JADE_CELESTIAL_KIT, JADE_GUARDIAN_KIT, JADE_MONKEY_KIT } from '../data/abilities/jade-spirits';
+import { JADE_GUARDIAN_KIT, JADE_MONKEY_KIT } from '../data/abilities/jade-spirits';
 import { KAHROK_KIT } from '../data/abilities/kahrok';
 import { KENSHIRO_KIT } from '../data/abilities/kenshiro';
 import { MAGIX_KIT } from '../data/abilities/magix';
@@ -57,7 +57,6 @@ export const ABILITY_KITS: Readonly<Record<string, AbilityKit>> = {
   'spiritualmonk-kit': SPIRITUALMONK_KIT,
   'jade-monkey-kit': JADE_MONKEY_KIT,
   'jade-guardian-kit': JADE_GUARDIAN_KIT,
-  'jade-celestial-kit': JADE_CELESTIAL_KIT,
   'vesper-kit': VESPER_KIT,
   'rawa-kit': RAWA_KIT,
   'gunsmith-kit': GUNSMITH_KIT,

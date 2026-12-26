@@ -283,8 +283,7 @@ export function monkDress(m, j, w, S, k, trunk) {
 }
 
 /**
- * A spirit knight's plate over a big body. `horned` gives him the helm of the celestial: horns and a crown. `heavy` makes the plates deeper (the
- * guardian).
+ * A spirit knight's plate over a big body. `heavy` makes the plates deeper (the guardian).
  */
 export function jadePlate(m, j, w, S, k, bones) {
   const [plate, deep, edge, cloth, light] = [w.plate, w.deep, w.edge, w.cloth, w.light].map((c, i) =>
@@ -366,7 +365,7 @@ export function jadePlate(m, j, w, S, k, bones) {
     }
   // The tabard hanging before and behind, with a bright border and a stem of light down the middle.
   for (const back of [0, 1]) {
-    const len = w.horned ? 0.62 : 0.52;
+    const len = 0.52;
     const at = (u, v) => {
       const x = (v - 0.5) * 2;
       const tear = back ? 0.06 * Math.abs(Math.sin(v * 9)) : 0;
@@ -401,16 +400,6 @@ export function jadePlate(m, j, w, S, k, bones) {
         around: 28,
       });
     }
-    if (w.horned)
-      spike(
-        m,
-        B.chest,
-        addv(s.shoulder, [0, 0.12, 0.05 * s.z]),
-        addv(s.shoulder, [-0.02, 0.24, 0.1 * s.z]),
-        addv(s.shoulder, [-0.06, 0.34, 0.2 * s.z]),
-        0.045,
-        edge,
-      );
     // Gauntlets and greaves: a tapering tube with a flared cuff, a pointed guard at the elbow and the knee.
     const tubeOf = (bone, a, b, t0, t1, r0, r1) => {
       const d = norm(sub(b, a));
@@ -455,10 +444,10 @@ export function jadePlate(m, j, w, S, k, bones) {
   jadeHelm(m, j, w, bones, { plate, deep, edge, light, S });
 }
 
-/** A closed helm: a keeled visor with one lit slit, breaths cut in its cheek, a comb over the crown; or, for the celestial, horns and a ring of points. */
+/** A closed helm: a keeled visor with one lit slit, breaths cut in its cheek, a comb over the crown. */
 function jadeHelm(m, j, w, bones, { plate, deep, edge, light, S }) {
   const h = j.head;
-  const R = bones.headRadius * (w.horned ? 1.08 : 1.12);
+  const R = bones.headRadius * 1.12;
   const from = m.v.length;
   const dark = S.ink([0.01, 0.05, 0.035]);
   m.ball(
@@ -469,7 +458,7 @@ function jadeHelm(m, j, w, bones, { plate, deep, edge, light, S }) {
       const [x, y, z] = [(p[0] - h[0]) / R, (p[1] - h[1]) / R, (p[2] - h[2]) / R];
       const yaw = Math.atan2(z, x);
       if (Math.abs(y - 0.12 - 0.05 * Math.abs(yaw)) < 0.075 && Math.abs(yaw) < 0.95)
-        return Math.abs(yaw) > 0.1 ? (w.horned ? light : dark)(p, n) : edge(p, n);
+        return Math.abs(yaw) > 0.1 ? dark(p, n) : edge(p, n);
       if (Math.abs(yaw) > 0.32 && Math.abs(yaw) < 0.86 && y < -0.2 && y > -0.72 && Math.sin(y * 34) > 0.35)
         return dark(p, n);
       if (Math.abs(Math.abs(yaw) - 1.12) < 0.045 || (y > 0.26 && y < 0.34)) return edge(p, n);
@@ -509,41 +498,4 @@ function jadeHelm(m, j, w, bones, { plate, deep, edge, light, S }) {
     'solid',
     8,
   );
-  if (!w.horned) return;
-  for (const z of [-1, 1]) {
-    const root = addv(h, [-0.01, R * 0.55, R * 0.72 * z]);
-    spike(m, B.head, root, addv(root, [-0.03, 0.05, 0.2 * z]), addv(root, [0.03, 0.36, 0.17 * z]), 0.052, edge);
-  }
-  // The crown standing on the brow.
-  for (let i = 0; i < 9; i++) {
-    const a = mix(-1.9, 1.9, i / 8);
-    const tall = i % 2 ? 0.1 : 0.17;
-    const foot = addv(h, [Math.cos(a) * R * 0.88, R * 0.58, Math.sin(a) * R * 0.86]);
-    const out = [Math.cos(a) * 0.05, tall, Math.sin(a) * 0.05];
-    spike(m, B.head, foot, addv(foot, out, 0.6), addv(foot, out), 0.028, i % 2 ? edge : light);
-  }
-  m.ring(B.head, addv(h, [0, R * 0.55, 0]), [0, 1, 0], R * 0.93, 0.016, edge, { group: 'solid', around: 34 });
-  // Fire standing off his crown, shoulders and back.
-  const burn = (bone, at, dir, tall, wide, i) => m.flame(bone, at, norm(dir), tall, wide, (i * 0.37) % 1);
-  for (let i = 0; i < 9; i++) {
-    const a = i * 0.7;
-    burn(
-      B.head,
-      addv(h, [-0.03 + Math.cos(a) * R * 0.45, R * 0.95, Math.sin(a) * R * 0.5]),
-      [-0.35, 1, Math.sin(a) * 0.4],
-      0.2 + 0.1 * (i % 3),
-      0.06,
-      i,
-    );
-  }
-  for (const s of [j.N, j.F])
-    for (let i = 0; i < 6; i++)
-      burn(
-        B.chest,
-        addv(s.shoulder, [0.05 - i * 0.035, 0.12, (0.01 + 0.02 * (i % 3)) * s.z]),
-        [-0.3, 1, 0.35 * s.z],
-        0.2 + 0.07 * ((i * 2) % 3),
-        0.055,
-        i + 11,
-      );
 }

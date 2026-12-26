@@ -641,6 +641,7 @@ When a phase is implemented, its requirements will be added to the sections abov
 | SUP-52 | The inked look: muted palette, hatching, hard ink shadows, paper grain (TD-413). | Painted light: richer colour, warm light, violet shade, soft shadows with dark contact, no grain (TD-416). | 25/12/2026 |
 | SUP-53 | Shroud wears a white mask. | No mask: his hood is dark and empty, also in the main menu picture (TD-416). | 25/12/2026 |
 | SUP-54 | Mimic's animals can enter a Punch Clash, and share a generic strike. | No clash while a fighter is an animal; each animal has its own taps and heavy (TD-417). | 25/12/2026 |
+| SUP-MONK-1 | Spiritual Monk: a barrier that always stands round him and falls to one blow with every spirit; the Jade Monkey King as an ordinary ability he can direct; Celestial Guardian as his ultimate. | The Monkey King is the ultimate and the player fights as him; a 100 HP bubble only while it runs; the monk has 600 HP and walks otherwise (TD-467). | Owner, 26/12/2026 |
 
 ## 23. Change log
 
@@ -784,3 +785,4 @@ When a phase is implemented, its requirements will be added to the sections abov
 | 26/12/2026 | Owner: new fighter Spiritual Monk: one hit on him brings his barrier and spirits down; his main summon is a Chinese-style Jade Monkey King with a staff, about Titan's size, that he can direct (TD-461). Gutrot larger, hands clear of his belly (TD-462). | Master Developer |
 | 26/12/2026 | Owner: every stickman has natural fingers that follow what the hand does (weapon, punch, chop), palms inwards; not Goliath and the Training Dummy (TD-463). | Master Developer |
 | 26/12/2026 | Owner: new fighter Zanei (the "Shadow" brief, renamed) with eight abilities and Shadow Realm (TD-464). Hands ball up only to punch or on guard, and hold weapons in the fingers; archers draw the bow properly; Reson's palm faces forward (TD-465). Rawa's ultimate redrawn (TD-466). | Master Developer |
+| 26/12/2026 | Owner: the Spiritual Monk's ultimate is his Monkey King, whom the player controls while the monk sits in a 100 HP bubble and cannot move; the king's fourth button goes back to the monk; the monk has 600 HP and walks when the ultimate is not running (TD-467, SUP-MONK-1). | Master Developer |

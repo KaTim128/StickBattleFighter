@@ -114,18 +114,6 @@ export function layKama(mesh: PropMesh, base: Point, angle: number, size: number
   mesh.lay({ ...base, angle, long: shown, wide: shown, roll: HELD_ROLL_RAD }, 1);
 }
 
-/** How far past the leading hand the greatsword's guard stands, and how long its blade is. */
-const GREATSWORD_GUARD_M = 0.07;
-const GREATSWORD_BLADE_M = 1.58;
-
-/** The celestial's greatsword in both hands, pointing along `angle`, `form` (0..1) of its blade grown. Gives the tip. */
-export function layGreatsword(mesh: PropMesh, front: Point, angle: number, form: number): Point {
-  const guard = beyond(front, angle, GREATSWORD_GUARD_M);
-  const k = Math.max(0.001, form);
-  mesh.lay({ ...guard, angle, long: k, roll: HELD_ROLL_RAD }).lay({ ...front, angle, roll: HELD_ROLL_RAD }, 1);
-  return beyond(guard, angle, GREATSWORD_BLADE_M * k);
-}
-
 /** The Monkey King's staff: how far it stands out past his leading hand, and behind it. */
 export const STAFF_AHEAD_M = 1.18;
 const STAFF_BEHIND_M = 0.86;

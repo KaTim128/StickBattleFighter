@@ -1650,8 +1650,17 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [x] 32 draw at 667x375 and 805x360: controls stay on top, auto-play glides to the next battle
 - [ ] A real phone; two real devices online
 
+## The monk becomes his Monkey King (TD-467)
+- [x] Without the ultimate he walks, has 600 health and no bubble (`spiritualmonk.test.ts`)
+- [x] With it the controls move the king and never the monk; the fourth button goes back, the ultimate button goes out again (`spiritualmonk.test.ts`, browser)
+- [x] The bubble has 100 HP; when it breaks or the king falls both are gone and the meter starts from nothing (`spiritualmonk.test.ts`)
+- [x] Palm and Sanctuary mend the king from the bubble; Sanctuary softens blows on it (`spiritualmonk.test.ts`)
+- [x] The server says whom the player moves and what is left of the bubble (`online-spiritualmonk.test.ts`)
+- [x] Buttons change picture with the body, desktop and phone size (browser)
+- [ ] On a real phone; between two real devices
+
 ## Spiritual Monk (TD-461) and Gutrot's size (TD-462)
-- [x] One blow breaks the barrier and sends every spirit away; it forms again only after a spell unhurt (`spiritualmonk.test.ts`)
+- [x] ~~One blow breaks the barrier and sends every spirit away~~ (superseded by TD-467)
 - [x] The four staff abilities land; the send order is free; Sanctuary mends 15%; the palm drives back; spirits go when he falls
 - [x] The server sends the spirits and clears them (`online-spiritualmonk.test.ts`)
 - [x] Monkey King at rest, moving, guarding, chain, smash and all four abilities looked at in the browser

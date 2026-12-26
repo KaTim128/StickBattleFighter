@@ -4,9 +4,9 @@ import { drawFloorSeal, inlay, type Project, type Pt, type SealLayers } from './
 import { VOLUME, type VolumeLayer, type VolumeTones } from './volume-layer';
 
 /**
- * The Spiritual Monk's jade light (owner, 26/12/2026; art: `docs/references/spiritual-monk`): the glass sphere he sits in with its turning runes, its outer
- * layers, the way it rings, shatters and closes again, and what his spirits' blows leave in the air. The sphere is drawn from the state of his `Ward` alone, so
- * every screen shows the same thing.
+ * The Spiritual Monk's jade light (owner, 26/12/2026; art: `docs/references/spiritual-monk`): the bubble he sits in during his ultimate with its turning
+ * runes, the way it rings, cracks and shatters, and what his own and his spirits' blows leave in the air. The bubble is drawn from the state of his `Ward`
+ * alone, so every screen shows the same thing.
  */
 export const JADE: VolumeTones = { deep: 0x04352a, hot: 0x18a86c, core: 0xd6ffe8 };
 const PALE: VolumeTones = { deep: 0x18a86c, hot: 0x5ff0b0, core: 0xf0fff8 };
@@ -15,19 +15,16 @@ const CLOUD: VolumeTones = { deep: 0x3aa87c, hot: 0xaef5d3, core: 0xf4fffa };
 const GILT: Palette = { ...JADE, bright: 0x5ff0b0, matter: 'energy' };
 const TAU = Math.PI * 2;
 
-/** The barrier and hands of one monk. */
+/** The bubble and hands of one monk. */
 export interface WardView {
   readonly x: number;
   readonly y: number;
   readonly lift: number;
   /** 1 while he sits in it, 0 on his feet. */
   readonly seat: number;
-  readonly layers: number;
-  /** The most layers it may hold now (1 when nothing reinforces it). */
-  readonly max: number;
-  /** Share of the wait for it to stand again already served (1 = standing), and seconds of it left. */
-  readonly ready: number;
-  readonly downS: number;
+  /** The bubble's health left, 0..1 (0 = none: he is on his feet), and seconds since it rose. */
+  readonly whole: number;
+  readonly upS: number;
   readonly hitS: number;
   readonly brokenS: number;
   /** Where the last blow came from, on the screen (radians). */
@@ -62,6 +59,7 @@ export interface JadeMark {
 /** How long each mark takes, in seconds. */
 const LASTS: Readonly<Record<string, number>> = {
   'jade-palm': 0.6,
+  'jade-repulsion': 0.7,
   'cloud-somersault': 0.9,
   'staff-cyclone': 0.6,
   'pillar-slam': 0.9,
@@ -69,13 +67,8 @@ const LASTS: Readonly<Record<string, number>> = {
   'spiritual-sanctuary': 1.1,
   'spirit-command': 0.7,
   'spirit-command-mark': 0.8,
-  'celestial-guardian': 1.6,
   'shield-bash': 0.4,
   'reaching-staff': 0.55,
-  'celestial-sweep': 0.5,
-  'celestial-cleave': 0.8,
-  'celestial-thrust': 0.45,
-  'celestial-judgement': 1.2,
 };
 
 /** The mark an effect event starts, if it is one of his. A blow that lands on several fighters at once starts one mark only. */
@@ -96,15 +89,7 @@ export function jadeMark(fx: AbilityFx, running: readonly JadeMark[]): JadeMark 
     ageS: 0,
   };
 }
-const NOVAS = new Set([
-  'jade-palm',
-  'staff-cyclone',
-  'pillar-slam',
-  'king-order',
-  'celestial-sweep',
-  'celestial-cleave',
-  'celestial-judgement',
-]);
+const NOVAS = new Set(['jade-palm', 'jade-repulsion', 'staff-cyclone', 'pillar-slam', 'king-order']);
 
 export const jadeLasts = (m: JadeMark): boolean => m.ageS < LASTS[m.vfx]!;
 
@@ -124,60 +109,47 @@ export type Among = (at: Pt, bias?: number) => VolumeLayer;
 /** Radius of the sphere, and how high its middle is. */
 const SPHERE_M = 1.02;
 const MIDDLE_M = 0.92;
-const LAYER_GAP_M = 0.13;
 
-/** How long the pieces take to fly apart, and how long before it stands again they come together. */
+/** How long it takes to swell up round him, and its pieces to fly apart. */
+const RISE_S = 0.45;
 const SHATTER_S = 0.85;
-const GATHER_S = 0.9;
 
 export function drawWards(P: Project, on: SealLayers, among: Among, wards: readonly WardView[], t: number): void {
   for (const w of wards) drawWard(P, on, among, w, t);
 }
 
 function drawWard(P: Project, on: SealLayers, among: Among, w: WardView, t: number): void {
-  const standing = w.layers > 0;
-  const z = w.lift + MIDDLE_M;
-  const c = P(w.x, w.y, z);
-  const struck = clamp01(1 - w.hitS / 0.55);
-  // The seal under him: whole while the barrier stands; broken, its runes wake one by one until it is ready again.
-  drawFloorSeal(on.floor, on.pool, w, 0.92, {
-    points: 8,
-    turn: t * 0.22,
-    ink: 0x02140e,
-    dark: standing ? 0.34 : 0.22,
-    drawn: standing ? 1 : w.ready,
-    lit: JADE,
-    dim: DIM,
-    alpha: standing ? 0.72 + 0.28 * struck : 0.5,
-    heat: standing ? 0.35 + 0.5 * struck : 0.1 + 0.3 * w.ready,
-  });
-  if (standing) {
+  const c = P(w.x, w.y, w.lift + MIDDLE_M);
+  if (w.whole > 0) {
+    const struck = clamp01(1 - w.hitS / 0.55);
+    const worn = 1 - w.whole;
+    const risen = out3(w.upS / RISE_S);
+    drawFloorSeal(on.floor, on.pool, w, 0.92 * risen, {
+      points: 8,
+      turn: t * 0.22,
+      ink: 0x02140e,
+      dark: 0.34,
+      drawn: clamp01(w.upS / RISE_S),
+      lit: JADE,
+      dim: DIM,
+      alpha: 0.72 + 0.28 * struck,
+      heat: 0.35 + 0.5 * struck,
+    });
     const [back, front] = [among(w, -0.42), among(w, 0.42)];
-    // Formed a moment ago (or just called up): it swells into place.
-    const size = SPHERE_M * (1 - 0.05 * Math.sin(struck * Math.PI));
+    const size = SPHERE_M * risen * (1 - 0.05 * Math.sin(struck * Math.PI));
     back.light(c.x, c.y, size * 1.5, JADE, 0.3 + 0.35 * struck);
     const k = Math.min(0.99, w.hitS / 0.6);
     // The far wall, and the near one with the runes, its shine and the ripples of the last blow.
     back.add(VOLUME.dome, c.x, c.y, size, size, JADE, 0.85, 0.5, k, 0);
     front.add(VOLUME.dome, c.x, c.y, size, size, JADE, 1, 0, k, w.from);
-    // Every further layer is a shell of its own outside it, turning the other way from the one within.
-    for (let i = 1; i < w.layers; i++) {
-      const r = size + i * LAYER_GAP_M;
-      front.add(VOLUME.dome, c.x, c.y, r, r, i % 2 ? PALE : JADE, 0.9, 0, i + k, w.from);
-    }
-    // Where a lost layer was: its faint outline, until it has grown back.
-    for (let i = Math.max(1, w.layers); i < w.max; i++) {
-      const r = size + i * LAYER_GAP_M;
-      front.ring(c.x, c.y, r, 1, 0.012, DIM, 0.4);
-    }
+    // What it has taken shows: cracks run further over it the nearer it is to breaking.
+    if (worn > 0) back.add(VOLUME.cracks, c.x, c.y, size * 0.96, size * 0.96, PALE, 0.35 + 0.6 * worn, 0.4, 1 - worn);
     if (struck > 0) {
       const at = { x: c.x + Math.cos(w.from) * size * 0.9, y: c.y + Math.sin(w.from) * size * 0.9 };
       drawBurst(front, at.x, at.y, 0.42, GILT, 1 - struck, w.hitS < 1 ? 3 : 0);
     }
     handFlames(P, front, w, t);
-  } else {
-    shards(on, c, w, t);
-  }
+  } else if (w.brokenS < SHATTER_S) shards(on.air, c, w.brokenS / SHATTER_S);
   if (w.mending) for (const s of w.spirits) mendingLight(P, among, w, s, t);
   for (const s of w.spirits) {
     arrival(P, on, among, s, t);
@@ -185,43 +157,18 @@ function drawWard(P: Project, on: SealLayers, among: Among, w: WardView, t: numb
   }
 }
 
-/** The glass flying apart as it breaks, and coming back together just before it stands again. */
-function shards(on: SealLayers, c: Pt, w: WardView, t: number): void {
-  const { air } = on;
-  if (w.brokenS < SHATTER_S) {
-    const k = w.brokenS / SHATTER_S;
-    if (k < 0.4) drawBurst(air, c.x, c.y, SPHERE_M * 1.2, GILT, k / 0.4, 5);
-    air.ring(c.x, c.y, SPHERE_M * (1 + 1.1 * out3(k)), 1, 0.2 * (1 - k), PALE, 1 - k, 0.3);
-    for (let i = 0; i < 26; i++) {
-      const a = (i / 26) * TAU + rand(i) * 0.3;
-      const far = SPHERE_M * (0.8 + (0.6 + rand(i + 40)) * 1.5 * out3(k));
-      const size = 0.09 + 0.13 * rand(i + 9);
-      const x = c.x + Math.cos(a) * far;
-      const y = c.y + Math.sin(a) * far * 0.9 + 1.7 * k * k;
-      const spin = a + (rand(i + 3) - 0.5) * 14 * k;
-      air.add(VOLUME.shard, x, y, size * 0.6, size, i % 3 ? JADE : PALE, 1 - ease((k - 0.55) / 0.45), rand(i), 0, spin);
-    }
-  }
-  const near = clamp01(1 - w.downS / GATHER_S);
-  if (w.downS <= 0 || near <= 0) return;
-  const k = ease(near);
-  air.light(c.x, c.y, SPHERE_M * 1.3, JADE, 0.4 * k);
-  for (let i = 0; i < 22; i++) {
-    const a = (i / 22) * TAU + (1 - k) * 2.4 + t * 0.2;
-    const far = SPHERE_M * (1 + (1 - k) * (0.8 + rand(i)));
-    const size = 0.08 + 0.1 * rand(i + 9);
-    air.add(
-      VOLUME.shard,
-      c.x + Math.cos(a) * far,
-      c.y + Math.sin(a) * far,
-      size * 0.6,
-      size,
-      i % 3 ? JADE : PALE,
-      k,
-      rand(i),
-      0,
-      a + Math.PI / 2 + (1 - k) * 5,
-    );
+/** The glass flying apart as it breaks (`k` 0..1). */
+function shards(air: VolumeLayer, c: Pt, k: number): void {
+  if (k < 0.4) drawBurst(air, c.x, c.y, SPHERE_M * 1.2, GILT, k / 0.4, 5);
+  air.ring(c.x, c.y, SPHERE_M * (1 + 1.1 * out3(k)), 1, 0.2 * (1 - k), PALE, 1 - k, 0.3);
+  for (let i = 0; i < 26; i++) {
+    const a = (i / 26) * TAU + rand(i) * 0.3;
+    const far = SPHERE_M * (0.8 + (0.6 + rand(i + 40)) * 1.5 * out3(k));
+    const size = 0.09 + 0.13 * rand(i + 9);
+    const x = c.x + Math.cos(a) * far;
+    const y = c.y + Math.sin(a) * far * 0.9 + 1.7 * k * k;
+    const spin = a + (rand(i + 3) - 0.5) * 14 * k;
+    air.add(VOLUME.shard, x, y, size * 0.6, size, i % 3 ? JADE : PALE, 1 - ease((k - 0.55) / 0.45), rand(i), 0, spin);
   }
 }
 
@@ -490,12 +437,46 @@ export function drawJadeMarks(P: Project, on: SealLayers, among: Among, marks: r
         air.add(VOLUME.shard, p.x, p.y, 0.09, 0.3, PALE, fade, 0.3, 0, Math.PI);
         break;
       }
-      case 'spiritual-sanctuary':
-      case 'celestial-guardian': {
-        const great = m.vfx === 'celestial-guardian';
-        const r = (great ? 3.4 : 1.9) * out3(k * 2);
+      case 'jade-repulsion': {
+        // The force let go: a shell of glass swelling out to the reach of the blow, the floor under it lit rune by rune.
+        const r = Math.max(0.6, m.r * out3(k * 1.5));
+        const v = among(m, 0.6);
+        v.light(c.x, c.y, r * 1.5, JADE, 0.7 * fade);
+        v.add(VOLUME.dome, c.x, c.y + r * 0.12, r, r * 0.72, PALE, fade, 0, 1 + Math.min(0.99, k * 1.2), -Math.PI / 2);
         drawFloorSeal(floor, pool, m, r, {
-          points: great ? 12 : 8,
+          points: 8,
+          turn: t * 1.4,
+          ink: 0x02140e,
+          dark: 0.35,
+          drawn: 1,
+          lit: PALE,
+          dim: DIM,
+          alpha: fade,
+          heat: 1 - k,
+        });
+        for (let i = 0; i < 18; i++) {
+          const a = (i / 18) * TAU + m.seed;
+          const p = P(m.x + Math.cos(a) * r, m.y + Math.sin(a) * r, 0.05);
+          const q = P(m.x + Math.cos(a) * r * 1.2, m.y + Math.sin(a) * r * 1.2, 0.05);
+          v.add(
+            VOLUME.comet,
+            p.x,
+            p.y - 0.12,
+            0.42,
+            0.17,
+            GILT,
+            fade * (0.6 + 0.4 * rand(i)),
+            i * 0.13,
+            0,
+            Math.atan2(q.y - p.y, q.x - p.x),
+          );
+        }
+        break;
+      }
+      case 'spiritual-sanctuary': {
+        const r = 1.9 * out3(k * 2);
+        drawFloorSeal(floor, pool, m, r, {
+          points: 8,
           turn: -t * 0.5,
           ink: 0x02140e,
           dark: 0.42,
@@ -506,10 +487,10 @@ export function drawJadeMarks(P: Project, on: SealLayers, among: Among, marks: r
           heat: 1 - k * 0.6,
         });
         // Rings of runes rising off the floor one after another round him.
-        for (let i = 0; i < (great ? 5 : 3); i++) {
+        for (let i = 0; i < 3; i++) {
           const q = clamp01(k * 1.7 - i * 0.16);
           if (q <= 0 || q >= 1) continue;
-          const p = P(m.x, m.y, q * (great ? 3 : 1.9));
+          const p = P(m.x, m.y, q * 1.9);
           const w = r * (1 - 0.35 * q);
           on.rear.add(VOLUME.ring, p.x, p.y, w * 1.24, w * 0.62, PALE, Math.sin(q * Math.PI), i * 0.2, 0.72);
           on.rear.light(p.x, p.y, w * 1.2, JADE, 0.3 * Math.sin(q * Math.PI));
@@ -589,74 +570,6 @@ export function drawJadeMarks(P: Project, on: SealLayers, among: Among, marks: r
         }
         break;
       }
-      case 'celestial-sweep': {
-        const flat = (z: number) => (a: number, r: number) => P(m.x + Math.cos(a) * r, m.y + Math.sin(a) * r, z);
-        const v = among(m, 0.9);
-        crescent(v, flat(1.2), m.r * 0.92, m.seed * TAU, TAU * 1.15, clamp01(k * 1.5), 0.36, fade);
-        crescent(v, flat(1), m.r * 0.66, m.seed * TAU - 0.3, TAU * 1.1, clamp01(k * 1.5), 0.2, fade * 0.8);
-        pool.ring(m.x, m.y, m.r * out3(k * 2), 1, 0.12, JADE, fade, 0.1);
-        break;
-      }
-      case 'celestial-cleave': {
-        wound(P, on, among, m, k, fade, 5);
-        const v = among(m, 0.9);
-        const flash = clamp01(1 - k * 3);
-        const p = P(m.x, m.y, 0);
-        v.add(VOLUME.jet, p.x, p.y - 1.7, 1.9, 0.34 * (0.4 + flash), PALE, flash, m.seed, 0, Math.PI / 2);
-        break;
-      }
-      case 'celestial-thrust': {
-        const v = among(m, 0.7);
-        const long = m.r * out3(k * 2.4);
-        const a = P(m.x + m.dir.x * 0.8, m.y + m.dir.y * 0.8, 1.35);
-        const b = P(m.x + m.dir.x * long, m.y + m.dir.y * long, 1.2);
-        const [mx, my, turn] = [(a.x + b.x) / 2, (a.y + b.y) / 2, Math.atan2(b.y - a.y, b.x - a.x)];
-        const half = Math.max(0.2, Math.hypot(b.x - a.x, b.y - a.y) / 2);
-        v.light(mx, my, half * 1.6, JADE, 0.6 * fade);
-        v.add(VOLUME.jet, mx, my, half, 0.42 * fade, GILT, 1, m.seed, 0, turn);
-        v.add(VOLUME.jet, mx, my, half, 0.2 * fade, PALE, 1, m.seed + 0.3, 0, turn);
-        for (let i = 0; i < 3; i++) {
-          const q = clamp01(k * 1.4 - i * 0.12);
-          const s = 0.35 + i * 0.32;
-          const p = { x: a.x + (b.x - a.x) * s, y: a.y + (b.y - a.y) * s };
-          v.add(VOLUME.ring, p.x, p.y, 0.2, 0.35 + 0.5 * q, PALE, Math.sin(q * Math.PI), i * 0.3, 0.75, turn);
-        }
-        break;
-      }
-      case 'celestial-judgement': {
-        wound(P, on, among, m, k, fade, 16);
-        drawFloorSeal(floor, pool, m, m.r * out3(k * 3), {
-          points: 12,
-          turn: t * 0.3,
-          ink: 0x02140e,
-          dark: 0.3,
-          drawn: 1,
-          lit: PALE,
-          dim: DIM,
-          alpha: fade,
-          heat: 1 - k,
-        });
-        // The shock wave: a wall of fire running outward.
-        const r = m.r * out3(k * 1.5);
-        for (let i = 0; i < 26; i++) {
-          const a = (i / 26) * TAU;
-          const p = { x: m.x + Math.cos(a) * r, y: m.y + Math.sin(a) * r };
-          const q = P(p.x, p.y, 0);
-          const tall = (0.7 + 0.6 * rand(i + m.seed)) * (1 - k * 0.7);
-          (Math.cos(a) + Math.sin(a) > 0 ? air : on.rear).flame(
-            q.x,
-            q.y,
-            tall * 0.42,
-            tall,
-            GILT,
-            fade,
-            i * 0.19,
-            0,
-            k * 0.7,
-          );
-        }
-        break;
-      }
     }
   }
 }
@@ -705,7 +618,7 @@ function wound(P: Project, on: SealLayers, among: Among, m: JadeMark, k: number,
   }
 }
 
-/** The warning of one of the celestial's blows: a seal that draws itself as the moment nears. */
+/** The warning of a jade blow about to land: a seal that draws itself as the moment nears. */
 export function drawJadeWarning(on: SealLayers, at: Pt, r: number, k: number, t: number): void {
   drawFloorSeal(on.floor, on.pool, at, r, {
     points: 8,

@@ -3608,3 +3608,18 @@ Addition (owner, later on 25/12/2026): Mimic's old man has no muscles and no fac
 **Decision.** `swamp-vfx.ts`: a bog with standing water, thick roots that arch in and out of the ground among the fighters, a crown of thorns round him, coils round the legs of everyone held, then the sickle once round on its chain with thorns breaking out behind it. The roots still end exactly where the game's root front does.
 
 **Trade-offs.** About twenty more drawings while it runs. No rule changed.
+
+## TD-467: The monk's ultimate is his Monkey King, and the player becomes him (26/12/2026) — ACCEPTED (protocol 145, supersedes the barrier and kit of TD-461)
+
+**Context.** Owner: the Monkey King is the ultimate and the Celestial Guardian goes; the monk floats in a bubble only while it runs and cannot move, because the player controls the king with the king's own abilities, the fourth of which goes back to the monk. The bubble has 100 HP, the monk 600.
+
+**Decision.**
+- **One flag says whom the player moves** (`summon.steered` on the king). `handOf` turns a player's fighter into the body his controls, camera, HUD and prediction follow; the king runs through the same controller as any fighter, so melee, heavy, guard, dodge and abilities need no code of their own.
+- **The bubble is a health pool in front of him** (`Ward`), not layers. Bubble and king stand and fall together, checked in one place (`stepWards`).
+- **Five buttons stay five** (INV-9): the way back takes the king's fourth button and his last ability the ultimate's.
+- **The meter is held by the ability system's own "still running" rule**, as for other lasting ultimates.
+- **The king fights by himself** while the player is the monk, and always for a computer owner.
+
+**Alternatives.** Swapping the player's fighter for the king (the monk would lose health, status and seat); a time limit (the owner named the only two ways it ends).
+
+**Trade-offs.** Defence, meter and the king's power were raised to carry 600 HP. The survivability rule leaves the monk out, because the owner set those figures.

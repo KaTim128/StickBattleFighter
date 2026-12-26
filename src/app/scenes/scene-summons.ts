@@ -41,6 +41,8 @@ export interface SummonHost {
   random(): number;
   /** The next step of the way round walls and furniture from a fighter toward a target, or null when the straight line is clear (Zombie Survival's hunters). */
   route(f: FighterEntity, to: Vec2, stepS: number): Vec2 | null;
+  /** Is a person moving this minion? */
+  steered(f: FighterEntity): boolean;
   /** True once the match is decided. */
   fightOver(): boolean;
   /** Add to a fighter's movement for this step: a shove with no flinch. */
@@ -122,12 +124,13 @@ export class SceneSummons {
             ? (this.spotBeside(owner, radius, i) ?? this.spotNear(owner, radius, i, spec.count))
             : enemy
               ? this.spotInFront(enemy, radius, i, spec.count, placed, spec.apartM ?? 0)
-              : this.spotNear(owner, radius, i, spec.count);
+              : (this.spotNear(owner, radius, i, spec.count) ??
+                // Hemmed in on every side, the Monkey King still comes: an ultimate is never spent on nothing.
+                (spec.spirit?.kind === 'king' ? this.spotAnywhere(radius) : null));
       if (!spot) continue;
       placed.push(spot);
       const f = new FighterEntity(`${owner.name}-summon-${++this.made}`, defs?.[i % defs.length] ?? def, spot, false);
       f.team = owner.team;
-      if (spec.ward) owner.combatant.ward?.reinforce(spec.ward);
       f.summon = {
         owner,
         leftS: spec.lifeS,
@@ -147,9 +150,7 @@ export class SceneSummons {
       else f.faceToward(owner.aim.x, owner.aim.y);
       this.host.attach(f);
       this.list.push(f);
-      if (spec.spirit) {
-        if (spec.spirit.kind === 'avatar') f.combatant.sheltered = true;
-      } else this.host.risen(f);
+      if (!spec.spirit) this.host.risen(f);
       if (spec.spear || spec.spirit) this.host.spirit(f, false);
       raised++;
     }
@@ -786,12 +787,6 @@ export class SceneSummons {
   /** What `owner` has called that is still standing. */
   standing(owner: FighterEntity): FighterEntity[] {
     return this.list.filter((f) => f.summon?.owner === owner && !f.combatant.isKo);
-  }
-
-  /** Sends `owner`'s Monkey King the way he faces (or at `at`); the spot he was sent to, or null when he was told only just now. */
-  order(owner: FighterEntity, at?: Vec2): Vec2 | null {
-    const king = this.standing(owner).find((f) => f.summon?.spirit?.kind === 'king');
-    return king ? this.minds.send(king, at ? { x: at.x - owner.x, y: at.y - owner.y } : owner.aim) : null;
   }
 
   /** The bodyguard that takes a close blow meant for `target`, if one does. */

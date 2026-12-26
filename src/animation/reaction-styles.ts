@@ -111,19 +111,6 @@ const MANNERS: Partial<Record<IdleStyle, Manner>> = {
     rise: 'float',
     dodge: { lean: deg(17), head: deg(-4), armFront: limb(70, 20), armBack: limb(-60, -24) },
   },
-  // The greatsword raised across the body, flat to the blow.
-  greatsword: {
-    guard: {
-      lean: deg(-4),
-      head: deg(10),
-      armFront: limb(96, 40),
-      armBack: limb(70, 70),
-      wristFront: deg(60),
-      wristBack: deg(60),
-    },
-    give: 0.4,
-    rise: 'heave',
-  },
   // The staff whirled in one hand before him like a wheel, the other palm behind it.
   monkeyking: {
     guard: {

@@ -41,8 +41,10 @@ export interface FighterSnap {
   readonly da?: number;
   /** Zanei's veil over its eyes: [seconds left, seconds of black, whole length]; absent when it sees. */
   readonly vl?: readonly [number, number, number];
-  /** The Spiritual Monk's barrier (`Ward.view`): layers, seconds until it stands again, seconds of reinforcement left. Absent while it is simply whole. */
-  readonly wd?: readonly [number, number, number];
+  /** Health left to the Spiritual Monk's bubble; absent while he is on his feet. */
+  readonly wd?: number;
+  /** He is moving his Monkey King: that one's [stamina, stun, knockdown, getting up]; absent while he moves the monk. */
+  readonly kh?: readonly [number, number, number, number];
   /** His jade spirits standing: [which one, x, y, health, seconds left] each. Absent when there is none. */
   readonly sp?: readonly (readonly [number, number, number, number, number])[];
   /** Mimic's animal form; absent when he is not in one (or reshaping back). */

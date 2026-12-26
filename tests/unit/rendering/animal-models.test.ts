@@ -5,7 +5,7 @@ import { BUILT_IN_LIBRARY } from '../../../src/characters/library';
 import { resolveCharacter } from '../../../src/characters/resolve';
 import { KAHROK_KIT } from '../../../src/data/abilities/kahrok';
 import { BISON_BONES, BisonRig } from '../../../src/rendering/figure3d/bison-rig';
-import { animalModels } from '../../../src/rendering/figure3d/cast-models';
+import { calledModels } from '../../../src/rendering/figure3d/cast-models';
 
 const kitOf = (id: string) => resolveCharacter(id, BUILT_IN_LIBRARY).abilities;
 
@@ -14,18 +14,18 @@ describe('solid animals (TD-419)', () => {
     // A kit with sets of moves for a form (Vesper, Mimic) once stopped every fight from loading.
     for (const c of Object.values(BUILT_IN_LIBRARY.characters)) {
       if (c.template === undefined) continue;
-      for (const m of animalModels(kitOf(c.id))) expect(existsSync(`assets/models/${m}.bin`), m).toBe(true);
+      for (const m of calledModels(kitOf(c.id))) expect(existsSync(`assets/models/${m}.bin`), m).toBe(true);
     }
-    expect(animalModels(kitOf('mimic')).sort()).toEqual([
+    expect(calledModels(kitOf('mimic')).sort()).toEqual([
       'beast-bear',
       'beast-crocodile',
       'beast-eagle',
       'beast-gorilla',
       'beast-panther',
     ]);
-    expect(animalModels(kitOf('kahrok'))).toEqual(['bison']);
-    expect([...animalModels(kitOf('inkmaster'))].sort()).toEqual(['ink-bull', 'ink-snake']);
-    expect(animalModels(null)).toEqual([]);
+    expect(calledModels(kitOf('kahrok'))).toEqual(['bison']);
+    expect([...calledModels(kitOf('inkmaster'))].sort()).toEqual(['ink-bull', 'ink-snake']);
+    expect(calledModels(null)).toEqual([]);
   });
 
   it("the bison's joints stay sound from standing to a full gallop, at every heading", () => {

@@ -15,6 +15,18 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-26-monkey-king-ultimate',
+    date: '26/12/2026',
+    title: 'Spiritual Monk: become the Monkey King',
+    items: [
+      'The Jade Monkey King is now his ultimate, and you play as him: his staff, his guard, his dodge and all four of his own abilities.',
+      'Meanwhile the monk floats in a jade bubble and cannot move. Protect him: when enemies break the bubble or bring the Monkey King down, the ultimate is over.',
+      "The Monkey King's fourth button takes you back to the monk, who can mend him with Jade Palm and Spiritual Sanctuary. The ultimate button takes you to the Monkey King again.",
+      'Without his ultimate the monk walks and fights on his own feet, with less health than before.',
+      'New ability, Jade Repulsion: a ring of force that throws back everyone round him. The Celestial Guardian is gone.',
+    ],
+  },
+  {
     id: '2026-12-26-zanei',
     date: '26/12/2026',
     title: 'New fighter: Zanei, the shadow ninja',

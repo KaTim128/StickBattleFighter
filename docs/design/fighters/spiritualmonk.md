@@ -3,25 +3,35 @@
 Id `spiritualmonk`, kit `spiritualmonk-kit`, AI `spiritualmonk-ai`. The brief and the owner's picture are in `docs/references/spiritual-monk/`. Original character; all art is drawn by the game.
 
 ## Identity and look
-A shaven monk with a plain light face who floats cross-legged inside a clear jade barrier and lets spirits fight for him. A little muscular, physically stronger-looking than the
-Sorcerer. When the barrier breaks he comes down onto his feet and fights with tiger claws until it forms again.
+A shaven monk with a plain light face who fights on his own feet in a tiger's crouch. A little muscular, physically stronger-looking than the Sorcerer. Only in his ultimate does he fold his
+legs and float, inside a clear jade bubble, while the player fights as his Monkey King.
 
-Movement identity: a seated glide, never a walk, while the barrier stands. Select routine and finisher are his own.
+Owner, 26/12/2026: "only when the ult is active, the munk will be floating in a bubble ... the player is not supposed to control the munk but controlling the monkey king", "the bubble has 100 hp before it
+breaks and the monk has only 600 hp". This replaces the earlier one-blow barrier, the Monkey King as an ordinary ability and the Celestial Guardian (spec §22, SUP-MONK-1).
 
-## The barrier (`src/combat/ward.ts`)
-One layer. The first blow that reaches him breaks it, staggers him and **sends every spirit away**; the layer soaks up part of that blow. It forms again after a spell without being hit
-(figures in `stats.json`, `ward`). Sanctuary and the ultimate lay more layers over it for a while: each stops one blow, and they never add up when cast again.
+## The bubble (`src/combat/ward.ts`)
+It rises with the Monkey King and has health of its own (`stats.json`, `ward`). While it stands every blow lands on it, whole: nothing of the last one carries over to him. He cannot move, jump or dodge.
+It breaks when its health is gone, or bursts when the Monkey King falls. Either way both are gone, he is on his feet after a short stagger, and the meter starts from nothing. The meter does not fill while the king stands.
+
+## Whom the player moves (`FightArenaScene.handOf`, `takeInHand`, `SceneAbilities.handOver`)
+| | Buttons 2 to 4 | Button 5 | Ultimate |
+|---|---|---|---|
+| No ultimate | his own | his own | calls the king, the player is the king at once |
+| As the king | Reaching Staff, Cloud Somersault, Staff Cyclone | Back to Monk | Pillar Slam |
+| As the monk in his bubble | his own | his own | Take the King |
+
+While the player is the king the monk sits still; while he is the monk the king fights by himself. Computer opponents use both at once.
 
 ## Kit
 | Slot | Ability | Counter-play |
 |---|---|---|
 | Tap / Heavy | Tiger claws; a two-handed tiger pounce | He has to come close |
-| a1 | Jade Monkey King; the same button again sends him the way the monk faces, free | Get past him and hit the monk once |
-| a2 | Jade Palm: a great open hand that drives the enemy far back for little damage | Dodge it; heavy fighters move less |
+| a1 | Jade Repulsion: force in a ring round him that throws everyone back | Stay outside the ring, strike as it ends |
+| a2 | Jade Palm: a great open hand that drives the enemy far back; when it lands his spirits mend a little | Dodge it; heavy fighters move less |
 | a3 | Guardian Intercept: a two-shield spirit between him and the nearest threat | Go round it; heavy pressure breaks its guard |
-| a4 | Spiritual Sanctuary: more layers, and spirits mended by 15% of their health | Several quick blows |
+| a4 | Spiritual Sanctuary: blows on him or his bubble count for less, and spirits mend by 15% of their health | Wait it out |
 | a5 (spare) | Spirit Command: spirits faster and stronger for a while | Worth nothing with no spirit standing |
-| Ultimate | Celestial Guardian: a crowned giant that cannot be touched strikes four times | Break the layers, or keep moving |
+| Ultimate | Jade Monkey King and the bubble | Break the bubble: the monk cannot leave it |
 
 ## Jade Monkey King (`jade-monkey`, owner 26/12/2026: "monkey king jade with a staff instead like chinese style instead of a knight")
 As big as Titan, 800 health, some defence, quick but slower than Voltar. Original design in a Chinese style: scale mail with two round breast plates, cloud borders, striped kilt, flying neck scarf, circlet with two
@@ -37,10 +47,12 @@ long plumes, curled boots, a tail that never quite rests. His staff grows as eac
 | Pillar Slam | Vaults high and lands with the staff as thick as a pillar |
 | Guard | Whirls the staff like a wheel before him |
 
-He chooses by distance (`SpiritMinds.technique`): vault from far, staff or somersault from the middle, cyclone in a crowd.
+Left to himself he chooses by distance (`SpiritMinds.technique`): vault from far, staff or somersault from the middle, cyclone in a crowd.
 
 ## Online
-The server owns the barrier and the spirits. The snapshot carries each spirit's kind, place, health and time left (`sp`); a client runs the same rules and is eased back to the server's copy.
+The server owns the bubble and the spirits. The snapshot carries the bubble's health (`wd`), each spirit (`sp`) and, while the player is the king, the king's stamina and state (`kh`), which also says whom the
+player moves. A client predicts the body it moves and is eased back to the server's copy.
 
 ## Balance (PROVISIONAL, OQ-05)
-53% of 58 computer-against-computer fights won (hard, one seed each side, 29 opponents, Mimic left out) on 26/12/2026. A small sample per pairing. Between human players: not measured.
+43% of 60 computer-against-computer fights won (hard, one seed each side, 30 opponents, Mimic left out) on 26/12/2026, about 26 s of each fight in the bubble. With 600 health he needed more defence, a quicker meter and a
+slightly stronger king to get there from 20%. A player steering the king should do better than the computer. Between human players: not measured.

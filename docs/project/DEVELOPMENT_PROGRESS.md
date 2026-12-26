@@ -2,6 +2,15 @@
 
 Persistent record of project state. Update after every meaningful piece of work (`/session-checkpoint`). **Never mark unverified work complete.**
 
+## Batch 26/12/2026: the monk becomes his Monkey King (TD-467)
+
+- **Rules:** `ward.ts`, `combatant.ts` (`seated`), `fight-arena-scene.ts` (`handOf`, `takeInHand`, `stepWards`), `scene-abilities.ts` (`handOver`, `kingHud`, `mend`), `spirit-minds.ts`, `scene-summons.ts`, `snapshot.ts` (`wd`, `kh`). Protocol 145.
+- **Data:** `spiritualmonk.ts`, `jade-spirits.ts`, `src/data/characters/spiritualmonk/`, `jade-monkey/stats.json`, `brains.ts`, `ultimate-charge.ts`.
+- **Look and sound:** `jade-vfx.ts`, `jade-sounds.ts`, `monk-poses.ts`, `ability-icons.ts` (six new), `ability-hud.ts`, `top-hud.ts` (bubble bar); the celestial and its greatsword removed.
+- **Tests:** `spiritualmonk.test.ts`, `online-spiritualmonk.test.ts`; `balance-framework.test.ts` leaves the monk out of the survivability band (owner's figures).
+- **Not checked:** real phones, two real devices online.
+- **Next task:** the owner's play test.
+
 ## Batch 26/12/2026: Zanei, weapon grips, Raja Paya (TD-464, TD-465, TD-466)
 
 - **Zanei:** `src/data/abilities/zanei.ts`, `src/data/characters/zanei/`, `shade-world.ts`, `shade-vfx.ts`, `spell-vfx.ts`, `shade-images.ts`, `gloom-veil.ts`, `zanei-sounds.ts`, `ability-settings.ts`, `physics-world.ts`. Protocol 144.

@@ -2,9 +2,9 @@
   "id": "spiritualmonk-animation",
   "extends": "style-boxing",
   "states": {
-    "Idle": "proc.idle.lotus",
-    "FightingStance": "proc.idle.lotus",
-    "Turn": "proc.idle.lotus",
+    "Idle": "proc.idle.sage",
+    "FightingStance": "proc.idle.sage",
+    "Turn": "proc.idle.sage",
     "Jab": "monk.tiger-paw",
     "Hook": "monk.raking-claw",
     "StraightPunch": "monk.tiger-jaws",

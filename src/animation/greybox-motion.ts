@@ -3,8 +3,6 @@ import { stanceHands } from './hands';
 import {
   bulwarkArms,
   bulwarkIdle,
-  greatswordArms,
-  greatswordIdle,
   lotusAir,
   lotusGlide,
   lotusIdle,
@@ -146,7 +144,6 @@ export type IdleStyle =
   | 'binder'
   | 'lotus'
   | 'sage'
-  | 'greatsword'
   | 'monkeyking'
   | 'bulwark'
   | 'elder'
@@ -193,7 +190,6 @@ export function idleStyleFor(clipId: string | undefined): IdleStyle {
   if (clipId === 'proc.idle.binder') return 'binder';
   if (clipId === 'proc.idle.lotus') return 'lotus';
   if (clipId === 'proc.idle.sage') return 'sage';
-  if (clipId === 'proc.idle.greatsword') return 'greatsword';
   if (clipId === 'proc.idle.monkey-king') return 'monkeyking';
   if (clipId === 'proc.idle.bulwark') return 'bulwark';
   if (clipId === 'proc.idle.mechanic') return 'mechanic';
@@ -1281,7 +1277,6 @@ function standingPose(timeS: number, bones: BoneLengths, style: IdleStyle): Pose
   if (style === 'binder') return binderIdle(timeS, bones);
   if (style === 'lotus') return lotusIdle(timeS);
   if (style === 'sage') return sageIdle(timeS, bones);
-  if (style === 'greatsword') return greatswordIdle(timeS, bones);
   if (style === 'monkeyking') return monkeyKingIdle(timeS, bones);
   if (style === 'bulwark') return bulwarkIdle(timeS, bones);
   if (style === 'hunter') return hunterIdle(timeS, bones);
@@ -1597,7 +1592,6 @@ export function walkPose(
   if (style === 'bruiser') return bruiserWalkPose(phase, bones, k);
   if (style === 'binder') return binderWalkPose(phase, bones, k);
   if (style === 'sage') return sageWalkPose(phase, bones, k);
-  if (style === 'greatsword') return { ...heavyWalkPose(phase, bones, k), ...greatswordArms(phase, 0) };
   // Low, springy steps that never leave the knees straight.
   if (style === 'monkeyking')
     return {
@@ -1807,7 +1801,6 @@ export function relaxedPose(timeS: number, bones: BoneLengths, style: IdleStyle 
     style === 'magician' ||
     style === 'lotus' ||
     style === 'sage' ||
-    style === 'greatsword' ||
     style === 'monkeyking' ||
     style === 'bulwark' ||
     style === 'crystal'
@@ -2311,7 +2304,6 @@ const RUN_STYLES: { readonly [K in IdleStyle]?: readonly [RunStyle, RunStyle?] }
   samurai: [SAMURAI_RUN],
   bruiser: [BRUISER_RUN],
   binder: [BINDER_RUN],
-  greatsword: [HEAVY_RUN, HEAVY_SPRINT],
   monkeyking: [MONKEY_KING_RUN],
   bulwark: [HEAVY_RUN, HEAVY_SPRINT],
   rotting: [BRUISER_RUN],
@@ -2351,7 +2343,6 @@ export function runningGait(
   if (style === 'archer') return { ...pose, ...archerArms(phase) };
   if (style === 'swordsman') return { ...pose, ...swordArms((1.6 + 0.8 * sprint) * Math.sin(phase * TAU)) };
   if (style === 'looming') return loomingArms(pose, phase, bones);
-  if (style === 'greatsword') return { ...pose, ...greatswordArms(phase, 0.6 + 0.4 * sprint) };
   if (style === 'monkeyking') return { ...pose, ...monkeyKingArms(phase, 1) };
   if (style === 'bulwark') return { ...pose, ...bulwarkArms(phase) };
   return pose;

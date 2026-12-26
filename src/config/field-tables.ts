@@ -71,6 +71,7 @@ export const ABILITY_FIELDS: readonly [string, string, number, number, number][]
   ['payload.blindS', 'Effect: blind (s)', 0, 30, 0.1],
   ['payload.burn.dps', 'Effect: burn damage per second', 0, 1000, 1],
   ['payload.burn.durationS', 'Effect: burn duration (s)', 0, 60, 0.1],
+  ['payload.mendSpirits', 'Effect: heals the spirits he has standing (share of their health)', 0, 1, 0.01],
   ['payload.lifesteal', 'Effect: life steal (share of damage)', 0, 5, 0.05],
 ];
 

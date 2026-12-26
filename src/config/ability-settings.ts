@@ -37,6 +37,7 @@ const SHARED = new Set([
   'payload.burn.dps',
   'payload.burn.durationS',
   'payload.lifesteal',
+  'payload.mendSpirits',
   'payload.heavy',
 ]);
 

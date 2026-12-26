@@ -29,7 +29,7 @@ import type { UltimateCharge } from './ability-def';
 export const ULTIMATE_POWER = {
   huntingFrenzy: 0.9,
   eclipseOfTheDamned: 1.45,
-  celestialGuardian: 1.45,
+  jadeMonkeyKing: 1.25,
   plagueBloom: 1.2,
   undeadArmy: 1.0,
   zombieSwarm: 1.1,

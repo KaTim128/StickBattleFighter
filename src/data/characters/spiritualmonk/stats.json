@@ -1,6 +1,6 @@
 {
   "id": "spiritualmonk-stats",
-  "maxHp": 870,
+  "maxHp": 600,
   "maxStamina": 110,
   "staminaRegenPerS": 34,
   "staminaRegenDelayS": 0.75,
@@ -15,8 +15,8 @@
     "footRadiusM": 0.36,
     "massKg": 78
   },
-  "power": 0.95,
-  "defence": 1.12,
+  "power": 1.02,
+  "defence": 1.34,
   "critChance": 0.06,
   "critMultiplier": 1.5,
   "knockbackResistance": 0.12,
@@ -37,9 +37,7 @@
     "throwPower": 1
   },
   "ward": {
-    "soakHp": 70,
-    "reformS": 9,
-    "breakStunS": 0.45,
-    "graceS": 0.35
+    "hp": 100,
+    "breakStunS": 0.45
   }
 }

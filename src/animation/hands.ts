@@ -239,11 +239,11 @@ export const CASTS: Readonly<Record<string, readonly [Pair, Pair]>> = {
   empatTetak: cast('claw'),
   // Spiritual Monk
   jadeMonkeyKing: cast('chop'),
+  jadeRepulsion: cast('claw', 'palm'),
   jadePalm: cast('cup', 'palm'),
   guardianIntercept: cast('open', 'palm'),
   spiritualSanctuary: cast('chop'),
   spiritCommand: cast('open', 'point'),
-  celestialGuardian: cast('chop'),
   // Riftwalker: an open hand parts the air, then the limb goes through.
   infiniteDrop: cast('open', 'palm'),
   dimensionalReturn: cast('open', 'chop'),

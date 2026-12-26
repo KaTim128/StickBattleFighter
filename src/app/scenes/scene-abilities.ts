@@ -1,4 +1,4 @@
-import type { AbilityCaster, AbilityHudState, CastBlock } from '../../abilities/ability-caster';
+import type { AbilityCaster, AbilityHudState, AbilitySlotState, CastBlock } from '../../abilities/ability-caster';
 import {
   ABILITY_SLOTS,
   type AbilityDef,
@@ -159,8 +159,8 @@ export class SceneAbilities implements AbilityHost {
   summonSource: (f: FighterEntity, spec: SummonSpec) => void = () => {};
   /** What this fighter has summoned that still stands. */
   standingSource: (f: FighterEntity) => readonly FighterEntity[] = () => [];
-  /** Sends the Monkey King he has standing where he faces; false when it was told only just now. */
-  orderSource: (f: FighterEntity, at?: Vec2) => boolean = () => false;
+  /** Gives the player's controls to the Monkey King he has standing, or back to the monk; false when there is no king or no person at the controls. */
+  handSource: (f: FighterEntity, steered: boolean) => boolean = () => false;
   /** Stolen Persona: the scene copies the opponent (it owns the bodies and drawings). */
   personaSource: (f: FighterEntity, def: AbilityDef) => void = () => {};
   dropSource: (f: FighterEntity) => void = () => {};
@@ -252,11 +252,6 @@ export class SceneAbilities implements AbilityHost {
       if (!c.canAct || f.combo.attack || f.airborne) return 'busy';
       this.world.rift.useHome(f.name, this);
       return null;
-    }
-    // Jade Monkey King's button again while he stands: send him the way the monk faces (no cost, and nothing is interrupted).
-    if (this.kingOf(f, held)) {
-      if (!c.canAct || f.combo.attack || caster.cast) return 'busy';
-      return this.orderSource(f, aimAt) ? null : 'cooldown';
     }
     // Rewind Time is the one ability that works from inside a grip: it is how Chronos gets out.
     const escaping = caster.def(slot).delivery.type === 'rewindTime' && this.world.seizedBy(f.name) !== null;
@@ -411,6 +406,8 @@ export class SceneAbilities implements AbilityHost {
     const ongoing = this.world.executingIds(f.name);
     f.ultAttackS = isUltAttack(caster, ongoing) ? f.ultAttackS + stepS : 0;
     if (f.buff && f.buffSourceId) ongoing.add(f.buffSourceId);
+    // The Monkey King's ultimate lasts for as long as he stands.
+    if (this.kingOf(f)) ongoing.add(caster.kit.ult.id);
     // Chronos's Afterimage slows a target's ability use: its wind-ups and its cooldowns run slower for a moment.
     this.steerCharge(f, stepS);
     for (const c of this.world.takeCatches(f.name)) {
@@ -505,15 +502,53 @@ export class SceneAbilities implements AbilityHost {
     return this.sounds.splice(0, this.sounds.length);
   }
 
-  /** The Monkey King `f` has standing, if this is the ability that called him. */
-  private kingOf(f: FighterEntity, d: AbilityDef['delivery']): FighterEntity | null {
-    if (d.type !== 'summon' || d.spirit?.kind !== 'king') return null;
+  /** The Monkey King `f` has standing. */
+  private kingOf(f: FighterEntity): FighterEntity | null {
     return this.standingSource(f).find((s) => s.summon?.spirit?.kind === 'king') ?? null;
   }
 
+  /**
+   * The buttons that pass the controls between the monk and his Monkey King (owner, 26/12/2026): the king's fourth goes back to the monk, and the monk's
+   * ultimate goes out to the king again. Whatever either is doing carries on. False when this press is not one of them.
+   */
+  handOver(f: FighterEntity, slot: AbilitySlot): boolean {
+    const owner = f.summon?.spirit?.kind === 'king' ? f.summon.owner : null;
+    if (owner) return slot === 'a4' && this.handSource(owner, false);
+    return slot === 'ult' && this.kingOf(f) !== null && this.handSource(f, true);
+  }
+
+  /** The buttons while the player fights as the king: his own abilities, his last on the ultimate's button, and the way back to the monk. */
+  private kingHud(king: FighterEntity, caster: AbilityCaster): AbilityHudState {
+    const own = this.fighterHud(king, caster);
+    const [a1, a2, a3, last] = own.slots as [AbilitySlotState, AbilitySlotState, AbilitySlotState, AbilitySlotState];
+    const back: AbilitySlotState = {
+      ...last,
+      id: 'backToMonk',
+      name: 'Back to Monk',
+      label: 'MONK',
+      icon: 'back-to-monk',
+      description: 'You move the monk again: he cannot leave his bubble, and the Monkey King fights on by himself.',
+      cooldownS: 0,
+      staminaCost: 0,
+      block: null,
+      swap: true,
+    };
+    return { ...own, slots: [a1, a2, a3, back, { ...last, slot: 'ult', swap: true }] };
+  }
+
+  /** Gives every spirit `f` has standing back this share of its full health. */
+  mend(f: FighterEntity, share: number): readonly FighterEntity[] {
+    const spirits = this.standingSource(f);
+    for (const s of spirits) s.combatant.heal(s.combatant.stats.maxHp * share);
+    return spirits;
+  }
+
   hud(f: FighterEntity): AbilityHudState | null {
-    const caster = f.caster;
-    if (!caster) return null;
+    if (!f.caster) return null;
+    return f.summon?.spirit?.kind === 'king' ? this.kingHud(f, f.caster) : this.fighterHud(f, f.caster);
+  }
+
+  private fighterHud(f: FighterEntity, caster: AbilityCaster): AbilityHudState {
     const ctx = { canAct: f.combatant.canAct && !f.combo.attack, stamina: f.combatant.stamina, airborne: f.airborne };
     const slots = (['a1', 'a2', 'a3', 'a4', 'ult'] as const).map((slot) => {
       const def = caster.def(slot);
@@ -523,21 +558,21 @@ export class SceneAbilities implements AbilityHost {
       const swap = d.type === 'illusion' && ill && ill.figures.length > 0 ? { ill, everyS: d.swapCdS } : null;
       // While his personal portal stands, the button uses it, with the time it has left as its countdown.
       const home = d.type === 'riftHome' ? this.world.rift.homeOf(f.name) : null;
-      // While his Monkey King stands, the button gives him his orders.
-      const king = this.kingOf(f, d);
+      // While his Monkey King stands, the button hands him to the player again.
+      const king = d.type === 'summon' && d.spirit?.kind === 'king' && this.kingOf(f) !== null;
       const again = swap || home || king;
       return {
         slot,
         id: def.id,
         description: king
-          ? 'Send King: he goes the way the monk faces and fights whoever is there.'
+          ? 'You move the Monkey King again; the monk sits still in his bubble meanwhile.'
           : home
             ? 'Use Portal: steps back to the portal he left behind.'
             : (def.description ?? ''),
-        label: swap ? 'SWAP' : home ? 'USE' : king ? 'SEND' : def.label,
+        label: swap ? 'SWAP' : home ? 'USE' : king ? 'KING' : def.label,
         icon: def.icon,
         buttonScale: def.buttonScale ?? 1,
-        name: d.type === 'riftHome' ? (home ? 'Use Portal' : 'Place Portal') : king ? 'Send King' : def.name,
+        name: d.type === 'riftHome' ? (home ? 'Use Portal' : 'Place Portal') : king ? 'Take the King' : def.name,
         cooldownS: swap ? swap.ill.swapCdS : home || king ? 0 : caster.cooldown(slot),
         cooldownMaxS: swap ? swap.everyS : def.cooldownS,
         staminaCost: slot === 'ult' ? 0 : def.staminaCost,
@@ -803,6 +838,13 @@ export class SceneAbilities implements AbilityHost {
       attacker.combatant.heal(healed);
       if (healed > 0) this.onDrain?.(attacker, target, healed);
     }
+    // Jade Palm: what it does to an enemy gives his spirits some of their health back.
+    if (landed && payload.mendSpirits)
+      for (const spirit of this.mend(attacker, payload.mendSpirits))
+        this.emit({
+          ...{ kind: 'impact', ability: 'jadePalm', vfx: 'spirit-command-mark', sfx: 'sanctuary-mend' },
+          ...{ x: spirit.x, y: spirit.y, radiusM: 1.1 },
+        });
     return landed;
   }
 
@@ -1200,8 +1242,6 @@ export class SceneAbilities implements AbilityHost {
     // Ability Studio: cannot be hurt for the buff's whole duration.
     if (buff?.invulnerable) f.combatant.grantInvulnerability(buff.durationS);
     // Lucky Hat's maximum-health boost: a shield worth that share of his maximum health for as long as the buff lasts, then gone.
-    // Spiritual Sanctuary: more layers over his own barrier.
-    if (buff?.ward) f.combatant.ward?.reinforce({ ...buff.ward, durationS: buff.durationS });
     if (buff?.shieldFraction) f.combatant.raiseBarrier(buff.shieldFraction * f.combatant.stats.maxHp, buff.durationS);
     // Crystal Sovereign: armour with its own health and time (neither is touched by anything else), and the two-handed longsword in his hands.
     if (buff?.sovereign) {

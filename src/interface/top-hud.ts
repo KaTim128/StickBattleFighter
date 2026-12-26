@@ -40,6 +40,8 @@ export interface HudFighter {
   readonly armour?: { readonly hp: number; readonly max: number } | null;
   /** The Spiritual Monk's spirits on the field, each as the share of its health left; absent when none stands. */
   readonly spirits?: readonly number[];
+  /** Share of his bubble's health left (0 while he is on his feet). */
+  readonly bubble?: number;
   /** Voltar's electric stun stage, its chance and the progress to the next stage (spec 5.6). */
   readonly electric?: { readonly stage: number; readonly chance: number; readonly progress: number } | null;
 }
@@ -197,14 +199,15 @@ class Side {
       );
       this.armourNum.textContent = ar ? String(Math.ceil(ar.hp)) : '';
     }
-    // One small bar for each spirit he has standing.
-    const spirits = f.spirits ?? [];
+    // A pale bar for his bubble while it stands, then one small bar for each spirit he has out.
+    const spirits = [...(f.bubble ? [f.bubble] : []), ...(f.spirits ?? [])];
     setHidden(this.spirits, !spirits.length);
     while (this.spirits.childElementCount > spirits.length) this.spirits.lastElementChild!.remove();
     spirits.forEach((k, i) => {
       const bar = this.spirits.children[i] ?? this.spirits.appendChild(document.createElement('span'));
       const fill = (bar.firstElementChild ?? bar.appendChild(document.createElement('i'))) as HTMLElement;
       fill.style.width = width(Math.max(0, Math.min(1, k)));
+      bar.classList.toggle('bubble', i === 0 && !!f.bubble);
     });
     // Voltar's electric stun stage: STAGE n (chance), with the progress to the next stage.
     const el = f.electric ?? null;

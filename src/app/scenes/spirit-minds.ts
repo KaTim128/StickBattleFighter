@@ -3,9 +3,9 @@ import type { FighterEntity } from './fighter-entity';
 import type { SummonHost } from './scene-summons';
 
 /**
- * How the Spiritual Monk's jade spirits fight (owner, 26/12/2026). The Monkey King hunts with his staff: quick blows in chains, the staff
- * whirled before him when a blow is coming, a leap or a somersault across open ground. The guardian never leaves the monk: it stands between him and whoever threatens him with both shields up, and
- * shoves away anyone who gets through. The celestial cannot be fought at all: it drifts to its mark and strikes a fixed series of its own blows.
+ * How the Spiritual Monk's jade spirits fight (owner, 26/12/2026). The Monkey King, while the player is not moving him, hunts with his staff: quick blows in
+ * chains, the staff whirled before him when a blow is coming, a leap or a somersault across open ground. The guardian never leaves the monk: it stands between
+ * him and whoever threatens him with both shields up, and shoves away anyone who gets through.
  */
 type Vec2 = { x: number; y: number };
 type Of<K extends SpiritSpec['kind']> = Extract<SpiritSpec, { kind: K }>;
@@ -24,9 +24,8 @@ export class SpiritMinds {
 
   /** One step of a spirit's life. */
   think(f: FighterEntity, spec: SpiritSpec, stepS: number): void {
-    if (spec.kind === 'king') this.king(f, spec, stepS);
-    else if (spec.kind === 'bodyguard') this.bodyguard(f, spec, stepS);
-    else this.avatar(f, spec, stepS);
+    if (spec.kind === 'bodyguard') this.bodyguard(f, spec, stepS);
+    else if (!this.host.steered(f)) this.king(f, spec, stepS);
   }
 
   /**
@@ -69,60 +68,17 @@ export class SpiritMinds {
     return s.ai;
   }
 
-  /**
-   * The monk points and the Monkey King goes (owner, 26/12/2026): at the enemy nearest the line he points along, or to the floor out there when nobody is. Told to
-   * go again he drops what he was guarding against. Gives the spot, or null if he was told only just now.
-   */
-  send(f: FighterEntity, way: Vec2): Vec2 | null {
-    const s = f.summon!;
-    if (s.spirit?.kind !== 'king' || (s.order?.everyS ?? 0) > 0) return null;
-    const { rangeM, coneRad, aheadM, holdS, everyS } = s.spirit.order;
-    const { owner } = s;
-    const dir = unit(way);
-    let best = coneRad;
-    let mark: FighterEntity | null = null;
-    for (const o of this.host.fighters()) {
-      if (o.team === f.team || o.combatant.isKo || o.combatant.sheltered) continue;
-      const at = to(owner, o);
-      const off = Math.acos(Math.max(-1, Math.min(1, at.x * dir.x + at.y * dir.y))) + (o.summon ? 0.3 : 0);
-      if (at.d <= rangeM && off < best) {
-        best = off;
-        mark = o;
-      }
-    }
-    let spot = mark ? { x: mark.x, y: mark.y } : { x: owner.x + dir.x * aheadM, y: owner.y + dir.y * aheadM };
-    // The floor out there may be a wall: he goes as far that way as there is floor.
-    for (let m = aheadM; !mark && m > 0.5 && !this.host.isFree(spot, f.def.body.footRadiusM); m -= 0.5)
-      spot = { x: owner.x + dir.x * m, y: owner.y + dir.y * m };
-    s.order = { ...spot, ...(mark ? { targetId: mark.name } : {}), leftS: holdS, everyS };
-    f.combatant.setGuard(false);
-    if (s.ai) Object.assign(s.ai, { phase: 'fight', bite: 0 });
-    return spot;
-  }
-
   private king(f: FighterEntity, spec: Of<'king'>, stepS: number): void {
     const c = f.combatant;
     // `t`: seconds until he may whirl his staff again; `bite`: seconds until his next ability; `n`: blows still to come in this chain.
     const ai = this.state(f, 'fight', spec.guardEveryS * 0.5);
     ai.t -= stepS;
     ai.bite = Math.max(0, (ai.bite ?? 0) - stepS);
-    const order = f.summon!.order;
-    if (order) {
-      order.leftS -= stepS;
-      order.everyS -= stepS;
-    }
-    const sent = order && order.leftS > 0 ? order : null;
-    const marked = sent?.targetId ? this.host.fighters().find((o) => o.name === sent.targetId) : undefined;
-    const held = marked && !marked.combatant.isKo && !marked.combatant.sheltered && !c.blinded ? marked : null;
-    // Sent to open floor, he only takes on who he meets there.
-    const [around, sight] = sent && !held ? [sent, 3] : [f, Math.min(spec.sightM, c.sightM)];
-    const target = held ?? (c.blinded ? null : this.nearest(f, around, sight));
+    const target = c.blinded ? null : this.nearest(f, f, Math.min(spec.sightM, c.sightM));
     if (!target) {
       c.setGuard(false);
-      const post = to(f, sent ?? f.summon!.owner);
-      const away = post.d > (sent ? 0.4 : 2.6);
-      const way = sent && away ? to(f, this.host.route(f, sent, stepS) ?? sent) : post;
-      this.host.step(f, stepS, away ? { x: way.x, y: way.y } : STILL);
+      const post = to(f, f.summon!.owner);
+      this.host.step(f, stepS, post.d > 2.6 ? { x: post.x, y: post.y } : STILL);
       return;
     }
     const foe = to(f, target);
@@ -225,62 +181,6 @@ export class SpiritMinds {
     if (!busy(f)) c.setGuard(threat !== null && walk.d < spec.coverM);
     const pace = Math.min(1, walk.d / 0.6);
     this.host.step(f, stepS, walk.d > 0.18 ? { x: walk.x * pace, y: walk.y * pace } : STILL);
-  }
-
-  private avatar(f: FighterEntity, spec: Of<'avatar'>, stepS: number): void {
-    const ai = this.state(f, 'rise', spec.riseS);
-    ai.t -= stepS;
-    const step = (): void => {
-      this.host.step(f, stepS, STILL);
-      f.combatant.sheltered = true; // nothing touches it, from its first moment to its last
-    };
-    if (ai.phase === 'rise') {
-      if (ai.t <= 0) ai.phase = 'seek';
-      step();
-      return;
-    }
-    if (ai.phase === 'strike') {
-      if (!busy(f)) {
-        ai.n++;
-        ai.phase = ai.n >= spec.blows.length ? 'leave' : 'seek';
-        ai.t = ai.phase === 'leave' ? spec.leaveS : 0;
-      }
-      step();
-      return;
-    }
-    if (ai.phase === 'leave') {
-      if (ai.t <= 0) f.combatant.expire();
-      else step();
-      return;
-    }
-    // Drifting to its mark, through anything in the way; it only ever stops on open floor with a clear line to the mark.
-    const target = this.nearest(f, f, Number.POSITIVE_INFINITY);
-    const blow = spec.blows[ai.n];
-    if (!target || !blow) {
-      if (!blow) ai.phase = 'leave';
-      step();
-      return;
-    }
-    const foe = to(f, target);
-    f.faceToward(foe.x, foe.y);
-    const spot = this.standNear(f, target, blow.fromM);
-    const way = to(f, spot);
-    if (way.d > 0.25) {
-      const go = Math.min(way.d, spec.driftMps * stepS);
-      f.placeAt({ x: f.x + way.x * go, y: f.y + way.y * go });
-    } else if (this.host.cast(f, blow.slot, { x: target.x, y: target.y })) ai.phase = 'strike';
-    step();
-  }
-
-  /** Open floor `m` metres from the mark, on the side it is coming from if there is any there. */
-  private standNear(f: FighterEntity, target: FighterEntity, m: number): Vec2 {
-    const from = Math.atan2(f.y - target.y, f.x - target.x);
-    const mark = { x: target.x, y: target.y };
-    for (const turn of [0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9, 2.6, -2.6, Math.PI]) {
-      const at = { x: mark.x + Math.cos(from + turn) * m, y: mark.y + Math.sin(from + turn) * m };
-      if (this.host.isFree(at, 0.3) && this.host.blocked(mark, at) === null) return at;
-    }
-    return mark;
   }
 }
 

@@ -229,7 +229,7 @@ const STANCES: Readonly<Record<string, SelectStance>> = {
   // Tiger style: sunk wide on both legs, one claw reaching out and one held back by the ribs.
   spiritualmonk: {
     title: 'The Still Abbot',
-    style: 'Spirit caller: his jade spirits fight for him while he sits untouched behind his barrier',
+    style: 'Spirit caller: jade force and tiger claws, a guardian at his side, and a Monkey King to fight as',
     pelvis: 0.76,
     leadFoot: 0.46,
     rearFoot: -0.4,

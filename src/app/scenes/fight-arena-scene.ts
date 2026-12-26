@@ -334,15 +334,18 @@ const SOFT_LOCK_M = 2.8;
 const DODGE_STEER_MIN = 0.2;
 /** A fighter knocked into a breakable wall chips it by this much per unit of slam (mass × speed). */
 const WALL_SLAM_PER_STRENGTH = 0.1;
-/** What a snapshot says of a fighter's own barrier: nothing while it simply stands. */
 /** The monk's spirits by the number the snapshot gives them, and how much of a gap to the server's copy one snapshot closes. */
-const SPIRITS = ['jade-monkey', 'jade-guardian', 'jade-celestial'];
+const SPIRITS = ['jade-monkey', 'jade-guardian'];
 const SPIRIT_EASE = 0.3;
 
+/** What a snapshot says of the jade bubble: its health, or nothing while there is none. */
 function wardSnap(f: FighterEntity): Partial<Pick<FighterSnap, 'wd'>> {
   const w = f.combatant.ward;
-  return w && (w.layers !== 1 || w.extra) ? { wd: w.view() } : {};
+  return w?.up ? { wd: Math.ceil(w.hp) } : {};
 }
+
+/** The king has four abilities of his own and one button of his takes the player back to the monk, so his last is on the ultimate's button. */
+const kingSlot = (slot: AbilitySlot): AbilitySlot => (slot === 'ult' ? 'a4' : slot);
 
 /** Hits closer together than this are one steady stream (a beam's ticks). */
 const STEADY_FLASH_S = 0.25;
@@ -944,7 +947,7 @@ export class FightArenaScene implements ArenaScene {
       },
       clashFactorOf: (f) => clashFactor(f.def),
       isMashedByPlayer: (f) => f === this.playerFighter && !this.match?.spectate,
-      canClash: (f) => !f.summon && !this.horde && !f.buff?.beast,
+      canClash: (f) => !f.summon && !f.combatant.seated && !this.horde && !f.buff?.beast,
       random: () => this.rng(),
       takeMashPresses: () => {
         // During a clash Button 1 is the mash button; other buttons do nothing.
@@ -1334,7 +1337,7 @@ export class FightArenaScene implements ArenaScene {
   }
 
   /** The jade spirits a fighter has standing, for the server to send. */
-  private spiritSnap(f: FighterEntity): Partial<Pick<FighterSnap, 'sp'>> {
+  private spiritSnap(f: FighterEntity): Partial<Pick<FighterSnap, 'sp' | 'kh'>> {
     if (!f.combatant.ward) return {};
     const two = (v: number): number => Math.round(v * 100) / 100;
     const sp = this.summons
@@ -1349,7 +1352,9 @@ export class FightArenaScene implements ArenaScene {
             two(s.summon?.leftS ?? 0),
           ] as const,
       );
-    return sp.length > 0 ? { sp } : {};
+    if (sp.length === 0) return {};
+    const king = this.handOf(f);
+    return king === f ? { sp } : { sp, kh: [Math.round(king.combatant.stamina), ...king.combatant.timers] };
   }
 
   /**
@@ -1357,20 +1362,22 @@ export class FightArenaScene implements ArenaScene {
    * server no longer has goes; one it has and this screen missed is called.
    */
   private adoptSpirits(f: FighterEntity, sp: NonNullable<FighterSnap['sp']>): void {
-    const ward = f.combatant.ward;
-    if (!ward) return;
+    if (!f.combatant.ward) return;
     const here = this.summons.standing(f);
+    // The one this screen's player is fighting as keeps his predicted place (`applyOnlineState` eases him like any own fighter).
+    const own = f === this.playerFighter ? this.handOf(f) : null;
     for (const s of here) {
       s.combatant.serverHealth = true;
       const there = sp.find((o) => SPIRITS[o[0]] === s.def.id);
       if (!there) {
         // Called here a moment before the server heard of it: give it that long.
-        if (s.spiritAgeS > 0.8 && s.summon) s.summon.leftS = 0;
+        if (s.summon && (s.summon.ageS ?? 0) > 0.8) s.summon.leftS = 0;
         continue;
       }
       const [, x, y, hp, leftS] = there;
       s.combatant.syncFromServer(hp, null);
-      if (s.summon) s.summon.leftS = leftS;
+      if (s.summon && s.summon.leftS !== null) s.summon.leftS = leftS;
+      if (s === own) continue;
       const gap = Math.hypot(x - s.x, y - s.y);
       if (gap > SNAP_DISTANCE_M) s.placeAt({ x, y });
       else if (gap > 0.25) {
@@ -1388,33 +1395,75 @@ export class FightArenaScene implements ArenaScene {
           d.delivery.type === 'summon' &&
           d.delivery.character === SPIRITS[kind],
       );
-      if (call?.delivery.type !== 'summon' || leftS > call.delivery.lifeS! - 0.8) continue; // its own cast is still on the way
-      this.summons.spawn(f, { ...call.delivery, ward: undefined });
+      if (call?.delivery.type !== 'summon' || f.caster?.cast?.def.id === call.id) continue; // its own cast is still on the way
+      if (call.delivery.lifeS !== null && leftS > call.delivery.lifeS - 0.8) continue;
+      this.summons.spawn(f, call.delivery);
       const raised = this.summons.standing(f).find((s) => s.def.id === SPIRITS[kind]);
       raised?.placeAt({ x, y });
       raised?.combatant.syncFromServer(hp, null);
-      if (raised?.summon) raised.summon.leftS = leftS;
+      if (raised?.summon && raised.summon.leftS !== null) raised.summon.leftS = leftS;
     }
   }
 
-  /** One blow to a fighter who fights behind a barrier brings everything down (owner, 26/12/2026): the barrier bursts and all he has called fades. */
+  /** The Monkey King `f` has standing, if any. */
+  private kingOf(f: FighterEntity): FighterEntity | null {
+    return this.summons.standing(f).find((s) => s.summon?.spirit?.kind === 'king') ?? null;
+  }
+
+  /** The body the person playing `f` moves now: his own, or (Jade Monkey King) the king he has called while he sits in his bubble. */
+  private handOf(f: FighterEntity): FighterEntity {
+    if (!f.combatant.seated || !this.humanControlled(f)) return f;
+    const king = this.kingOf(f);
+    return king?.summon?.steered ? king : f;
+  }
+
+  /** Hands the controls over between the monk and his king: whatever the one they leave was holding (a guard, a sprint) is let go. */
+  private takeInHand(f: FighterEntity, steered: boolean): boolean {
+    const king = this.kingOf(f);
+    if (!king?.summon || !this.humanControlled(f)) return false;
+    if ((king.summon.steered ?? false) === steered) return true;
+    const left = steered ? f : king;
+    left.combatant.setGuard(false);
+    left.meleeTracking = false;
+    left.sprinting = false;
+    king.summon.steered = steered;
+    return true;
+  }
+
+  /** The player's controls for one step: on his fighter, or on the king while the monk sits still in his bubble. */
+  private controlHuman(f: FighterEntity, stepS: number): void {
+    const hand = this.handOf(f);
+    if (hand !== f) this.stepFighter(f, stepS, { x: 0, y: 0 }, false);
+    this.controlPlayer(hand, stepS);
+  }
+
+  /** Raises what a caster calls. With the Monkey King comes the bubble, and he is the player's to move at once. */
+  private callMinions(f: FighterEntity, spec: SummonSpec): void {
+    if (this.summons.spawn(f, spec) === 0 || spec.spirit?.kind !== 'king') return;
+    f.combatant.ward?.raise();
+    this.takeInHand(f, true);
+  }
+
+  /** The bubble and the king stand and fall together (owner, 26/12/2026): it breaks and he goes, he falls and it bursts, and the monk is on his feet again. */
   private stepWards(): void {
     for (const f of this.fighters) {
-      const how = f.combatant.ward?.takeHit();
-      if (!how) continue;
-      this.summons.dispelOwnedBy(f);
-      if (f.buff?.ward) this.abilities?.buff(f.name, null);
-      if (how === 'broke')
-        this.abilities?.emit({
-          kind: 'impact',
-          ability: 'jadeBarrier',
-          look: f.caster?.def('a4').look,
-          vfx: 'jade-shatter',
-          sfx: 'jade-shatter',
-          x: f.x,
-          y: f.y,
-          radiusM: 1.5,
-        });
+      const { ward } = f.combatant;
+      if (!ward) continue;
+      if (ward.up && (f.combatant.isKo || !this.kingOf(f))) ward.shatter();
+      if (!ward.takeBreak()) continue;
+      const king = this.kingOf(f);
+      if (king?.summon) king.summon.leftS = 0;
+      if (!f.combatant.isKo) f.combatant.stun(ward.spec.breakStunS);
+      this.abilities?.emit({
+        kind: 'impact',
+        ability: 'jadeMonkeyKing',
+        look: f.caster?.def('ult').look,
+        vfx: 'jade-shatter',
+        sfx: 'jade-shatter',
+        x: f.x,
+        y: f.y,
+        radiusM: 1.5,
+      });
     }
   }
 
@@ -1628,8 +1677,17 @@ export class FightArenaScene implements ArenaScene {
     if (view.fresh) this.lastSnapTimeS = view.timeS;
     if (view.fresh) mine.combatant.adoptVeil(view.me.vl ?? null);
     if (view.fresh) mine.combatant.downFacing = view.me.fd ? 'down' : 'up';
-    if (view.fresh && view.meStamina !== null) mine.combatant.ward?.adopt(view.me.wd ?? [1, 0, 0]);
     if (view.fresh) this.adoptSpirits(mine, view.me.sp ?? []);
+    if (view.fresh && view.meStamina !== null) this.adoptHand(mine, view.me, view.latencyS, sinceSnapS);
+    const king = this.handOf(mine);
+    const there = view.me.sp?.find((o) => SPIRITS[o[0]] === king.def.id);
+    if (king !== mine && there) {
+      const at = easeToward(king, { x: there[1], y: there[2] }, stepS, view.caughtUp ? 0 : view.deadzoneM);
+      if (at.x !== king.x || at.y !== king.y) {
+        king.body?.setTranslation(at, true);
+        Object.assign(king.curr, at);
+      }
+    }
     if (view.fresh && view.me.cs) mine.combatant.syncTimers(...view.me.cs, view.latencyS, sinceSnapS);
     // The ultimate meter, like stamina, is taken only once the server has your inputs (else an ultimate you just cast would refill from a stale copy).
     if (view.meStamina !== null && view.me.meter !== undefined) mine.caster?.syncMeter(view.me.meter);
@@ -1657,8 +1715,8 @@ export class FightArenaScene implements ArenaScene {
         this.adoptFinisher(foe, snap.fin);
         foe.caster?.syncWeakness(snap.nl ?? 0, snap.da ?? 1, snap.nu === 1);
         foe.combatant.downFacing = snap.fd ? 'down' : 'up';
-        foe.combatant.ward?.adopt(snap.wd ?? [1, 0, 0]);
         this.adoptSpirits(foe, snap.sp ?? []);
+        this.adoptHand(foe, snap, view.latencyS, sinceSnapS);
         if (snap.cs) foe.combatant.syncTimers(...snap.cs, view.latencyS, sinceSnapS);
         if (snap.meter !== undefined) foe.caster?.syncMeter(snap.meter);
       }
@@ -1675,6 +1733,18 @@ export class FightArenaScene implements ArenaScene {
         }
       }
     });
+  }
+
+  /** Online: the bubble's health, which of the two he is moving, and how the king he moves is holding up, as the server has them. */
+  private adoptHand(f: FighterEntity, snap: FighterSnap, latencyS: number, sinceSnapS: number): void {
+    f.combatant.ward?.adopt(snap.wd ?? 0);
+    const king = this.kingOf(f);
+    if (!king) return;
+    this.takeInHand(f, snap.kh !== undefined);
+    if (!snap.kh) return;
+    const [stamina, ...timers] = snap.kh;
+    king.combatant.syncFromServer(king.combatant.hp, stamina);
+    king.combatant.syncTimers(...timers, latencyS, sinceSnapS);
   }
 
   /** Online: take the server's illusions as they are, and move a caster who has swapped straight to where he went (easing him would give him away). */
@@ -1843,6 +1913,7 @@ export class FightArenaScene implements ArenaScene {
     strike: (f, target, payload, dir) => this.minionStrike(f, target, payload, dir),
     random: () => this.rng(),
     route: (f, to, stepS) => this.routeStep(f, to, stepS),
+    steered: (f) => f.summon !== null && this.handOf(f.summon.owner) === f,
     fightOver: () => this.matchResult !== null,
     nudge: (f, velocity) => {
       // Top the body up to the push speed along its direction, never past it: adding the whole speed every step compounded into a launch.
@@ -2077,7 +2148,7 @@ export class FightArenaScene implements ArenaScene {
               : 'round',
         colour: `#${f.def.look.limb.toString(16).padStart(6, '0')}`,
         armour: c.crystalArmourHp > 0 ? { hp: c.crystalArmourHp, max: c.crystalArmourMaxHp } : null,
-        ...(c.ward && { spirits: this.spiritShares(f) }),
+        ...(c.ward && { spirits: this.spiritShares(f), bubble: c.ward.wholeness }),
         electric: f.caster?.kit.ult.id === 'voltOverdrive' ? electricStage(c.electricDamage) : null,
         move: (() => {
           const mc = this.moveCalls.get(f);
@@ -2136,6 +2207,7 @@ export class FightArenaScene implements ArenaScene {
 
   get player(): PlayerState {
     const f = this.playerFighter;
+    const hand = this.handOf(f);
     const v = f.body?.linvel() ?? { x: 0, y: 0 };
     return {
       x: f.x,
@@ -2149,7 +2221,7 @@ export class FightArenaScene implements ArenaScene {
       comboStep: f.combo.step,
       hits: f.hits,
       hp: f.combatant.hp,
-      stamina: f.combatant.stamina,
+      stamina: hand.combatant.stamina,
       state: f.combatant.state,
       ability: f.caster?.cast?.def.id ?? null,
       meter: f.caster?.meter ?? 0,
@@ -2181,14 +2253,14 @@ export class FightArenaScene implements ArenaScene {
       fogS: f.combatant.fogLeftS,
       decayS: f.combatant.decayLeftS,
       beamAiming: this.abilities?.world.beams.some((b) => b.casterId === f.name) ?? false,
-      utility: f.carrying ? 'throw' : this.pickupFor(f) ? 'pickup' : 'jump',
-      dodgeReady: f.combatant.dodgeReadiness,
+      utility: hand.carrying ? 'throw' : this.pickupFor(hand) ? 'pickup' : 'jump',
+      dodgeReady: hand.combatant.dodgeReadiness,
     };
   }
 
   /** The player's ability buttons for the HUD (cooldowns, costs, meter). */
   get abilityHud(): AbilityHudState | null {
-    return this.abilities?.hud(this.playerFighter) ?? null;
+    return this.abilities?.hud(this.handOf(this.playerFighter)) ?? null;
   }
 
   get dummy(): DummyState {
@@ -2287,16 +2359,16 @@ export class FightArenaScene implements ArenaScene {
     this.abilities.steerSource = (f, fresh) => this.beamSteer(f, fresh);
     this.abilities.moveSource = (f) => this.steeringOf(f);
     this.abilities.releaseAimSource = (f, def) => this.aiBeamAim(f, def);
-    this.abilities.summonSource = (f, spec) => this.summons.spawn(f, spec);
+    this.abilities.summonSource = (f, spec) => this.callMinions(f, spec);
     this.abilities.standingSource = (f) => this.summons.standing(f);
-    this.abilities.orderSource = (f, at) => {
-      const spot = this.summons.order(f, at);
-      if (spot)
-        this.abilities?.emit({
-          ...{ kind: 'impact', ability: 'jadeMonkeyKing', vfx: 'king-order', sfx: 'king-order' },
-          ...spot,
-        });
-      return spot !== null;
+    this.abilities.handSource = (f, steered) => {
+      const to = steered ? this.kingOf(f) : f;
+      if (!to || !this.takeInHand(f, steered)) return false;
+      this.abilities?.emit({
+        ...{ kind: 'impact', ability: 'jadeMonkeyKing', vfx: 'king-order', sfx: 'king-order' },
+        ...{ x: to.x, y: to.y },
+      });
+      return true;
     };
     this.abilities.personaSource = (f, def) => this.takePersona(f, def);
     this.abilities.dropSource = (f) => this.dropCarried(f, 0);
@@ -2580,9 +2652,7 @@ export class FightArenaScene implements ArenaScene {
         if (f.buff.healPerS && !f.combatant.isKo) f.combatant.heal(f.buff.healPerS * stepS); // Ability Studio: heal over time
         if (f.buff.gloomsFoes && !f.combatant.isKo)
           for (const o of this.fighters) if (o.team !== f.team) o.combatant.gloom(f.buff.gloomsFoes);
-        if (f.buff.mendSpirits)
-          for (const o of this.summons.standing(f))
-            o.combatant.heal((o.combatant.stats.maxHp * f.buff.mendSpirits * stepS) / f.buff.durationS);
+        if (f.buff.mendSpirits) this.abilities?.mend(f, (f.buff.mendSpirits * stepS) / f.buff.durationS);
         if (f.buff.leftS <= 0 || f.combatant.isKo) {
           // Hit Me If You Dare ends: the still seconds turn into the payback (extra damage for every hit he took).
           const payback = f.buff.retaliation && !f.combatant.isKo ? this.startPayback(f) : null;
@@ -2650,7 +2720,7 @@ export class FightArenaScene implements ArenaScene {
         if (!this.isFrozen(this.playerFighter) && !this.clashes.holds(this.playerFighter))
           this.controlAi(this.playerFighter, stepS, this.nearestFoe(this.playerFighter));
       } else if (!this.isFrozen(this.playerFighter) && !this.clashes.holds(this.playerFighter))
-        this.controlPlayer(this.playerFighter, stepS);
+        this.controlHuman(this.playerFighter, stepS);
       else if (!this.clashes.holds(this.playerFighter)) this.dropPlayerInputs();
       this.trackLastAction();
       // A fighter opponent (one with an ability kit) is played by the fighter AI; the training
@@ -2660,7 +2730,7 @@ export class FightArenaScene implements ArenaScene {
         if (this.clashes.holds(this.dummyFighter)) {
           /* locked in the clash: the clash itself moves it */
         } else if (!this.isFrozen(this.dummyFighter))
-          this.asHuman(them, () => this.controlPlayer(this.dummyFighter, stepS));
+          this.asHuman(them, () => this.controlHuman(this.dummyFighter, stepS));
         else this.asHuman(them, () => this.dropPlayerInputs(this.dummyFighter));
       } else if (!this.solo && !this.isFrozen(this.dummyFighter) && !this.clashes.holds(this.dummyFighter)) {
         if (this.dummyFighter.caster) this.controlAi(this.dummyFighter, stepS, this.nearestFoe(this.dummyFighter));
@@ -2671,7 +2741,7 @@ export class FightArenaScene implements ArenaScene {
         const human = this.humanOf(m);
         if (!human) {
           if (!this.isFrozen(m)) this.controlAi(m, stepS, this.nearestFoe(m));
-        } else if (!this.isFrozen(m)) this.asHuman(human, () => this.controlPlayer(m, stepS));
+        } else if (!this.isFrozen(m)) this.asHuman(human, () => this.controlHuman(m, stepS));
         else this.asHuman(human, () => this.dropPlayerInputs(m));
       }
       if (!stopped) {
@@ -2726,10 +2796,10 @@ export class FightArenaScene implements ArenaScene {
 
   /**
    * Crystal Prison (owner, 26/11/2026): a fighter locked in the crystals stays in its exact position, whatever hits, pulls, pushes, launches
-   * or teleports it, until the prison ends. The spot is taken when the lock begins and re-imposed after every physics step.
+   * or teleports it, until the prison ends; so does the monk in his bubble. The spot is taken when the lock begins and re-imposed after every physics step.
    */
   private pinTrapped(f: FighterEntity): void {
-    if (!f.body || f.combatant.isKo || !f.combatant.trapped) {
+    if (!f.body || f.combatant.isKo || !(f.combatant.trapped || f.combatant.seated)) {
       f.trapAnchor = null;
       return;
     }
@@ -2746,12 +2816,7 @@ export class FightArenaScene implements ArenaScene {
     // 3 vs 3: Tag swaps in the next teammate (the incoming fighter takes over from here).
     if (this.intents.consumeTag()) {
       // Online the server decides every tag (a press is only sent to it); a client waits for the snapshot that brings the teammate in.
-      if (
-        this.teams &&
-        !this.teams.serverDriven &&
-        this.teams.tryTag(f === this.dummyFighter ? 'opponent' : 'player', this.canTag(f))
-      )
-        return;
+      if (this.teams && !this.teams.serverDriven && this.teams.tryTag(f.team, this.canTag(f))) return;
     }
     const c = f.combatant;
     // Inside Rift Emergence's portal there is nothing to do but steer the exit (the ability reads the movement input itself).
@@ -2870,8 +2935,10 @@ export class FightArenaScene implements ArenaScene {
     const rising = c.state === 'gettingUp' && !(waiting && this.abilities?.startableWhileDown(f, waiting));
     const pressedSlot = this.intents.bufferedAbility(stepS, rising);
     // A firm landing squat finishes first; a switched-off button (Vesper's bat form) is dropped before anything, aiming included, can start.
-    const slot = f.landHoldS > 0 || (pressedSlot && f.caster?.disabled(pressedSlot)) ? null : pressedSlot;
-    if (slot && f.caster?.def(slot).delivery.type === 'leap') this.ultimatePress(f, slot);
+    const handing = pressedSlot !== null && this.abilities?.handOver(f, pressedSlot) === true;
+    const slot = handing || f.landHoldS > 0 || (pressedSlot && f.caster?.disabled(pressedSlot)) ? null : pressedSlot;
+    if (slot && f.summon) this.lastAbilityBlock = this.abilities?.tryCast(f, kingSlot(slot)) ?? null;
+    else if (slot && f.caster?.def(slot).delivery.type === 'leap') this.ultimatePress(f, slot);
     else if (slot && this.needsPointAim(f, slot)) this.beginPointAim(f, slot);
     else if (slot && this.abilities) {
       // Static Break bursts along the way he is moving (or straight back when he stands still).
@@ -2963,7 +3030,7 @@ export class FightArenaScene implements ArenaScene {
 
   /** Notice when the player starts a new attack or ability, for the top HUD's action name. */
   private trackLastAction(): void {
-    const f = this.playerFighter;
+    const f = this.handOf(this.playerFighter);
     const cast = f.caster?.cast;
     const attack = f.combo.attack;
     const key = cast ? `a:${cast.def.id}` : attack ? `m:${attack.id}:${f.combo.step}` : null;
@@ -3007,9 +3074,10 @@ export class FightArenaScene implements ArenaScene {
 
   /**
    * Wearing a shape without hands: a bat (owner, 08/12/2026) or any animal but the gorilla (owner, 25/12/2026). It drops what it held and can neither lift nor
-   * throw.
+   * throw. Nor can the Monkey King (both hands are on his staff) or the monk inside his bubble.
    */
   private handless(f: FighterEntity): boolean {
+    if (f.summon || f.combatant.seated) return true;
     return !!f.buff?.batForm || (!!f.buff?.beast && !this.abilities?.world.beast.of(f.name)?.d.hands);
   }
 
@@ -3030,7 +3098,7 @@ export class FightArenaScene implements ArenaScene {
       f.interactTracking = false;
       f.interactHoldS = 0;
       // With nothing it could pick up, the touch button still makes an animal jump.
-      return !!f.buff?.beast && !f.combatant.bound && !!edge?.down && !!edge.orJump;
+      return !!(f.buff?.beast || f.summon) && !f.combatant.bound && !!edge?.down && !!edge.orJump;
     }
     if (f.carrying && (f.carrying.broken || !f.combatant.canAct)) this.dropCarried(f, 0); // hit while carrying: it falls
     if (edge?.down) {
@@ -3705,10 +3773,8 @@ export class FightArenaScene implements ArenaScene {
         y: f.y,
         lift: body.lift,
         seat: f.seat,
-        layers: w.layers,
-        max: w.extra?.max ?? 1,
-        ready: w.layers ? 1 : 1 - w.downS / w.spec.reformS,
-        downS: w.downS,
+        whole: w.wholeness,
+        upS: w.upS,
         hitS: w.hitS,
         brokenS: w.brokenS,
         from: at ? Math.atan2(at.y - me.y, at.x - me.x) : 0,
@@ -3717,7 +3783,7 @@ export class FightArenaScene implements ArenaScene {
         spirits: this.summons.standing(f).map((s) => ({
           x: s.x,
           y: s.y,
-          heightM: s.def.effects.body === 'jade-celestial' ? 3.1 : 1.95,
+          heightM: 1.95,
           ageS: s.spiritAgeS,
           ordered: (s.buff?.outgoingDamageFactor ?? 1) > 1,
         })),
@@ -4832,6 +4898,8 @@ export class FightArenaScene implements ArenaScene {
     return (
       !this.intro &&
       !this.matchResult &&
+      !f.summon &&
+      !c.seated &&
       c.canAct &&
       !f.airborne &&
       !f.carrying &&
@@ -5200,8 +5268,8 @@ export class FightArenaScene implements ArenaScene {
     const c = f.combatant;
     // A firm landing squat (owner, 13/11/2026) only holds back new attacks and abilities for a moment; walking and jumping on are never delayed (owner, 10/12/2026).
     if (f.landHoldS > 0) f.landHoldS = Math.max(0, f.landHoldS - stepS);
-    // Crystal Prison: both legs are held, so there is no walking and no jumping (he can still turn and fight).
-    if (c.trapped) {
+    // In his jade bubble the monk stays where he is. Crystal Prison: both legs are held, so there is no walking and no jumping (he can still turn and fight).
+    if (c.trapped || c.seated) {
       moveIn = { x: 0, y: 0 };
       jump = false;
       f.sprinting = false;
@@ -5304,7 +5372,7 @@ export class FightArenaScene implements ArenaScene {
         },
         stepS,
       );
-      if (f === this.playerFighter || this.humanOf(f) !== null) {
+      if (f === this.playerFighter || this.humanOf(f) !== null || f.summon?.steered) {
         // Target lock (owner, 12/11/2026; the online second human gets it too): while an opponent is in sight the player always faces it,
         // whichever way they move (strafing, backing off). With nobody in sight, blinded, or the
         // opponent out of view, the fighter faces the way it moves.
@@ -6739,7 +6807,7 @@ export class FightArenaScene implements ArenaScene {
       this.renderFighter(f, alpha, this.clashes.holds(f) ? realDtS : frameDtS),
     );
     this.drawWarmupRings(frameDtS);
-    const me = positions[0] as { x: number; y: number };
+    const me = positions[this.fighters.indexOf(this.handOf(this.playerFighter))] as { x: number; y: number };
     // The camera frames the player and the other fighter; in Zombie Survival, the player and the few zombies closest to them.
     const others = this.course
       ? this.courseLookahead()

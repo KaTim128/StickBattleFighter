@@ -4,6 +4,7 @@ Changes to fighter statistics, abilities, combat mechanics, status effects and f
 
 | Date | Change | Files | Why | Tests |
 |---|---|---|---|---|
+| 26/12/2026 | Spiritual Monk: the Jade Monkey King is his ultimate and the player fights as him; a 100 HP bubble only while it runs; 600 HP (was 870), defence 1.34, power 1.02, charge rating 1.25; the king's power 1.1; Jade Repulsion in the first slot; palm mends spirits; Celestial Guardian removed (TD-467). Protocol 145 | spiritualmonk.ts, jade-spirits.ts, ward.ts, fight-arena-scene.ts, scene-abilities.ts | Owner's request | spiritualmonk.test.ts, online-spiritualmonk.test.ts |
 | 26/12/2026 | Raja Paya redrawn: arching roots, a bog, coils on the held, the sickle's full round on its chain. No number changed (TD-466). | swamp-vfx.ts, rawa.ts |
 | 26/12/2026 | New fighter Zanei: veil, clones, statue, orb, zone, tornadoes, feint, spikes and Shadow Realm; all numbers provisional (TD-464). Hands relax out of a fight and close round weapon handles; the ink archer draws the string to the cheek (TD-465). | zanei.ts, shade-world.ts, hands.ts, archer-poses.ts |
 | 26/12/2026 | Hands with fingers for every fighter but Goliath and the Training Dummy: fist, grip, chop, palm, claw and more, by stance, blow, cast and weapon; palms inwards. No number changed (TD-463). | hands.ts, hand-pose.ts, hand-rig.json, hand.mjs, all of assets/models | Owner's request | hands.test.ts, hand-models.test.ts |

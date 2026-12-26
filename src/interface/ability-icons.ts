@@ -159,10 +159,6 @@ const SEAL = (x: number, y: number, r: number) => {
 const PALM = (x: number, y: number, s: number, turn = 0) =>
   `<g transform="translate(${x} ${y}) rotate(${turn}) scale(${s})" filter="url(#ds)"><path d="M-7 9 L-8 1 L-13 -4 C-15 -7 -12 -9 -10 -7 L-7 -3 L-8 -14 C-8 -17 -4.6 -17 -4.4 -14 L-3.6 -6 L-3 -18 C-3 -21 .8 -21 .8 -18 L1 -6 L2.6 -16 C3 -19 6.4 -18.6 6 -15.6 L5 -5 L8 -11 C9.4 -13.6 12 -12 11 -9.6 L8 1 L7 9 Z" fill="#5fe8ad" stroke="#032016" stroke-width="1.5" stroke-linejoin="round"/><circle cx="0" cy="1" r="4.4" fill="none" stroke="#f0fff8" stroke-width="1.2"/><circle cx="0" cy="1" r="1.4" fill="#f0fff8"/></g>`;
 
-/** The celestial's greatsword, point up, its guard at (x, y). */
-const GREATSWORD = (x: number, y: number, s: number, turn = 0) =>
-  `<g transform="translate(${x} ${y}) rotate(${turn}) scale(${s})" filter="url(#ds)"><path d="M-4 0 L-4.6 -24 L0 -32 L4.6 -24 L4 0 Z" fill="#4fdca0" stroke="#032016" stroke-width="1.4" stroke-linejoin="round"/><path d="M0 -1 V-27" stroke="#f0fff8" stroke-width="1.6"/><path d="M-9 0 H9 V3 H-9 Z M-1.8 3 H1.8 V12 H-1.8 Z" fill="#1f8f63" stroke="#032016" stroke-width="1.2" stroke-linejoin="round"/></g>`;
-
 /** The Monkey King's face from the front: ears, bare heart-shaped face, circlet and two long plumes. */
 const MONKEY = (x: number, y: number, s: number) =>
   `<g transform="translate(${x} ${y}) scale(${s})" filter="url(#ds)"><path d="M-4 -9 C-9 -19 -17 -20 -21 -13 C-16 -16 -10 -14 -7 -8 Z M4 -9 C9 -19 17 -20 21 -13 C16 -16 10 -14 7 -8 Z" fill="#d6ffe8" stroke="#032016" stroke-width="1.1" stroke-linejoin="round"/><circle cx="-11" cy="1" r="4" fill="#5fe8ad" stroke="#032016" stroke-width="1.3"/><circle cx="11" cy="1" r="4" fill="#5fe8ad" stroke="#032016" stroke-width="1.3"/><path d="M0 -11 C8 -11 11 -5 10 2 L12 6 L8 7 L8 11 L4 10 L0 13 L-4 10 L-8 11 L-8 7 L-12 6 L-10 2 C-11 -5 -8 -11 0 -11 Z" fill="#1f8f63" stroke="#032016" stroke-width="1.5" stroke-linejoin="round"/><path d="M0 -2 C2 -6 8 -5 7.4 0 C7.2 3 5.6 4 5.6 6.4 C5 9.6 2.6 10.4 0 10.4 C-2.6 10.4 -5 9.6 -5.6 6.4 C-5.6 4 -7.2 3 -7.4 0 C-8 -5 -2 -6 0 -2 Z" fill="#bff7dc" stroke="#032016" stroke-width="1"/><path d="M-5.6 -.6 L-1.8 .8 L-4.6 1.6 Z M5.6 -.6 L1.8 .8 L4.6 1.6 Z M-3 6.8 C-1 8 1 8 3 6.8" fill="#032016" stroke="#032016" stroke-width=".8" stroke-linejoin="round"/><path d="M-9.6 -5.2 C-5 -8.4 -2 -7 0 -5 C2 -7 5 -8.4 9.6 -5.2" fill="none" stroke="#ffd98a" stroke-width="2.2" stroke-linecap="round"/></g>`;
@@ -873,10 +869,35 @@ export const ABILITY_ICONS: Readonly<Record<string, string>> = {
     rays(14, 26, 12, '#d6ffe8', 0.2),
     `${PALM(14, 28, 0.85, 62)}<g fill="none" stroke="#f0fff8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" filter="url(#gl)"><path d="M27 15 L35 24 L27 33"/><path d="M35 15 L43 24 L35 33"/></g>`,
   ),
-  'celestial-guardian': icon(
+  'jade-repulsion': icon(
     'jade',
-    rays(24, 18, 20, '#ffe9a8', 0.26),
-    `<circle cx="24" cy="17" r="13" fill="none" stroke="#ffd98a" stroke-width="1.8" filter="url(#gl)"/>${GREATSWORD(24, 45, 1.05)}<path d="M4 48 C5 35 13 30 24 30 C35 30 43 35 44 48 Z" fill="#1f8f63" stroke="#032016" stroke-width="1.5" opacity=".92"/><path d="M8 32 L2 22 L15 29 Z M40 32 L46 22 L33 29 Z" fill="#ffd98a" stroke="#032016" stroke-width="1"/>${HELM(24, 18, 1.05)}`,
+    rays(24, 24, 18, '#d6ffe8', 0.22),
+    `<g fill="none" stroke="#8cf5c4" stroke-linecap="round" filter="url(#gl)"><circle cx="24" cy="24" r="20" stroke-width="2.6"/><circle cx="24" cy="24" r="14.5" stroke-width="1.4" opacity=".7"/><path d="M24 2 V8 M24 40 V46 M2 24 H8 M40 24 H46 M8.4 8.4 L12.7 12.7 M35.3 35.3 L39.6 39.6 M8.4 39.6 L12.7 35.3 M35.3 12.7 L39.6 8.4" stroke="#f0fff8" stroke-width="2.4"/></g>${PALM(24, 27, 0.8)}`,
+  ),
+  'back-to-monk': icon(
+    'jade',
+    rays(24, 24, 16, '#d6ffe8', 0.2),
+    `<circle cx="24" cy="24" r="17" fill="#5fe8ad" opacity=".2"/><circle cx="24" cy="24" r="17" fill="none" stroke="#8cf5c4" stroke-width="2" filter="url(#gl)"/><g filter="url(#ds)" fill="#eafff4" stroke="#032016" stroke-width="1"><circle cx="24" cy="16" r="3.8"/><path d="M24 20.5 C28.5 20.5 29.5 24.5 29.5 28 L35 31.4 C35 34.4 13 34.4 13 31.4 L18.5 28 C18.5 24.5 19.5 20.5 24 20.5 Z"/></g><path d="M44 12 C44 5 36 3 31 6 M31 6 L36 2 M31 6 L37 9" stroke="#ffd98a" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,
+  ),
+  'reaching-staff': icon(
+    'jade',
+    rays(38, 12, 14, '#d6ffe8', 0.24),
+    `<g fill="none" stroke="#8cf5c4" stroke-linecap="round" filter="url(#gl)" opacity=".85"><path d="M4 30 L18 17 M14 44 L29 30" stroke-width="2.2"/><path d="M34 5 L43 5 L43 14" stroke="#f0fff8" stroke-width="2.4" stroke-linejoin="round"/></g><g filter="url(#ds)"><path d="M7 41 L38 10" stroke="#032016" stroke-width="7.4" stroke-linecap="round"/><path d="M7 41 L38 10" stroke="#35c78b" stroke-width="4.4" stroke-linecap="round"/><path d="M7 41 L12.0 36.0 M33.0 15.0 L38 10" stroke="#ffd98a" stroke-width="5.4" stroke-linecap="round"/></g>`,
+  ),
+  'cloud-somersault': icon(
+    'jade',
+    rays(24, 20, 16, '#d6ffe8', 0.2),
+    `<path d="M8 22 A16 14 0 1 1 36 28" fill="none" stroke="#f0fff8" stroke-width="3" stroke-linecap="round" filter="url(#gl)"/><path d="M30 26 L36 30 L41 23" fill="none" stroke="#f0fff8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" filter="url(#gl)"/><g filter="url(#ds)"><path d="M14 24 L33 13" stroke="#032016" stroke-width="6.4" stroke-linecap="round"/><path d="M14 24 L33 13" stroke="#35c78b" stroke-width="3.4" stroke-linecap="round"/><path d="M14 24 L17.0 22.2 M30.0 14.8 L33 13" stroke="#ffd98a" stroke-width="4.4" stroke-linecap="round"/></g><path d="M8 40 C3 40 3 33 9 33 C10 28 17 27 20 31 C23 27 31 28 31 33 C37 31 43 34 40 39 C39 42 35 41 32 41 L12 41 C10 41 9 40.6 8 40 Z" fill="#eafff4" stroke="#032016" stroke-width="1.4" stroke-linejoin="round" filter="url(#ds)"/><path d="M12 37 C15 34 19 35 20 38 M25 37 C28 34 32 35 33 37" fill="none" stroke="#35c78b" stroke-width="1.6" stroke-linecap="round"/>`,
+  ),
+  'staff-cyclone': icon(
+    'jade',
+    rays(24, 24, 14, '#d6ffe8', 0.18),
+    `<g fill="none" stroke-linecap="round" filter="url(#gl)"><path d="M6 24 A18 18 0 0 1 24 6 M42 24 A18 18 0 0 1 24 42" stroke="#d6ffe8" stroke-width="4"/><path d="M12 29 A13 13 0 0 1 19 12 M36 19 A13 13 0 0 1 29 36" stroke="#5fe8ad" stroke-width="2.4"/></g><g filter="url(#ds)"><path d="M9 39 L39 9" stroke="#032016" stroke-width="7.4" stroke-linecap="round"/><path d="M9 39 L39 9" stroke="#35c78b" stroke-width="4.4" stroke-linecap="round"/><path d="M9 39 L13.8 34.2 M34.2 13.8 L39 9" stroke="#ffd98a" stroke-width="5.4" stroke-linecap="round"/></g><circle cx="24" cy="24" r="3.6" fill="#f0fff8" stroke="#032016" stroke-width="1.2"/>`,
+  ),
+  'pillar-slam': icon(
+    'jade',
+    rays(24, 38, 18, '#d6ffe8', 0.26),
+    `<g filter="url(#ds)"><path d="M17 3 H31 V34 H17 Z" fill="#35c78b" stroke="#032016" stroke-width="1.6"/><path d="M20 3 V34" stroke="#bff7dc" stroke-width="2.4"/><path d="M15 26 H33 V35 H15 Z M15 4 H33 V9 H15 Z" fill="#ffd98a" stroke="#032016" stroke-width="1.4" stroke-linejoin="round"/></g><g fill="none" stroke="#f0fff8" stroke-linecap="round" stroke-linejoin="round" filter="url(#gl)"><path d="M14 38 L7 34 M34 38 L41 34 M12 42 L3 42 M36 42 L45 42" stroke-width="2.6"/><path d="M13 38 L20 41 L24 38 L29 41 L35 38" stroke-width="2"/></g>`,
   ),
   'tiger-claw': icon(
     'jade',

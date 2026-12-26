@@ -43,7 +43,6 @@ export const PROCEDURAL_CLIPS = [
   'proc.idle.mage',
   'proc.idle.lotus',
   'proc.idle.sage',
-  'proc.idle.greatsword',
   'proc.idle.monkey-king',
   'proc.idle.bulwark',
   'proc.idle.elder',

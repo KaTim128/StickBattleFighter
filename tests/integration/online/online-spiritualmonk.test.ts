@@ -5,44 +5,53 @@ import type { InputFrame } from '../../../src/online/protocol';
 import type { FightSnapshot } from '../../../src/online/snapshot';
 import { initPhysics } from '../../../src/physics/physics-world';
 
-/** The Spiritual Monk online (owner, 26/12/2026): the server owns his barrier and his spirits, and tells both screens about them. */
+/** The Spiritual Monk online (owner, 26/12/2026): the server owns his bubble and his spirits, and tells both screens about them and whom he is moving. */
 describe('online: the Spiritual Monk', () => {
   beforeAll(async () => {
     await initPhysics();
   });
 
-  it('sends the Monkey King in the snapshot, takes the send order, and clears him when the barrier breaks', async () => {
+  it('moves the king, not the monk, says so in the snapshot, hands back on the fourth button and clears both when the bubble breaks', async () => {
     const sim = await FightSim.create({
       arena: 'colosseum',
       seats: [{ fighter: 'spiritualmonk' }, { fighter: 'inferno' }],
     });
-    const scene = (sim as unknown as { scene: FightArenaScene }).scene;
+    const { playerFighter: me } = (sim as unknown as { scene: FightArenaScene }).scene;
     let last: FightSnapshot | null = null;
     const run = (s: number) => {
       for (let i = 0; i < s * 60; i++) for (const snap of sim.advance(1 / 60)) last = snap;
     };
-    const spirits = () => last!.fighters[0]!.sp ?? [];
+    const mine = () => last!.fighters[0]!;
     let seq = 0;
-    const press = () =>
-      sim.input(0, { seq: ++seq, mx: 0, my: 0, melee: false, sprint: false, press: ['a1'] } as InputFrame);
+    const input = (over: Partial<InputFrame>) =>
+      sim.input(0, { seq: ++seq, mx: 0, my: 0, melee: false, sprint: false, press: [], ...over } as InputFrame);
     run(6); // past the countdown
-    press();
+    expect(mine().wd).toBeUndefined();
+    me.caster!.fillMeter();
+    input({ press: ['ult'] });
     run(1.4);
-    expect(spirits()).toHaveLength(1);
-    const cost = scene.playerFighter.combatant.stamina;
-    press();
-    run(0.2);
-    expect(spirits()).toHaveLength(1);
-    expect(scene.playerFighter.combatant.stamina).toBeGreaterThanOrEqual(cost);
-    scene.playerFighter.combatant.receive({
-      baseDamage: 60,
-      attackerPower: 1,
-      heavy: false,
-      fromFront: true,
-      critRoll: 1,
-    });
+    expect(mine().sp).toHaveLength(1);
+    expect(mine().wd).toBe(100);
+    expect(mine().kh).toBeDefined();
+    const monkX = me.x;
+    const before = JSON.stringify(mine().sp![0]);
+    input({ mx: 0, my: 1 });
+    run(0.6);
+    input({});
+    expect(me.x).toBeCloseTo(monkX, 3);
+    expect(JSON.stringify(mine().sp![0])).not.toBe(before);
+    input({ press: ['a4'] });
+    run(0.3);
+    expect(mine().kh).toBeUndefined();
+    expect(mine().sp).toHaveLength(1);
+    input({ press: ['ult'] });
+    run(0.3);
+    expect(mine().kh).toBeDefined();
+    me.combatant.receive({ baseDamage: 500, attackerPower: 1, heavy: false, fromFront: true, critRoll: 1 });
     run(0.5);
-    expect(spirits()).toHaveLength(0);
+    expect(mine().sp ?? []).toHaveLength(0);
+    expect(mine().wd).toBeUndefined();
+    expect(mine().kh).toBeUndefined();
     sim.dispose();
   }, 60_000);
 });

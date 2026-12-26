@@ -401,7 +401,8 @@ export class Combatant {
   tryDodge(): boolean {
     const chain = this.dodgeChainLength;
     const cost = this.dodgeCostFor(chain);
-    if (!this.canAct || this.trapped || this.bound || this.dodgeCooldownS > 0 || this.stamina < cost) return false;
+    if (!this.canAct || this.trapped || this.seated || this.bound || this.dodgeCooldownS > 0 || this.stamina < cost)
+      return false;
     this.guardUp = false;
     this.stamina -= cost;
     this.sinceStaminaUseS = 0;
@@ -628,20 +629,11 @@ export class Combatant {
       };
     }
 
-    // The Jade Barrier takes the blow; the one that breaks it goes on with what is left of it. Online the server alone breaks it (`Ward.adopt`).
-    let wardBroke = false;
-    if (this.ward) {
-      if (this.serverHealth) {
-        if (this.ward.layers > 0) {
-          this.ward.hitS = 0;
-          return none('blocked');
-        }
-      } else {
-        const { left, broke } = this.ward.blow(raw);
-        if (!broke && this.ward.layers > 0) return none('blocked');
-        raw = left;
-        wardBroke = broke;
-      }
+    // The jade bubble takes every blow, the one that breaks it too. Online the server alone breaks it (`Ward.adopt`).
+    if (this.ward?.up) {
+      if (this.serverHealth) this.ward.hitS = 0;
+      else this.ward.blow(raw);
+      return none('blocked');
     }
 
     const crit = hit.critRoll < critChance;
@@ -682,7 +674,6 @@ export class Combatant {
       const shortened = (1 - (this.stats.hitStunResistance ?? 0)) * (this.stats.steady?.stunTaken ?? 1);
       this.stunS = Math.max(this.stunS, DEFENCE.lightStunS * shortened);
     }
-    if (wardBroke && this.ward && this.knockdownS === 0) this.stun(this.ward.spec.breakStunS);
     return { outcome: crit ? 'crit' : 'hit', damage, knockbackScale: kbKeep, attackerStunS: 0 };
   }
 
@@ -1060,6 +1051,11 @@ export class Combatant {
 
   get bindLeftS(): number {
     return this.status.leftS('bind');
+  }
+
+  /** Sitting in the jade bubble (Spiritual Monk's ultimate): he cannot leave the spot. */
+  get seated(): boolean {
+    return this.ward?.up ?? false;
   }
 
   get trapped(): boolean {

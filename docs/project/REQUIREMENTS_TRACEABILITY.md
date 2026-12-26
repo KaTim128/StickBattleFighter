@@ -123,6 +123,10 @@ Status: gameplay-verified in the browser for the gorilla, panther and select rou
 
 Status: gameplay-verified in the browser for the portals, the staff skull, the Ground Wall and Seismic Spikes; the restored Shatterwave and the draw's glide are covered by tests. Next: the owner's play test on a phone.
 
+## 26/12/2026: TD-467 (the monk becomes his Monkey King)
+
+Status: on foot without the ultimate, the bubble and its damage, playing as the king, both hand-overs, the buttons on desktop and phone sizes: gameplay-verified in the browser; online covered by tests. Next: the owner's play test.
+
 ## 26/12/2026: TD-461, TD-462 (Spiritual Monk, Gutrot larger)
 
 Status: the Monkey King, the barrier, the palm and Gutrot on the select screen gameplay-verified in the browser; online covered by tests. Next: the owner's play test.

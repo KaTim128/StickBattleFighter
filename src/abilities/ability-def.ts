@@ -1,4 +1,3 @@
-import type { WardReinforcement } from '../combat/ward';
 import type { ImpactId } from '../data/combat/impacts';
 import type { BeastTrait } from './beast-traits';
 import type { BerserkTier } from './berserk';
@@ -113,6 +112,8 @@ export interface AbilityPayload {
   readonly wallDamage?: number;
   /** Restores this fraction of the damage to the caster when it lands (Soul Drain, owner 12/11/2026). */
   readonly lifesteal?: number;
+  /** When it lands, every spirit the caster has standing gets back this share of its full health (Jade Palm). */
+  readonly mendSpirits?: number;
   /**
    * Soul Drain (owner, 08/12/2026): no healing. Every `perHp` hit points of damage the bolt really removes raise one minion at a random
    * valid spot in the arena (the spec's own cap, tagged so it never takes the ultimate's places).
@@ -497,7 +498,7 @@ export interface NovaDelivery {
 /** How one of the Spiritual Monk's jade spirits fights (`spirit-minds.ts`). */
 export type SpiritSpec =
   | {
-      /** The Jade Monkey King: goes after the nearest enemy, whirls his staff to turn some blows, vaults in from `vaultFromM` away and strikes from up to `reachToM`. */
+      /** The Jade Monkey King: the player's to fight as (`FighterEntity.summon.steered`). Left to himself he goes after the nearest enemy, whirls his staff to turn some blows, vaults in from `vaultFromM` away and strikes from up to `reachToM`. */
       readonly kind: 'king';
       readonly sightM: number;
       readonly vaultFromM: number;
@@ -508,17 +509,6 @@ export type SpiritSpec =
       readonly guardEveryS: number;
       /** At least this long between two of his own abilities. */
       readonly techniqueRestS: number;
-      /**
-       * The button again while he stands sends him the way the monk faces: at the enemy within `rangeM` nearest that line and inside `coneRad` of it, or to
-       * the floor `aheadM` out. He keeps to it for `holdS`; it can be given again after `everyS`.
-       */
-      readonly order: {
-        readonly rangeM: number;
-        readonly coneRad: number;
-        readonly aheadM: number;
-        readonly holdS: number;
-        readonly everyS: number;
-      };
     }
   | {
       /** The Guardian: stands `standM` from the monk toward the nearest threat, shields up, and shoves away whoever comes within `bashM`. */
@@ -530,20 +520,10 @@ export type SpiritSpec =
       /** A close blow at the monk from its side lands on its shields instead when it is within this of him, at most once every `coverRestS`. */
       readonly coverM: number;
       readonly coverRestS: number;
-    }
-  | {
-      /** The Celestial Guardian: untouchable; drifts to the nearest enemy and strikes these blows of its own kit in turn, then leaves. */
-      readonly kind: 'avatar';
-      readonly riseS: number;
-      readonly driftMps: number;
-      readonly leaveS: number;
-      readonly blows: readonly { readonly slot: AbilitySlot; readonly fromM: number }[];
     };
 
 export interface SummonSpec {
   readonly spirit?: SpiritSpec;
-  /** The caster's own barrier is reinforced as it is called (`Ward.reinforce`). */
-  readonly ward?: WardReinforcement;
   readonly character: string;
   /**
    * Instead of `character`, one of these is picked at random each cast and stays fixed for that summon (Inkmaster's
@@ -1362,8 +1342,6 @@ export interface CommandDelivery {
 
 export interface BuffDelivery {
   readonly type: 'buff';
-  /** Reinforces the caster's own barrier for as long as the buff lasts (Spiritual Sanctuary). */
-  readonly ward?: { readonly layers: number; readonly regrowS: number };
   /** Water Vortex (Aquaris): shots, bolts and beams of ability fire cannot hurt him while it lasts (blows and bodies still can). */
   readonly shotWard?: boolean;
   readonly durationS: number;

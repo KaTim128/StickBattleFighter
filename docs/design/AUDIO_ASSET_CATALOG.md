@@ -11,7 +11,7 @@ Synthesised recipes in `src/audio/sound-board.ts`: `mimic-shift-*` (one per anim
 Synthesised recipes for his veil, clones, statue, orb, zone, storm, feint, spikes and realm in `src/data/audio/zanei-sounds.ts` (`shade-*`). Original, generated at runtime.
 
 ## Spiritual Monk (26/12/2026)
-Synthesised recipes for his bowls and chants, barrier, palm, staff, shields and celestial blade in `src/data/audio/jade-sounds.ts`. Original, generated at runtime.
+Synthesised recipes for his bowls and chants, bubble, ring of force, palm, staff and shields in `src/data/audio/jade-sounds.ts`. Original, generated at runtime.
 
 ## Hexon (26/12/2026)
 Synthesised recipes for his chains, hexes, seal and reaper blades in `src/audio/sound-board.ts` (`hex-*`, `witch-*`, `grave-bind`, `reaper-bite` and the rest under the Hexon heading). Original, generated at runtime.

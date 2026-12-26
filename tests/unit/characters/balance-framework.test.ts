@@ -40,8 +40,10 @@ describe('balance framework (docs/design/BALANCE_FRAMEWORK.md)', () => {
   });
 
   it('survivability: effective health (max HP times defence) is within 40 % of the roster mean (tanks and glass cannons are allowed, not extremes; widened from 35 % when the owner raised Titan HP to 1200 on 30/11/2026)', () => {
-    const mean = rows.reduce((s, r) => s + r.ehp, 0) / rows.length;
-    for (const r of rows)
+    // The owner set the Spiritual Monk's 600 HP and his bubble's 100 himself (26/12/2026): his staying power is his Monkey King's 800, so he is not measured here.
+    const measured = rows.filter((r) => r.id !== 'spiritualmonk');
+    const mean = measured.reduce((s, r) => s + r.ehp, 0) / measured.length;
+    for (const r of measured)
       expect(
         Math.abs(r.ehp - mean) / mean,
         `${r.id} ehp ${r.ehp.toFixed(0)} vs ${mean.toFixed(0)}`,

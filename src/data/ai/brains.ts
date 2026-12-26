@@ -840,28 +840,28 @@ export const BRAIN_DESIGNS: Readonly<Record<string, BrainDesign>> = {
       ['a3', 'a1'],
     ],
   },
-  // The Spiritual Monk: lets his spirits fight. Keeps well back behind the guardian, pushes away whoever gets through, and never trades blows.
+  // The Spiritual Monk: fights at the edge of reach on his own feet, throws back whoever gets in with palm and ring, and steps in with his claws while his
+  // guardian holds them. His Monkey King comes the moment he can be called; from inside the bubble the monk helps with whatever he has.
   'spiritualmonk-ai': {
     style:
-      'Spirit caller: keeps away while his Monkey King hunts, holds the guardian close and throws back whoever gets through.',
-    preferredRangeM: [5, 8],
-    movement: 'kite',
-    meleeBias: 0.2,
-    heavyBias: 0.3,
+      'Spirit caller: throws back whoever comes close, strikes with his claws behind his guardian, and calls the Monkey King as soon as he can.',
+    preferredRangeM: [1.2, 4.5],
+    movement: 'circle',
+    meleeBias: 0.55,
+    heavyBias: 0.35,
     defence: 'dodge',
-    retreatBelowHp: 0.6,
-    hitAndRunS: 1.2,
+    retreatBelowHp: 0.4,
+    hitAndRunS: 0.8,
     tactics: {
-      a1: { role: 'summon', minM: 0, maxM: 14, weight: 1.8 },
-      a2: { role: 'zone', minM: 0, maxM: 6.5, weight: 1.4 },
-      a3: { role: 'summon', minM: 0, maxM: 9, weight: 1.3 },
-      a4: { role: 'buff', minM: 0, maxM: 12, weight: 1.2, when: { summonHpBelow: 0.75 } },
-      ult: { role: 'summon', minM: 0, maxM: 12, weight: 1.6 },
+      a1: { role: 'control', minM: 0, maxM: 3, weight: 1.5 },
+      a2: { role: 'zone', minM: 1, maxM: 6.5, weight: 1.4 },
+      a3: { role: 'summon', minM: 0, maxM: 9, weight: 1.4 },
+      a4: { role: 'buff', minM: 0, maxM: 6, weight: 1.1, when: { summonHpBelow: 0.75 } },
+      ult: { role: 'summon', minM: 0, maxM: 14, weight: 2 },
     },
     combos: [
-      ['a2', 'a3'],
-      ['a1', 'a4'],
-      ['a3', 'a1'],
+      ['a1', 'a2'],
+      ['a3', 'a2'],
     ],
   },
   // Hexon: a brute who walks the enemy down. Hooks or binds it first, then works it over at arm's length.

@@ -224,7 +224,7 @@ export interface PremiumSkin {
     readonly guard: number;
     readonly sole: number;
   };
-  /** The full plate of a jade spirit: `heavy` deepens it (the guardian), `horned` crowns it with horns and fire (the celestial). */
+  /** The full plate of a jade spirit: `heavy` deepens it (the guardian). */
   readonly jadePlate?: {
     readonly plate: number;
     readonly deep: number;
@@ -232,7 +232,6 @@ export interface PremiumSkin {
     readonly cloth: number;
     readonly light: number;
     readonly heavy?: boolean;
-    readonly horned?: boolean;
   };
   /** The Jade Monkey King's mail, hide kilt, circlet, face and tail (`scripts/models/monkey-king.mjs`). */
   readonly monkeyKing?: {
@@ -375,10 +374,7 @@ const TORN_TEETH: readonly (readonly [number, number])[] = [
 ];
 
 /** A spirit of green light under full plate; only its build and its armour differ. */
-const jadeSpirit = (
-  bulk: number,
-  plate: { readonly heavy?: boolean; readonly horned?: boolean } = {},
-): PremiumSkin => ({
+const jadeSpirit = (bulk: number, plate: { readonly heavy?: boolean } = {}): PremiumSkin => ({
   palette: {
     outline: 0x02251a,
     skin: 0x1f9a68,
@@ -407,7 +403,7 @@ const jadeSpirit = (
   },
   fire: { core: false, veins: false, fists: false },
   jadePlate: { plate: 0x9a9a9a, deep: 0x5e5e5e, edge: 0xe8e8e8, cloth: 0x474747, light: 0xffffff, ...plate },
-  spirit: { deep: 0x033524, body: 0x18a86c, bright: 0xc9ffe4, solid: plate.horned ? 0.72 : 0.76 },
+  spirit: { deep: 0x033524, body: 0x18a86c, bright: 0xc9ffe4, solid: 0.76 },
   head: 'own',
 });
 
@@ -949,10 +945,9 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
     },
     head: 'own',
   },
-  // The jade spirits he calls, made of green light: the Monkey King, and two in plate armour (the same art).
+  // The jade spirits he calls, made of green light: the Monkey King, and the guardian in plate armour (the same art).
   'jade-monkey': JADE_MONKEY,
   'jade-guardian': jadeSpirit(1.75, { heavy: true }),
-  'jade-celestial': jadeSpirit(1.6, { horned: true }),
   // Mimic (owner, 25/12/2026, from his reference picture): a bald, bent old man in a white robe and wide purple trousers.
   elder: {
     palette: {

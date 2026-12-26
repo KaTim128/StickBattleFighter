@@ -113,12 +113,6 @@ import inkCharacter from '../data/characters/inkmaster/character.json';
 import inkEffects from '../data/characters/inkmaster/effects.json';
 import inkMoveset from '../data/characters/inkmaster/moveset.json';
 import inkStats from '../data/characters/inkmaster/stats.json';
-import jadeCelestialAi from '../data/characters/jade-celestial/ai.json';
-import jadeCelestialAnimation from '../data/characters/jade-celestial/animation-profile.json';
-import jadeCelestialCharacter from '../data/characters/jade-celestial/character.json';
-import jadeCelestialEffects from '../data/characters/jade-celestial/effects.json';
-import jadeCelestialMoveset from '../data/characters/jade-celestial/moveset.json';
-import jadeCelestialStats from '../data/characters/jade-celestial/stats.json';
 import jadeGuardianAi from '../data/characters/jade-guardian/ai.json';
 import jadeGuardianAnimation from '../data/characters/jade-guardian/animation-profile.json';
 import jadeGuardianCharacter from '../data/characters/jade-guardian/character.json';
@@ -390,7 +384,6 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     spiritualMonkCharacter,
     jadeMonkeyCharacter,
     jadeGuardianCharacter,
-    jadeCelestialCharacter,
     vesperCharacter,
     rawaCharacter,
     gunsmithCharacter,
@@ -448,7 +441,6 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     spiritualMonkAnimation,
     jadeMonkeyAnimation,
     jadeGuardianAnimation,
-    jadeCelestialAnimation,
     vesperAnimation,
     rawaAnimation,
     gunsmithAnimation,
@@ -496,7 +488,6 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     spiritualMonkMoveset,
     jadeMonkeyMoveset,
     jadeGuardianMoveset,
-    jadeCelestialMoveset,
     vesperMoveset,
     rawaMoveset,
     gunsmithMoveset,
@@ -549,7 +540,6 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     spiritualMonkStats,
     jadeMonkeyStats,
     jadeGuardianStats,
-    jadeCelestialStats,
     vesperStats,
     rawaStats,
     gunsmithStats,
@@ -604,7 +594,6 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     spiritualMonkEffects,
     jadeMonkeyEffects,
     jadeGuardianEffects,
-    jadeCelestialEffects,
     vesperEffects,
     rawaEffects,
     gunsmithEffects,
@@ -700,7 +689,6 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     spiritualMonkAi,
     jadeMonkeyAi,
     jadeGuardianAi,
-    jadeCelestialAi,
     vesperAi,
     rawaAi,
     gunsmithAi,

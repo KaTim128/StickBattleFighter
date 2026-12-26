@@ -254,7 +254,7 @@ export interface StatsProfile {
   };
   /** 0..1: shortens hit stun. */
   readonly hitStunResistance: number;
-  /** A barrier that always stands round this fighter until a blow breaks it (the Spiritual Monk's Jade Barrier). */
+  /** A bubble with health of its own that an ability raises round this fighter (the Spiritual Monk's, in his ultimate). */
   readonly ward?: import('../combat/ward').WardSpec;
   /**
    * Handling objects (Phase 7, spec §6.3 and §8: each fighter interacts with objects its own way):
@@ -357,7 +357,6 @@ export const BODY_STYLES = [
   'ninja',
   'jade-monkey',
   'jade-guardian',
-  'jade-celestial',
   'elder',
   'rabbit',
   'bohemeth',
@@ -391,7 +390,6 @@ export const HELD_ITEMS = [
   'tomahawk',
   'tribal-spear',
   'cane',
-  'greatsword',
   'jade-staff',
   'tower-shields',
 ] as const;
@@ -564,8 +562,7 @@ export const LIMITS = {
   critMultiplier: [1, 5],
   knockbackResistance: [0, 1],
   hitStunResistance: [0, 0.9],
-  wardSoakHp: [0, 400],
-  wardReformS: [1, 60],
+  wardHp: [1, 1000],
   wardStunS: [0, 1],
   multiplier: [0.1, 5],
   clashParry: [0, 1],

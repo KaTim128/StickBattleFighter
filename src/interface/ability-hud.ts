@@ -190,20 +190,22 @@ function paint(el: HTMLElement, s: AbilitySlotState, state: AbilityHudState): vo
     if (holder && icon) {
       if (holder === el) el.innerHTML = `<span class="ab-icon">${icon}</span><span class="ab-ult"></span>`;
       else holder.innerHTML = icon;
-    } else if (holder && holder !== el) holder.textContent = s.label;
+    } else if (holder) holder.textContent = s.label;
   }
   const cost = el.querySelector('.ab-cost');
   if (cost) {
     const text =
       s.block === 'locked'
         ? `🔒${(s.lockedS ?? 0).toFixed(1)}s` // Wand of Misfortune: the seal and its remaining time
-        : s.swap
+        : s.swap && s.cooldownS === 0
           ? s.label
-          : isUlt
+          : isUlt && !s.swap
             ? `${Math.floor(state.meter)}%`
             : s.cooldownS > 0
               ? `${s.cooldownS.toFixed(1)}s`
-              : `${s.staminaCost} ST`;
+              : s.staminaCost > 0
+                ? `${s.staminaCost} ST`
+                : 'READY';
     if (cost.textContent !== text) cost.textContent = text;
   }
   if (el.classList.contains('ability-button')) {
@@ -213,7 +215,13 @@ function paint(el: HTMLElement, s: AbilitySlotState, state: AbilityHudState): vo
     } else if (isUlt) {
       // Over the ultimate's icon: a small READY when the meter is full.
       const tag = el.querySelector('.ab-ult');
-      const text = s.swap ? s.label : s.block === null ? 'READY' : '';
+      const text = s.swap
+        ? s.cooldownS > 0
+          ? `${s.cooldownS.toFixed(1)}s`
+          : s.label
+        : s.block === null
+          ? 'READY'
+          : '';
       if (tag && tag.textContent !== text) tag.textContent = text;
     }
   }

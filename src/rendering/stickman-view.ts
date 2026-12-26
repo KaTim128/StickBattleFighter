@@ -24,7 +24,6 @@ import {
   layBrush,
   layCane,
   layCannon,
-  layGreatsword,
   layGun,
   layHammerArm,
   layKama,
@@ -354,9 +353,9 @@ export interface ArmPoint {
 const HAMMERS_READY: HammerState = { blow: null, blows: 1, t: 0, at: { x: 1, y: -1 } };
 
 /** Things held in both hands, and cast items that leave the hands free. */
-const TWO_HANDED: ReadonlySet<string> = new Set(['staff', 'pistols', 'katana', 'brush', 'greatsword', 'tower-shields']);
+const TWO_HANDED: ReadonlySet<string> = new Set(['staff', 'pistols', 'katana', 'brush', 'tower-shields']);
 /** Weapons with a long handle that either hand can leave. */
-const POLES: ReadonlySet<string> = new Set(['staff', 'katana', 'brush', 'greatsword']);
+const POLES: ReadonlySet<string> = new Set(['staff', 'katana', 'brush']);
 const BARE_HANDED: ReadonlySet<string> = new Set(['hydraulics', 'repulsors', 'fingers', 'siegeCannon']);
 
 export class StickmanView {
@@ -951,15 +950,13 @@ export class StickmanView {
     const s =
       this.held === 'katana'
         ? this.katanaPose(solved)
-        : this.held === 'greatsword'
-          ? this.gripHilt(solved, -(pose.wristFront ?? WRIST_REST_RAD), 0.24)
-          : this.held === 'jade-staff'
-            ? this.gripHilt(solved, -(pose.wristFront ?? WRIST_REST_RAD), 0.42, this.staff.grip)
-            : this.held === 'brush'
-              ? this.brushGrip(solved)
-              : this.castItem === 'club'
-                ? this.gripHilt(solved, 0, -0.24) // the great club is held in both hands: the rear hand sits further up the haft
-                : this.crystalGrip(solved, pose);
+        : this.held === 'jade-staff'
+          ? this.gripHilt(solved, -(pose.wristFront ?? WRIST_REST_RAD), 0.42, this.staff.grip)
+          : this.held === 'brush'
+            ? this.brushGrip(solved)
+            : this.castItem === 'club'
+              ? this.gripHilt(solved, 0, -0.24) // the great club is held in both hands: the rear hand sits further up the haft
+              : this.crystalGrip(solved, pose);
     // While the figure spins its width follows the cosine of the turn (see `figure.scale.x` below); every point read back off it must shrink the same way, or a chain
     // or a hand effect hangs where the hand would be if it were not turning (Rawa's Pusaran Sabit chain came loose from his hand).
     this.last = {
@@ -3774,14 +3771,6 @@ export class StickmanView {
       const a = held('sickle');
       this.drawChainSickle(g, hand, Math.cos(a), Math.sin(a), o);
       if (this.chainWrap > 0.01) this.drawChainWrap(g, s, hand, o);
-      return;
-    }
-    if (this.held === 'greatsword') {
-      const solid = this.solidProp('greatsword');
-      if (!solid) return;
-      const angle = Math.atan2(uy, ux) - this.wrist;
-      const tip = layGreatsword(solid, hand, angle, this.spiritForm);
-      this.bladeTip = { tip, inner: { x: hand.x + Math.cos(angle) * 0.4, y: hand.y + Math.sin(angle) * 0.4 } };
       return;
     }
     if (this.held === 'jade-staff') {

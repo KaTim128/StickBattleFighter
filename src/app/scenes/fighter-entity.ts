@@ -16,7 +16,7 @@ import type { ArenaProp } from '../../environment/arena-props';
 import { type HopState, isAirborne } from '../../physics/movement';
 import type { PhysicsWorld } from '../../physics/physics-world';
 import { FighterBars } from '../../rendering/fighter-bars';
-import { animalModels } from '../../rendering/figure3d/cast-models';
+import { calledModels } from '../../rendering/figure3d/cast-models';
 import { figureModel } from '../../rendering/figure3d/figure-model';
 import { StickmanView } from '../../rendering/stickman-view';
 import type { YSortLayer } from '../../rendering/y-sort-layer';
@@ -38,7 +38,7 @@ export class FighterEntity {
   animator!: StickmanAnimator;
   idleStyle!: ReturnType<typeof idleStyleFor>;
   /** The Spiritual Monk: how far he is folded into his seat in the air (0..1); a spirit: seconds since it was first drawn. */
-  seat = 1;
+  seat = 0;
   spiritAgeS = 0;
   /** Abilities and the ultimate meter (null for fighters without a kit, e.g. the training dummy). */
   caster: AbilityCaster | null = null;
@@ -197,6 +197,8 @@ export class FighterEntity {
     readonly spear?: import('../../abilities/ability-def').SummonSpec['spear'];
     /** One of the Spiritual Monk's jade spirits: how it fights. */
     readonly spirit?: import('../../abilities/ability-def').SummonSpec['spirit'];
+    /** The Monkey King: the person playing the monk moves him (otherwise he fights by himself). */
+    steered?: boolean;
     ageS?: number;
     /** The shove its last poke is still giving (who, which way, seconds left). */
     push?: { targetId: string; x: number; y: number; leftS: number };
@@ -215,7 +217,6 @@ export class FighterEntity {
       bite?: number;
     };
     /** Where the Jade Monkey King was sent, whom he is to fight there, and seconds he still keeps to it (`everyS`: until he can be told again). */
-    order?: { x: number; y: number; targetId?: string; leftS: number; everyS: number };
   } | null = null;
   /** What a Gutrot minion (or Gutrot spitting acid) is doing, for its drawn pose: crouching to pounce, in the air, biting, or vomiting. */
   /** A pouncer's warning lane while it crouches: where the leap will end, and how far the crouch has run (0..1). Drawn only. */
@@ -444,8 +445,8 @@ export class FighterEntity {
       massKg: this.def.body.massKg,
     });
     this.view = this.createView();
-    // Its animals are sent for now, so the first time it changes shape or calls one up the body is already here.
-    for (const m of animalModels(this.def.abilities)) figureModel(m);
+    // Its animals and spirits are sent for now, so the first time it changes shape or calls one up the body is already here.
+    for (const m of calledModels(this.def.abilities)) figureModel(m);
     actors.add(this.view.root, 0);
     this.bars = new FighterBars(this.showStamina);
     overlay.addChild(this.bars.node);
