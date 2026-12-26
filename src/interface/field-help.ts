@@ -34,6 +34,8 @@ const NOTES: Readonly<Record<string, string>> = {
   strength: 'How forcefully the hit breaks through a guard or an opposing blow. Higher wins more clashes.',
   heavy: 'Marks the hit as heavy: it can knock opponents down and is not stopped by light hits.',
   lifesteal: 'The share of damage dealt that is given back to the attacker as health. 0.5 means half.',
+  hp: 'How much damage it takes before it breaks. For the Spiritual Monk this is his jade bubble: when it breaks, his ultimate is over.',
+  breakStunS: 'How many seconds the fighter is stunned when their bubble or shield is broken.',
   dps: 'Damage dealt every second while the effect lasts.',
   durationS: 'How many seconds the effect lasts.',
   lifeS: 'How many seconds the summoned helper stays before it disappears on its own.',

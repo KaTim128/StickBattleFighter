@@ -44,7 +44,8 @@ export function openEntrantPicker(parent: HTMLElement, o: EntrantPickerOptions):
   const need = Math.min(o.size, o.fighters.length);
   const known = new Set(o.fighters.map((f) => f.id));
   const chosen = new Set<string>([o.player]);
-  for (const id of need === o.fighters.length ? known : remembered()) if (known.has(id) && chosen.size < need) chosen.add(id);
+  for (const id of need === o.fighters.length ? known : remembered())
+    if (known.has(id) && chosen.size < need) chosen.add(id);
 
   const root = node('div', 'tn-board tn-pick');
   root.setAttribute('role', 'dialog');

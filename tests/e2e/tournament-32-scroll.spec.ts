@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { createTournament, recordResult, type TournamentState } from '../../src/modes/tournament/tournament';
+import { asAdmin } from './front';
 import { slow, snap } from './slow';
 
 const POOL =
@@ -145,3 +146,27 @@ for (const size of [
     }
   });
 }
+
+test('tournament: the 32 draw opens on the same line-up screen as the 16, with everyone ticked while there are no more fighters than places', async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop-chromium', 'one browser is enough');
+  await asAdmin(page);
+  await page.goto('/?mute');
+  await expect(page.locator('#status')).toHaveAttribute('data-state', 'ready', { timeout: slow(60_000) });
+  const front = page.locator('.front-end');
+  await front.locator('[data-screen="title"] [data-nav="modes"]').click();
+  await front.locator('[data-screen="modes"] [data-gm="tournament"]').click();
+  const select = front.locator('[data-screen="select"]');
+  await select.locator('[data-bracket]').click();
+  await page.locator('.ui-sheet [data-id="32"]').click();
+  await select.locator('.fe-fight').click();
+  const picker = page.locator('.tn-pick');
+  await expect(picker).toBeVisible();
+  const all = await picker.locator('.tn-pick-tile').count();
+  expect(all).toBeLessThanOrEqual(32);
+  await expect(picker.locator('.tn-pick-tile[aria-pressed="true"]')).toHaveCount(all);
+  await expect(picker.locator('.tn-pick-start')).toBeEnabled();
+  await snap(page, { path: 'test-results/tournament-picker-32.png' });
+  await Promise.all([page.waitForURL(/mode=tournament/), picker.locator('.tn-pick-start').click()]);
+});

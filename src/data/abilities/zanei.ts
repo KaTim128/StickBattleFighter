@@ -2,7 +2,7 @@ import type { AbilityDef, AbilityKit, MagicLook } from '../../abilities/ability-
 import { chargeFor } from '../../abilities/ultimate-charge';
 
 /**
- * Zanei's kit (owner briefs 23/12/2026 and 26/12/2026, `docs/references/zanei/brief.md`, `docs/references/shadow-execution/brief.md`): a ninja made half of
+ * Zanei's kit (owner briefs 23/12/2026, `docs/references/zanei/brief.md`, and 26/12/2026, TD-468): a ninja made half of
  * shadow who wears an opponent down in small cuts while they cannot see, or cannot tell which of him is real. All numbers PROVISIONAL (OQ-05).
  */
 const SHADE = { deep: 0x0b0912, hot: 0x3a2a5c, bright: 0x8f74c8, core: 0xd9ccf2 } as const;

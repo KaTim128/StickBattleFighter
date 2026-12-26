@@ -8,7 +8,8 @@ import { createServer } from 'node:http';
 import { chromium } from 'playwright';
 
 const TOKEN = process.env.ADMIN_TOKEN;
-if (!TOKEN || TOKEN.length < 24) throw new Error('Set ADMIN_TOKEN (24+ characters) to the value given to wrangler dev.');
+if (!TOKEN || TOKEN.length < 24)
+  throw new Error('Set ADMIN_TOKEN (24+ characters) to the value given to wrangler dev.');
 const shots = process.argv[2];
 const server = 'http://localhost:8798';
 const repo = { private: false, pages: true, running: false, calls: [] };
@@ -62,7 +63,9 @@ async function play() {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const seats = [await join('ALICE'), await join('BOB')];
   await wait(300);
-  const all = (m) => seats.forEach((ws, i) => ws.send(JSON.stringify(m(i))));
+  const all = (m) => {
+    for (const [i, ws] of seats.entries()) ws.send(JSON.stringify(m(i)));
+  };
   all((i) => ({ t: 'pick', fighter: i ? 'shroud' : 'zanei' }));
   await wait(300);
   all(() => ({ t: 'ready', ready: true }));

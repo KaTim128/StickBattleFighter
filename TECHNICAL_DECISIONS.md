@@ -3623,3 +3623,26 @@ Addition (owner, later on 25/12/2026): Mimic's old man has no muscles and no fac
 **Alternatives.** Swapping the player's fighter for the king (the monk would lose health, status and seat); a time limit (the owner named the only two ways it ends).
 
 **Trade-offs.** Defence, meter and the king's power were raised to carry 600 HP. The survivability rule leaves the monk out, because the owner set those figures.
+
+## TD-468: Zanei's kit from the "Shadow Execution" brief, Hexon's body, Iron Pulse, one line-up screen (26/12/2026) — ACCEPTED (protocol 146, supersedes the kit of TD-464 and the bubble of TD-467)
+
+**Context.** Owner briefs of 26/12/2026: Zanei keeps only Shadow Veil, Jutsu, Shuriken, Step Feint, Storm and Execution; only he runs with his arms behind him; Hexon's armour must not cut into his hood and he should move with confidence; the Monkey King's staff must hit what it is seen to hit; the bubble has 50 HP and the king 450; Stacey's ex never copies her opponent; the AI goes for the bubble; Dr. Pulse's Adrenaline Point also keeps debuffs off; the 32 draw has the 16's line-up screen; Zanei's smoke in the manner of Vexoris's cloud but his own.
+
+**Decision.**
+- **A veil is black, then blurred, never both.** `gloom-veil.ts` holds the look as pure functions of the time left, and grey smoke is a separate reading, so no two causes add up to a black screen.
+- **The smoke stands.** `drawField` builds a bank of rising, slowly turning billows sorted with the fighters, thinner on the caster's own screen.
+- **Iron Pulse** (id still `adrenalinePoint`, so saves and loadouts hold): `immune` on a buff clears and refuses every timed effect, stun, bond and ability lock in one place each (`StatusEffects.warded`, `Combatant.immune`, `AbilityCaster.immune`). Blows still hurt and heavy ones still knock him down. The AI values it more while something ails him.
+- **Hexon:** the mantle ends at the collar, the shoulder plates start outside the hood and turn with the chest, the coat flaps hang from the skirt's own curve.
+- **The line-up screen opens for an administrator at every size**; with no more fighters than places everyone is ticked already.
+
+**Trade-offs.** The smoke is about fifty more sorted pieces while it stands; phones draw a lighter blur.
+
+## TD-469: Taking the game offline and back from the admin panel (26/12/2026) — ACCEPTED
+
+**Context.** Owner: a button that makes the GitHub repository private and public again, only if multiplayer works as before afterwards. On the free plan a private repository has no Pages site, so the game itself, and with it the admin panel, disappears while it is private.
+
+**Decision.** The Worker does it, behind the admin token, with a plain page of its own (`/admin/site`) that stays up while the game is down and brings it back: public, Pages on, a fresh publish. Before it goes private the Worker proves that its GitHub token may do every step of the way back; if not it refuses and changes nothing. Worker, keys and secrets are never touched.
+
+**Alternatives.** A switch only inside the game (could not be reached to turn it on again); hiding the game behind a flag (the code would stay public, which is the point of it).
+
+**Trade-offs.** Offline means all of the game, single player included. Going private loses the repository's stars and watchers. Rehearsed end to end against a stand-in for GitHub (`site-switch-check.mjs`), not on the live repository.

@@ -86,7 +86,7 @@ describe('Dr. Puncture on the move', () => {
     return dealt;
   };
 
-  it('under Adrenaline Point a heavy does 80 and a tap 24, in place of 60 and 14, never stacking', async () => {
+  it('under Iron Pulse a heavy does 80 and a tap 24, in place of 60 and 14, never stacking', async () => {
     const heavy = await blow(true, 0);
     const tap = await blow(false, 0);
     // Health comes off in whole points, so the scaled figures are compared to within one.
@@ -100,7 +100,7 @@ describe('Dr. Puncture on the move', () => {
     expect(await blow(true, 1, 7)).toBe(await blow(true, 0, 7));
   }, 60_000);
 
-  it('Adrenaline Point speeds the dodge for six seconds', async () => {
+  it('Iron Pulse speeds the dodge for six seconds', async () => {
     const t = await setup(2);
     const plain = t.me.combatant.dodgeCooldownTotalS;
     t.scene.abilities!.buff('player', PUNCTURE_KIT.a4.delivery as never, 'adrenalinePoint');
@@ -108,6 +108,47 @@ describe('Dr. Puncture on the move', () => {
     expect(plain / t.me.combatant.dodgeCooldownTotalS).toBeCloseTo(1.2, 5);
     t.run(7);
     expect(t.me.combatant.dodgeCooldownTotalS).toBeCloseTo(plain, 5);
+    t.scenes.clear();
+  }, 60_000);
+
+  it('Iron Pulse clears what ails him and lets no debuff take hold until it ends (owner, 26/12/2026)', async () => {
+    const t = await setup(2);
+    const { combatant: me, caster } = t.me;
+    const ail = () => {
+      me.stun(2);
+      me.paralyse(2);
+      me.slow(5, 0.5);
+      me.poison(3);
+      me.bleed(4);
+      me.ignite(4, 5);
+      me.blind(5);
+      me.mute(5);
+      me.trapLegs(5, true);
+      me.bind(5);
+      me.decay(5, 0.7, 0.8);
+      me.shroud({ blackS: 1, durationS: 5 });
+      return [caster!.sealAbilities(5), caster!.taxCooldowns(1.4), caster!.lock('a1', 5)];
+    };
+    expect(ail()).toEqual([true, true, true]);
+    expect(me.status.active.length).toBeGreaterThan(8);
+    t.scene.abilities!.buff('player', PUNCTURE_KIT.a4.delivery as never, 'adrenalinePoint');
+    t.run(0.1);
+    const free = () => {
+      expect(me.status.active).toEqual([]);
+      expect(me.stunLeftS).toBe(0);
+      expect(caster!.sealedLeftS).toBe(0);
+      expect(caster!.cooldownTax).toBe(1);
+    };
+    free();
+    expect(ail()).toEqual([false, false, false]);
+    free();
+    // Blows still count: he is not invulnerable.
+    const hp = me.hp;
+    me.receive({ baseDamage: 40, attackerPower: 1, heavy: false, fromFront: true, critRoll: 1 });
+    expect(me.hp).toBeLessThan(hp);
+    t.run(7);
+    me.slow(5, 0.5);
+    expect(me.slowed).toBe(true);
     t.scenes.clear();
   }, 60_000);
 

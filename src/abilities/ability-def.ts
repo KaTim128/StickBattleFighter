@@ -1367,6 +1367,8 @@ export interface BuffDelivery {
   readonly outgoingDamageBonus?: number;
   /** Dodges cover ground and come back this many times faster while it lasts (1.3 = 30% faster). */
   readonly dodgeFactor?: number;
+  /** No debuff takes hold while it lasts, and those already on the caster are gone: stuns, slows, wounds, poison, blindness, bonds and ability locks. */
+  readonly immune?: boolean;
   /** While it lasts every heavy attack that lands does this damage, in place of the move's own. */
   readonly heavyDamage?: number;
   /** The same for every tap attack. */

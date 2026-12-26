@@ -123,6 +123,10 @@ Status: gameplay-verified in the browser for the gorilla, panther and select rou
 
 Status: gameplay-verified in the browser for the portals, the staff skull, the Ground Wall and Seismic Spikes; the restored Shatterwave and the draw's glide are covered by tests. Next: the owner's play test on a phone.
 
+## 26/12/2026: TD-468, TD-469 (Zanei's kit, Hexon, Iron Pulse, line-up screen, online switch)
+
+Status: Zanei's effects from both sides, Hexon's gear and select routine, the staff's reach: gameplay-verified in the browser. Iron Pulse, the numbers, the AI and the line-up screen: covered by tests. The online switch: rehearsed against a stand-in for GitHub. Next: the owner's play test.
+
 ## 26/12/2026: TD-467 (the monk becomes his Monkey King)
 
 Status: on foot without the ultimate, the bubble and its damage, playing as the king, both hand-overs, the buttons on desktop and phone sizes: gameplay-verified in the browser; online covered by tests. Next: the owner's play test.

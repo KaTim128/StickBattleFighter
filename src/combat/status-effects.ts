@@ -144,6 +144,9 @@ export class StatusEffects<Id extends string = StatusId> {
   /** Vexoris's poison (stacking toxicity, one damage sequence, a capped slow); see `toxicity.ts`. */
   readonly toxicity = new Toxicity();
 
+  /** While set, nothing harmful takes hold (Iron Pulse); `momentum`, the fighter's own gain, still does. */
+  warded = false;
+
   constructor(private readonly defs: Readonly<Record<Id, StatusDef>> = STATUS_DEFS as Record<Id, StatusDef>) {}
 
   /**
@@ -151,7 +154,7 @@ export class StatusEffects<Id extends string = StatusId> {
    * not positive. Returns whether it took hold.
    */
   apply(id: Id, durationS: number, params: StatusParams = {}): boolean {
-    if (durationS <= 0 || this.isImmune(id)) return false;
+    if (durationS <= 0 || this.isImmune(id) || (this.warded && id !== 'momentum')) return false;
     const def = this.defs[id];
     const dps = params.dps ?? 0;
     const current = this.find(id);
@@ -268,6 +271,12 @@ export class StatusEffects<Id extends string = StatusId> {
     this.toxicity.clear();
     this.endedIds.length = 0;
     if (immunities) this.immune.clear();
+  }
+
+  /** Cleanse everything but the fighter's own gains. */
+  cleanse(): void {
+    for (let n = this.list.length - 1; n >= 0; n--) if (this.list[n]!.id !== 'momentum') this.list.splice(n, 1);
+    this.toxicity.clear();
   }
 
   /** Immune to `id` for `seconds` (a cleanse that protects, a shield, a boss rule). Clears a running one. */

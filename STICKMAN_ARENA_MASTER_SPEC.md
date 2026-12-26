@@ -641,6 +641,9 @@ When a phase is implemented, its requirements will be added to the sections abov
 | SUP-52 | The inked look: muted palette, hatching, hard ink shadows, paper grain (TD-413). | Painted light: richer colour, warm light, violet shade, soft shadows with dark contact, no grain (TD-416). | 25/12/2026 |
 | SUP-53 | Shroud wears a white mask. | No mask: his hood is dark and empty, also in the main menu picture (TD-416). | 25/12/2026 |
 | SUP-54 | Mimic's animals can enter a Punch Clash, and share a generic strike. | No clash while a fighter is an animal; each animal has its own taps and heavy (TD-417). | 25/12/2026 |
+| SUP-55 | Zanei has eight abilities and Shadow Realm (TD-464). | Six: Shadow Veil, Jutsu, Shuriken, Step Feint, Storm and Shadow Execution (TD-468). | 26/12/2026 |
+| SUP-56 | The monk's bubble has 100 HP. | 50 HP; the Monkey King has 450 (TD-468). | 26/12/2026 |
+| SUP-57 | Dr. Pulse's Adrenaline Point. | Iron Pulse: the same speed and damage, and no debuff holds him (TD-468). | 26/12/2026 |
 | SUP-MONK-1 | Spiritual Monk: a barrier that always stands round him and falls to one blow with every spirit; the Jade Monkey King as an ordinary ability he can direct; Celestial Guardian as his ultimate. | The Monkey King is the ultimate and the player fights as him; a 100 HP bubble only while it runs; the monk has 600 HP and walks otherwise (TD-467). | Owner, 26/12/2026 |
 
 ## 23. Change log
@@ -787,3 +790,4 @@ When a phase is implemented, its requirements will be added to the sections abov
 | 26/12/2026 | Owner: new fighter Zanei (the "Shadow" brief, renamed) with eight abilities and Shadow Realm (TD-464). Hands ball up only to punch or on guard, and hold weapons in the fingers; archers draw the bow properly; Reson's palm faces forward (TD-465). Rawa's ultimate redrawn (TD-466). | Master Developer |
 | 26/12/2026 | Owner: the Spiritual Monk's ultimate is his Monkey King, whom the player controls while the monk sits in a 100 HP bubble and cannot move; the king's fourth button goes back to the monk; the monk has 600 HP and walks when the ultimate is not running (TD-467, SUP-MONK-1). | Master Developer |
 | 26/12/2026 | Owner: Reson's front hand points at the opponent with the index and middle fingers in his fighting stance (supersedes "palm facing forward", TD-465). | Master Developer |
+| 26/12/2026 | Owner: Zanei keeps six abilities and alone runs with his arms behind him; Hexon's armour and select routine; bubble 50 HP, Monkey King 450 HP; Stacey's ex is never her opponent's fighter; the AI goes for the bubble; Dr. Pulse's Iron Pulse keeps debuffs off; the 32 draw has the line-up screen (TD-468). An admin switch takes the game offline and back (TD-469). | Master Developer |

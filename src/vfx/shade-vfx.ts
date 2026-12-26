@@ -367,6 +367,33 @@ function drawRush(on: ShadeLayers, P: Project, s: ShadeView, t: number): void {
     }
 }
 
+/** What a clone or a feint sheds as it runs: its shadow drawn out along the floor and a few strands off its back and heels, longer the faster it goes. */
+function drawWake(on: ShadeLayers, P: Project, s: ShadeView, t: number): void {
+  const speed = Math.hypot(s.vx, s.vy);
+  const k = clamp01((speed - 1.5) / 4) * Math.min(1, s.ageS * 5) * (s.goneS === null ? 1 : 0);
+  if (k <= 0.02) return;
+  const [ux, uy] = [s.vx / speed, s.vy / speed];
+  const long = Math.min(1.7, speed * 0.22) * k;
+  const lay = (reach: number, side: number, sway: number, z: number): Pt[] =>
+    Array.from({ length: 9 }, (_, n) => {
+      const v = n / 8;
+      const w = side + Math.sin(v * 5 - t * 14 + sway) * 0.12 * v;
+      const at = { x: s.x - ux * (reach * v - 0.12) - uy * w, y: s.y - uy * (reach * v - 0.12) + ux * w };
+      return z < 0 ? at : P(at.x, at.y, z + Math.sin(v * 4 - t * 11 + sway) * 0.08 * v);
+    });
+  for (const side of [-0.14, 0.12]) strand(on.floor, lay(long * 1.2, side, side * 9, -1), 0.34, VOID, 0.55 * k, true);
+  const g = on.strands(s, -0.02);
+  for (let i = 0; i < 6; i++)
+    strand(
+      g,
+      lay(long * (0.6 + 0.4 * hash(i + s.k)), (hash(i * 3) - 0.5) * 0.3, i * 1.9, 0.3 + i * 0.24),
+      i === 4 ? 0.05 : 0.2,
+      i === 4 ? EDGE : i % 2 ? VOID : HOT,
+      0.8 * k,
+      true,
+    );
+}
+
 function drawMark(on: ShadeLayers, P: Project, m: ShadeMark, t: number): void {
   const k = m.ageS / MARK_S[m.kind]!;
   const g = on.strands(m, 0.03);
@@ -605,6 +632,7 @@ export function drawShades(
     if (s.kind === 'field') drawField(on, P, s, scene, timeS);
     else if (s.kind === 'storm') drawStorm(on, P, s, timeS);
     else if (s.kind === 'rush') drawRush(on, P, s, timeS);
+    else if (s.kind !== 'dusk') drawWake(on, P, s, timeS);
   }
   for (const m of marks) drawMark(on, P, m, timeS);
 }

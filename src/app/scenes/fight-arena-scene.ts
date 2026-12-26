@@ -2633,8 +2633,11 @@ export class FightArenaScene implements ArenaScene {
       f.flashS = Math.max(0, f.flashS - stepS);
       f.sinceFlashS += stepS;
       f.shieldS = Math.max(0, f.shieldS - stepS);
+      const immune = f.buff?.immune === true && !f.combatant.isKo;
+      f.combatant.immune = immune;
+      if (f.caster) f.caster.immune = immune;
       // Wither Spores: cooldowns recover slowly while it lasts.
-      f.witherS = f.combatant.isKo ? 0 : Math.max(0, f.witherS - stepS);
+      f.witherS = f.combatant.isKo || immune ? 0 : Math.max(0, f.witherS - stepS);
       if (f.witherS <= 0) f.witherFactor = 1;
       if (f.caster) f.caster.recoveryScale = f.witherS > 0 ? f.witherFactor : 1;
       f.combatant.dodgeRate = f.buff?.dodgeFactor ?? 1;
@@ -4573,6 +4576,7 @@ export class FightArenaScene implements ArenaScene {
             (!form || worthInForm(form, caster.def(slot), this.difficulty.timingSkill)),
           delivery: caster.def(slot).delivery.type,
           channel: isChannelled(caster.def(slot)),
+          cleanses: ((d) => d.type === 'buff' && d.immune === true)(caster.def(slot).delivery),
           timing: timingOf(caster.def(slot), isChannelled(caster.def(slot))),
           strike: strikeOf(caster.def(slot)),
           switchesWeapon: (() => {
@@ -4647,6 +4651,7 @@ export class FightArenaScene implements ArenaScene {
         busy: f.combo.attack !== null || (caster?.cast ?? null) !== null,
         hpFrac: c.health / c.healthMax,
         ...(c.ward ? { summonHpFrac: this.worstSpirit(f) } : {}),
+        ailing: c.status.active.length > 0 || (caster?.sealedLeftS ?? 0) > 0 || (caster?.cooldownTax ?? 1) > 1,
         maxHp: c.healthMax,
         mark: this.abilities?.world.markOf(f.name)?.phase ?? null,
         sovereign:

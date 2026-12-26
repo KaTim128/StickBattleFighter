@@ -264,7 +264,7 @@ export class AbilityCaster {
 
   /** Lock one ability for `seconds` (ignored while another is locked, so a lock can never be extended or stacked). True if it locked. */
   lock(slot: AbilitySlot, seconds: number): boolean {
-    if (this.lockedSlot || seconds <= 0) return false;
+    if (this.immune || this.lockedSlot || seconds <= 0) return false;
     this.lockedSlot = { slot, leftS: seconds };
     if (this.active?.def.slot === slot) this.active = null; // a cast of that ability in progress is cut off
     return true;
@@ -275,7 +275,7 @@ export class AbilityCaster {
    * renewed; only a lock of everything replaces one of the regular abilities alone.
    */
   sealAbilities(seconds: number, ultimate = false): boolean {
-    if (seconds <= 0 || (this.sealS > 0 && (this.sealsUlt || !ultimate))) return false;
+    if (this.immune || seconds <= 0 || (this.sealS > 0 && (this.sealsUlt || !ultimate))) return false;
     this.sealS = seconds;
     this.sealsUlt = ultimate;
     if (this.active && (ultimate || this.active.def.slot !== 'ult')) this.active = null;
@@ -289,12 +289,25 @@ export class AbilityCaster {
 
   /** Make the regular abilities' cooldowns `factor` times longer for the rest of the match, those not yet running included. It does not stack. */
   taxCooldowns(factor: number): boolean {
-    if (this.taxFactor > 1 || factor <= 1) return false;
+    if (this.immune || this.taxFactor > 1 || factor <= 1) return false;
     this.taxFactor = factor;
     for (const set of [this.pending, this.away.pending])
       for (const [slot, full] of set) if (slot !== 'ult') set.set(slot, full * factor);
     return true;
   }
+
+  /** Nobody can lock his abilities or slow their recovery (Iron Pulse); set by the fight each step. As it begins, what he already carries is gone. */
+  set immune(on: boolean) {
+    if (on && !this.isImmune) {
+      this.syncWeakness(0, 1);
+      this.lockedSlot = null;
+    }
+    this.isImmune = on;
+  }
+  get immune(): boolean {
+    return this.isImmune;
+  }
+  private isImmune = false;
 
   /** Seconds left of a Nerve Lock. */
   get sealedLeftS(): number {

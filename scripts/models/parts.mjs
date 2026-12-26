@@ -338,9 +338,10 @@ const HOODS = {
     narrow: 0.04,
     loose: 0,
     panels: true,
-    drape: 0.165,
-    fall: 0.05,
-    torn: 0.05,
+    // It ends at the collar: his shoulder plates are the layer outside it, and the two never share a place (owner, 26/12/2026).
+    drape: 0.128,
+    fall: 0.012,
+    torn: 0.03,
   },
   /** The Sorcerer's court robes: smooth and full, a band of gold over the crown and round a neat capelet. */
   regal: {

@@ -1650,6 +1650,15 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [x] 32 draw at 667x375 and 805x360: controls stay on top, auto-play glides to the next battle
 - [ ] A real phone; two real devices online
 
+## Zanei's kit, Hexon, Iron Pulse, the online switch (TD-468, TD-469)
+- [x] A veil is black for its second and only then blurs; smoke is grey, never black (`gloom-veil.test.ts`, browser)
+- [x] Only Zanei runs with his arms behind him (`own-run.test.ts`, browser)
+- [x] Hexon's hood, plates and coat hold together standing, running, hit and down (browser)
+- [x] Iron Pulse clears every debuff and refuses new ones until it ends; blows still hurt (`puncture-agile.test.ts`)
+- [x] The 32 draw opens on the line-up screen (`tournament-32-scroll.spec.ts`)
+- [x] Offline and back: two players fight online before and after (`site-switch-check.mjs`)
+- [ ] The online switch on the live repository; a real phone in Shadow Execution; two real devices
+
 ## The monk becomes his Monkey King (TD-467)
 - [x] Without the ultimate he walks, has 600 health and no bubble (`spiritualmonk.test.ts`)
 - [x] With it the controls move the king and never the monk; the fourth button goes back, the ultimate button goes out again (`spiritualmonk.test.ts`, browser)

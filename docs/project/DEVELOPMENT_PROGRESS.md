@@ -2,6 +2,15 @@
 
 Persistent record of project state. Update after every meaningful piece of work (`/session-checkpoint`). **Never mark unverified work complete.**
 
+## Batch 26/12/2026: Zanei's new kit, Hexon, Iron Pulse, online switch (TD-468, TD-469)
+
+- **Rules:** `shade-world.ts`, `zanei.ts`, `status-effects.ts`, `combatant.ts`, `ability-caster.ts`, `puncture.ts`, `fighter-brain.ts`, `spiritualmonk.ts`, `jade-spirits.ts`, `crazella` ultimate. Protocol 146.
+- **Look:** `shade-vfx.ts`, `gloom-veil.ts`, `scripts/models/roster.mjs` and `parts.mjs` (Hexon), `greybox-motion.ts`, `select-acts.ts`.
+- **Admin:** `entrant-picker.ts`, `publish-service.ts`, `site-page.ts`, `publish-client.ts`, `deploy-pages.yml`.
+- **Tests:** `gloom-veil.test.ts`, `own-run.test.ts`, `puncture-agile.test.ts`, `zanei.test.ts`, `spiritualmonk.test.ts`, `site-switch` tests, `tournament-32-scroll.spec.ts`; `backend/worker/scripts/site-switch-check.mjs` all eight checks passed. Win rates against the roster: Zanei 28 of 60, the monk 27 of 60.
+- **Not checked:** real phones, two real devices online, the online switch on the live repository (its token needs more permissions first).
+- **Next task:** the Shaolin Training Garden arena.
+
 ## Batch 26/12/2026: the monk becomes his Monkey King (TD-467)
 
 - **Rules:** `ward.ts`, `combatant.ts` (`seated`), `fight-arena-scene.ts` (`handOf`, `takeInHand`, `stepWards`), `scene-abilities.ts` (`handOver`, `kingHud`, `mend`), `spirit-minds.ts`, `scene-summons.ts`, `snapshot.ts` (`wd`, `kh`). Protocol 145.

@@ -912,7 +912,7 @@ function binderIdle(timeS: number, bones: BoneLengths): Pose {
   };
 }
 
-/** Binder walk: a prowling, shouldering advance, low over long planted steps, the open hand kept out in front and the fist by the hip. */
+/** Binder walk: a prowling, shouldering advance, low over long planted steps, both heavy arms swinging against the legs. */
 function binderWalkPose(phase: number, bones: BoneLengths, k = 1): Pose {
   return gaitPose(phase, bones, {
     hips: 0.925,
@@ -925,7 +925,7 @@ function binderWalkPose(phase: number, bones: BoneLengths, k = 1): Pose {
     lean: -11,
     sway: 3,
     head: 6,
-    arms: { lead: { x: 0.36, y: 0.3 }, rear: { x: -0.06, y: 0.36 }, swingX: 0.06, swingY: 0.03 },
+    arms: { lead: { x: 0.2, y: 0.4 }, rear: { x: 0.1, y: 0.42 }, swingX: 0.19, swingY: 0.05 },
   });
 }
 

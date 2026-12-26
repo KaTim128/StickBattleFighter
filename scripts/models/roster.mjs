@@ -522,23 +522,20 @@ function battleCoat(m, j, S, k, c, goldTone, trunk, cloth) {
   const dark = S.cloth(c.skin);
   // The long tails: ragged points from hip to shin, open in front so the banded legs show, over a shorter lining.
   skirt(m, j, cloth, { to: 0.17, flare: 0.27, open: 0.62, torn: 0.2, trim: gold, k: k * 1.04, folds: 7, depth: 0.12 });
-  // The front points: two long flaps from the belt, and one narrow tabard between them.
+  // The front points: two long flaps from the belt, and one narrow tabard between them. They lie over the tails, on the same curve and hung from the same
+  // cloth, so the layers swing as one.
   const flap = (mid, half, len, out, paint) => {
     const at = (u, v) => {
       const w = (v - 0.5) * 2;
       const a = mid + w * half * (1 - u * 0.25);
-      const r = 0.122 * k + out + u * 0.07;
-      const point = (1 - Math.abs(w)) * 0.13;
-      return [Math.cos(a) * r, j.pelvis[1] + 0.05 - u * (len + point), Math.sin(a) * r * 1.14];
+      const drop = u * (len + (1 - Math.abs(w)) * 0.13);
+      const down = drop / (j.pelvis[1] + 0.05 - 0.17);
+      const r = mix(0.129 * k, 0.27, down ** 0.62) + out + 0.034 * down;
+      return [Math.cos(a) * r, j.pelvis[1] + 0.05 - drop, Math.sin(a) * r * 1.08];
     };
-    m.sheet(
-      at,
-      12,
-      12,
-      (u) => [B.pelvis, B.clA, 1 - u * 0.8],
-      (p, n, u, v) => (u > 0.93 || v < 0.09 || v > 0.91 ? gold(p, n) : paint(p, n)),
-      { flip: true },
-    );
+    m.sheet(at, 12, 12, hangs, (p, n, u, v) => (u > 0.93 || v < 0.09 || v > 0.91 ? gold(p, n) : paint(p, n)), {
+      flip: true,
+    });
   };
   for (const z of [-1, 1]) flap(0.82 * z, 0.42, 0.27, 0.014, cloth);
   flap(0.12, 0.24, 0.3, 0.024, dark);
@@ -562,7 +559,8 @@ function battleCoat(m, j, S, k, c, goldTone, trunk, cloth) {
   for (const y of [0.026, 0.082])
     m.ring(B.pelvis, addv(j.pelvis, [0, y, 0]), [0, 1, 0], 0.119 * k, 0.005, gold, { around: 34 });
   for (const s of [j.N, j.F]) {
-    // The shoulder pad: two stiff plates that rise off the shoulder and come to a point outside it.
+    // The shoulder pad: two stiff plates that rise off the shoulder and come to a point outside it. Riveted to the coat beside the hood, they tip up with
+    // the arm only toward their point, so nothing swings into the hood.
     for (const [lift, reach, half] of [
       [0.034, 0.262, 1.34],
       [0.068, 0.205, 1.06],
@@ -573,15 +571,15 @@ function battleCoat(m, j, S, k, c, goldTone, trunk, cloth) {
         const over = Math.sqrt(Math.max(0, 1 - w * w * 0.72));
         return [
           w * wide,
-          s.shoulder[1] + lift + 0.062 * k * over - 0.085 * u ** 2 + 0.03 * Math.sin(u * Math.PI),
-          s.shoulder[2] + s.z * (-0.07 + u * reach),
+          s.shoulder[1] + lift + 0.074 * k * over - 0.085 * u ** 2 + 0.03 * Math.sin(u * Math.PI),
+          s.shoulder[2] + s.z * (-0.045 + u * (reach - 0.025)),
         ];
       };
       m.sheet(
         at,
         10,
         12,
-        () => [B.chest, B[`ua${s.k}`], 0.55],
+        (u) => [B.chest, B[`ua${s.k}`], 1 - 0.85 * smooth(0.12, 0.65, u)],
         (p, n, u, v) => (u > 0.88 || v < 0.1 || v > 0.9 ? gold(p, n) : hide(p, n)),
         { flip: s.z > 0 },
       );

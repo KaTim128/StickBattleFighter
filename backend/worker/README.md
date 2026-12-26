@@ -15,4 +15,6 @@ npx wrangler secret put ADMIN_TOKEN
 ```bash
 npx wrangler secret put GITHUB_TOKEN
 ```
-`ADMIN_TOKEN` is 24 or more random characters. `GITHUB_TOKEN` is a fine-grained token for the one repository with Contents read and write. `GITHUB_REPO` and `CONFIG_BRANCH` are in `wrangler.toml`. Local check: `node backend/worker/scripts/config-publish-check.mjs`.
+`ADMIN_TOKEN` is 24 or more random characters. `GITHUB_TOKEN` is a fine-grained token for the one repository with Contents read and write; the online switch also needs Administration, Pages and Actions read and write (without them it refuses and changes nothing). `GITHUB_REPO` and `CONFIG_BRANCH` are in `wrangler.toml`. Local check: `node backend/worker/scripts/config-publish-check.mjs`; `site-switch-check.mjs` rehearses the online switch (off, on, two players fighting before and after) against a stand-in for GitHub.
+
+**Online switch (TD-469).** Admin panel, Publishing Centre, "Online or offline". Offline makes the repository private, which takes the site down; `/admin/site` on this Worker stays up and is how it comes back. Keep that address.

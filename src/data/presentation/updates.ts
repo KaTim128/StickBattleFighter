@@ -15,6 +15,18 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-26-zanei-hexon-iron-pulse',
+    date: '26/12/2026',
+    title: 'Zanei rebuilt, Hexon refined, Iron Pulse',
+    items: [
+      'Zanei has a new set: Shadow Veil, Shadow Jutsu, Shadow Shuriken, Shadow Step Feint, Shadow Storm and his ultimate, Shadow Execution, which fills the arena with rolling smoke only he sees through.',
+      "Hexon's armour and hood sit cleanly in every movement, his run has real arms and weight, and he shows off his chains on the select screen.",
+      'Dr. Pulse: Adrenaline Point is now Iron Pulse. While it lasts no stun, slow, poison, wound, blindness, bond or ability lock can touch him, and any he already has are gone.',
+      "The Monkey King's staff hits everything it reaches. The jade bubble and the Monkey King have less health, and computer opponents now go for the bubble.",
+      "Stacey's ex-boyfriend is never the same fighter as her opponent. Riftwalker has his own way of running.",
+    ],
+  },
+  {
     id: '2026-12-26-reson-points',
     date: '26/12/2026',
     title: 'Reson points at you',

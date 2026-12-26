@@ -297,6 +297,25 @@ export class Combatant {
   private dodgeChain = 0;
   /** How much faster dodges go and come back right now (a buff); set by the fight each step. */
   dodgeRate = 1;
+
+  /**
+   * Immune to every debuff (Dr. Pulse's Iron Pulse); set by the fight each step. As it begins, whatever he already carries is gone. Blows still hurt him
+   * and a heavy one still knocks him down.
+   */
+  set immune(on: boolean) {
+    if (on && !this.status.warded) {
+      this.status.cleanse();
+      this.slowQueued = null;
+      this.stunS = 0;
+      this.paralysedS = 0;
+    }
+    this.status.warded = on;
+  }
+
+  get immune(): boolean {
+    return this.status.warded;
+  }
+
   private lastDodgeCooldownS = 1;
   /** Seconds the dodge has been ready (off cooldown) since the last one. */
   private sinceDodgeReadyS = Number.POSITIVE_INFINITY;
@@ -495,7 +514,7 @@ export class Combatant {
    * single attack, cloud or hit event applies it once per target.
    */
   poison(stacks: number): void {
-    if (this.isKo) return;
+    if (this.isKo || this.immune) return;
     this.status.toxicity.apply(stacks);
   }
 
@@ -536,6 +555,7 @@ export class Combatant {
 
   /** Stun this fighter (e.g. its attack was parried). */
   stun(seconds: number): void {
+    if (this.immune) return;
     this.guardUp = false;
     this.stunS = Math.max(this.stunS, seconds * (this.bossGuard?.stunTaken ?? this.stats.steady?.stunTaken ?? 1));
   }
@@ -554,7 +574,7 @@ export class Combatant {
 
   /** Needle paralysis (Dr. Puncture): unlike other stuns, each one adds to the time left. */
   paralyse(seconds: number): void {
-    if (this.isKo || seconds <= 0) return;
+    if (this.isKo || this.immune || seconds <= 0) return;
     this.guardUp = false;
     this.stunS += seconds * (this.bossGuard?.stunTaken ?? this.stats.steady?.stunTaken ?? 1);
     this.paralysedS = this.stunS;
@@ -788,7 +808,7 @@ export class Combatant {
 
   /** Its sight is taken in stages (Zanei): nearly black for `blackS`, then a blur that clears by `durationS`. A longer one replaces a shorter one. */
   shroud(veil: { readonly blackS: number; readonly durationS: number }): void {
-    if (this.koAgeS >= 0 || veil.durationS <= this.veilLeftS) return;
+    if (this.koAgeS >= 0 || this.immune || veil.durationS <= this.veilLeftS) return;
     this.veilOf = veil;
     this.status.apply('veil', veil.durationS, { sightM: VEILED_SIGHT_M });
   }
@@ -991,7 +1011,7 @@ export class Combatant {
   private slowQueued: { delayS: number; durationS: number; speedFactor: number } | null = null;
 
   slowAfter(delayS: number, seconds: number, speedFactor: number): void {
-    if (this.koAgeS >= 0) return;
+    if (this.koAgeS >= 0 || this.immune) return;
     if (delayS <= 0) this.slow(seconds, speedFactor);
     else this.slowQueued = { delayS, durationS: seconds, speedFactor };
   }

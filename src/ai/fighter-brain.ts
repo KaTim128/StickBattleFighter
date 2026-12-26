@@ -87,6 +87,8 @@ export interface BrainView {
     readonly hpFrac: number;
     /** The worst hurt of those it has called, as a share of that one's health. Absent: none standing. */
     readonly summonHpFrac?: number;
+    /** Something is wearing it down that one of its own abilities would clear (see `cleanses`). */
+    readonly ailing?: boolean;
     /** Its own maximum health (A1: a fragile fighter plays more carefully). */
     readonly maxHp?: number;
     /** Its Death Mark (Shroud): being stalked while the mark charges, or ready to be spent on its next landed attack. Absent: none. */
@@ -162,6 +164,8 @@ export interface BrainView {
     readonly slot: AbilitySlot;
     readonly ready: boolean;
     readonly channel?: boolean;
+    /** It clears what ails its caster and keeps more off (Dr. Pulse's Iron Pulse). */
+    readonly cleanses?: boolean;
     /** How long it leaves its caster open and what it needs (absent: not weighed). */
     readonly timing?: MoveTiming;
     /** How the ability is delivered: a dedicated controller chooses by what an ability does, whichever slot it sits in. */
@@ -1547,6 +1551,7 @@ export class FighterBrain implements AiController {
         !t.attacking
       )
         w *= 0.2;
+      if (a.cleanses && v.self.ailing) w *= 3;
       if (a.channel && v.foeChannel) w *= 0.5; // two channels trading in the open: hitting it matters more
       if (v.foeChannel && diff.castAwareness >= 0.3 && (tac.role === 'burst' || tac.role === 'gapClose')) w *= 2;
       // Interrupting an ultimate that is winding up (a smart tier closes in on it).

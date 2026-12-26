@@ -142,12 +142,13 @@ const nerveLock: AbilityDef = {
   },
 };
 
-const adrenalinePoint: AbilityDef = {
+/** Its id stays `adrenalinePoint` (its name until 26/12/2026), so saved settings and equipped loadouts keep working. */
+const ironPulse: AbilityDef = {
   id: 'adrenalinePoint',
-  name: 'Adrenaline Point',
-  label: 'RUSH',
+  name: 'Iron Pulse',
+  label: 'PULSE',
   description:
-    'A needle into his own pressure point, without stopping: for {delivery.durationS|secs} he runs {delivery.speedFactor|up}% faster, his dodges are {delivery.dodgeFactor|up}% faster and come back that much sooner, each tap attack that lands does {delivery.tapDamage} damage and each heavy attack {delivery.heavyDamage}.',
+    'A needle into his own pressure point, without stopping: whatever ails him is gone at once, and for {delivery.durationS|secs} no stun, slow, poison, wound, blindness, bond or ability lock can touch him. He runs {delivery.speedFactor|up}% faster, his dodges are {delivery.dodgeFactor|up}% faster and come back that much sooner, each tap attack that lands does {delivery.tapDamage} damage and each heavy attack {delivery.heavyDamage}.',
   icon: 'critical-intervention',
   slot: 'a4',
   staminaCost: 30,
@@ -160,10 +161,11 @@ const adrenalinePoint: AbilityDef = {
   payload: { damage: 0, knockbackMps: 0, heavy: false, strength: 0, impact: 'knuckle-light' },
   delivery: {
     type: 'buff',
-    label: 'ADRENALINE',
+    label: 'IRON PULSE',
     durationS: 6,
     speedFactor: 1.15,
     damageTakenFactor: 1,
+    immune: true,
     dodgeFactor: 1.2,
     tapDamage: 24,
     heavyDamage: 80,
@@ -280,7 +282,7 @@ export const PUNCTURE_KIT: AbilityKit = {
   a1: nervePin,
   a2: deadArm,
   a3: nerveLock,
-  a4: adrenalinePoint,
+  a4: ironPulse,
   a5: needleFan,
   ult: puncturePoint,
   charge: chargeFor('puncturePoint'),
