@@ -928,7 +928,7 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
     },
     fire: { core: false, veins: false, fists: false },
     head: 'own',
-    helm: { armour: 0x1b1315, trim: 0xc9a34a, face: 0xfff7e2 },
+    helm: { armour: 0x1b1315, trim: 0xc9a34a, face: 0xffeeda },
     tassets: { cloth: 0x9c1d2c, shade: 0x5a0f18, trim: 0xc9a34a },
   },
   // Psion (master plan section 4): a slim dark purple psychic warrior, psychic light round the hands, geometric

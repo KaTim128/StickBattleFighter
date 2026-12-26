@@ -4,7 +4,7 @@ import { chargeFor } from '../../abilities/ultimate-charge';
 /**
  * Necro's kit (owner, 12/11/2026): a hooded death mage. Q Soul Drain (blinds), E Death Eruption,
  * F Curse of Decay (weakens attack and defence, SUP-25) and the ultimate Undead
- * Army (6 skeletons near the enemy for 6 s; replaced Death's Dominion, SUP-19/SUP-24). His magic is in the violet of drawn souls and the
+ * Army (6 skeletons near the enemy for 20 s; replaced Death's Dominion, SUP-19/SUP-24). His magic is in the violet of drawn souls and the
  * bone-white of the dead (Magic Attack VFX Standard: each fighter in his own colours). All his magic
  * glows in the violet soul palette (the bone spikes and skeletons are drawn in bone by their own art),
  * and the energy gathering round him is subtle so it never hides him (CHARACTER_STYLE_QA S7). All numbers
@@ -193,7 +193,7 @@ export const NECRO_KIT: AbilityKit = {
   },
   // ULTIMATE: Undead Army (owner, 12/11/2026, replacing Death's Dominion). He rises off the ground
   // with his free arm raised and six skeleton warriors claw up at random spots around the enemy.
-  // They fight for 10 s (owner, SUP-24: the timer is back), then crumble; they also fall with him.
+  // They fight for 20 s, then crumble; they also fall with him.
   ult: {
     id: 'undeadArmy',
     name: 'Undead Army',
@@ -215,10 +215,11 @@ export const NECRO_KIT: AbilityKit = {
       character: 'skeleton-warrior',
       // Owner, 10/12/2026: six skeletons by default; the quantity is its own admin setting.
       count: 6,
-      // Owner, 12/11/2026 (SUP-24): the skeletons are on a timer again, as Undead Army first was.
-      lifeS: 6,
+      // Owner, 26/12/2026: they last 20 s and rise well apart.
+      lifeS: 20,
       maxAlive: 6,
       near: 'enemy',
+      apartM: 2.2,
     },
     vfx: 'undead-army',
     sfx: { cast: 'dominion-rise', release: 'grave-call', impact: 'summon-rise' },

@@ -23,6 +23,7 @@ export const UPDATES: readonly UpdateNote[] = [
       'Gutrot moves like the walking dead, has a new portrait and is a little bigger.',
       'DX07 has a new gun routine and sunglasses that fit his face.',
       'Kenshiro has a calmer guard, a new helmet with his face showing under it, and his whole sword stays in the picture.',
+      "The skeletons of Necro's ultimate rise further apart and fight for 20 seconds.",
       "Necro's staff carries a ghostly skull of purple light, and he holds the staff in front of it.",
       "Titan's double flex is back, Prismor has a new routine, Vexoris a new mask, and Mimic's stick stands on the floor.",
       'Loose lines on faces, arms and shoulders are gone from every fighter.',

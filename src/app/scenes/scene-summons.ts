@@ -116,7 +116,7 @@ export class SceneSummons {
           : spec.near === 'sides'
             ? (this.spotBeside(owner, radius, i) ?? this.spotNear(owner, radius, i, spec.count))
             : enemy
-              ? this.spotInFront(enemy, radius, i, spec.count)
+              ? this.spotInFront(enemy, radius, i, spec.count, placed, spec.apartM ?? 0)
               : this.spotNear(owner, radius, i, spec.count);
       if (!spot) continue;
       placed.push(spot);
@@ -127,6 +127,7 @@ export class SceneSummons {
         leftS: spec.lifeS,
         persistent: spec.persistent === true,
         ...(spec.tag ? { tag: spec.tag } : {}),
+        ...(spec.apartM ? { apartM: spec.apartM } : {}),
         rabbit: spec.rabbit,
         fuseS: null,
         burst: false,
@@ -223,18 +224,31 @@ export class SceneSummons {
    * ahead of it, in sight of it (not through a wall), inside the map; if the front is blocked the
    * fan widens toward its sides, never behind it.
    */
-  private spotInFront(centre: FighterEntity, radius: number, i: number, n: number): Vec2 | null {
+  private spotInFront(
+    centre: FighterEntity,
+    radius: number,
+    i: number,
+    n: number,
+    placed: readonly Vec2[],
+    apartM: number,
+  ): Vec2 | null {
     const base = Math.atan2(centre.aim.y, centre.aim.x);
     const slot = i - (n - 1) / 2; // -1.5 .. 1.5 for four
-    for (let attempt = 0; attempt < 14; attempt++) {
-      const spread = 0.38 * slot + (attempt === 0 ? 0 : (this.host.random() - 0.5) * (0.5 + attempt * 0.12));
+    const fan = apartM > 0 ? 2.9 / Math.max(1, n - 1) : 0.38;
+    // Those told to rise apart take turns nearer and farther out, and settle for less room only when the map leaves no better spot.
+    const tries = apartM > 0 ? 40 : 14;
+    for (let attempt = 0; attempt < tries; attempt++) {
+      const wander = Math.min(2.2, 0.5 + attempt * 0.12);
+      const spread = fan * slot + (attempt === 0 ? 0 : (this.host.random() - 0.5) * wander);
       const a = base + Math.max(-1.45, Math.min(1.45, spread));
-      const want = 2.6 + this.host.random() * 1.0;
+      const want = apartM > 0 ? (i % 2 ? 5 : 3.2) + this.host.random() * 0.9 : 2.6 + this.host.random() * 1.0;
       const end = { x: centre.x + Math.cos(a) * want, y: centre.y + Math.sin(a) * want };
       const block = this.host.blocked({ x: centre.x, y: centre.y }, end);
       const d = block === null ? want : want * block - radius - 0.1;
       if (d < 1.8) continue;
       const at = { x: centre.x + Math.cos(a) * d, y: centre.y + Math.sin(a) * d };
+      const room = apartM * (attempt < tries * 0.7 ? 1 : 0.5);
+      if (placed.some((p) => Math.hypot(p.x - at.x, p.y - at.y) < room)) continue;
       const crowded = this.host
         .fighters()
         .some((o) => !o.combatant.isKo && Math.hypot(o.x - at.x, o.y - at.y) < o.def.body.footRadiusM + radius + 0.05);
@@ -469,7 +483,27 @@ export class SceneSummons {
       const d = Math.hypot(dx, dy);
       if (d > FOLLOW_M) move = { x: (dx / d) * 0.7, y: (dy / d) * 0.7 };
     }
-    this.host.step(f, stepS, move);
+    this.host.step(f, stepS, this.apart(f, move));
+  }
+
+  /** The same way to go, bent away from others of its band that stand too near. */
+  private apart(f: FighterEntity, move: Vec2): Vec2 {
+    // Half of what they rose with: six of them still fit round one enemy.
+    const roomM = (f.summon!.apartM ?? 0) / 2;
+    if (roomM <= 0 || f.combo.attack) return move;
+    let { x, y } = move;
+    for (const o of this.list) {
+      if (o === f || o.summon!.owner !== f.summon!.owner || o.combatant.isKo) continue;
+      const dx = f.x - o.x;
+      const dy = f.y - o.y;
+      const d = Math.hypot(dx, dy) || 1;
+      if (d >= roomM) continue;
+      const push = (1 - d / roomM) * 0.9;
+      x += (dx / d) * push;
+      y += (dy / d) * push;
+    }
+    const size = Math.hypot(x, y);
+    return size > 1 ? { x: x / size, y: y / size } : { x, y };
   }
 
   /**

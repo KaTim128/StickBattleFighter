@@ -324,25 +324,27 @@ describe('Necro (owner, 12/11/2026): the death mage', () => {
     scenes.clear();
   });
 
-  it('Ultimate Undead Army: six skeletons rise in front of the enemy, a little way off, and last 10 s (owner, SUP-24) unless destroyed first', async () => {
+  it('Ultimate Undead Army: six skeletons rise in front of the enemy, well apart, and last 20 s (owner, 26/12/2026) unless destroyed first', async () => {
     const { scene, scenes, run, runUntil, cast } = await setup({ x: 8, y: 13 }, { x: 18, y: 13 });
     scene.dummyFighter.faceToward(-1, 0); // the enemy looks toward Necro
     scene.playerFighter.caster!.fillMeter();
     cast('ult');
     runUntil(() => scene.summonStates.length > 0, 3);
-    const army = K.ult.delivery as unknown as { count: number; lifeS: number }; // six for 10 s in the base data; a Public Save may retune them
+    const army = K.ult.delivery as unknown as { count: number; lifeS: number }; // six for 20 s in the base data; a Public Save may retune them
     expect(scene.summonStates).toHaveLength(army.count);
     for (const s of scene.summonStates) {
       // In front of it (owner, 13/11/2026): on the side it faces, never behind or round it...
       expect(s.x).toBeLessThan(18); // on Necro's side of the enemy (more skeletons fan out wider, so the old 1 m margin no longer holds)
-      // ...and further off than before (1.4-3.2 m): 1.8-3.7 m away.
+      // ...a few steps off, some nearer and some farther.
       const d = Math.hypot(s.x - 18, s.y - 13);
       expect(d).toBeGreaterThan(1.8);
-      expect(d).toBeLessThan(3.7);
+      expect(d).toBeLessThan(6);
+      for (const o of scene.summonStates)
+        if (o.name !== s.name) expect(Math.hypot(o.x - s.x, o.y - s.y)).toBeGreaterThan(2.1);
       expect(s.team).toBe('player');
       expect(scene.physics!.isFree({ x: s.x, y: s.y }, 0.2)).toBe(true);
     }
-    for (const s of scene.summonStates) expect(s.leftS).toBeGreaterThan(5);
+    for (const s of scene.summonStates) expect(s.leftS).toBeGreaterThan(army.lifeS - 1);
     scene.respawnDummy({ x: 28, y: 18 }); // out of the way, so they are not fighting
     // Destroyed early: one falls and crumbles away.
     const victim = scene.summonStates[0]!.name;
@@ -380,7 +382,7 @@ describe('Necro (owner, 12/11/2026): the death mage', () => {
     expect(slain.combatant.isKo).toBe(true);
     expect(slain.combatant.expired).toBe(false);
     expect(slain.combatant.state).toBe('ko');
-    // The rest run out their time (10 s in the base data): they fade, never enter the KO state, and cannot act or attack while they go.
+    // The rest run out their time (20 s in the base data): they fade, never enter the KO state, and cannot act or attack while they go.
     const others = list.filter((m) => m !== slain);
     run((K.ult.delivery as unknown as { lifeS: number }).lifeS + 0.2);
     for (const m of others) {

@@ -178,6 +178,8 @@ export class FighterEntity {
     readonly persistent: boolean;
     /** Its own cap group (Soul Drain's skeletons); null counts with others of its fighter. */
     readonly tag?: string;
+    /** How much room it gives the others raised with it while it closes in, metres. */
+    readonly apartM?: number;
     /** A zombie of Zombie Survival: it hunts the nearest enemy from anywhere on the map, round walls, and never goes back to its summoner. */
     readonly hunt?: boolean;
     /** Magix's rabbit: its burst settings, the fuse once it has reached its target (null before), and whether it has gone off. */

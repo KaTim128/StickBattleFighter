@@ -504,6 +504,8 @@ export interface SummonSpec {
   readonly maxAlive: number;
   /** Where they rise: around the caster (default), one each side of it, or in a fan in front of the nearest enemy, 2.6–3.6 m off. */
   readonly near?: 'caster' | 'sides' | 'enemy' | 'random';
+  /** With `near: 'enemy'`: they rise at least this far from one another, in a wider fan, and keep off each other's heels as they fight (Undead Army). */
+  readonly apartM?: number;
   /** Who each one is, in turn (two warriors that do not look alike); absent, they are all `character`. */
   readonly squad?: readonly string[];
   /**
