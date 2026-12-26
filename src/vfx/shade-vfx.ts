@@ -1,16 +1,16 @@
 import type { Graphics } from 'pixi.js';
-import type { AbilityDef } from '../abilities/ability-def';
-import type { AbilityFx } from '../abilities/ability-world';
-import { SHADE_FADE_S, type ShadeView, spikeSpot } from '../abilities/shade-world';
+import type { AbilityFx, Projectile } from '../abilities/ability-world';
+import { fieldLevel, SHADE_FADE_S, type ShadeView } from '../abilities/shade-world';
 import { ISO_T } from '../rendering/projection';
 import type { Project, Pt } from './seal-layers';
 import { VOLUME, type VolumeLayer } from './volume-layer';
 
 /**
- * Zanei's shadows (owner brief 23/12/2026: layered darkness with body and movement, thin violet light on its edges, no plain smoke and no bright purple).
- * Everything is built the same way: a black mass, strands of it that crawl or stream, and one violet edge on the side the light catches. The zone lies on
- * the floor and stands up round its rim, the tornadoes are wound strands with a far and a near half, the spikes are faceted thorns, and the rush is a
- * stream with a head. The statue, the feint and the clones are figures, not effects: `src/app/scenes/shade-images.ts` draws those.
+ * Zanei's shadows (owner briefs 23/12/2026 and 26/12/2026: layered darkness with body and movement, thin violet light on its edges, no plain smoke and no
+ * bright purple). Everything is built the same way: a black mass, strands of it that crawl or stream, and one violet edge on the side the light catches. The
+ * tornadoes are wound strands with a far and a near half, the rush is a stream with a head, the thorns are faceted, his stars are clean four-pointed blades
+ * and the smoke of his ultimate stands at every depth so fighters wade in it. The feint, the clones and the wraiths are figures, not effects:
+ * `src/app/scenes/shade-images.ts` draws those.
  */
 const VOID = 0x050308;
 const DEEP = 0x0f0b18;
@@ -41,16 +41,16 @@ export interface ShadeMark {
 const MARK_S: Readonly<Record<string, number>> = {
   'shade-pass': 0.4,
   'shade-reform': 0.4,
-  'shade-zone': 0.7,
+  'shade-field': 0.9,
   'shade-storm': 0.5,
   'shade-burst': 0.9,
-  'shade-smoke': 1.15,
+  'shade-thorns': 0.95,
   'shade-fade': 0.8,
   'shade-rise': 0.65,
   'shade-blow': 0.3,
   'shade-finish': 0.5,
-  'shade-spike': 0.35,
-  'shade-spire': 0.7,
+  'shadow-shuriken': 0.55,
+  'shade-star-guard': 0.4,
 };
 
 export function shadeMark(fx: AbilityFx, seed: number): ShadeMark | null {
@@ -59,17 +59,17 @@ export function shadeMark(fx: AbilityFx, seed: number): ShadeMark | null {
 }
 export const shadeLasts = (m: ShadeMark): boolean => m.ageS < MARK_S[m.kind]!;
 
-/** A fighter with his realm up, `k` 0 to 1 how fully it has spread. */
-export interface RealmView {
+interface At {
   readonly x: number;
   readonly y: number;
-  readonly k: number;
 }
 
 export interface ShadeScene {
   readonly list: readonly ShadeView[];
-  readonly def: (ability: string) => AbilityDef | undefined;
-  readonly realms: readonly RealmView[];
+  /** Does this screen see through that caster's shadows (its own fighter's side, or a spectator)? */
+  readonly clear: (casterId: string) => boolean;
+  readonly caster: (casterId: string) => At | undefined;
+  readonly enemies: (casterId: string) => readonly At[];
 }
 
 export interface ShadeLayers {
@@ -132,48 +132,67 @@ function licks(f: Graphics, x: number, y: number, r: number, n: number, seed: nu
   }
 }
 
-function drawZone(on: ShadeLayers, P: Project, s: ShadeView, t: number): void {
-  const open = easeOut(s.ageS / 0.35);
-  const k = s.goneS === null ? open : 1 - ease(clamp01(s.goneS / SHADE_FADE_S));
+/** The smoke of his ultimate: a dark floor, slow currents in it, and lumps of it standing at every depth. Thin for whoever sees through it. */
+function drawField(on: ShadeLayers, P: Project, s: ShadeView, scene: ShadeScene, t: number): void {
+  const k = fieldLevel(s);
   if (k <= 0.01) return;
-  const r = s.radiusM * (0.25 + 0.75 * k);
+  const clear = scene.clear(s.casterId);
+  const thick = (clear ? 0.4 : 1) * k;
+  const r = s.radiusM * (0.45 + 0.55 * easeOut(s.ageS / 1.2));
   const f = on.floor;
-  licks(f, s.x, s.y, r, 22, s.id, t, 0.75 * k);
-  stain(f, s.x, s.y, r, s.id, t, VOID, 0.55 * k);
-  stain(f, s.x, s.y, r * 0.84, s.id + 3, t * 1.2, VOID, 0.4 * k);
-  // Slow currents turning inside it, some catching a little violet.
-  for (let i = 0; i < 9; i++) {
-    const d = r * (0.25 + 0.075 * i);
-    const from = t * (0.55 - 0.035 * i) + i * 2.4;
+  licks(f, s.x, s.y, r, 26, s.id, t, 0.6 * thick);
+  stain(f, s.x, s.y, r, s.id, t, VOID, 0.5 * thick);
+  stain(f, s.x, s.y, r * 0.8, s.id + 3, t * 1.2, VOID, 0.3 * thick);
+  for (let i = 0; i < 11; i++) {
+    const d = r * (0.2 + 0.07 * i);
+    const from = t * (0.4 - 0.025 * i) + i * 2.4;
     const pts = Array.from({ length: 12 }, (_, n) => {
-      const a = from + n * 0.12;
-      const dd = d + Math.sin(n * 0.7 + i) * 0.09;
+      const a = from + n * 0.1;
+      const dd = d + Math.sin(n * 0.7 + i) * 0.14;
       return { x: s.x + Math.cos(a) * dd, y: s.y + Math.sin(a) * dd };
     });
-    strand(f, pts, 0.2, i % 3 === 0 ? HOT : DEEP, 0.8 * k, true);
-    if (i % 4 === 1) strand(f, pts, 0.045, EDGE, 0.5 * k, true);
+    strand(f, pts, 0.32, i % 3 === 0 ? HOT : DEEP, 0.75 * thick, true);
+    if (i % 4 === 1) strand(f, pts, 0.045, EDGE, 0.45 * k, true);
   }
-  // Low darkness standing round the rim and in the middle, each lump at its own depth, so fighters wade in it.
-  for (let i = 0; i < 16; i++) {
-    const rim = i < 11;
-    const a = (i / (rim ? 11 : 5)) * TAU + t * (rim ? 0.16 : -0.22) + s.id;
-    const d = r * (rim ? 0.92 : 0.45);
+  for (let i = 0; i < 28; i++) {
+    const rim = i < 14;
+    const a = (rim ? (i / 14) * TAU : i * 2.4) + t * (rim ? 0.1 : -0.13) + s.id;
+    const d = r * (rim ? 0.94 : 0.82 * Math.sqrt((i - 13) / 15));
     const at = { x: s.x + Math.cos(a) * d, y: s.y + Math.sin(a) * d };
-    const breath = 0.5 + 0.5 * Math.sin(t * 1.3 + i * 1.9);
-    const c = P(at.x, at.y, 0.16 + 0.1 * breath);
-    const size = (rim ? 0.62 : 0.5) + 0.12 * breath;
-    on.mist(at).add(VOLUME.gas, c.x, c.y, size * 1.25, size * 0.6, FOG, (rim ? 0.78 : 0.45) * k, i * 0.17, 0.12);
-    if (!rim || i % 2) continue;
-    // Tendrils rising off the rim.
-    const g = on.strands(at);
-    const tall = (0.55 + 0.45 * breath) * k;
-    const pts = Array.from({ length: 8 }, (_, n) => {
-      const u = n / 7;
-      const p = P(at.x, at.y, tall * u);
-      return { x: p.x + Math.sin(t * 2.3 + i + u * 4) * 0.14 * u, y: p.y };
-    });
-    strand(g, pts, 0.24, VOID, 0.85 * k);
-    if (i % 4 === 0) strand(g, pts, 0.05, EDGE, 0.55 * k);
+    const breath = 0.5 + 0.5 * Math.sin(t * 1.1 + i * 1.9);
+    const c = P(at.x, at.y, (rim ? 0.45 : 0.3) + 0.35 * breath + (i % 3) * 0.2);
+    const size = 1.05 + 0.3 * breath;
+    on.mist(at).add(VOLUME.gas, c.x, c.y, size * 1.3, size * 0.78, FOG, (rim ? 0.72 : 0.5) * thick, i * 0.17, 0.16);
+  }
+  if (clear) drawSight(on, P, s, scene, k, t);
+}
+
+/** What only he and his side see in the smoke: a slow pulse going out from him, and everyone it finds marked, opponents and clones each their own way. */
+function drawSight(on: ShadeLayers, P: Project, s: ShadeView, scene: ShadeScene, k: number, t: number): void {
+  const me = scene.caster(s.casterId);
+  const f = on.floor;
+  if (me) {
+    const u = (t * 0.55) % 1;
+    f.circle(me.x, me.y, 0.6 + (s.radiusM - 0.6) * u).stroke({ width: 0.05, color: EDGE, alpha: 0.6 * (1 - u) * k });
+    f.circle(me.x, me.y, 0.62).stroke({ width: 0.045, color: CORE, alpha: 0.75 * k });
+  }
+  for (const w of scene.list)
+    if (w.kind === 'wraith' && w.casterId === s.casterId && w.goneS === null)
+      f.circle(w.x, w.y, 0.46).stroke({ width: 0.035, color: EDGE, alpha: 0.7 * k * Math.min(1, w.ageS * 2) });
+  for (const e of scene.enemies(s.casterId)) {
+    if (Math.hypot(e.x - s.x, e.y - s.y) > s.radiusM + 1.5) continue;
+    // Four thorns closing on them, and a mark over their head.
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * TAU + t * 0.9;
+      const near = 0.55 + 0.07 * Math.sin(t * 5);
+      const p = (r: number, off: number): number[] => [e.x + Math.cos(a + off) * r, e.y + Math.sin(a + off) * r];
+      f.poly([...p(near, 0), ...p(near + 0.34, 0.16), ...p(near + 0.34, -0.16)]).fill({ color: CORE, alpha: 0.9 * k });
+    }
+    const top = P(e.x, e.y, 2.55 + 0.05 * Math.sin(t * 4));
+    on.air
+      .poly([top.x - 0.13, top.y - 0.14, top.x, top.y - 0.06, top.x + 0.13, top.y - 0.14, top.x, top.y + 0.12])
+      .fill({ color: CORE, alpha: 0.95 * k })
+      .stroke({ width: 0.03, color: DEEP, alpha: k });
   }
 }
 
@@ -283,46 +302,6 @@ function thorn(g: Graphics, P: Project, x: number, y: number, tall: number, wide
   );
 }
 
-function drawSpikes(on: ShadeLayers, P: Project, s: ShadeView, def: AbilityDef | undefined, t: number): void {
-  const d = def?.delivery;
-  if (d?.type !== 'impale') return;
-  const warn = clamp01(s.ageS / d.warnS);
-  const end = d.warnS + d.gapS * d.count + d.settleS;
-  const leave = clamp01((s.ageS - (end - 0.28)) / 0.28);
-  const k = easeOut(warn * 1.6) * (1 - leave);
-  const f = on.floor;
-  // The warning: his shadow gathers under the mark, exactly as wide as the spikes will reach.
-  stain(f, s.x, s.y, d.radiusM * k, s.id, t * 2.2, VOID, 0.62 * k);
-  f.circle(s.x, s.y, d.radiusM).stroke({ width: 0.05, color: EDGE, alpha: 0.75 * k });
-  for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * TAU + s.id;
-    const u = (t * 1.6 + i * 0.29) % 1;
-    const pts = Array.from({ length: 6 }, (_, n) => {
-      const dd = d.radiusM * (1.5 - 1.1 * u + n * 0.07);
-      return { x: s.x + Math.cos(a + n * 0.06) * dd, y: s.y + Math.sin(a + n * 0.06) * dd };
-    });
-    strand(f, pts, 0.15, VOID, 0.8 * k * Math.sin(Math.PI * u));
-  }
-  for (let i = 0; i < d.count; i++) {
-    const at = spikeSpot(s, i, d);
-    const since = s.ageS - (d.warnS + d.gapS * i);
-    const last = i === d.count - 1;
-    const full = last ? 2.35 : 1.05 + 0.25 * hash(i + s.id);
-    // Only its point shows until it is due; then it is out in an instant, trembles, and is drawn back down.
-    const up =
-      since < 0 ? 0.1 * k * (0.7 + 0.3 * Math.sin(t * 18 + i)) : full * easeOut(since / 0.07) * (1 - leave * leave);
-    const g = on.strands(at, since < 0 ? -0.05 : 0.03);
-    const shake = since > 0 && since < 0.25 ? Math.sin(since * 70) * 0.03 : 0;
-    const lean = (last ? 0.12 : 0.34) * (hash(i * 3 + s.id) - 0.5) * 2;
-    if (since > 0)
-      for (const side of [-1, 1]) {
-        const b = { x: at.x + side * 0.13, y: at.y - side * 0.13 };
-        thorn(g, P, b.x, b.y, up * (last ? 0.52 : 0.45), last ? 0.24 : 0.15, side * (last ? 0.34 : 0.18), 1 - leave);
-      }
-    thorn(g, P, at.x, at.y, up, last ? 0.46 : 0.26, lean + shake, 1 - leave);
-  }
-}
-
 function drawRush(on: ShadeLayers, P: Project, s: ShadeView, t: number): void {
   const speed = Math.hypot(s.vx, s.vy) || 1;
   const k = s.goneS === null ? Math.min(1, s.ageS / 0.06) : 1 - clamp01(s.goneS / 0.4);
@@ -362,34 +341,6 @@ function drawRush(on: ShadeLayers, P: Project, s: ShadeView, t: number): void {
       strand(g, pts, 0.24, i % 3 === 0 ? HOT : i % 3 === 1 ? DEEP : VOID, 0.95 * k);
       if (i % 5 === 0) strand(g, pts, 0.055, EDGE, 0.85 * k);
     }
-}
-
-/** The dark that his realm sends over the whole floor, streaming away from him. */
-function drawRealm(on: ShadeLayers, P: Project, r: RealmView, t: number): void {
-  const f = on.floor;
-  stain(f, r.x, r.y, 1.5 * r.k, 4, t, VOID, 0.35 * r.k);
-  for (let i = 0; i < 16; i++) {
-    const u = (t * 0.16 + i * 0.618) % 1;
-    const a = i * 2.4 + Math.sin(t * 0.3 + i) * 0.2;
-    const alpha = 0.32 * Math.sin(Math.PI * u) * r.k;
-    const pts = Array.from({ length: 15 }, (_, n) => {
-      const d = 0.6 + 6.5 * u + n * 0.24;
-      const b = a + 0.7 * u + n * 0.035 + Math.sin(n * 0.45 + i + t * 0.7) * 0.03;
-      return { x: r.x + Math.cos(b) * d, y: r.y + Math.sin(b) * d };
-    });
-    strand(f, pts, 0.75, VOID, alpha, true);
-    strand(f, pts, 0.34, VOID, alpha, true);
-    if (i % 4 === 0) strand(f, pts, 0.04, EDGE, alpha, true);
-  }
-  // Motes of dark lifting off the floor all round, never thick enough to hide anything.
-  for (let i = 0; i < 18; i++) {
-    const u = (t * 0.24 + i * 0.37) % 1;
-    const a = i * 2.4 + t * 0.12;
-    const d = 1 + 5.5 * hash(i);
-    const p = P(r.x + Math.cos(a) * d, r.y + Math.sin(a) * d, 1.9 * u);
-    const alpha = 0.7 * Math.sin(Math.PI * u) * r.k;
-    strand(on.air, [p, { x: p.x + Math.sin(t * 2 + i) * 0.08, y: p.y + 0.24 }], 0.1, i % 6 ? VOID : EDGE, alpha);
-  }
 }
 
 function drawMark(on: ShadeLayers, P: Project, m: ShadeMark, t: number): void {
@@ -474,7 +425,7 @@ function drawMark(on: ShadeLayers, P: Project, m: ShadeMark, t: number): void {
         g.circle(c.x, c.y - 0.1, 0.24 * r * (1 - k / 0.4)).fill({ color: CORE, alpha: 0.75 * (1 - k / 0.4) });
       return;
     }
-    case 'shade-zone':
+    case 'shade-field':
     case 'shade-storm':
       thrown(14, m.r * 0.9, 0.26, 0.25);
       return;
@@ -505,22 +456,119 @@ function drawMark(on: ShadeLayers, P: Project, m: ShadeMark, t: number): void {
         .circle(m.x, m.y, m.r * easeOut(k))
         .stroke({ width: 0.16 * (1 - k) + 0.02, color: EDGE, alpha: 0.7 * (1 - k) });
       return;
-    case 'shade-smoke':
-      billow(15, m.r * 1.15, 0.6);
-      thrown(10, m.r, 0.28, 0.8);
-      return;
-    case 'shade-spike':
-      thrown(6, 0.55, 0.12, 0.15);
-      return;
-    default:
-      // The great spike: the floor's dark torn up round it.
-      thrown(15, m.r * 1.05, 0.3, 0.3);
-      thrown(7, m.r * 0.8, 0.2, 1.7);
+    case 'shade-thorns': {
+      // It goes off: smoke, and thorns out of the middle of it on every side.
+      billow(12, m.r * 0.9, 0.7);
+      thrown(9, m.r * 0.9, 0.24, 0.8);
+      const up = easeOut(m.ageS / 0.08);
+      const leave = clamp01((k - 0.6) / 0.4);
+      const n = m.r > 1.2 ? 11 : 6;
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * TAU + hash(i + m.seed) * 0.5;
+        const d = m.r * (i % 2 ? 0.34 : 0.62) * (0.85 + 0.3 * hash(i * 3 + m.seed));
+        const at = { x: m.x + Math.cos(a) * d, y: m.y + Math.sin(a) * d };
+        const tall = (i % 2 ? 1.55 : 1.05) * (0.8 + 0.4 * hash(i * 7 + m.seed)) * up * (1 - leave * leave);
+        // They lean outward, the way they burst.
+        const bend = (Math.cos(a) - Math.sin(a)) * 0.45;
+        thorn(on.strands(at, 0.02), P, at.x, at.y, tall, 0.26, bend, 1 - leave);
+      }
       on.floor
-        .circle(m.x, m.y, m.r * easeOut(k))
-        .stroke({ width: 0.14 * (1 - k) + 0.02, color: EDGE, alpha: 0.6 * (1 - k) });
+        .circle(m.x, m.y, m.r * easeOut(k * 1.6))
+        .stroke({ width: 0.14 * (1 - k) + 0.02, color: EDGE, alpha: 0.7 * (1 - k) });
+      return;
+    }
+    case 'shade-star-guard': {
+      // Off a guard it breaks like glass: hard slivers thrown back, a flat ring, and no smoke.
+      const out = easeOut(k);
+      for (let i = 0; i < 9; i++) {
+        const a = (i / 9) * TAU + hash(i + m.seed) * 0.5;
+        const d = 0.2 + 0.85 * out * (0.6 + 0.4 * hash(i * 3 + m.seed));
+        const p = { x: c.x + Math.cos(a) * d, y: c.y + Math.sin(a) * d * 0.8 };
+        const q = { x: p.x + Math.cos(a) * 0.26, y: p.y + Math.sin(a) * 0.21 };
+        strand(g, [p, q], 0.13 * (1 - k), EDGE, 1 - k * k);
+        strand(g, [p, q], 0.07 * (1 - k), VOID, 1 - k * k);
+      }
+      g.circle(c.x, c.y, 0.25 + 0.5 * out).stroke({ width: 0.06 * (1 - k) + 0.01, color: CORE, alpha: 0.9 * (1 - k) });
+      return;
+    }
+    default: {
+      // A star has struck: it comes apart into smoke, its four points flying on.
+      billow(6, 0.72, 0.7);
+      thrown(7, 0.75, 0.17, 1);
+      const p = easeOut(k);
+      for (let i = 0; i < 4; i++) {
+        const a = (i / 4) * TAU + m.seed;
+        const d = 0.12 + 0.75 * p;
+        const tip = { x: c.x + Math.cos(a) * (d + 0.2), y: c.y + Math.sin(a) * (d + 0.2) * 0.8 };
+        strand(g, [{ x: c.x + Math.cos(a) * d, y: c.y + Math.sin(a) * d * 0.8 }, tip], 0.12 * (1 - k), EDGE, 1 - k);
+      }
+    }
   }
 }
+
+/** One of his stars, `r` from its middle to a point: clean black blades, dark violet light along their edges. */
+export function drawStar(g: Graphics, c: Pt, r: number, turn: number, alpha = 1): void {
+  if (r < 0.02) return;
+  const shape = (k: number, waist: number): number[] =>
+    Array.from({ length: 16 }, (_, i) => {
+      // Four points, each blade a little hooked the way it spins.
+      const step = i % 4;
+      const a = turn + ((i - step) / 16) * TAU + [0, 0.34, 0.78, 1.2][step]!;
+      const d = r * k * [1, 0.42, waist, 0.5][step]!;
+      return [c.x + Math.cos(a) * d, c.y + Math.sin(a) * d * 0.82];
+    }).flat();
+  g.poly(shape(1.32, 0.42)).fill({ color: 0x5a3d94, alpha: 0.32 * alpha });
+  g.poly(shape(1.1, 0.33)).fill({ color: EDGE, alpha });
+  g.poly(shape(1, 0.26)).fill({ color: 0x0b0912, alpha });
+  // The light on the bevel of each blade.
+  for (let i = 0; i < 4; i++) {
+    const a = turn + (i / 4) * TAU;
+    const p = (d: number, off: number): Pt => ({
+      x: c.x + Math.cos(a + off) * d,
+      y: c.y + Math.sin(a + off) * d * 0.82,
+    });
+    strand(g, [p(r * 0.16, 0.2), p(r * 0.86, 0.03)], 0.05 * (r / 0.4), 0x4a3872, alpha);
+  }
+  g.circle(c.x, c.y, r * 0.13).fill({ color: EDGE, alpha });
+}
+
+/** A star in the air: spinning fast, with a thin black and violet trail and scraps of smoke coming off it. */
+export function drawFlyingStar(f: Graphics, g: Graphics, P: Project, p: Projectile, t: number): void {
+  const z = p.z ?? STAR_Z;
+  const at = (back: number, side = 0, up = 0): Pt =>
+    P(p.x - p.dir.x * back - p.dir.y * side, p.y - p.dir.y * back + p.dir.x * side, z + up);
+  const long = Math.min(1.9, p.travelledM);
+  f.circle(p.x, p.y, 0.3).fill({ color: VOID, alpha: 0.3 });
+  const line = (side: number): Pt[] =>
+    Array.from({ length: 9 }, (_, i) => at((long * i) / 8, side * Math.sin(i * 0.9 - t * 16)));
+  strand(g, line(0.05), 0.34, 0x140e20, 0.6);
+  strand(g, line(-0.07), 0.16, 0x4a3872, 0.75);
+  strand(g, line(0.02), 0.045, EDGE, 0.9);
+  for (let i = 0; i < 6; i++) {
+    const u = (t * 2.6 + i / 6) % 1;
+    if (u * 2 > p.travelledM) continue;
+    const q = at(0.2 + 1.7 * u, (hash(i + p.def.id.length) - 0.5) * 0.4 * u, 0.16 * u);
+    g.circle(q.x, q.y, 0.05 + 0.07 * u).fill({ color: 0x17121f, alpha: 0.55 * (1 - u) });
+  }
+  drawStar(g, at(0), STAR_R, -t * 21);
+}
+
+/** The star being drawn into his hand: shadow winding in, then the blades opening out of it. `k` 0 to 1. */
+export function drawFormingStar(g: Graphics, h: Pt, k: number, t: number): void {
+  const grown = ease(clamp01(k * 1.35));
+  for (let i = 0; i < 6; i++) {
+    const u = (t * 2.2 + i / 6) % 1;
+    const a = i * 1.05 + u * 2.6;
+    const pts = Array.from({ length: 6 }, (_, n) => {
+      const d = 0.62 * (1 - u) + n * 0.05;
+      return { x: h.x + Math.cos(a - n * 0.2) * d, y: h.y + Math.sin(a - n * 0.2) * d };
+    });
+    strand(g, pts, 0.1, i % 3 ? VOID : EDGE, 0.85 * Math.min(1, u * 4) * (1 - 0.6 * grown));
+  }
+  drawStar(g, h, STAR_R * grown, -t * (3 + 9 * k), Math.min(1, k * 3));
+}
+const STAR_R = 0.36;
+const STAR_Z = 0.95;
 
 export function drawShades(
   P: Project,
@@ -529,11 +577,9 @@ export function drawShades(
   marks: readonly ShadeMark[],
   timeS: number,
 ): void {
-  for (const r of scene.realms) drawRealm(on, P, r, timeS);
   for (const s of scene.list) {
-    if (s.kind === 'zone') drawZone(on, P, s, timeS);
+    if (s.kind === 'field') drawField(on, P, s, scene, timeS);
     else if (s.kind === 'storm') drawStorm(on, P, s, timeS);
-    else if (s.kind === 'spikes') drawSpikes(on, P, s, scene.def(s.ability), timeS);
     else if (s.kind === 'rush') drawRush(on, P, s, timeS);
   }
   for (const m of marks) drawMark(on, P, m, timeS);

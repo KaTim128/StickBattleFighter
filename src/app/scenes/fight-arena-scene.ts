@@ -18,7 +18,7 @@ import { believe, figureOf, type Illusion, type IllusionSnap } from '../../abili
 import { applyLoadout, equippedIds, type Loadout, randomLoadout } from '../../abilities/loadout';
 import { PYLON_LEAVE_S, type Pylon } from '../../abilities/pylon-world';
 import { renameRifts } from '../../abilities/rift-world';
-import { isBody, isLure, parseShadeId, renameShades, type ShadeView } from '../../abilities/shade-world';
+import { fieldLevel, isBody, isLure, parseShadeId, renameShades, type ShadeView } from '../../abilities/shade-world';
 import { renameSeals } from '../../abilities/soul-seal-world';
 import { renameWitch } from '../../abilities/witch-world';
 import { AI_LEAD_S, aimPoint, type BrainView, FighterBrain, type Hazard } from '../../ai/fighter-brain';
@@ -61,6 +61,7 @@ import { type ArmName, armTo, shoulderOf } from '../../animation/arm-aim';
 import { CARTWHEEL_TURN_S, CARTWHEEL_TURNS, cartwheelRoll } from '../../animation/cartwheel';
 import { strikePose, turnAt } from '../../animation/clips';
 import { LOOSE } from '../../animation/hands';
+import { starThrowPose } from '../../animation/ninja-poses';
 import { paintingPose } from '../../animation/painting-pose';
 import {
   blockPose,
@@ -223,7 +224,7 @@ import { type HordeHudState, SceneHorde, SECOND_WIND, tuneZombie, ZOMBIE_CHARACT
 import { shedPersona, stepPersona, wearPersona } from './scene-persona';
 import { SceneSummons, SPIRIT_IN_S } from './scene-summons';
 import { SceneTeams, type TeamHudState } from './scene-teams';
-import { ShadeImages } from './shade-images';
+import { CLONE_SHADE, ShadeImages } from './shade-images';
 
 /** Live player state for the debug overlay and browser tests. */
 export interface PlayerState {
@@ -267,7 +268,9 @@ export interface PlayerState {
   /** Zanei's veil over the eyes (seconds left, and how it was cast) and the gloom of his zone or realm (seconds left). */
   veilS: number;
   veil: { readonly blackS: number; readonly durationS: number };
-  gloomS: number;
+  gloomK: number;
+  /** 0 to 1: how far the arena has sunk for his own side during the second of darkness. */
+  duskK: number;
   /** Seconds of the player's own Hunting Frenzy left, or while they stand in their own poison fog: night vision. */
   nightVisionS: number;
   /** Poison fog on the player (an enemy's Plague Bloom): above 0 while they stand in it. */
@@ -2236,7 +2239,7 @@ export class FightArenaScene implements ArenaScene {
       sightM: f.combatant.sightM,
       veilS: f.combatant.veilLeftS,
       veil: f.combatant.veilOf,
-      gloomS: f.combatant.gloomLeftS,
+      ...this.shadeSight(f),
       nightVisionS: f.buff?.darkensFoes
         ? f.buff.leftS
         : // Vexoris is immune to his own fog and sees clearly through it, tinted green.
@@ -2650,8 +2653,6 @@ export class FightArenaScene implements ArenaScene {
       if (f.buff) {
         f.buff.leftS -= stepS;
         if (f.buff.healPerS && !f.combatant.isKo) f.combatant.heal(f.buff.healPerS * stepS); // Ability Studio: heal over time
-        if (f.buff.gloomsFoes && !f.combatant.isKo)
-          for (const o of this.fighters) if (o.team !== f.team) o.combatant.gloom(f.buff.gloomsFoes);
         if (f.buff.mendSpirits) this.abilities?.mend(f, (f.buff.mendSpirits * stepS) / f.buff.durationS);
         if (f.buff.leftS <= 0 || f.combatant.isKo) {
           // Hit Me If You Dare ends: the still seconds turn into the payback (extra damage for every hit he took).
@@ -3137,7 +3138,9 @@ export class FightArenaScene implements ArenaScene {
       f.aiTargetId = main.name;
       return main;
     }
-    const foes = this.fighters.filter((o) => o.team !== f.team && !o.combatant.isKo && (o === main || o.summon));
+    const foes = this.fighters.filter(
+      (o) => o.team !== f.team && !o.combatant.isKo && (o === main || o.summon || o.combatant.seated),
+    );
     // A rabbit about to go off is punched first: knocking it out defuses it (owner, 17/12/2026).
     const rabbit = foes.find((o) => o.summon?.rabbit && Math.hypot(o.x - f.x, o.y - f.y) <= RABBIT_DEFUSE_RANGE_M);
     if (rabbit) {
@@ -3151,6 +3154,7 @@ export class FightArenaScene implements ArenaScene {
         isSummon: o.summon !== undefined && o.summon !== null,
         distM: Math.hypot(o.x - f.x, o.y - f.y),
         hpFrac: o.combatant.health / o.combatant.healthMax,
+        inBubble: o.combatant.seated,
       })),
       { reachM: this.aiMeleeReachM(f), currentId: f.aiTargetId, heldS: f.aiTargetS },
     );
@@ -4462,7 +4466,7 @@ export class FightArenaScene implements ArenaScene {
   private seenAt(viewer: FighterEntity, target: FighterEntity): readonly { x: number; y: number }[] {
     const world = this.abilities?.world;
     if (world && world.shades.list.length > 0 && viewer.team !== target.team) {
-      // Zanei's statue and feint pass for him: a person's aim finds them as it finds him, the computer's only the one it fell for.
+      // Zanei's feint and wraiths pass for him: a person's aim finds them as it finds him, the computer's only the one it fell for.
       if (!this.humanControlled(viewer)) return [this.lureFor(viewer, target) ?? target];
       const lures = world.shades.list.filter((s) => s.casterId === target.name && isLure(s.kind) && s.goneS === null);
       if (lures.length > 0) return [target, ...lures];
@@ -4476,7 +4480,7 @@ export class FightArenaScene implements ArenaScene {
     return ill.found.includes(viewer.name) ? ill.figures : [target, ...ill.figures];
   }
 
-  /** The statue or feint of `target`'s that this computer-controlled fighter takes for him, if it has fallen for one: the sharper it is, the less often. */
+  /** The feint or wraith of `target`'s that this computer-controlled fighter takes for him, if it has fallen for one: the sharper it is, the less often. */
   private lureFor(viewer: FighterEntity, target: FighterEntity): ShadeView | null {
     const shades = this.abilities?.world.shades;
     if (!shades || shades.list.length === 0 || viewer.team === target.team) return null;
@@ -6339,7 +6343,7 @@ export class FightArenaScene implements ArenaScene {
       }
     }
 
-    // Nor do Zanei's statue, feint or clones outlast an enemy's blow.
+    // Nor do Zanei's feint, clones or wraiths outlast an enemy's blow.
     const shades = this.abilities?.world.shades;
     if (shades && shades.list.length > 0)
       for (const s of [...shades.targets(this.abilities!.fighters())]) {
@@ -7417,17 +7421,23 @@ export class FightArenaScene implements ArenaScene {
       } else if (this.chargeHeard.has(f.name)) this.chargeHeard.delete(f.name);
       // A volley stays in the hands until its last shot has left them (the shots go at fixed gaps from the release).
       const volley =
-        cast?.def.look?.spell && cast.def.delivery.type === 'projectile' ? cast.def.delivery.burst : undefined;
+        (cast?.def.look?.spell || cast?.def.look?.star) && cast.def.delivery.type === 'projectile'
+          ? cast.def.delivery.burst
+          : undefined;
       const left =
         volley && cast?.phase === 'recovery'
           ? volley.count - 1 - Math.floor((f.caster!.phaseProgress * cast.def.recoveryS) / volley.gapS)
           : volley?.count;
+      const gapK =
+        volley && cast?.phase === 'recovery'
+          ? ((f.caster!.phaseProgress * cast.def.recoveryS) / volley.gapS) % 1
+          : undefined;
       const held = cast?.phase === 'windup' || (volley !== undefined && left! > 0);
       if (held && cast?.def.look?.charge && f.view && !c.isKo) {
         const tip = f.view.limbTips().fists[0];
         const hand = tip ? besideOnScreen(f.x, f.y, tip.x, tip.z) : { x: f.x, y: f.y, z: 1 };
         const hands =
-          cast.def.look.charge.crackle || cast.def.look.spell
+          cast.def.look.charge.crackle || cast.def.look.spell || cast.def.look.star
             ? f.view.limbTips().fists.map((t) => besideOnScreen(f.x, f.y, t.x, t.z + f.abilityLift))
             : undefined;
         charges.push({
@@ -7437,7 +7447,8 @@ export class FightArenaScene implements ArenaScene {
           ...(hands ? { hands } : {}),
           dir: f.aim,
           ...(volley ? { all: volley.count, left } : {}),
-          progress: cast.phase === 'windup' ? f.caster!.phaseProgress : 1,
+          progress:
+            cast.def.look.star && gapK !== undefined ? gapK : cast.phase === 'windup' ? f.caster!.phaseProgress : 1,
           look: cast.def.look,
           body: cast.def.delivery.type !== 'projectile',
         });
@@ -8548,7 +8559,12 @@ export class FightArenaScene implements ArenaScene {
         dodge.dash = { amount, dirX: sx, dirY: sy };
       }
     }
-    pose = spiritLight(f, seated(f, pose, down, frameDtS), frameDtS);
+    pose = spiritLight(
+      f,
+      seated(f, pose, down, frameDtS),
+      frameDtS,
+      this.abilities?.world.poles.find((p) => p.casterId === f.name),
+    );
     // Showstopper's cartwheel: three full turns of the body, the heels coming down from over her head onto the foe on each one.
     const cartwheel = f.caster?.cast?.def.id === 'showstopper' ? this.abilities?.world.flurryOf(f.name) : null;
     if (cartwheel && cartwheel.ageS < CARTWHEEL_TURNS * CARTWHEEL_TURN_S) {
@@ -8661,6 +8677,7 @@ export class FightArenaScene implements ArenaScene {
     // Vesper's Bat Tempest: his arms swing in turn, left, right, left, right, as each swarm leaves.
     const tempest = c.isKo ? null : this.abilities?.world.burstState(f.name);
     if (tempest?.id === 'batTempest') pose = batTempestPose(pose, tempest.fired, tempest.sinceS, tempest.gapS);
+    if (tempest?.id === 'shadowShuriken') pose = starThrowPose(pose, tempest.fired, tempest.sinceS / tempest.gapS);
     if (tempest?.id === 'repulseBlaster') pose = repulsePose(pose, tempest.fired, tempest.sinceS, tempest.gapS);
     // Aquaris's Surf: the same surfing stance from the first step of the curve to the end of the glide.
     const surf = c.isKo ? undefined : this.abilities?.world.water.rideOf(f.name);
@@ -8845,6 +8862,8 @@ export class FightArenaScene implements ArenaScene {
     }
     // A stream of darkness has no body to be seen (Shadow Veil).
     if (inRift?.hidden || this.abilities?.world.shades.rushing(f.name)) f.view.root.alpha = 0;
+    const lost = this.lostInSmoke(f);
+    f.view.shaded = lost ? CLONE_SHADE : 0;
     if (f.summon?.spear && (f.summon.ageS ?? 0) < SPIRIT_IN_S)
       f.view.root.alpha = Math.min(f.view.root.alpha, (f.summon.ageS ?? 0) / SPIRIT_IN_S);
     else if (inRift && inRift.alpha < 1) f.view.root.alpha = Math.min(f.view.root.alpha, inRift.alpha);
@@ -8880,6 +8899,7 @@ export class FightArenaScene implements ArenaScene {
       c.stamina / c.stats.maxStamina,
       // 2 vs 2 keeps health in the top HUD only: no small bars over the fighters' heads.
       !c.isKo &&
+        !lost &&
         !fooling &&
         !inRift?.hidden &&
         (inRift?.alpha ?? 1) >= 1 &&
@@ -8953,7 +8973,7 @@ export class FightArenaScene implements ArenaScene {
   /** The bodies of Zanei's shadow arts, for each fighter who has made any. */
   private readonly shadeImages = new Map<string, ShadeImages>();
 
-  /** Zanei's statue, feint and clones, for everyone alike. */
+  /** Zanei's feint, clones and wraiths. */
   private drawShadeImages(f: FighterEntity, frameDtS: number): void {
     const shades = this.abilities?.world.shades.list;
     let images = this.shadeImages.get(f.name);
@@ -8965,20 +8985,40 @@ export class FightArenaScene implements ArenaScene {
     images.draw(shades ?? [], f, this.abilities!.pace(f.name).runMps, frameDtS);
   }
 
+  /** Does this screen see through the shadows of `casterId`: is it his own, a partner's or a spectator's? */
+  private seesThrough(casterId: string): boolean {
+    if (this.match?.spectate) return true;
+    const caster = this.fighters.find((f) => f.name === casterId);
+    return !caster || caster.team === this.playerFighter.team;
+  }
+
+  /** What Zanei's shadows do to the player's view: the grey of his smoke for his opponents, and the dusk his own side has instead of the dark. */
+  private shadeSight(f: FighterEntity): { gloomK: number; duskK: number } {
+    let [gloomK, duskK] = [0, 0];
+    for (const s of this.abilities?.world.shades.list ?? []) {
+      const own = this.match?.spectate || this.fighters.find((o) => o.name === s.casterId)?.team === f.team;
+      if (s.kind === 'field' && !own) gloomK = Math.max(gloomK, fieldLevel(s));
+      if (s.kind === 'dusk' && own) duskK = Math.max(duskK, Math.min(1, s.ageS / 0.2, (s.lifeS - s.ageS) / 0.6));
+    }
+    return { gloomK, duskK };
+  }
+
+  /** Inside his own smoke, on an opponent's screen, he is one shadow among the others. */
+  private lostInSmoke(f: FighterEntity): boolean {
+    const field = this.abilities?.world.shades.list.find((s) => s.kind === 'field' && s.casterId === f.name);
+    return !!field && field.goneS === null && !f.combatant.isKo && !this.seesThrough(f.name);
+  }
+
   private shadeScene(): ShadeScene | undefined {
     const list = this.abilities?.world.shades.list ?? [];
-    const realms = this.fighters.flatMap((f) => {
-      const up = f.buff?.gloomsFoes && !f.combatant.isKo ? f.buff : null;
-      return up ? [{ x: f.x, y: f.y, k: Math.min(1, (up.durationS - up.leftS) / 0.6, up.leftS / 0.6) }] : [];
-    });
-    if (list.length === 0 && realms.length === 0) return undefined;
+    if (list.length === 0) return undefined;
     return {
       list,
-      realms,
-      def: (ability) => {
-        for (const f of this.fighters)
-          for (const def of Object.values(f.caster?.kit ?? {})) if ((def as AbilityDef)?.id === ability) return def;
-        return undefined;
+      clear: (casterId) => this.seesThrough(casterId),
+      caster: (casterId) => this.fighters.find((f) => f.name === casterId),
+      enemies: (casterId) => {
+        const team = this.fighters.find((f) => f.name === casterId)?.team;
+        return this.fighters.filter((f) => f.team !== team && !f.combatant.isKo);
       },
     };
   }

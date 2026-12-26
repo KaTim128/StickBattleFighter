@@ -48,6 +48,12 @@ export function seated(f: FighterEntity, pose: Pose, down: boolean, dtS: number)
 }
 
 type View = NonNullable<FighterEntity['view']>;
+/** The staff standing out in a blow (`AbilityWorld.poles`). */
+export interface Pole {
+  readonly dir: { readonly x: number; readonly y: number };
+  readonly lengthM: number;
+  readonly fullM: number;
+}
 
 /** Out fast and back slower, over 0..1. */
 const jab = (k: number): number => (k < 0.16 ? ease(k / 0.16) : 1 - ease((k - 0.42) / 0.4));
@@ -56,7 +62,7 @@ const jab = (k: number): number => (k < 0.16 ? ease(k / 0.16) : 1 - ease((k - 0.
  * What the Monkey King's staff is doing: it answers to him, so it grows as long and as thick as the blow needs, whirls like a wheel in his hand while he guards,
  * and shoots out along the very line of the blow however he stands to it.
  */
-function staffWork(f: FighterEntity, view: View, dtS: number): void {
+function staffWork(f: FighterEntity, view: View, dtS: number, pole: Pole | undefined): void {
   const { staff } = view;
   const { attack } = f.combo;
   const cast = f.caster?.cast ?? null;
@@ -71,12 +77,14 @@ function staffWork(f: FighterEntity, view: View, dtS: number): void {
     [reach, girth] = [1 + 0.25 * swell, 1 + 0.7 * swell];
   }
   if (id === 'reachingStaff' && cast?.def.delivery.type === 'strike') {
-    const { reachM } = cast.def.delivery;
-    const x = (f.aim.x - f.aim.y) * Math.SQRT1_2;
-    const y = (f.aim.x + f.aim.y) * Math.SQRT1_2 * 0.5;
+    // As long as the blow itself is at this moment, along its very line (an online screen that has not heard of the blow yet goes by the cast).
+    const reachM = pole ? pole.fullM : cast.def.delivery.reachM;
+    const dir = pole?.dir ?? f.aim;
+    const x = (dir.x - dir.y) * Math.SQRT1_2;
+    const y = (dir.x + dir.y) * Math.SQRT1_2 * 0.5;
     staff.along = Math.atan2(y, x * (f.facing < 0 ? -1 : 1));
     const far = (reachM * Math.hypot(x, y)) / view.staffM;
-    const go = out ? jab(k) : 0;
+    const go = pole ? pole.lengthM / Math.max(0.01, pole.fullM) : out ? jab(k) : 0;
     reach = out ? 1 + (far - 1) * go : 1 - 0.35 * ease(k * 1.5);
     girth = 1 + 0.25 * go;
     along = out ? Math.min(1, go * 3) : 0;
@@ -97,13 +105,13 @@ function staffWork(f: FighterEntity, view: View, dtS: number): void {
 }
 
 /** A spirit's light: taking shape, burning brighter under orders, coming apart. */
-export function spiritLight(f: FighterEntity, pose: Pose, dtS: number): Pose {
+export function spiritLight(f: FighterEntity, pose: Pose, dtS: number, pole?: Pole): Pose {
   const { view, combatant: c } = f;
   if (!view?.spirit) return pose;
   f.spiritAgeS += dtS;
   view.spiritForm = c.isKo ? 1 - Math.min(1, c.koAge / UNSHAPED_S) : Math.min(1, f.spiritAgeS / SHAPED_S);
   const under = (f.buff?.outgoingDamageFactor ?? 1) > 1;
-  if (f.def.effects.held === 'jade-staff') staffWork(f, view, dtS);
+  if (f.def.effects.held === 'jade-staff') staffWork(f, view, dtS, pole);
   // Every stroke of the staff leaves its light in the air (the abilities draw their own).
   const blow = f.combo.attack;
   const at = blow ? f.combo.progress * (blow.windupS + blow.activeS + blow.recoveryS) : 0;

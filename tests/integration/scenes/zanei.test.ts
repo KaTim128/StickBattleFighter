@@ -43,7 +43,7 @@ async function setup(gapM = 4, squad?: { ally: string; foe: string }) {
       me.caster!.fillMeter();
       intents.pressAbility('ult');
     } else {
-      // Any of his eight can be equipped; a bench one is put on the first button here.
+      // Any of his five can be equipped; whichever is asked for is put on the first button here.
       (me.caster!.kit as unknown as Record<string, AbilityDef>).a1 = def;
       (me.caster as unknown as { cooldowns: Map<string, number> }).cooldowns.clear();
       intents.pressAbility('a1');
@@ -54,98 +54,112 @@ async function setup(gapM = 4, squad?: { ally: string; foe: string }) {
   return { scene, scenes, run, me, foe, abilities, shades, cast, of };
 }
 
-describe('Zanei (owner, 23/12/2026)', () => {
+describe('Zanei (owner briefs 23/12/2026 and 26/12/2026)', () => {
   beforeAll(async () => {
     await initPhysics();
   });
 
-  it('Shadow Veil: runs through the opponent, comes out behind them facing them, and blinds without damage', async () => {
+  it('Shadow Veil: runs through the opponent, comes out behind them, and blacks out their sight for a second without damage', async () => {
     const { scenes, run, me, foe, cast, of } = await setup();
     const hp = foe.combatant.hp;
+    expect(named('shadowVeil').delivery).toMatchObject({ veil: { blackS: 1 } });
     cast('shadowVeil');
+    expect(foe.combatant.veilLeftS).toBeGreaterThan(1.5); // at once, not only when he has come through
+    expect(me.combatant.veilLeftS).toBe(0);
     expect(of('rush')).toHaveLength(1);
     run(0.5);
     expect(of('rush')).toHaveLength(0);
     expect(me.x).toBeGreaterThan(foe.x + 0.4);
-    expect(foe.combatant.veilLeftS).toBeGreaterThan(2);
     expect(foe.combatant.hp).toBe(hp);
     expect(me.combatant.canAct).toBe(true);
+    run(1.5);
+    expect(foe.combatant.veilLeftS).toBe(0); // never left in the dark
     scenes.clear();
   });
 
-  it('Shadow Zone: slows and dims whoever is inside, speeds him up, and lets go of them outside it', async () => {
+  it('Shadow Storm: a second of darkness for every opponent, then two tornadoes that go their own ways and blur whoever they catch', async () => {
     const { scenes, run, me, foe, cast, of } = await setup();
-    cast('shadowZone');
-    run(0.8);
-    const zone = of('zone')[0]!;
-    expect(Math.hypot(foe.x - zone.x, foe.y - zone.y)).toBeLessThan(zone.radiusM);
-    expect(foe.combatant.gloomLeftS).toBeGreaterThan(0);
-    expect(me.combatant.gloomLeftS).toBe(0);
-    foe.body!.setTranslation({ x: zone.x + zone.radiusM + 1.5, y: zone.y }, true);
-    run(0.6);
-    expect(foe.combatant.gloomLeftS).toBe(0);
-    run(6.5);
-    expect(of('zone')).toHaveLength(0);
-    scenes.clear();
-  });
-
-  it('Shadow Storm: two tornadoes that go their own ways, blur whoever they catch and do no damage', async () => {
-    const { scenes, run, foe, cast, of } = await setup();
     const hp = foe.combatant.hp;
+    expect(named('shadowStorm').delivery).toMatchObject({ dark: { blackS: 1 }, veil: { blackS: 0 } });
     cast('shadowStorm');
+    expect(foe.combatant.veilLeftS).toBeGreaterThan(4);
+    expect(foe.combatant.veilOf.blackS).toBe(1);
+    expect(me.combatant.veilLeftS).toBe(0);
     const [a, b] = of('storm');
     const from = [a!, b!].map((s) => ({ x: s.x, y: s.y }));
     run(1.5);
     const went = [a!, b!].map((s, i) => Math.atan2(s.y - from[i]!.y, s.x - from[i]!.x));
     expect(Math.abs(went[0]! - went[1]!)).toBeGreaterThan(0.15);
+    foe.combatant.adoptVeil(null);
     foe.body!.setTranslation({ x: a!.x, y: a!.y }, true);
     run(0.1);
-    expect(foe.combatant.veilLeftS).toBeGreaterThan(5);
-    expect(foe.combatant.hp).toBe(hp);
-    scenes.clear();
-  });
-
-  it('Shadow Substitution: leaves a statue where he stood; only a strike on it sets it off', async () => {
-    const { scenes, run, me, foe, cast, of, shades, abilities } = await setup(1.2);
-    const from = { x: me.x, y: me.y };
-    cast('shadowSubstitution');
-    const statue = of('statue')[0]!;
-    expect(Math.hypot(statue.x - from.x, statue.y - from.y)).toBeLessThan(0.3);
-    expect(Math.hypot(me.x - from.x, me.y - from.y)).toBeGreaterThan(1.5);
-    run(1);
-    expect(foe.combatant.veilLeftS).toBe(0);
-    shades.strike(statue.id, foe.name, abilities);
-    run(0.05);
     expect(foe.combatant.veilLeftS).toBeGreaterThan(2);
-    run(0.6);
-    expect(shades.list).toHaveLength(0);
-    // Left alone the next one crumbles and hurts nobody.
-    foe.combatant.adoptVeil(null);
-    cast('shadowSubstitution');
-    run(5.2);
-    expect(of('statue')).toHaveLength(0);
-    expect(foe.combatant.veilLeftS).toBe(0);
+    expect(foe.combatant.veilOf.blackS).toBe(0); // caught in one: blurred, never blacked out again
+    expect(foe.combatant.hp).toBe(hp);
     scenes.clear();
   });
 
-  it('Shadow Step Feint: rushes in and never lands a blow; whoever strikes it is stunned', async () => {
-    const { scenes, run, foe, cast, of, shades, abilities } = await setup();
+  it('Shadow Shuriken: three stars, one after another, each a light blow and a short check', async () => {
+    const { scenes, run, foe, cast, abilities } = await setup(5);
+    const hits: number[] = [];
+    let hp = foe.combatant.hp;
+    let most = 0;
+    cast('shadowShuriken');
+    for (let i = 0; i < 120; i++) {
+      run(STEP);
+      most = Math.max(most, abilities.world.projectiles.length);
+      if (foe.combatant.hp < hp - 3) hits.push(i);
+      hp = foe.combatant.hp;
+    }
+    expect(hits).toHaveLength(3);
+    expect(Math.min(hits[1]! - hits[0]!, hits[2]! - hits[1]!)).toBeGreaterThan(15); // thrown in turn, never together
+    expect(most).toBeLessThanOrEqual(2);
+    expect(foe.combatant.state).not.toBe('knockdown');
+    scenes.clear();
+  });
+
+  it('Shadow Shuriken: goes under a jump and past whoever has stepped aside', async () => {
+    const { scenes, run, foe, cast } = await setup(5);
     const hp = foe.combatant.hp;
-    cast('shadowStepFeint');
-    run(0.7);
-    const feint = of('feint')[0]!;
-    expect(Math.hypot(feint.x - foe.x, feint.y - foe.y)).toBeLessThan(1.8);
-    expect(feint.act).toBe('feint');
-    run(2.5);
-    expect(of('feint')).toHaveLength(0);
+    cast('shadowShuriken');
+    for (let i = 0; i < 100; i++) {
+      foe.hop.heightM = 1;
+      foe.hop.verticalSpeedMps = 0;
+      run(STEP);
+    }
     expect(foe.combatant.hp).toBe(hp);
-    expect(foe.combatant.state).not.toBe('stunned');
+    foe.hop.heightM = 0;
+    run(0.5);
+    cast('shadowShuriken');
+    foe.body!.setTranslation({ x: foe.x, y: foe.y + 3 }, true);
+    run(0.3);
+    expect(foe.combatant.hp).toBeGreaterThanOrEqual(hp - 23); // at most the one already on its way
+    scenes.clear();
+  });
+
+  it('Shadow Step Feint: he is away and the copy stands in his place; only a blow on it sets it off, hurting and staggering the striker', async () => {
+    const { scenes, run, me, foe, cast, of, shades, abilities } = await setup(1.4);
+    const hp = foe.combatant.hp;
+    const from = { x: me.x, y: me.y };
     cast('shadowStepFeint');
-    run(0.4);
+    run(0.2);
+    const feint = of('feint')[0]!;
+    expect(Math.hypot(feint.x - from.x, feint.y - from.y)).toBeLessThan(1);
+    expect(Math.hypot(me.x - from.x, me.y - from.y)).toBeGreaterThan(2);
+    run(5.5);
+    expect(of('feint')).toHaveLength(0);
+    expect(foe.combatant.hp).toBe(hp); // left alone it does nothing
+    foe.body!.setTranslation({ x: me.x + 1.4, y: me.y }, true);
+    run(0.1);
+    cast('shadowStepFeint');
+    run(0.2);
     shades.strike(of('feint')[0]!.id, foe.name, abilities);
     run(0.05);
+    expect(foe.combatant.hp).toBeLessThan(hp - 20);
     expect(foe.combatant.canAct).toBe(false);
-    expect(foe.combatant.veilLeftS).toBeGreaterThan(1);
+    expect(of('feint')).toHaveLength(0);
+    run(0.9);
+    expect(foe.combatant.canAct).toBe(true); // briefly
     scenes.clear();
   });
 
@@ -172,79 +186,80 @@ describe('Zanei (owner, 23/12/2026)', () => {
     scenes.clear();
   });
 
-  it('Shadow Impale: warns first, can be walked off, and its last spike throws whoever stayed', async () => {
-    const { scenes, run, foe, cast, of } = await setup();
+  it('Shadow Execution: twelve seconds of smoke; clones stand round an opponent inside it and come in one or two at a time', async () => {
+    const { scenes, run, foe, cast, of, shades } = await setup(3);
     const hp = foe.combatant.hp;
-    cast('shadowImpale');
-    expect(of('spikes')).toHaveLength(1);
-    run(0.5);
-    expect(foe.combatant.hp).toBe(hp);
-    run(1.2);
+    cast('shadowExecution');
+    const field = of('field')[0]!;
+    let most = 0;
+    let attacking = 0;
+    const acts = new Set<string>();
+    let lasted = 0;
+    for (let i = 0; i < 60 * 13; i++) {
+      run(STEP);
+      lasted = Math.max(lasted, field.ageS);
+      const wraiths = of('wraith');
+      most = Math.max(most, wraiths.length);
+      attacking = Math.max(attacking, wraiths.filter((w) => w.act !== null).length);
+      for (const w of wraiths) {
+        if (w.act) acts.add(w.act);
+        expect(Math.hypot(w.x - field.x, w.y - field.y)).toBeLessThan(field.radiusM + 0.3);
+      }
+    }
+    expect(lasted).toBeCloseTo(12, 0);
+    expect(of('field')).toHaveLength(0);
+    expect(most).toBe(4);
+    expect(attacking).toBeGreaterThan(0);
+    expect(attacking).toBeLessThanOrEqual(2);
+    expect([...acts].some((a) => a === 'slash' || a === 'thrust' || a === 'crossCut')).toBe(true);
+    expect(acts.size).toBeGreaterThan(4);
     expect(foe.combatant.hp).toBeLessThan(hp - 40);
-    run(3);
-    const left = foe.combatant.hp;
-    cast('shadowImpale');
-    foe.body!.setTranslation({ x: foe.x, y: foe.y + 3 }, true);
-    run(2);
-    expect(foe.combatant.hp).toBeGreaterThanOrEqual(left);
+    run(1.5);
+    expect(shades.list).toHaveLength(0); // nothing left behind
     scenes.clear();
   });
 
-  it('Shadow Orb flies straight and throws them back (the dummy weighs 140 kg)', async () => {
-    const { scenes, run, foe, cast } = await setup();
-    const [hp, x] = [foe.combatant.hp, foe.x];
-    cast('shadowOrb');
-    run(0.8);
-    expect(foe.combatant.hp).toBeLessThan(hp - 30);
-    expect(foe.x).toBeGreaterThan(x + 0.15);
-    scenes.clear();
-  });
-
-  it('Shadow Realm: dims every opponent, never him, for its ten seconds, and does no damage', async () => {
-    const { scenes, run, me, foe, cast } = await setup();
+  it('Shadow Execution: a single blow is enough for a clone, and an opponent outside the smoke meets none', async () => {
+    const { scenes, run, foe, cast, of, shades, abilities } = await setup(3);
+    cast('shadowExecution');
+    run(2.5);
+    const field = of('field')[0]!;
+    const before = of('wraith');
+    expect(before.length).toBeGreaterThan(1);
+    shades.strike(before[0]!.id, foe.name, abilities);
+    expect(of('wraith')).not.toContain(before[0]);
+    foe.body!.setTranslation({ x: field.x + field.radiusM + 2, y: field.y }, true);
+    run(1.2);
     const hp = foe.combatant.hp;
-    cast('shadowRealm');
-    run(0.3);
-    expect(foe.combatant.gloomLeftS).toBeGreaterThan(0);
-    expect(me.combatant.gloomLeftS).toBe(0);
-    run(9);
-    expect(foe.combatant.gloomLeftS).toBeGreaterThan(0);
-    run(1.6);
-    expect(foe.combatant.gloomLeftS).toBe(0);
-    expect(foe.combatant.hp).toBe(hp);
+    expect(of('wraith')).toHaveLength(0);
+    run(3);
+    expect(foe.combatant.hp).toBeGreaterThanOrEqual(hp);
     scenes.clear();
   });
 
-  it('his abilities stand together: zone, storm, statue, clones and realm at once', async () => {
-    const { scenes, run, foe, cast, of } = await setup();
-    for (const id of ['shadowRealm', 'shadowZone', 'shadowStorm', 'shadowSubstitution', 'shadowJutsu']) {
+  it('his arts stand together, and all of them clear away', async () => {
+    const { scenes, run, foe, cast, of, shades } = await setup();
+    for (const id of ['shadowExecution', 'shadowStorm', 'shadowStepFeint', 'shadowJutsu']) {
       cast(id);
       run(0.3);
     }
-    expect(['zone', 'storm', 'statue', 'clone'].map((k) => of(k).length)).toEqual([1, 2, 1, 2]);
-    expect(foe.combatant.gloomLeftS).toBeGreaterThan(0);
-    run(12);
-    expect(foe.combatant.gloomLeftS).toBe(0);
+    expect(['field', 'storm', 'feint', 'clone'].map((k) => of(k).length)).toEqual([1, 2, 1, 2]);
+    run(14);
+    expect(shades.list).toHaveLength(0);
+    expect(foe.combatant.veilLeftS).toBe(0);
     scenes.clear();
   });
 
-  it('in 2 vs 2 the realm dims both opponents and leaves his partner alone; the veil blinds everyone he runs through', async () => {
+  it('in 2 vs 2 the dark falls on both opponents and never on his partner', async () => {
     const { scenes, run, me, foe, cast, scene } = await setup(4, { ally: 'necro', foe: 'shroud' });
     const [ally, foe2] = scene.squad;
-    cast('shadowRealm');
-    expect([foe, foe2!].every((f) => f.combatant.gloomLeftS > 0)).toBe(true);
-    expect([me, ally!].every((f) => f.combatant.gloomLeftS === 0)).toBe(true);
-    run(11);
-    // Both opponents in his path, his partner too.
-    me.body!.setTranslation({ x: 10, y: 9 }, true);
-    foe.body!.setTranslation({ x: 12, y: 9 }, true);
-    ally!.body!.setTranslation({ x: 13, y: 9 }, true);
-    foe2!.body!.setTranslation({ x: 14, y: 9 }, true);
-    for (const f of [foe, foe2!, ally!]) f.combatant.adoptVeil(null);
-    cast('shadowVeil');
-    run(0.5);
-    expect(foe.combatant.veilLeftS).toBeGreaterThan(1);
-    expect(ally!.combatant.veilLeftS).toBe(0);
+    for (const id of ['shadowVeil', 'shadowStorm']) {
+      run(1);
+      for (const f of [foe, foe2!, ally!, me]) f.combatant.adoptVeil(null);
+      cast(id);
+      expect([foe, foe2!].every((f) => f.combatant.veilLeftS > 1)).toBe(true);
+      expect([me, ally!].every((f) => f.combatant.veilLeftS === 0)).toBe(true);
+    }
     scenes.clear();
   }, 30_000);
 });

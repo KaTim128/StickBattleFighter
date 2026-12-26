@@ -88,7 +88,16 @@ import { drawMagix } from './magix-vfx';
 import { lensM, PylonRack } from './pylon-rack';
 import { drawRifts, type RiftLimbLook } from './rift-vfx';
 import type { SealLayers } from './seal-layers';
-import { drawShades, type ShadeLayers, type ShadeMark, type ShadeScene, shadeLasts, shadeMark } from './shade-vfx';
+import {
+  drawFlyingStar,
+  drawFormingStar,
+  drawShades,
+  type ShadeLayers,
+  type ShadeMark,
+  type ShadeScene,
+  shadeLasts,
+  shadeMark,
+} from './shade-vfx';
 import { SnakeRack } from './snake-rack';
 import { SolidRack } from './solid-rack';
 import { drawRiftCircle, drawSkyOrb, type RiftCircle, type SkyOrb } from './sorcerer-vfx';
@@ -626,7 +635,7 @@ function drawNeedle(
   g.circle(tip.x, tip.y, 0.008).fill({ color: 0xffffff });
 }
 
-const NO_SHADES: ShadeScene = { list: [], def: () => undefined, realms: [] };
+const NO_SHADES: ShadeScene = { list: [], clear: () => true, caster: () => undefined, enemies: () => [] };
 
 /** How high the sky it falls from is, metres. */
 const HAIL_SKY_M = 7;
@@ -2736,6 +2745,10 @@ export class AbilityVfx {
       const ch = c.look.charge!;
       const pal = c.look.palette;
       const k = c.progress * c.progress * (3 - 2 * c.progress);
+      if (c.look.star) {
+        drawFormingStar(g, P(c.hand.x, c.hand.y, c.hand.z), c.progress, t);
+        continue;
+      }
       if (c.look.spell) {
         this.spells.charge(f, g, P, c, t);
         continue;
@@ -3903,6 +3916,10 @@ export class AbilityVfx {
     // Energy lights the floor it passes over.
     if (!look.flight?.thrown && !look.flight?.bullet && !look.flight?.needle && !look.flight?.jar)
       this.pool.light(p.x, p.y, radius * 3.4, pal, 0.5);
+    if (look.star) {
+      drawFlyingStar(f, g, P, p, t);
+      return;
+    }
     if (look.spell) {
       this.spells.shot(f, g, P, p, look, t);
       return;

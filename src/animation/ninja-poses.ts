@@ -2,7 +2,7 @@ import type { ShadeBlow } from '../abilities/ability-def';
 import type { CastShape } from './ability-poses';
 import type { StrikeClip } from './clips';
 import { deg, ease, limb } from './pose-track';
-import { type BoneLengths, legIk, type Pose } from './skeleton';
+import { type BoneLengths, blendPose, legIk, type Pose } from './skeleton';
 
 /**
  * How Zanei moves (owner brief 23/12/2026): never upright. He waits folded low over both knees with one hand feeling the air before him, covers ground in
@@ -56,6 +56,36 @@ const LOW = { legFront: limb(72, -92), legBack: limb(-44, -34) };
 const COILED = { legFront: limb(86, -120), legBack: limb(-14, -98) };
 const LONG = { legFront: limb(70, -68), legBack: limb(-60, -4) };
 
+/** Shadow Shuriken: wound right up with the star behind his head, and the whole body gone through after it. */
+const STAR_DRAWN: Partial<Pose> = {
+  lean: deg(12),
+  head: deg(-6),
+  twist: -0.9,
+  armFront: limb(-128, -44),
+  armBack: limb(82, 8),
+  ...LOW,
+};
+const STAR_THROWN: Partial<Pose> = {
+  lean: deg(-30),
+  head: deg(18),
+  twist: 0.95,
+  armFront: limb(76, 4),
+  armBack: limb(-62, 26),
+  ...LONG,
+};
+
+/** Between one star and the next: the throw held a moment, the arm wound back as the next one forms in it, and into the swing. `u` 0 to 1 over the gap. */
+export function starThrowPose(base: Pose, fired: number, u: number): Pose {
+  if (fired <= 0) return base;
+  const [drawn, thrown] = [
+    { ...base, ...STAR_DRAWN },
+    { ...base, ...STAR_THROWN },
+  ];
+  if (u < 0.22) return thrown;
+  if (u < 0.62) return blendPose(thrown, drawn, ease((u - 0.22) / 0.4));
+  return blendPose(drawn, thrown, 0.35 * ease((u - 0.88) / 0.12));
+}
+
 /** How he works each of his arts. Zanei's hands are always the first thing to move. */
 export const SHADE_CASTS: Record<string, CastShape> = {
   // Folded down over his own knees, arms wrapped round him; he comes out of it low behind them with a hand already out.
@@ -72,25 +102,17 @@ export const SHADE_CASTS: Record<string, CastShape> = {
     release: { lean: deg(-22), head: deg(12), armFront: limb(84, 22), armBack: limb(74, 34), ...LOW },
     settle: 0.4,
   },
-  // A backward bend out of the way: the husk keeps this pose's place, he is already gone.
-  shadowSubstitution: {
+  // The star grows in the hand drawn right back behind him, the other hand on the mark; then hip, shoulder and arm go through it together.
+  shadowShuriken: {
+    windup: STAR_DRAWN,
+    release: STAR_THROWN,
+    settle: 0.22,
+  },
+  // A bend out of the way: the feint keeps this pose's place, he is already gone.
+  shadowStepFeint: {
     windup: { lean: deg(24), head: deg(-12), armFront: limb(72, 40), armBack: limb(-40, 44), ...COILED },
     release: { lean: deg(-26), head: deg(16), armFront: limb(46, 74), armBack: limb(-46, 36), ...COILED },
     settle: 0.5,
-  },
-  // Both palms close round the orb at his hip and press; then the whole body turns behind one hand.
-  shadowOrb: {
-    aim: { lean: deg(6), head: deg(-4), twist: -0.5, armFront: limb(30, 74), armBack: limb(6, 92), ...LOW },
-    windup: { lean: deg(8), head: deg(-4), twist: -0.9, armFront: limb(-6, 96), armBack: limb(-24, 108), ...COILED },
-    tremble: deg(3),
-    release: { lean: deg(-28), head: deg(16), twist: 0.9, armFront: limb(94, 2), armBack: limb(-52, 18), ...LONG },
-    settle: 0.4,
-  },
-  // Lifts the dark up by handfuls, then lays both hands flat on it.
-  shadowZone: {
-    windup: { lean: deg(10), head: deg(-14), armFront: limb(118, 42), armBack: limb(-104, -30), ...LOW },
-    release: { lean: deg(-32), head: deg(22), armFront: limb(66, 6), armBack: limb(-62, -6), ...COILED },
-    settle: 0.35,
   },
   // Wound right round with his arms about him, then flung open: one storm from each hand.
   shadowStorm: {
@@ -99,21 +121,8 @@ export const SHADE_CASTS: Record<string, CastShape> = {
     release: { lean: deg(8), head: deg(-10), twist: 0.6, armFront: limb(112, 8), armBack: limb(-112, -8), ...LOW },
     settle: 0.35,
   },
-  // Two fingers before his face and a half step that somebody else finishes.
-  shadowStepFeint: {
-    windup: { lean: deg(-6), head: deg(10), armFront: limb(50, 116), armBack: limb(-24, 70), ...LOW },
-    release: { lean: deg(-14), head: deg(8), armFront: limb(58, 104), armBack: limb(-40, 48), ...COILED },
-    settle: 0.5,
-  },
-  // One hand comes up slowly, palm to the sky, dragging the floor with it.
-  shadowImpale: {
-    aim: { lean: deg(-28), head: deg(20), armFront: limb(38, 6), armBack: limb(-34, 60), ...COILED },
-    windup: { lean: deg(-12), head: deg(8), armFront: limb(76, 30), armBack: limb(-30, 78), ...LOW },
-    release: { lean: deg(9), head: deg(-12), armFront: limb(128, 24), armBack: limb(-44, 58), ...LOW },
-    settle: 0.45,
-  },
   // Down on one knee, the hand laid on the ground, and his head goes down after it.
-  shadowRealm: {
+  shadowExecution: {
     aim: { lean: deg(4), head: deg(-6), armFront: limb(120, 34), armBack: limb(-20, 96), ...LOW },
     windup: {
       lean: deg(-44),
@@ -274,6 +283,19 @@ export const SHADE_BLOWS: Readonly<Record<ShadeBlow | 'feint', StrikeClip>> = {
     },
   ),
   dive: SHADE_STRIKES['zanei.moonwheel'],
+  // The blade: down from over the head, up across the body, and straight through.
+  slash: strike(
+    { lean: deg(10), head: deg(-4), armFront: limb(158, 34), armBack: limb(-30, 90), ...LOW },
+    { lean: deg(-26), head: deg(16), armFront: limb(56, 10), armBack: limb(-58, 24), ...LONG },
+  ),
+  crossCut: strike(
+    { lean: deg(-22), head: deg(14), armFront: limb(-34, 60), armBack: limb(20, 104), ...COILED },
+    { lean: deg(8), head: deg(-4), armFront: limb(118, 12), armBack: limb(-60, 30), ...LOW },
+  ),
+  thrust: strike(
+    { lean: deg(-4), head: deg(4), armFront: limb(-40, 104), armBack: limb(70, 30), ...LOW },
+    { lean: deg(-30), head: deg(20), armFront: limb(92, 0), armBack: limb(-70, 14), ...LONG },
+  ),
   // An overhead blow drawn back as far as it goes.
   feint: strike(
     { lean: deg(12), head: deg(-4), armFront: limb(60, 54), armBack: limb(-128, -58), ...LONG },

@@ -264,21 +264,6 @@ export const ABILITY_ICONS: Readonly<Record<string, string>> = {
     rays(24, 26, 16, '#d9ccf2', 0.16),
     `${ninja(11, 26, 0.72, 'M0 -3 L1 6 L-5 15 M1 6 L6 14 M0 -1 L10 -3 M0 -1 L-6 4', 0.85)}${ninja(37, 26, 0.72, 'M0 -3 L-1 6 L-6 14 M-1 6 L5 15 M0 -1 L-10 -4 M0 -1 L6 4', 0.85)}${ninja(24, 22, 1.05, 'M0 -3 L0 7 L-7 16 M0 7 L7 16 M0 -1 L-7 4 L0 2 M0 -1 L7 4 L0 2')}`,
   ),
-  'shadow-substitution': icon(
-    'umbra',
-    rays(16, 24, 12, '#d9ccf2', 0.14),
-    `<g opacity=".95" filter="url(#ds)"><path d="M10 42 L12 24 C9 22 9 10 17 10 C25 10 25 22 22 24 L25 42 Z" fill="url(#sh)" stroke="#07070c" stroke-width="1.6"/><path d="M12 15 C15 13 20 13 22.5 15" stroke="#8f74c8" stroke-width="1.6" fill="none"/><path d="M17 24 L14 31 L19 34 L16 42 M22 28 L19 34" stroke="#c9b6f0" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>${wisp('M24 14 C29 8 34 10 37 15', 2.6)}${ninja(37, 28, 0.72, 'M0 -3 L-1 5 L-6 13 M-1 5 L6 12 M0 -1 L-8 2 M0 -1 L7 3')}`,
-  ),
-  'shadow-orb': icon(
-    'umbra',
-    rays(24, 24, 16, '#d9ccf2', 0.2),
-    `${wisp('M6 34 C8 14 26 6 38 12', 3.4)}${wisp('M42 14 C41 34 24 43 10 37', 3.4)}<g filter="url(#ds)"><circle cx="24" cy="24" r="11.5" fill="#07060c" stroke="#8f74c8" stroke-width="2.2"/><path d="M16 24 C17 17 25 15 30 19 M32 25 C30 31 23 33 18 30" stroke="#6d55a6" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="24" cy="24" r="3" fill="#efe8ff"/></g>`,
-  ),
-  'shadow-zone': icon(
-    'umbra',
-    rays(24, 26, 12, '#d9ccf2', 0.12),
-    `<g filter="url(#ds)"><path d="M4 35 C4 12 44 12 44 35 Z" fill="#0b0912" stroke="#6d55a6" stroke-width="2"/><ellipse cx="24" cy="35" rx="20" ry="7" fill="#17121f" stroke="#8f74c8" stroke-width="1.8"/></g>${wisp('M9 33 C15 26 18 35 25 29 C31 24 34 32 40 28', 2.6)}<path d="M18 22 L22.5 24.2 M30 22 L25.5 24.2" stroke="#efe8ff" stroke-width="2.4" stroke-linecap="round"/>`,
-  ),
   'shadow-storm': icon(
     'umbra',
     rays(24, 24, 14, '#d9ccf2', 0.14),
@@ -289,15 +274,15 @@ export const ABILITY_ICONS: Readonly<Record<string, string>> = {
     rays(24, 24, 12, '#d9ccf2', 0.14),
     `${ninja(13, 22, 0.8, 'M0 -3 L-2 6 L-8 13 M-2 6 L5 13 M0 -1 L8 1 M0 -1 L-8 -6', 0.28)}${ninja(23, 22, 0.86, 'M0 -3 L-2 6 L-8 13 M-2 6 L5 13 M0 -1 L8 1 M0 -1 L-8 -6', 0.5)}${ninja(33, 22, 0.95, 'M0 -3 L-2 6 L-9 13 M-2 6 L5 14 M0 -1 L9 1 M0 -1 L-8 -7')}<path d="M4 41 H36" stroke="#c9b6f0" stroke-width="1.8" stroke-dasharray="5 4" stroke-linecap="round" opacity=".8"/>`,
   ),
-  'shadow-impale': icon(
+  'shadow-shuriken': icon(
     'umbra',
-    rays(24, 34, 14, '#d9ccf2', 0.16),
-    `<ellipse cx="24" cy="39" rx="20" ry="6" fill="#0b0912" stroke="#6d55a6" stroke-width="1.6"/><g filter="url(#ds)" stroke="#07070c" stroke-width="1.4" stroke-linejoin="round"><path d="M8 38 L7 20 L15 38 Z" fill="#2a2140"/><path d="M40 38 L42 21 L32 38 Z" fill="#2a2140"/><path d="M14 40 L15 14 L23 40 Z" fill="#3a2a5c"/><path d="M18 41 L27 3 L34 41 Z" fill="#4a3872"/></g><path d="M27 5 L25 40 M15.4 16 L17.5 39 M41.6 23 L36 37" stroke="#c9b6f0" stroke-width="1.5" stroke-linecap="round" opacity=".85"/>`,
+    rays(32, 18, 14, '#d9ccf2', 0.2),
+    `${wisp('M2 44 C10 36 14 32 20 28', 3)}${wisp('M3 30 C8 27 11 25 15 22', 2)}${wisp('M18 46 C22 41 25 38 28 34', 2)}<g filter="url(#ds)" stroke-linejoin="round"><path transform="translate(31 18) rotate(18) scale(1.15)" d="M0 -13 L3 -3 L13 0 L3 3 L0 13 L-3 3 L-13 0 L-3 -3 Z" fill="#0b0912" stroke="#8f74c8" stroke-width="1.8"/><circle cx="31" cy="18" r="2.6" fill="#8f74c8"/><path transform="translate(14 17) rotate(40) scale(.5)" d="M0 -13 L3 -3 L13 0 L3 3 L0 13 L-3 3 L-13 0 L-3 -3 Z" fill="#0b0912" stroke="#8f74c8" stroke-width="2.6"/><path transform="translate(33 38) rotate(62) scale(.5)" d="M0 -13 L3 -3 L13 0 L3 3 L0 13 L-3 3 L-13 0 L-3 -3 Z" fill="#0b0912" stroke="#8f74c8" stroke-width="2.6"/></g>`,
   ),
-  'shadow-realm': icon(
+  'shadow-execution': icon(
     'umbra',
-    rays(24, 32, 18, '#d9ccf2', 0.2),
-    `<g filter="url(#ds)"><path d="M0 30 C8 20 13 31 20 22 C27 13 34 27 48 17 V48 H0 Z" fill="#0b0912" stroke="#8f74c8" stroke-width="2"/></g>${wisp('M3 40 C13 32 20 43 30 35 C36 31 41 37 46 33', 3)}${ninja(24, 25, 0.9, 'M0 -3 L-4 7 L5 9 L4 15 M-4 7 L-9 14 M-1 0 L7 8 L9 14 M-1 0 L-9 4')}`,
+    rays(24, 22, 18, '#d9ccf2', 0.2),
+    `${ninja(9, 21, 0.62, 'M0 -3 L1 6 L-4 14 M1 6 L6 13 M0 -1 L10 -4 M0 -1 L-6 4', 0.6)}${ninja(39, 21, 0.62, 'M0 -3 L-1 6 L-6 13 M-1 6 L4 14 M0 -1 L-10 -4 M0 -1 L6 4', 0.6)}${ninja(24, 24, 1.05, 'M0 -3 L0 7 L-6 15 M0 7 L6 15 M0 -1 L-9 5 M0 -1 L9 -6')}<path d="M33 18 L45 6" stroke="#8f74c8" stroke-width="3.4" stroke-linecap="round"/><path d="M33 18 L44 7" stroke="#0b0912" stroke-width="1.6" stroke-linecap="round"/><g filter="url(#ds)"><path d="M0 40 C6 32 12 40 18 35 C25 30 31 41 38 35 C42 32 46 36 48 34 V48 H0 Z" fill="#0b0912" stroke="#8f74c8" stroke-width="1.6"/></g>`,
   ),
   'zanei-combo': icon(
     'umbra',

@@ -286,6 +286,10 @@ export interface ProjectileDelivery {
   readonly speedMps: number;
   readonly radiusM: number;
   readonly maxRangeM: number;
+  /** Flies low enough to be jumped (Shadow Shuriken): it passes under feet at least this high, metres. */
+  readonly clearedM?: number;
+  /** A guard that stops it answers with this instead of its own impact. */
+  readonly guardImpact?: { readonly vfx: string; readonly sfx: string };
   /**
    * A thrown axe that comes back (Kahrok's Returning Tomahawk): when it hits something, or reaches the end of its range, it turns and flies back to the
    * caster, and a fighter it meets on the way back is hit again for `returnFactor` of the damage. It ends on a second hit, or when it reaches the caster.
@@ -532,7 +536,7 @@ export interface SummonSpec {
   readonly variants?: readonly string[];
   /**
    * Instead of a fixed list, one playable fighter drawn at random from the whole roster each cast (Crazella's Ex Boyfriend, owner 11/12/2026): any fighter
-   * but the summoner's own, with its real model, moves and abilities. A fighter added to the roster later is drawn automatically.
+   * but the summoner's own and whoever she is fighting, with its real model, moves and abilities. A fighter added to the roster later is drawn automatically.
    */
   readonly fromRoster?: boolean;
   readonly count: number;
@@ -1328,6 +1332,11 @@ export interface StrikeDelivery {
   readonly radiusM: number;
   /** Ink Slash: `extra` more blows follow the first, one every `gapS` seconds, each re-aimed at the nearest enemy; an interruption stops them. */
   readonly repeat?: { readonly extra: number; readonly gapS: number };
+  /**
+   * A weapon that grows out to `reachM` (Reaching Staff): its end gets there in `outS` and it stands out for `holdS` more. Whoever it touches in that time is
+   * struck once, when it reaches them; a wall stops it short.
+   */
+  readonly extend?: { readonly outS: number; readonly holdS: number };
 }
 
 /**
@@ -1406,8 +1415,6 @@ export interface BuffDelivery {
    * `visibleM` round itself for the buff's whole duration (everything further is almost black).
    */
   readonly darkensFoes?: { readonly visibleM: number };
-  /** Shadow Realm (Zanei): every enemy in the arena is in this gloom for as long as the buff lasts. */
-  readonly gloomsFoes?: GloomSpec;
   /**
    * Bat form (Vesper's Umbral Flight, owner 02/12/2026, TD-184; reworked 09/12/2026, Addendum 3.2 to 3.4): he is drawn `sizeFactor` times his normal
    * size, his normal abilities and blows are unavailable and the kit's `batKit` (Echolocation, Blood Sucker) takes over slots a1 and a2. One blow
@@ -2200,7 +2207,10 @@ export interface GloomSpec {
   readonly paceFactor: number;
 }
 
-/** Shadow Veil: he becomes a stream of darkness, goes through whoever is in the way and takes shape again `pastM` behind the one he aimed at. No damage. */
+/**
+ * Shadow Veil: he becomes a stream of darkness, goes through whoever is in the way and takes shape again `pastM` behind the one he aimed at. The moment he
+ * does, `veil` falls over every enemy's eyes. No damage.
+ */
 export interface ShadowRushDelivery {
   readonly type: 'shadowRush';
   readonly distanceM: number;
@@ -2210,18 +2220,10 @@ export interface ShadowRushDelivery {
   readonly veil: VeilSpec;
 }
 
-/** Shadow Zone: a circle of dense darkness. Enemies inside are in `gloom`; he moves `ownSpeedFactor` times as fast in it. No damage. */
-export interface ShadowZoneDelivery {
-  readonly type: 'shadowZone';
-  readonly rangeM: number;
-  readonly radiusM: number;
-  readonly durationS: number;
-  readonly openS: number;
-  readonly gloom: GloomSpec;
-  readonly ownSpeedFactor: number;
-}
-
-/** Shadow Storm: tornadoes that rise `aheadM` in front of him, `spreadM` to either side, and wander off each on its own. No damage. */
+/**
+ * Shadow Storm: `dark` falls over every enemy's eyes first, then tornadoes rise `aheadM` in front of him, `spreadM` to either side, and wander off each on
+ * its own; whoever one catches has `veil` over their eyes again. No damage.
+ */
 export interface ShadowStormDelivery {
   readonly type: 'shadowStorm';
   readonly count: number;
@@ -2230,22 +2232,21 @@ export interface ShadowStormDelivery {
   readonly speedMps: number;
   readonly aheadM: number;
   readonly spreadM: number;
+  readonly dark: VeilSpec;
   readonly veil: VeilSpec;
 }
 
-/** Shadow Substitution: a lifeless statue of him stays for `standS` while he reappears `stepM` away. Struck, it bursts over `burstRadiusM`. No damage. */
-export interface SubstitutionDelivery {
-  readonly type: 'substitution';
-  readonly stepM: number;
-  readonly evadeS: number;
-  readonly standS: number;
-  readonly burstRadiusM: number;
-  readonly veil: VeilSpec;
-  readonly shaken: { readonly slowS: number; readonly speedFactor: number; readonly disruptS: number };
-}
-
-/** A blow a shadow clone knows. */
-export type ShadeBlow = 'straight' | 'elbow' | 'spinKick' | 'hook' | 'roundhouse' | 'dive';
+/** A blow a shadow clone knows. The last three are cut with a blade of shadow. */
+export type ShadeBlow =
+  | 'straight'
+  | 'elbow'
+  | 'spinKick'
+  | 'hook'
+  | 'roundhouse'
+  | 'dive'
+  | 'slash'
+  | 'crossCut'
+  | 'thrust';
 
 /** Shadow Jutsu: one clone for each script, each running to its own side of the target and throwing its own blows there; the last of each is `finish`. */
 export interface ShadowDuetDelivery {
@@ -2259,36 +2260,48 @@ export interface ShadowDuetDelivery {
   readonly finish: AbilityPayload;
 }
 
-/** Shadow Step Feint: a moving copy rushes the nearest enemy and never lands a blow. Attacked, it goes off as a smoke bomb. */
+/**
+ * Shadow Step Feint: he is gone `stepM` away and a living copy of him stands in his place for `standS`, closing in at a walk with a blow drawn back that
+ * never falls. Struck, it bursts into smoke and thorns: whoever struck it and everyone within `burstRadiusM` takes the payload. Left alone, it only fades.
+ */
 export interface ShadowFeintDelivery {
   readonly type: 'shadowFeint';
-  readonly runMps: number;
-  readonly maxRunS: number;
-  readonly smokeRadiusM: number;
-  readonly veil: VeilSpec;
-  readonly stunS: number;
+  readonly stepM: number;
+  readonly evadeS: number;
+  readonly standS: number;
+  readonly walkMps: number;
+  readonly burstRadiusM: number;
 }
 
-/** Shadow Impale: `warnS` after the ground under the enemy is marked, `count` spikes break out of it one after another; the last is the ability's payload. */
-export interface ImpaleDelivery {
-  readonly type: 'impale';
-  readonly warnS: number;
-  readonly count: number;
-  readonly gapS: number;
+/**
+ * Shadow Execution: a field of smoke `radiusM` wide stays where he called it for `durationS`. Every enemy is in `gloom` while it lasts. Round
+ * an enemy inside it up to `clones` shadows stand; at most `atOnce` of them come in at a time, each to throw one of `scripts` (its bare blows do the payload,
+ * its blade blows `blade`) and come apart. One blow is enough for any of them.
+ */
+export interface ShadowExecutionDelivery {
+  readonly type: 'shadowExecution';
+  readonly durationS: number;
   readonly radiusM: number;
-  readonly spikeRadiusM: number;
-  readonly settleS: number;
-  readonly small: AbilityPayload;
+  readonly gloom: GloomSpec;
+  readonly clones: number;
+  readonly atOnce: number;
+  /** Seconds between one clone rising and the next, and between one coming in and the next. */
+  readonly everyS: number;
+  readonly turnS: number;
+  readonly ringM: number;
+  readonly runMps: number;
+  readonly reachM: number;
+  readonly gapS: number;
+  readonly scripts: readonly (readonly ShadeBlow[])[];
+  readonly blade: AbilityPayload;
 }
 
 export type Delivery =
   | ShadowRushDelivery
-  | ShadowZoneDelivery
   | ShadowStormDelivery
-  | SubstitutionDelivery
   | ShadowDuetDelivery
   | ShadowFeintDelivery
-  | ImpaleDelivery
+  | ShadowExecutionDelivery
   | SoulSealDelivery
   | ChainHookDelivery
   | GraveChainsDelivery
@@ -2358,7 +2371,7 @@ export type Delivery =
   | BarrageDelivery;
 
 /** The Sorcerer's six ways of drawing a spell (`src/vfx/spell-vfx.ts`). */
-export type SpellStyle = 'bolt' | 'triad' | 'cataclysm' | 'barrage' | 'rift' | 'celestial' | 'umbra';
+export type SpellStyle = 'bolt' | 'triad' | 'cataclysm' | 'barrage' | 'rift' | 'celestial';
 
 /**
  * How a magic attack looks and feels, stage by stage (the Magic Attack VFX Standard,
@@ -2383,6 +2396,8 @@ export type Matter =
 export interface MagicLook {
   /** One of the Sorcerer's spells, drawn whole (gathering, flight, trail, burst) by `spell-vfx.ts` instead of the shared bolt. Presentation only. */
   readonly spell?: SpellStyle;
+  /** Thrown stars of shadow (Zanei), each drawn into the hand before it is thrown. */
+  readonly star?: boolean;
   /** A real steel chain with a sickle blade on its far end (Kamaw), instead of a glowing spectral chain. */
   readonly steelChain?: boolean;
   /** A line of tied scarves from the sleeve with a knife on its far end (Magix's Reaper Hook): fabric sections with knots, not a metal chain. */
@@ -2627,7 +2642,7 @@ export interface AbilityKit {
   /**
    * The fifth normal ability (master plan B13: five abilities, four equipped). In the kit as written it
    * is the unequipped alternative; the loadout (`loadout.ts`) puts any of the five on the bench.
-   * A fighter may know up to eight (Zanei, owner 23/12/2026): a6 to a8 are further ones on the bench.
+   * A fighter may know up to eight: a6 to a8 are further ones on the bench.
    */
   readonly a5?: AbilityDef;
   readonly a6?: AbilityDef;

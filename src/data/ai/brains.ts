@@ -747,7 +747,7 @@ export const BRAIN_DESIGNS: Readonly<Record<string, BrainDesign>> = {
   // Zanei: takes sight away, is somewhere else when the answer comes, and hits while the foe is lost.
   'zanei-ai': {
     style:
-      'Deceiver: goes through his opponent to blind them, leaves a husk where a blow is coming, sends clones round both sides and only trades punches with someone who cannot see.',
+      'Deceiver: blinds, chips from range with stars, leaves a copy of himself where a blow is coming, sends clones round both sides and only trades punches with someone who cannot see.',
     preferredRangeM: [1.1, 4.5],
     weave: 1.1,
     movement: 'stalk',
@@ -759,13 +759,13 @@ export const BRAIN_DESIGNS: Readonly<Record<string, BrainDesign>> = {
     tactics: {
       a1: { role: 'gapClose', minM: 1.5, maxM: 7, weight: 1.4 },
       a2: { role: 'burst', minM: 1.5, maxM: 8, weight: 1.6 },
-      a3: { role: 'escape', minM: 0, maxM: 2.6, weight: 1.3 },
-      a4: { role: 'poke', minM: 2.5, maxM: 10, weight: 1.4 },
-      ult: { role: 'buff', minM: 0, maxM: 9, weight: 1.5 },
+      a3: { role: 'poke', minM: 2.5, maxM: 10, weight: 1.4 },
+      a4: { role: 'escape', minM: 0, maxM: 2.6, weight: 1.3 },
+      ult: { role: 'burst', minM: 0, maxM: 5.5, weight: 1.6 },
     },
     combos: [
       ['a1', 'a2'],
-      ['a3', 'a4'],
+      ['a4', 'a3'],
       ['ult', 'a2'],
     ],
   },
@@ -949,11 +949,8 @@ export const ALTERNATE_TACTICS: Readonly<Record<string, AbilityTactic>> = {
   // Riftwalker's mirror: held up when the opponent is far enough off to be shooting.
   dimensionalReflect: { role: 'control', minM: 3, maxM: 12, weight: 0.9 },
   // Spirit Command: only worth it with a spirit standing to be spurred on.
-  // Zanei: darkness over a foe worth standing in it with, storms across the way in, a decoy to be hit, spikes under whoever keeps still.
-  shadowZone: { role: 'control', minM: 0, maxM: 7, weight: 1.2 },
+  // Zanei: a moment of darkness over everyone, and storms across the way in.
   shadowStorm: { role: 'zone', minM: 2, maxM: 9, weight: 1.2 },
-  shadowStepFeint: { role: 'control', minM: 2, maxM: 8, weight: 1.2 },
-  shadowImpale: { role: 'burst', minM: 1.5, maxM: 8.5, weight: 1.4 },
   spiritCommand: { role: 'buff', minM: 0, maxM: 12, weight: 1.3, when: { summonHpBelow: 1.01 } },
   tribalSpearWarriors: { role: 'summon', minM: 0, maxM: 10, weight: 1.1 },
   halfDead: { role: 'burst', minM: 2, maxM: 7, weight: 1 },

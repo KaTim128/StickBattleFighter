@@ -2,8 +2,12 @@ import { Container } from 'pixi.js';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { FightArenaScene } from '../../../src/app/scenes/fight-arena-scene';
 import type { FighterEntity } from '../../../src/app/scenes/fighter-entity';
+import type { SceneAbilities } from '../../../src/app/scenes/scene-abilities';
 import type { SceneSummons } from '../../../src/app/scenes/scene-summons';
 import { finalDefence } from '../../../src/characters/final-stats';
+import { BUILT_IN_LIBRARY } from '../../../src/characters/library';
+import { applyOverride } from '../../../src/characters/overrides';
+import { resolveCharacter } from '../../../src/characters/resolve';
 import { SceneManager } from '../../../src/core/scene';
 import { JADE_MONKEY_KIT } from '../../../src/data/abilities/jade-spirits';
 import { SPIRITUALMONK_KIT as K } from '../../../src/data/abilities/spiritualmonk';
@@ -79,13 +83,13 @@ describe('Spiritual Monk (owner, 26/12/2026)', () => {
     scenes.clear();
   });
 
-  it('his ultimate seats him in a 100 HP bubble and puts the player in control of a Monkey King with 800 health, not of the monk', async () => {
+  it('his ultimate seats him in a 50 HP bubble and puts the player in control of a Monkey King with 450 health, not of the monk', async () => {
     const { scenes, intents, run, runUntil, me, foe, cast, spirit, walk } = await setup();
     cast('ult');
     const king = spirit('jade-monkey')!;
-    expect(king.combatant.hp).toBe(800);
+    expect(king.combatant.hp).toBe(450);
     expect(finalDefence(king.def)).toBeGreaterThan(1);
-    expect(me.combatant.ward!.hp).toBe(100);
+    expect(me.combatant.ward!.hp).toBe(50);
     const [monkX, kingX] = [me.x, king.x];
     walk(1, 0.6);
     expect(king.x - kingX).toBeGreaterThan(1);
@@ -133,7 +137,7 @@ describe('Spiritual Monk (owner, 26/12/2026)', () => {
     scenes.clear();
   });
 
-  it('the bubble takes the blows until its 100 HP are gone; then the king goes, he is on his feet and the meter starts from nothing', async () => {
+  it('the bubble takes the blows until its 50 HP are gone; then the king goes, he is on his feet and the meter starts from nothing', async () => {
     const { scenes, run, me, cast, strike, spirit, walk } = await setup();
     cast('ult');
     const hp = me.combatant.hp;
@@ -204,7 +208,7 @@ describe('Spiritual Monk (owner, 26/12/2026)', () => {
     run(STEP * 2);
     expect(before - me.combatant.ward!.hp).toBeCloseTo((50 / finalDefence(me.def)) * 0.6, 0);
     run(8);
-    expect(king.combatant.hp - 400).toBeGreaterThanOrEqual(0.15 * king.combatant.healthMax - 2);
+    expect(king.combatant.hp - 400).toBeGreaterThanOrEqual(0.1 * king.combatant.healthMax - 2);
     scenes.clear();
   });
 
@@ -218,13 +222,76 @@ describe('Spiritual Monk (owner, 26/12/2026)', () => {
     scenes.clear();
   });
 
-  it('Jade Palm does about 20 damage and drives the enemy far back', async () => {
+  // The staff is a real pole: what it draws is what it hits (owner, 26/12/2026).
+  it('the staff strikes along its whole drawn length, in any direction, throws them away from it, and never reaches past it', async () => {
+    const { scenes, run, foe, cast, spirit, scene } = await setup({ x: 13, y: 18 });
+    cast('ult');
+    const king = spirit('jade-monkey')!;
+    const world = (scene as unknown as { abilities: SceneAbilities }).abilities.world;
+    const staff = JADE_MONKEY_KIT.a1;
+    const reach = staff.delivery.type === 'strike' ? staff.delivery.reachM : 0;
+    const thrust = (angle: number, awayM: number) => {
+      king.placeAt({ x: 14, y: 11 });
+      foe.combatant.reset();
+      foe.placeAt({ x: 14 + Math.cos(angle) * awayM, y: 11 + Math.sin(angle) * awayM });
+      run(0.1);
+      king.caster!.reset();
+      king.combatant.stamina = king.combatant.stats.maxStamina;
+      const hp = foe.combatant.hp;
+      const far = Math.hypot(foe.x - king.x, foe.y - king.y);
+      expect((scene as unknown as { abilities: SceneAbilities }).abilities.tryCast(king, 'a1', foe)).toBeNull();
+      let drawn = 0;
+      let struckAt = -1;
+      for (let i = 0; i < 60; i++) {
+        run(STEP);
+        drawn = Math.max(drawn, world.poles.find((p) => p.casterId === king.name)?.lengthM ?? 0);
+        if (struckAt < 0 && foe.combatant.hp < hp) struckAt = drawn;
+      }
+      return { hurt: hp - foe.combatant.hp, struckAt, drawn, pushed: Math.hypot(foe.x - 14, foe.y - 11) - far };
+    };
+    for (const angle of [0, 0.8, Math.PI / 2, 2.4, Math.PI, -0.8]) {
+      const r = thrust(angle, reach - 0.4);
+      expect(r.hurt, `angle ${angle}`).toBeGreaterThan(15);
+      expect(r.pushed, `angle ${angle}`).toBeGreaterThan(0.8);
+      expect(r.struckAt).toBeGreaterThan(reach - 1.6); // not before the tip has got there
+      expect(thrust(angle, reach + 1.2).hurt).toBeLessThanOrEqual(0);
+    }
+    scenes.clear();
+  }, 30_000);
+
+  it('the admin’s bubble settings are the ones the bubble in play has', () => {
+    const lib = applyOverride(BUILT_IN_LIBRARY, 'spiritualmonk', { stats: { 'ward.hp': 85, 'ward.breakStunS': 0.2 } });
+    expect(resolveCharacter('spiritualmonk', lib).stats.ward).toEqual({ hp: 85, breakStunS: 0.2 });
+  });
+
+  it('a computer opponent goes for the bubble instead of the spirits, and gets rid of them by breaking it', async () => {
+    const { scenes, run, me, foe, cast, spirit } = await setup({ x: 17, y: 13 }, 'inferno');
+    foe.combatant.adoptVeil(null);
+    cast('ult');
+    let onBubble = 0;
+    let looks = 0;
+    let broken = false;
+    for (let i = 0; i < 60 * 25 && !broken && !foe.combatant.isKo; i++) {
+      run(STEP);
+      foe.combatant.heal(5); // only who it goes for is asked here, not who wins
+      looks++;
+      if (foe.aiTargetId === me.name) onBubble++;
+      broken = !me.combatant.seated;
+    }
+    expect(onBubble / looks).toBeGreaterThan(0.95);
+    expect(broken).toBe(true);
+    run(1.5);
+    expect(spirit('jade-monkey')).toBeUndefined();
+    scenes.clear();
+  }, 60_000);
+
+  it('Jade Palm does about 45 damage and drives the enemy far back', async () => {
     const { scenes, run, me, foe, cast } = await setup({ x: 15, y: 13 });
     const [hp, was] = [foe.combatant.hp, foe.x - me.x];
     cast('a2');
     run(1);
-    expect(hp - foe.combatant.hp).toBeGreaterThan(10);
-    expect(hp - foe.combatant.hp).toBeLessThan(36);
+    expect(hp - foe.combatant.hp).toBeGreaterThan(30);
+    expect(hp - foe.combatant.hp).toBeLessThan(65);
     expect(foe.x - me.x).toBeGreaterThan(was + 2);
     scenes.clear();
   });

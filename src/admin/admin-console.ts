@@ -9,7 +9,7 @@ import { AbilityStudioPane } from '../builder/ability-studio-pane';
 import { type BuilderOptions, BuilderPane } from '../builder/builder-pane';
 import { GeneratorPane } from '../builder/generator/generator-pane';
 import { checkConfig } from '../config/config-check';
-import type { DocPublisher, LorePublisher } from '../config/publish-client';
+import type { DocPublisher, LorePublisher, Reply, SiteState, SiteSwitch } from '../config/publish-client';
 import { PUBLIC_RESET_ID, SETTINGS } from '../config/settings-registry';
 import { type ButtonStatus, MENU_BUTTONS, type MenuButton, STATE_LABEL } from '../data/presentation/menu-buttons';
 import {
@@ -113,6 +113,8 @@ export interface AdminConsoleOptions {
   >;
   /** Publishes the lore to GitHub through the Worker (owner 03/12/2026: no manual downloads). Without a server address the lore file can only be downloaded. */
   readonly lorePublisher: LorePublisher;
+  /** Takes the whole game offline, or puts it back online. */
+  readonly siteSwitch: SiteSwitch;
   /** The Stickman Builder pane (single-player custom fighters, TD-238). */
   readonly builder?: Omit<BuilderOptions, 'say' | 'rerender'>;
   /** Publishes the drafted pictures and sounds to GitHub through the Worker (B7). */
@@ -162,6 +164,8 @@ export class AdminConsole {
   readonly root: HTMLDivElement;
   /** The workspace on show (Dashboard first) and, inside it, the pane. */
   private ws: WorkspaceId = 'dashboard';
+  /** What the switch last said about the site; null until it has been asked. */
+  private siteState: SiteState | null = null;
   private query = '';
   private kind: SearchKind | 'all' = 'all';
   private searchLimit = 12;
@@ -2003,7 +2007,85 @@ export class AdminConsole {
       if (!m) this.body.append(el('p', 'ac-line', 'The configuration manager is not available on this build.'));
       else m.renderPublishing(this.body);
     } else if (tab === 'publore') this.lorePublishing();
+    else if (tab === 'pubsite') this.sitePane();
     else this.assetPublishing();
+  }
+
+  /** The whole game online, or offline with the GitHub project private (owner, 26/12/2026). */
+  private sitePane(): void {
+    const site = this.o.siteSwitch;
+    if (!site.available) {
+      this.body.append(el('p', 'ac-line', 'This build has no online server, so the switch is not available on it.'));
+      return;
+    }
+    const s = this.siteState;
+    const up = !!s?.public && (s.online || s.deploying);
+    const state = !s
+      ? 'Type the admin token and check.'
+      : !s.public
+        ? 'Offline. The GitHub project is private.'
+        : s.deploying
+          ? 'Online. A newer version is on its way.'
+          : s.online
+            ? 'Online. The GitHub project is public and everyone can play.'
+            : 'The GitHub project is public, but the game is not online yet.';
+    const link = el('a', 'ac-site-link', site.page);
+    link.href = site.page;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    const back = el('p', 'ac-line');
+    back.append(
+      'Going offline closes this panel too. Keep this link: it is where you put the game online again. ',
+      link,
+    );
+    const token = el('input', 'ac-input');
+    token.type = 'password';
+    token.autocomplete = 'off';
+    token.placeholder = 'Admin token';
+    token.setAttribute('aria-label', 'Admin token');
+    token.value = this.token.value;
+    token.addEventListener('input', () => {
+      this.token.value = token.value;
+    });
+    const row = el('div', 'ac-row');
+    row.append(token);
+    this.body.append(
+      el('p', 'ac-line ac-status', state),
+      el(
+        'p',
+        'ac-line ac-small ac-explain',
+        'Offline makes the GitHub project private and takes the whole game down for everyone, single player included. Online brings back both, multiplayer too, after a few minutes. Your keys and the Cloudflare and GitHub settings stay as they are.',
+      ),
+      back,
+      row,
+      btn('Check', () => void this.askSite(site.status(this.token.value)), 'ac-btn'),
+    );
+    if (s)
+      this.body.append(
+        btn(
+          up ? 'Take the game offline' : 'Put the game online',
+          () => void this.flipSite(!up),
+          `ac-btn ${up ? 'ac-danger' : 'ac-primary'} ac-site-flip`,
+        ),
+      );
+  }
+
+  private async flipSite(isPublic: boolean): Promise<void> {
+    const sure =
+      isPublic ||
+      (await gameConfirm(
+        `Nobody can open the game until you put it online again at ${this.o.siteSwitch.page}. Have you kept that link?`,
+        { title: 'Take the game offline', confirmLabel: 'Take it offline', danger: true },
+      ));
+    if (sure) await this.askSite(this.o.siteSwitch.set(this.token.value, isPublic));
+  }
+
+  private async askSite(answer: Promise<Reply<SiteState>>): Promise<void> {
+    this.say('Asking the server…');
+    const r = await answer;
+    if (r.ok) this.siteState = r.value;
+    this.say(r.ok ? '' : r.error);
+    this.render();
   }
 
   private lorePublishing(): void {

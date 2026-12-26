@@ -13,7 +13,6 @@ import {
   payloadAt,
   type SpinDelivery,
   type StrikeDelivery,
-  type SubstitutionDelivery,
   type SummonSpec,
   type TeleportDelivery,
   type TossDelivery,
@@ -283,11 +282,9 @@ export interface AbilityHost {
    * the one time it earns a stack of poison. Optional.
    */
   fogFighter?(targetId: string, fog: { sightM: number; speedFactor: number; chipDps: number; stack: boolean }): void;
-  /** Zanei's darkness: sight taken in stages, the gloom he stands an enemy in, a scrambled step, and his own quickness in the dark. Optional. */
+  /** Zanei's darkness: sight taken in stages, and the gloom he stands an enemy in. Optional. */
   shroud?(targetId: string, veil: VeilSpec): void;
   gloom?(targetId: string, gloom: GloomSpec): void;
-  shaken?(targetId: string, how: SubstitutionDelivery['shaken']): void;
-  quicken?(casterId: string, speedFactor: number): void;
   emit(fx: AbilityFx): void;
 }
 
@@ -2285,12 +2282,10 @@ export class AbilityWorld {
         break;
       }
       case 'shadowRush':
-      case 'shadowZone':
       case 'shadowStorm':
-      case 'substitution':
       case 'shadowDuet':
       case 'shadowFeint':
-      case 'impale':
+      case 'shadowExecution':
         this.shades.release(casterId, def, aim, host);
         break;
       case 'eclipse':
@@ -2424,6 +2419,21 @@ export class AbilityWorld {
         break;
       }
       case 'strike': {
+        if (d.extend) {
+          const stop = host.blocked(at, { x: at.x + dir.x * d.reachM, y: at.y + dir.y * d.reachM }, false);
+          this.poles.push({
+            casterId,
+            def,
+            d,
+            dir,
+            lengthM: 0,
+            fullM: d.reachM * (stop ?? 1),
+            ageS: 0,
+            struck: new Set(),
+            arrived: false,
+          });
+          break;
+        }
         this.strikeBlow(casterId, def, d, dir, host, 0);
         if (d.repeat)
           this.strikes.push({
@@ -2727,6 +2737,7 @@ export class AbilityWorld {
     this.beast.abort(casterId, host);
     for (let i = this.strikes.length - 1; i >= 0; i--)
       if (this.strikes[i]!.casterId === casterId) this.strikes.splice(i, 1);
+    for (let i = this.poles.length - 1; i >= 0; i--) if (this.poles[i]!.casterId === casterId) this.poles.splice(i, 1);
     for (let i = this.flashChains.length - 1; i >= 0; i--)
       if (this.flashChains[i]!.casterId === casterId) this.flashChains.splice(i, 1);
     for (let i = this.bursts.length - 1; i >= 0; i--)
@@ -2800,6 +2811,54 @@ export class AbilityWorld {
       });
     }
     return landed;
+  }
+
+  /** Weapons that have grown out (Reaching Staff), and how far each stands out right now. The drawing reads the same length, so what is seen is what hits. */
+  readonly poles: {
+    readonly casterId: string;
+    readonly def: AbilityDef;
+    readonly d: StrikeDelivery;
+    readonly dir: Vec2;
+    lengthM: number;
+    readonly fullM: number;
+    ageS: number;
+    readonly struck: Set<string>;
+    arrived: boolean;
+  }[] = [];
+
+  private updatePoles(dtS: number, host: AbilityHost): void {
+    for (let i = this.poles.length - 1; i >= 0; i--) {
+      const p = this.poles[i]!;
+      const { outS, holdS } = p.d.extend!;
+      p.ageS += dtS;
+      const u = Math.min(1, p.ageS / outS);
+      p.lengthM = p.fullM * (1 - (1 - u) ** 2);
+      const at = host.position(p.casterId);
+      const tip = { x: at.x + p.dir.x * p.lengthM, y: at.y + p.dir.y * p.lengthM };
+      const mark = (x: number, y: number): void =>
+        host.emit({
+          kind: 'impact',
+          ability: p.def.id,
+          look: p.def.look,
+          vfx: p.def.vfx,
+          sfx: p.def.sfx.impact,
+          x,
+          y,
+          radiusM: 0.8,
+        });
+      for (const f of host.fighters()) {
+        if (p.struck.has(f.id) || !f.hittable || this.friendly(f, p.casterId, host)) continue;
+        if (segmentDistance(at, tip, f) > p.d.radiusM + f.radiusM) continue;
+        p.struck.add(f.id);
+        if (this.hit(host, p.casterId, f.id, p.def.payload, p.dir, p.def.look?.hitFlash)) mark(f.x, f.y);
+      }
+      if (u >= 1 && !p.arrived) {
+        p.arrived = true;
+        host.hitEnvironment(p.casterId, tip, p.d.radiusM, p.def.payload, p.dir, false);
+        if (p.struck.size === 0) mark(tip.x, tip.y);
+      }
+      if (p.ageS >= outS + holdS) this.poles.splice(i, 1);
+    }
   }
 
   /** The follow-up blows of repeating strikes (Ink Slash): each turns to the nearest enemy in reach and swings again. */
@@ -2898,6 +2957,7 @@ export class AbilityWorld {
     this.updatePrisons(dtS, host);
     this.ink.update(dtS, host);
     this.updateStrikes(host);
+    this.updatePoles(dtS, host);
     this.updateFlashChains(host);
     this.updateBursts(host);
     this.updateSlashCopies(host);
@@ -3057,6 +3117,7 @@ export class AbilityWorld {
       let done = false;
       for (const f of host.fighters()) {
         if (this.friendly(f, p.casterId, host) || !f.hittable) continue;
+        if (d.clearedM !== undefined && (f.feetM ?? 0) >= d.clearedM) continue;
         if (p.clip && Math.hypot(f.x - p.clip.x, f.y - p.clip.y) > p.clip.radiusM) continue;
         const warded = host.shotWarded?.(f.id) === true;
         if (
@@ -3192,12 +3253,16 @@ export class AbilityWorld {
       this.blast(p.casterId, def, at, e.radiusM, host);
       return;
     }
+    const guard =
+      d.type === 'projectile' && d.guardImpact && hitId && host.guarding?.(p.casterId, hitId)
+        ? d.guardImpact
+        : undefined;
     host.emit({
       kind: 'impact',
       ability: p.def.id,
       look: p.def.look,
-      vfx: p.def.vfx,
-      sfx: p.def.sfx.impact,
+      vfx: guard?.vfx ?? p.def.vfx,
+      sfx: guard?.sfx ?? p.def.sfx.impact,
       x: at.x,
       y: at.y,
       radiusM: 0.6,

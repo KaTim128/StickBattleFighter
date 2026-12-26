@@ -1,4 +1,4 @@
-import { handleConfigRequest, isPublishPath, type PublishEnv } from 'config-service';
+import { handleConfigRequest, isPublishPath, type PublishEnv, SITE_PAGE_PATH, sitePage } from 'config-service';
 import { isRoomCode, makeRoomCode } from '../../../src/online/protocol';
 import {
   CONFIG_FINGERPRINT,
@@ -18,6 +18,7 @@ export { RoomObject } from './room-object';
  *   GET  /api/version          { protocol, config, token }: the protocol version and published-config fingerprint this Worker speaks
  * `v` is the page's protocol version (`src/online/version.ts`); a page that does not match is answered 426 / closed with OUTDATED_CLIENT (4001).
  *   /api/admin/config/* and /api/admin/lore/*   Public Save: the admin's configuration publishing (TD-194), protected by the ADMIN_TOKEN secret; see `src/config/publish-service.ts`
+ *   GET  /admin/site           the page that switches the game online or offline (TD-469); it works through /api/admin/site/*, behind the same token
  * Nothing is stored beyond the room's lifetime and no personal data is kept: a player is a display name and a random token.
  */
 export interface Env extends PublishEnv {
@@ -55,6 +56,9 @@ export default {
       for (const [k, v] of Object.entries(headers)) res.headers.set(k, v);
       return res;
     }
+
+    // Served from here because the game's own page is offline while the project is private.
+    if (url.pathname === SITE_PAGE_PATH && request.method === 'GET') return sitePage(crypto.randomUUID());
 
     // The version this Worker speaks (a plain GET, for checking a deployment by hand).
     if (url.pathname === '/api/version')

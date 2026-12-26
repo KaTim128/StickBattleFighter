@@ -177,8 +177,10 @@ export function fighterSettingsHost(onSaved: (fighterId: string) => void): Fight
         title: 'Stats',
         note: [minion.note, ratingsNote].filter(Boolean).join(' ') || undefined,
         links: minion.links,
-        fields: STAT_FIELDS.map(([p, label, lo, hi, step]) =>
-          field(`stats:${p}`, label, 'number', getPath(stats, p), override.stats?.[p], [lo, hi, step]),
+        // A stat only some fighters have (the monk's bubble) is shown for those alone.
+        fields: STAT_FIELDS.filter(([p]) => !p.startsWith('ward.') || getPath(stats, p) !== undefined).map(
+          ([p, label, lo, hi, step]) =>
+            field(`stats:${p}`, label, 'number', getPath(stats, p), override.stats?.[p], [lo, hi, step]),
         ),
       };
       const moves: ConfigGroup[] = (moveset?.moves ?? []).map((m) => ({

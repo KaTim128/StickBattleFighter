@@ -10,6 +10,12 @@ on:
     branches:
       - ccr-6b7ad8fe-whr1i5
   workflow_dispatch:
+    inputs:
+      republish:
+        # The admin's switch (TD-469) puts the game back online with the code that was already tested when it was pushed, so it does not test it again.
+        description: Put the game back online without running the tests again
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -22,7 +28,9 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # A private project has no page on the free plan: nothing is deployed until it is public again.
   build:
+    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -36,6 +44,7 @@ jobs:
           enablement: true
       - run: npm ci
       - run: npm test
+        if: ${{ !inputs.republish }}
       - run: npm run build
         env:
           BASE_PATH: /${{ github.event.repository.name }}/

@@ -27,6 +27,7 @@ const ALL_TABS: AdminTab[] = [
   'pubconfig',
   'publore',
   'pubassets',
+  'pubsite',
 ];
 
 describe('admin structure (owner, 13/12/2026)', () => {
@@ -52,7 +53,7 @@ describe('admin structure (owner, 13/12/2026)', () => {
   });
   it('gives publishing one home with a separate area for each document', () => {
     const pub = WORKSPACES.find((w) => w.id === 'publish')!;
-    expect(pub.tabs.map(([t]) => t)).toEqual(['pubconfig', 'publore', 'pubassets']);
+    expect(pub.tabs.map(([t]) => t)).toEqual(['pubconfig', 'publore', 'pubassets', 'pubsite']);
   });
   it('maps a page to its section and a section to its first page', () => {
     expect(workspaceOf('abilities')).toBe('config');

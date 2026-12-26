@@ -1112,31 +1112,35 @@ const SHADE_RUN: RunStyle = {
 };
 const SHADE_SPRINT: RunStyle = { ...SHADE_RUN, hips: 0.84, reach: 0.36, push: 0.5, fold: 124, lean: -48, head: 34 };
 
-/** RIFT RUN: a long, level stride, leant well forward; sprinting, further still. */
+/**
+ * RIFT RUN (owner, 26/12/2026: not the arms-back run Zanei has): a tall, bounding stride with a high knee, both arms driving hard at his sides, hands flat.
+ * Sprinting, he leans in and bounds further.
+ */
 const RIFT_RUN: RunStyle = {
-  hips: 0.918,
-  bob: 0.025,
-  reach: 0.31,
-  push: 0.48,
-  fold: 100,
-  knee: 52,
-  lean: -24,
-  drive: 2,
-  head: 16,
-  pumpFront: { shoulder: 20, elbow: 30 },
-  pumpBack: { shoulder: -20, elbow: 30 },
+  hips: 0.94,
+  bob: 0.05,
+  reach: 0.32,
+  push: 0.47,
+  fold: 108,
+  knee: 68,
+  lean: -13,
+  drive: 5,
+  head: 5,
+  pumpFront: { shoulder: 60, elbow: 82 },
+  pumpBack: { shoulder: -52, elbow: 74 },
 };
-const RIFT_SPRINT: RunStyle = { ...RIFT_RUN, reach: 0.34, push: 0.5, fold: 112, knee: 60, lean: -34, head: 22 };
-
-/** Riftwalker runs with both arms swept back behind him, further the harder he sprints. */
-function riftArms(p: Pose, phase: number, sprint: number): Pose {
-  const sway = Math.sin(phase * TAU);
-  return {
-    ...p,
-    armFront: { root: deg(-38 - 26 * sprint + sway * 9), bend: deg(24) },
-    armBack: { root: deg(-68 - 24 * sprint - sway * 9), bend: deg(14) },
-  };
-}
+const RIFT_SPRINT: RunStyle = {
+  ...RIFT_RUN,
+  bob: 0.06,
+  reach: 0.36,
+  push: 0.5,
+  fold: 118,
+  knee: 78,
+  lean: -20,
+  head: 9,
+  pumpFront: { shoulder: 74, elbow: 78 },
+  pumpBack: { shoulder: -64, elbow: 66 },
+};
 
 /** Kung-fu run: a tall, springy stride (knees not deeply bent), the arms pumping short and bent with the palms loosely open. */
 const KUNGFU_RUN: RunStyle = {
@@ -2338,7 +2342,6 @@ export function runningGait(
   const [run, fast = run] = RUN_STYLES[style] ?? [RUN, SPRINT_STYLE];
   const pose = runningPose(phase, bones, mixStyles(run, fast, sprint), strideM);
   if (style === 'fourarm') return fourArmGait(pose, phase, 0.7 + 0.3 * sprint);
-  if (style === 'rift') return riftArms(pose, phase, sprint);
   if (style === 'shade') return { ...pose, ...shadeArms(phase, sprint) };
   if (style === 'archer') return { ...pose, ...archerArms(phase) };
   if (style === 'swordsman') return { ...pose, ...swordArms((1.6 + 0.8 * sprint) * Math.sin(phase * TAU)) };

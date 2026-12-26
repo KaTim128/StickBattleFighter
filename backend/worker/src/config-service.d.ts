@@ -13,6 +13,9 @@ declare module 'config-service' {
   }
   /** Whether a path is served by the publish service (the Worker forwards exactly these). */
   export function isPublishPath(pathname: string): boolean;
+  /** The page that switches the game online or offline, and where it is served. */
+  export const SITE_PAGE_PATH: string;
+  export function sitePage(nonce: string): Response;
   export function handleConfigRequest(
     request: Request,
     env: PublishEnv,

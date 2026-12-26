@@ -10,7 +10,6 @@ import {
   finisherFactor,
   type GloomSpec,
   leapForm,
-  type SubstitutionDelivery,
   type SummonSpec,
   type TossDelivery,
   type VeilSpec,
@@ -92,7 +91,7 @@ const MOVEMENT_DELIVERIES: ReadonlySet<string> = new Set([
   'judgement',
   'shadowStep',
   'shadowRush',
-  'substitution',
+  'shadowFeint',
 ]);
 
 /** Anatomical Precision's edge: how much more `attacker` does to a `target` whose abilities are locked or slowed to recover, or who is slowed. */
@@ -428,7 +427,7 @@ export class SceneAbilities implements AbilityHost {
         f.combatant.grantInvulnerability(def.delivery.windupS + def.delivery.hop.safeS);
       if (def.delivery.type === 'shadowRush')
         f.combatant.grantInvulnerability((def.delivery.distanceM + def.delivery.pastM) / def.delivery.speedMps); // no body to strike while he is a stream of darkness
-      if (def.delivery.type === 'substitution') f.combatant.grantInvulnerability(def.delivery.evadeS);
+      if (def.delivery.type === 'shadowFeint') f.combatant.grantInvulnerability(def.delivery.evadeS);
       if (def.delivery.type === 'shadowStep') f.combatant.grantInvulnerability(def.delivery.evadeS); // slips under blows for the dash only
       if (def.delivery.type === 'judgement')
         f.combatant.grantInvulnerability(
@@ -904,16 +903,6 @@ export class SceneAbilities implements AbilityHost {
     this.byName(targetId)?.combatant.gloom(gloom);
   }
 
-  quicken(casterId: string, speedFactor: number): void {
-    this.byName(casterId)?.combatant.quicken(speedFactor);
-  }
-
-  shaken(targetId: string, how: SubstitutionDelivery['shaken']): void {
-    const c = this.byName(targetId)?.combatant;
-    c?.slow(how.slowS, how.speedFactor);
-    c?.disrupt(how.disruptS);
-  }
-
   teleport(casterId: string, to: Vec2): Vec2 | null {
     const f = this.byName(casterId);
     return f ? this.teleportSource(f, to) : null;
@@ -1369,7 +1358,7 @@ const NOT_AN_ATTACK: ReadonlySet<Delivery['type']> = new Set([
   'masterpiece',
   'cloud',
   'illusion',
-  'shadowZone',
+  'shadowExecution',
   'shadowStorm',
 ]);
 

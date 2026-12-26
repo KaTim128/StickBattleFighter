@@ -254,13 +254,10 @@ export const CASTS: Readonly<Record<string, readonly [Pair, Pair]>> = {
   // Zanei
   shadowVeil: cast('claw'),
   shadowJutsu: cast('point'),
-  shadowSubstitution: cast('open'),
-  shadowOrb: cast('cup', 'palm'),
-  shadowZone: cast('claw', 'open'),
+  shadowShuriken: cast('point'),
   shadowStorm: cast('claw', 'open'),
-  shadowStepFeint: cast(['point', 'loose']),
-  shadowImpale: cast(['open', 'loose'], ['claw', 'loose']),
-  shadowRealm: cast('open'),
+  shadowStepFeint: cast('open'),
+  shadowExecution: cast('open'),
   // Sorcerer
   monsterSlam: cast('claw', 'palm'),
   monsterBreath: cast('claw', 'open'),

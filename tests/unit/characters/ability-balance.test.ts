@@ -50,10 +50,10 @@ function castDamage(a: AbilityDef): number {
       ((d.lifeS ?? 0) / 2)
     );
   }
-  // Zanei (26/12/2026): both clones' blows, the last of each its finisher; the small spikes that catch the spot's middle (about half), then the great one.
+  // Zanei (26/12/2026): both clones' blows, the last of each its finisher; in his smoke, a blow every `everyS` from each of the two that attack at once, half of them landing.
   if (d.type === 'shadowDuet')
     return d.scripts.reduce((s, script) => s + a.payload.damage * (script.length - 1) + d.finish.damage, 0);
-  if (d.type === 'impale') return (d.small.damage * (d.count - 1)) / 2 + a.payload.damage;
+  if (d.type === 'shadowExecution') return (a.payload.damage * (d.durationS / d.everyS) * 2) / 2;
   // Gutrot (10/12/2026): a pouncer lands its tackle and bite on each of its pounces; Vomit Spill's acid lands once per blow he takes (about three in its window) and eats health for its length; Vigorous Infection bites
   // until it breaks (about six bites, the chip damage growing each time and running about three seconds on average).
   if (d.type === 'summon' && d.pounce)

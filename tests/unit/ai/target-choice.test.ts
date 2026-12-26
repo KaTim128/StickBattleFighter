@@ -41,4 +41,14 @@ describe('AI target choice against summoners (B10)', () => {
     expect(chooseTarget(cands, { reachM: 1.3, currentId: 's1', heldS: STICKY_S + 0.1 })).toBe('necro');
     expect(chooseTarget([boss(1.2)], { reachM: 1.3, currentId: 's1', heldS: 0.2 })).toBe('necro'); // it died
   });
+
+  it('goes for the bubble its spirits hang on, however close or busy they are, and only a second fighter at its throat comes first', () => {
+    const monk = (distM: number) => ({ ...boss(distM), inBubble: true });
+    expect(chooseTarget([monk(9), bones('king', 1), bones('guard', 1.4)], ctx)).toBe('necro');
+    expect(chooseTarget([monk(9), bones('king', 1)], { reachM: 1.3, currentId: 'king', heldS: 0.1 })).toBe('necro'); // at once
+    const other = { id: 'partner', isSummon: false, distM: 1.2, hpFrac: 1 };
+    expect(chooseTarget([other, monk(10), bones('king', 1)], ctx)).toBe('partner');
+    expect(chooseTarget([other, monk(4), bones('king', 1)], ctx)).toBe('necro');
+    expect(chooseTarget([{ ...other, distM: 5 }, monk(10)], ctx)).toBe('necro');
+  });
 });

@@ -818,12 +818,6 @@ export class Combatant {
     return this.status.leftS('gloom');
   }
 
-  /** At home in his own darkness: quicker on his feet, renewed the same way. */
-  quicken(speedFactor: number): void {
-    if (this.koAgeS >= 0) return;
-    this.status.apply('umbra', 0.3, { speedFactor });
-  }
-
   /** How fast its attacks and casts run right now. */
   get pace(): number {
     return this.abilityPace * this.status.paceFactor;

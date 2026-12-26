@@ -38,7 +38,7 @@ import { clashFactor } from '../combat/clash-model';
 import { clashEntry, rankClash } from '../combat/clash-ranking';
 import { dodgeCooldownFor } from '../combat/combatant';
 import { ConfigStore } from '../config/config-store';
-import { ConfigPublisher, LorePublisher } from '../config/publish-client';
+import { ConfigPublisher, LorePublisher, SiteSwitch } from '../config/publish-client';
 import { PUBLISHED_CONFIG } from '../config/published';
 import { applyPublishedSettings } from '../config/published-library';
 import { PUBLIC_RESET_ID, SETTINGS } from '../config/settings-registry';
@@ -1834,6 +1834,7 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
         window.location.search = `?character=${encodeURIComponent(id)}${against}&scene=training-yard&play&creator`;
       },
     },
+    siteSwitch: new SiteSwitch((import.meta.env.VITE_ONLINE_URL as string | undefined) || undefined),
     lorePublisher: new LorePublisher((import.meta.env.VITE_ONLINE_URL as string | undefined) || undefined),
     assetPublisher: new AssetPublisher((import.meta.env.VITE_ONLINE_URL as string | undefined) || undefined),
   });

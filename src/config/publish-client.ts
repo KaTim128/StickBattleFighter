@@ -24,15 +24,11 @@ export interface PublishDone {
 
 type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;
 
-/**
- * The browser half for one published document ('config' or 'lore'): the same routes, token and safeguards for both (owner request 03/12/2026: lore goes to
- * GitHub through the same service). `parse` turns what the server sent into the document's type.
- */
-export class DocPublisher<T> {
+/** One call to the admin service, with the token typed for it. */
+class AdminApi {
   constructor(
     protected readonly baseUrl: string | undefined,
-    protected readonly doc: 'config' | 'lore' | 'assets',
-    private readonly parseDoc: (raw: unknown) => T,
+    protected readonly doc: 'config' | 'lore' | 'assets' | 'site',
     private readonly fetchImpl: FetchLike = (u, i) => fetch(u, i),
   ) {}
 
@@ -68,6 +64,61 @@ export class DocPublisher<T> {
     } catch {
       return { ok: false, error: 'Could not reach the server.' };
     }
+  }
+}
+
+export interface SiteState {
+  /** The GitHub project is public. */
+  readonly public: boolean;
+  /** It has a page, so the game can be opened. */
+  readonly online: boolean;
+  /** A deployment is on its way. */
+  readonly deploying: boolean;
+}
+
+/** The switch that takes the whole game offline (project private) or puts it back online (owner, 26/12/2026). */
+export class SiteSwitch extends AdminApi {
+  constructor(baseUrl: string | undefined, fetchImpl?: FetchLike) {
+    super(baseUrl, 'site', fetchImpl);
+  }
+
+  /** The page on the server that still works while the game is offline. */
+  get page(): string {
+    return `${this.baseUrl}/admin/site`;
+  }
+
+  private read(r: Reply<Record<string, unknown>>): Reply<SiteState> {
+    if (!r.ok) return r;
+    const v = r.value;
+    return {
+      ok: true,
+      value: { public: v.public === true, online: v.online === true, deploying: v.deploying === true },
+    };
+  }
+
+  async status(token: string): Promise<Reply<SiteState>> {
+    return this.read(await this.call('status', token));
+  }
+
+  async set(token: string, isPublic: boolean): Promise<Reply<SiteState>> {
+    return this.read(
+      await this.call('visibility', token, { method: 'POST', body: JSON.stringify({ public: isPublic }) }),
+    );
+  }
+}
+
+/**
+ * The browser half for one published document ('config' or 'lore'): the same routes, token and safeguards for both (owner request 03/12/2026: lore goes to
+ * GitHub through the same service). `parse` turns what the server sent into the document's type.
+ */
+export class DocPublisher<T> extends AdminApi {
+  constructor(
+    baseUrl: string | undefined,
+    doc: 'config' | 'lore' | 'assets',
+    private readonly parseDoc: (raw: unknown) => T,
+    fetchImpl?: FetchLike,
+  ) {
+    super(baseUrl, doc, fetchImpl);
   }
 
   /** Is the server set up to publish (both secrets present)? */

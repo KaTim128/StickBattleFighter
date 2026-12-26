@@ -104,7 +104,9 @@ export class SceneSummons {
    */
   spawn(owner: FighterEntity, spec: SummonSpec): number {
     // A variant is chosen once, here, and stays that summon's weapon for its whole life (Ink Clone).
-    const pool = spec.fromRoster ? this.host.rosterIds().filter((id) => id !== owner.def.id) : spec.variants;
+    // Someone from the roster is neither the caster over again nor anyone she is fighting (owner, 26/12/2026).
+    const taken = new Set([owner, ...this.host.fighters().filter((o) => o.team !== owner.team)].map((o) => o.def.id));
+    const pool = spec.fromRoster ? this.host.rosterIds().filter((id) => !taken.has(id)) : spec.variants;
     const character = pool?.length
       ? (pool[Math.floor(this.host.random() * pool.length)] ?? spec.character)
       : spec.character;

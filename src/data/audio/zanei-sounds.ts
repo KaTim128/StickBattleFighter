@@ -90,39 +90,6 @@ export const ZANEI_RECIPES: Readonly<Record<string, readonly Layer[]>> = {
     noise('lowpass', 1500, 380, 0.08, 0.32),
   ],
 
-  // Shadow Substitution: a gasp, something hollow left standing, and what is inside it when it breaks.
-  'shade-slip': [suck(0.08, 0.4, 0, 3300), snap(3100, 0.24, 0.07)],
-  'shade-husk': [
-    noise('lowpass', 700, 260, 0.2, 0.36),
-    tone('triangle', 128, 122, 0.24, 0.24, 0.02),
-    crackle(0.16, 0.12, 6),
-  ],
-  'shade-husk-burst': [
-    crackle(0.28, 0.42, 20),
-    drop(160, 0.45, 0.9),
-    noise('lowpass', 3000, 150, 0.5, 0.6, 1),
-    ...murmur(233, 0.5, 0.08, 0.05),
-  ],
-
-  // Shadow Orb: everything near it pulled in and pressed, let go, and the pressure back all at once.
-  'shade-compress': [
-    suck(0.52, 0.34, 0, 1500),
-    tone('sawtooth', 62, 174, 0.54, 0.13, 0, 0.3),
-    tone('sine', 72, 205, 0.54, 0.32, 0, 0.3),
-  ],
-  'shade-orb-thrust': [drop(260, 0.2, 0.6), noise('bandpass', 1000, 320, 0.24, 0.42, 1.2)],
-  'shade-orb-burst': [
-    drop(98, 0.8, 1),
-    noise('lowpass', 1900, 90, 0.7, 0.8, 1),
-    noise('bandpass', 420, 2400, 0.22, 0.22, 2, 0.12, 0.2),
-    crackle(0.3, 0.2, 10),
-  ],
-
-  // Shadow Zone: a well filled to the brim, tipped over, and a lid put on the world.
-  'shade-well': [tone('sine', 66, 98, 0.4, 0.42, 0, 0.2), noise('lowpass', 260, 620, 0.4, 0.3, 2, 0, 0.25)],
-  'shade-spill': [noise('lowpass', 900, 200, 0.6, 0.5, 1.4, 0, 0.08), drop(104, 0.6, 0.5)],
-  'shade-dome': [...murmur(110, 1.3, 0.17), noise('lowpass', 340, 210, 1.3, 0.3, 1, 0, 0.3)],
-
   // Shadow Storm: a wind that turns, two of them out of step, and being inside one.
   'shade-winds': [noise('bandpass', 260, 900, 0.55, 0.42, 2.4, 0, 0.3), tone('sine', 52, 104, 0.55, 0.4, 0, 0.35)],
   'shade-twisters': [
@@ -132,34 +99,47 @@ export const ZANEI_RECIPES: Readonly<Record<string, readonly Layer[]>> = {
   ],
   'shade-caught': [noise('bandpass', 720, 260, 0.6, 0.5, 2.6, 0, 0.06), ...murmur(174, 0.55, 0.1)],
 
-  // Shadow Step Feint: here, not here, and a bomb where he was.
-  'shade-flicker': [snap(2700, 0.26), snap(3500, 0.22, 0.05), suck(0.12, 0.2)],
+  // Shadow Step Feint: here, not here, and what is inside the one that stayed.
+  'shade-flicker': [suck(0.08, 0.4, 0, 3300), snap(3100, 0.24, 0.07)],
   'shade-double': [noise('bandpass', 1400, 700, 0.2, 0.32, 1.2, 0, 0.02), tone('triangle', 311, 155, 0.18, 0.18)],
-  'shade-smoke-bomb': [
-    noise('highpass', 1900, 500, 0.07, 0.6, 0.8),
-    noise('lowpass', 1100, 130, 0.75, 0.72, 0.9, 0.02),
-    drop(140, 0.4, 0.8),
+  'shade-thorn-burst': [
+    noise('highpass', 1900, 500, 0.07, 0.5, 0.8),
+    noise('bandpass', 1500, 4200, 0.1, 0.42, 2.2, 0.03),
+    crackle(0.3, 0.42, 20),
+    drop(150, 0.5, 1, 0.02),
+    noise('lowpass', 1600, 140, 0.6, 0.6, 0.9, 0.04),
   ],
 
-  // Shadow Impale: a finger laid on the floor, the floor giving, stone let through by something sharper.
-  'shade-mark': [tone('sine', 116, 58, 0.5, 0.52, 0, 0.12), ...murmur(92, 0.6, 0.13)],
-  'shade-sink': [noise('lowpass', 300, 90, 0.7, 0.55, 2.2, 0, 0.3), crackle(0.6, 0.2, 14)],
-  'shade-spire': [
-    noise('bandpass', 1500, 4200, 0.1, 0.42, 2.2),
-    drop(112, 0.55, 1, 0.02),
-    crackle(0.35, 0.44, 22),
-    noise('lowpass', 1500, 160, 0.35, 0.55, 1, 0.02),
+  // Shadow Shuriken: something thin drawn tight in the hand, three throws each keener than the last, and a dull burst or a dead ring off a guard.
+  'shade-star-draw': [suck(0.36, 0.26, 0, 1900), tone('triangle', 174, 392, 0.38, 0.12, 0, 0.24)],
+  'shade-star-first': [noise('bandpass', 900, 2600, 0.16, 0.42, 1.8, 0, 0.04), tone('triangle', 520, 260, 0.14, 0.16)],
+  'shade-star-second': [
+    noise('bandpass', 1100, 3100, 0.15, 0.42, 1.8, 0, 0.04),
+    tone('triangle', 620, 300, 0.14, 0.16),
   ],
+  'shade-star-third': [
+    noise('bandpass', 1300, 3800, 0.18, 0.46, 1.8, 0, 0.04),
+    tone('triangle', 740, 330, 0.18, 0.18),
+    drop(150, 0.2, 0.3, 0.02),
+  ],
+  'shade-star-burst': [snap(2600, 0.34), drop(170, 0.22, 0.7), noise('lowpass', 1400, 220, 0.24, 0.42, 1, 0.01)],
+  'shade-star-guard': [tone('square', 330, 296, 0.1, 0.1), tone('sine', 520, 498, 0.24, 0.26), snap(1700, 0.3)],
 
-  // Shadow Realm: his hand on the ground, the light going out of the whole place, and the hush under it.
-  'shade-realm-call': [tone('sine', 41, 82, 0.9, 0.55, 0, 0.6), suck(0.88, 0.3, 0, 1100), ...murmur(73, 0.9, 0.15)],
-  'shade-realm-open': [
+  // Shadow Execution: his hand on the ground, smoke filling the place, and what comes out of it.
+  'shade-field-call': [tone('sine', 41, 82, 0.9, 0.55, 0, 0.6), suck(0.88, 0.3, 0, 1100), ...murmur(73, 0.9, 0.15)],
+  'shade-field-open': [
     drop(82, 1.6, 1),
     noise('lowpass', 2400, 70, 1.5, 0.7, 1),
     ...murmur(98, 1.8, 0.2, 0.15),
     noise('bandpass', 900, 240, 1.4, 0.22, 3, 0.2, 0.4),
   ],
-  'shade-realm-hush': [...murmur(65, 1.1, 0.16), noise('lowpass', 180, 120, 1.1, 0.26, 1, 0, 0.4)],
+  'shade-wraith-rise': [suck(0.22, 0.16, 0, 1300), ...murmur(139, 0.3, 0.07, 0.05)],
+  'shade-wraith-blow': [snap(2100, 0.24), tone('sine', 168, 78, 0.08, 0.5, 0.004)],
+  'shade-blade-cut': [
+    noise('bandpass', 3400, 1500, 0.09, 0.4, 2.2),
+    tone('triangle', 880, 420, 0.07, 0.12),
+    drop(180, 0.1, 0.4, 0.01),
+  ],
 
   // His finisher.
   'fin-umbra': [

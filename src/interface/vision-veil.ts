@@ -16,7 +16,7 @@ export function viewAfflictions<
     fogS: number;
     nightVisionS: number;
     veilS?: number;
-    gloomS?: number;
+    gloomK?: number;
   },
 >(p: T, spectating: boolean): T {
   return spectating
@@ -29,7 +29,7 @@ export function viewAfflictions<
         fogS: 0,
         nightVisionS: 0,
         ...(p.veilS === undefined ? {} : { veilS: 0 }),
-        ...(p.gloomS === undefined ? {} : { gloomS: 0 }),
+        ...(p.gloomK === undefined ? {} : { gloomK: 0 }),
       }
     : p;
 }

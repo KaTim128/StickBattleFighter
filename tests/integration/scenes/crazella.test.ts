@@ -2,6 +2,7 @@ import { Container } from 'pixi.js';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { AbilityDef } from '../../../src/abilities/ability-def';
 import { FightArenaScene } from '../../../src/app/scenes/fight-arena-scene';
+import type { SceneSummons } from '../../../src/app/scenes/scene-summons';
 import { BUILT_IN_LIBRARY } from '../../../src/characters/library';
 import { playableFighters } from '../../../src/characters/roster';
 import { SceneManager } from '../../../src/core/scene';
@@ -296,4 +297,21 @@ describe('Crazella (owner, 11/12/2026): the cheerleader', () => {
       scenes.clear();
     }, 60_000);
   });
+
+  it('her ex is never the fighter she is up against, nor another Stacey (owner, 26/12/2026)', async () => {
+    const { scene, me, foe, scenes } = await setup('kenshiro', 4);
+    const summons = (scene as unknown as { summons: SceneSummons }).summons;
+    const spec = KIT.ult.delivery;
+    if (spec.type !== 'summon') throw new Error('not a summon');
+    const met = new Set<string>();
+    for (let i = 0; i < 150; i++) {
+      summons.clear();
+      summons.spawn(me, spec);
+      for (const f of summons.list) met.add(f.def.id);
+    }
+    expect(met.size).toBeGreaterThan(8);
+    expect(met).not.toContain(foe.def.id);
+    expect(met).not.toContain(me.def.id);
+    scenes.clear();
+  }, 30_000);
 });

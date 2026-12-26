@@ -15,6 +15,9 @@ import {
   sniffType,
 } from '../assets/asset-manifest';
 import { checkLore, cleanLore, emptyLore, LORE_PATH, parseLore, serializeLore } from '../lore/lore-doc';
+
+export { SITE_PAGE_PATH, sitePage } from './site-page';
+
 import { checkConfig } from './config-check';
 import { CONFIG_PATH, cleanConfig, emptyConfig, parseConfig, serializeConfig } from './game-config';
 
@@ -139,6 +142,8 @@ class UpstreamError extends Error {
   constructor(
     readonly status: number,
     message: string,
+    /** GitHub turned the token itself down, rather than the request. */
+    readonly refused = false,
   ) {
     super(message);
   }
@@ -154,7 +159,7 @@ const apiBase = (env: PublishEnv): string =>
 async function github(env: PublishEnv, gh: typeof fetch, path: string, init?: RequestInit): Promise<Response> {
   let res: Response;
   try {
-    res = await gh(`${apiBase(env)}/repos/${env.GITHUB_REPO}/${path}`, {
+    res = await gh(`${apiBase(env)}/repos/${env.GITHUB_REPO}${path && `/${path}`}`, {
       ...init,
       headers: {
         Authorization: `Bearer ${env.GITHUB_TOKEN}`,
@@ -167,7 +172,7 @@ async function github(env: PublishEnv, gh: typeof fetch, path: string, init?: Re
   } catch {
     throw new UpstreamError(502, 'Could not reach GitHub.');
   }
-  if (res.status === 401 || res.status === 403) throw new UpstreamError(502, 'GitHub refused the service token.');
+  if (res.status === 401 || res.status === 403) throw new UpstreamError(502, 'GitHub refused the service token.', true);
   return res;
 }
 
@@ -198,7 +203,9 @@ const cleanLabel = (v: unknown, noun: string): string => {
 /** Whether a path belongs to the publish service, by the same table that serves it (the Worker forwards exactly these). */
 export function isPublishPath(pathname: string, docs: Readonly<Record<string, DocSpec>> = DOCS): boolean {
   return (
-    pathname.startsWith('/api/admin/assets/') || Object.keys(docs).some((k) => pathname.startsWith(`/api/admin/${k}/`))
+    pathname.startsWith('/api/admin/assets/') ||
+    pathname.startsWith('/api/admin/site/') ||
+    Object.keys(docs).some((k) => pathname.startsWith(`/api/admin/${k}/`))
   );
 }
 
@@ -351,6 +358,93 @@ async function handleAssets(
   }
 }
 
+/** The workflow that puts the game online (`.github/workflows/`). */
+const DEPLOY_WORKFLOW = 'deploy-pages.yml';
+
+/** A step of the site switch GitHub refused: which permission of the service token it takes. */
+const NEEDS = {
+  visibility: 'Administration: read and write',
+  pages: 'Pages: read and write',
+  deploy: 'Actions: read and write',
+} as const;
+
+/**
+ * The site switch (owner, 26/12/2026): the project public with the game online, or private with it offline. Routes under `/api/admin/site/`: `status` and
+ * `visibility` (`{ public: boolean }`), both behind the admin token. On GitHub's free plan a private project has no page, so going private takes the whole
+ * game down; coming back makes it public, turns the page on again and starts a fresh deployment. Every step is safe to repeat, so a switch that stopped
+ * half way is finished by pressing it again. No key, secret or Cloudflare setting is touched. GitHub's own security log and Actions list are the record.
+ */
+async function handleSite(
+  request: Request,
+  url: URL,
+  env: PublishEnv,
+  gh: typeof fetch,
+  info: RequestInfo,
+): Promise<Response> {
+  const route = /^\/api\/admin\/site\/([a-z]+)$/.exec(url.pathname)?.[1] ?? '';
+  if (route !== 'status' && route !== 'visibility') return fail(404, 'Not found.');
+  if (request.method !== (route === 'status' ? 'GET' : 'POST')) return fail(405, 'Wrong method.');
+  if (!isConfigured(env)) return fail(503, 'The admin service is not set up on this server yet.');
+  const denied = await authorise(request, env, info);
+  if (denied) return denied;
+
+  const step = async (need: keyof typeof NEEDS, path: string, init?: RequestInit): Promise<Response> => {
+    try {
+      return await github(env, gh, path, init);
+    } catch (e) {
+      if (e instanceof UpstreamError && e.refused)
+        throw new UpstreamError(
+          502,
+          `GitHub refused. The server's GitHub token needs the permission "${NEEDS[need]}".`,
+        );
+      throw e;
+    }
+  };
+  const state = async (): Promise<Response> => {
+    const repo = await step('visibility', '');
+    if (!repo.ok) return fail(502, 'GitHub could not say whether the project is public.');
+    const r = (await repo.json()) as { private?: boolean; has_pages?: boolean };
+    // Reading the deployments is a help, not a need: without it the switch still works.
+    const runs = await github(env, gh, `actions/workflows/${DEPLOY_WORKFLOW}/runs?per_page=1`).catch(() => null);
+    const last = runs?.ok
+      ? ((await runs.json()) as { workflow_runs?: { status?: string }[] }).workflow_runs?.[0]
+      : null;
+    const deploying = !!last && last.status !== 'completed';
+    return json(200, {
+      ok: true,
+      public: r.private === false,
+      online: r.private === false && !!r.has_pages,
+      deploying,
+    });
+  };
+
+  try {
+    if (route === 'status') return await state();
+    const body = (await request.json().catch(() => null)) as { public?: unknown } | null;
+    if (typeof body?.public !== 'boolean') return fail(400, 'Say whether the project should be public.');
+    const changed = await step('visibility', '', { method: 'PATCH', body: JSON.stringify({ private: !body.public }) });
+    if (!changed.ok) return fail(502, 'GitHub did not change the project. Nothing else was done.');
+    if (body.public) {
+      const page = await step('pages', 'pages');
+      if (page.status === 404) {
+        const on = await step('pages', 'pages', { method: 'POST', body: JSON.stringify({ build_type: 'workflow' }) });
+        if (!on.ok && on.status !== 409)
+          return fail(502, 'The project is public, but GitHub did not turn its page on. Press the button again.');
+      }
+      const run = await step('deploy', `actions/workflows/${DEPLOY_WORKFLOW}/dispatches`, {
+        method: 'POST',
+        body: JSON.stringify({ ref: env.CONFIG_BRANCH, inputs: { republish: 'true' } }),
+      });
+      if (!run.ok) return fail(502, 'The project is public, but the game was not sent out. Press the button again.');
+      return json(200, { ok: true, public: true, online: false, deploying: true });
+    }
+    return json(200, { ok: true, public: false, online: false, deploying: false });
+  } catch (e) {
+    if (e instanceof UpstreamError) return fail(e.status, e.message);
+    return fail(500, 'The switch failed.');
+  }
+}
+
 export async function handleConfigRequest(
   request: Request,
   env: PublishEnv,
@@ -359,6 +453,7 @@ export async function handleConfigRequest(
 ): Promise<Response> {
   const url = new URL(request.url);
   if (url.pathname.startsWith('/api/admin/assets/')) return handleAssets(request, url, env, gh, info);
+  if (url.pathname.startsWith('/api/admin/site/')) return handleSite(request, url, env, gh, info);
   const docs = info.docs ?? DOCS;
   const m = /^\/api\/admin\/([a-z][a-z-]*)\/([a-z]+)$/.exec(url.pathname);
   const doc = m && Object.hasOwn(docs, m[1]!) ? docs[m[1]!] : undefined;

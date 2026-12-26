@@ -1,6 +1,6 @@
 {
   "id": "jade-monkey-stats",
-  "maxHp": 800,
+  "maxHp": 450,
   "maxStamina": 100,
   "staminaRegenPerS": 26,
   "staminaRegenDelayS": 1.0,

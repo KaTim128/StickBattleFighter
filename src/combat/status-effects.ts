@@ -21,7 +21,6 @@ export type StatusId =
   | 'fog'
   | 'veil'
   | 'gloom'
-  | 'umbra'
   | 'momentum'
   | 'disrupt'
   | 'mute'
@@ -112,7 +111,6 @@ export const STATUS_DEFS: Record<StatusId, StatusDef> = {
   // Zanei: sight taken away in stages; thick darkness round it (renewed every step it stands in it); his own quick step inside his darkness (the same).
   veil: { stacking: 'strongest', tickIntervalS: 0 },
   gloom: { stacking: 'strongest', tickIntervalS: 0 },
-  umbra: { stacking: 'strongest', tickIntervalS: 0 },
   // Aerion's Aerial Momentum: stacks of speed from landed blows, all lapsing together.
   momentum: { stacking: 'stack', maxStacks: 10, tickIntervalS: 0 },
   // Poison keeps its own meter (`Toxicity`); this entry only names it for the registry's indicators.

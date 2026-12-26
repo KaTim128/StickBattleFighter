@@ -37,7 +37,7 @@
     "throwPower": 1
   },
   "ward": {
-    "hp": 100,
+    "hp": 50,
     "breakStunS": 0.45
   }
 }

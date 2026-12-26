@@ -11,7 +11,7 @@ describe('online: Zanei', () => {
     await initPhysics();
   });
 
-  it('sends his clones, his statue and the veil over an opponent in the snapshot, and lets them go again', async () => {
+  it('sends his clones, his feint and the veil over an opponent in the snapshot, and lets them go again', async () => {
     const sim = await FightSim.create({
       arena: 'colosseum',
       seats: [{ fighter: 'zanei' }, { fighter: 'inferno' }],
@@ -40,11 +40,11 @@ describe('online: Zanei', () => {
     run(1.2);
     expect(blinded).toBeGreaterThan(1);
     expect(self).toBe(0);
-    input({ press: ['a3'] });
+    input({ press: ['a4'] });
     run(0.5);
     input({ press: ['a2'] });
     run(0.8);
-    expect(kinds).toContain('statue');
+    expect(kinds).toContain('feint');
     expect(kinds).toContain('clone');
     run(8);
     expect(last!.shades ?? []).toHaveLength(0);
