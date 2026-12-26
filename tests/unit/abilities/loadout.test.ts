@@ -15,6 +15,7 @@ const AI: Record<string, string> = {
   'rampage-kit': 'rampage-ai',
   'necro-kit': 'necro-ai',
   'shroud-kit': 'shroud-ai',
+  'wraithwitch-kit': 'wraithwitch-ai',
   'vexoris-kit': 'vexoris-ai',
   'voltar-kit': 'voltar-ai',
   'vesper-kit': 'vesper-ai',

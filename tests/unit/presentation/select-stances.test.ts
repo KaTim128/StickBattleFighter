@@ -3,6 +3,7 @@ import { solveSkeleton } from '../../../src/animation/skeleton';
 import { actPose, stancePose } from '../../../src/animation/stance';
 import { BUILT_IN_LIBRARY } from '../../../src/characters/library';
 import { resolveCharacter } from '../../../src/characters/resolve';
+import { gunsAt } from '../../../src/data/presentation/select-acts';
 import { SELECT_STANCES } from '../../../src/data/presentation/select-stances';
 
 const playable = Object.values(BUILT_IN_LIBRARY.characters).filter(
@@ -132,5 +133,20 @@ describe('select stances', () => {
       }
     }
     expect(wrong).toEqual([]);
+  });
+
+  it("DX07's pistols spin whole turns, so they end as they began, and flash only while a shot goes off", () => {
+    const play = SELECT_STANCES.gunsmith!.guns!;
+    for (const phase of [0, 1])
+      expect(gunsAt(play, phase)).toEqual({ spin: { near: 0, far: 0 }, flash: { near: 0, far: 0 } });
+    for (const s of play.spins) {
+      expect(Number.isInteger(s.near) && Number.isInteger(s.far)).toBe(true);
+      expect(Math.abs(gunsAt(play, (s.from + s.to) / 2).spin.near)).toBeGreaterThan(1);
+    }
+    for (const s of play.shots) {
+      const { flash } = gunsAt(play, s.at);
+      expect(flash.near > 0).toBe(s.near === true);
+      expect(flash.far > 0).toBe(s.far === true);
+    }
   });
 });

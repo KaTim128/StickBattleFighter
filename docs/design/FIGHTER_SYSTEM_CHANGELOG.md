@@ -4,6 +4,7 @@ Changes to fighter statistics, abilities, combat mechanics, status effects and f
 
 | Date | Change | Files | Why | Tests |
 |---|---|---|---|---|
+| 26/12/2026 | New fighter Hexon: chain hook, grave chains, twin chain blades, hexes and a seal ultimate; all numbers provisional (TD-455). | wraithwitch.ts, twin-reapers.ts, witch-world.ts | Owner's brief | wraithwitch.test.ts |
 | 26/12/2026 | Gear Grind: laser pylons, lasers and Overdrive Protocol's hammer arms redrawn, the arms in his own metals and growing out of his backpack (TD-440). Every effect on a fighter is listed with its time left (TD-442). Clashes weigh both fighters' condition (TD-443). Ancient Bison: keeps 2.4 m from the wall, horns reach 0.7 m further forward, always lands its leaps (TD-444). Crystal Wall stops everything, both ways (TD-445). Magix's rabbit has its own knockout. |
 | 25/12/2026 | Open Zone: abilities can be changed on fighter select and during the fight, health kept; the training dummy goes round and over obstacles; Kurojin's ink thorns are sorted by depth. No numbers changed (TD-438). |
 | 25/12/2026 | Kurojin: a hit before The Masterpiece is finished ruins it; the ink monster moves, claws, slams and breathes from its open mouth; serpent and bull in black and white. Mimic: animals faint (1 s) before changing back, and their blows carry their own names; only the gorilla can lift and throw objects. Animals and bison in the fighters' ink style (TD-436, TD-437). | `beast.mjs`, `bison.mjs`, `snake.mjs`, `figure-mesh.ts`, `mimic.ts` | Owner | kurojin-painting, mimic |
@@ -380,3 +381,10 @@ Gorilla carry, throw, punch and slam; panther pounce; flowing Rending Claws; eag
 ## 26/12/2026: Necro's Soul Tether (TD-454)
 
 The bolt, pull and chain are gone. A death symbol (radius 1.3 m) charges under the opponent; 1 s inside links it to Necro for 5 s and 80% of all damage Necro takes is dealt to it too.
+
+## 26/12/2026: select-screen corrections and Sky Dive (TD-458)
+
+- **Aerion, Sky Dive:** diagonal climb, then a stoop almost straight down; 1.15 s to 1 s in the air, damage 100 to 120, knockback 9 to 10.5 m/s.
+- **Gutrot:** size 1.0 to 1.1, round hands, stands motionless and then reaches out; new portrait.
+- **Titan:** the double flex is back (replaces the grip and throw of the same day).
+- **Prismor, DX07, Kenshiro:** new routines. **Necro:** aura skull on the staff, hand in front of it. **Kenshiro:** near-white face and a new helmet (ridged bowl, crescent, laced neck plates, chin cord).

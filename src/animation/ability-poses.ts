@@ -1275,6 +1275,100 @@ const SHAPES: Record<string, CastShape> = {
     release: { lean: deg(8), armFront: limb(-15, 30), armBack: limb(-25, 30), legFront: limb(40, -50) },
     settle: 0.5,
   },
+  // ---- Hexon: every cast is something a brawler does with his whole body, never a gesture at a distance.
+  // Hexbreaker: the brand is a hand snapped shut on the enemy; the rush and the three blows are `HEX_BLOWS`.
+  hexbreaker: {
+    windup: { lean: deg(4), head: deg(2), armFront: limb(88, 30), armBack: limb(-40, 96), legBack: limb(-24, -40) },
+    release: {
+      lean: deg(-34),
+      head: deg(16),
+      armFront: limb(26, 116),
+      armBack: limb(-48, 86),
+      legFront: limb(58, -70),
+      legBack: limb(-46, -10),
+    },
+    settle: 0.4,
+  },
+  // Soul Snatcher: the chain whirled up behind the shoulder and flung sidearm.
+  soulSnatcher: {
+    windup: {
+      lean: deg(16),
+      head: deg(-6),
+      armFront: limb(-96, -32),
+      armBack: limb(64, 70),
+      legFront: limb(26, -18),
+      legBack: limb(-20, -52),
+    },
+    release: {
+      lean: deg(-28),
+      head: deg(12),
+      armFront: limb(98, 4),
+      armBack: limb(-46, 60),
+      legFront: limb(56, -58),
+      legBack: limb(-44, -8),
+    },
+    settle: 0.4,
+  },
+  // Gravebound Chains: a fist driven into the floor and left there while the chains run.
+  graveboundChains: {
+    windup: { lean: deg(18), head: deg(-10), armFront: limb(152, 40), armBack: limb(20, 100), legFront: limb(44, -40) },
+    release: {
+      lean: deg(-58),
+      head: deg(34),
+      armFront: limb(30, 4),
+      armBack: limb(-60, 60),
+      legFront: limb(84, -116),
+      legBack: limb(-22, -72),
+    },
+    settle: 0.35,
+  },
+  // Twin Chain Reapers: forearms crossed, then torn apart as the chains spill out of them.
+  twinChainReapers: {
+    windup: { lean: deg(-14), head: deg(14), armFront: limb(62, 112), armBack: limb(74, 104), ...CROUCH },
+    release: {
+      lean: deg(10),
+      head: deg(-8),
+      armFront: limb(74, 10),
+      armBack: limb(-70, 8),
+      legFront: limb(34, -30),
+      legBack: limb(-34, -20),
+    },
+    settle: 0.5,
+  },
+  // Hexbound Pursuit: two fingers' worth of hex punched out from the hip.
+  hexboundPursuit: {
+    windup: {
+      lean: deg(-6),
+      head: deg(4),
+      armFront: limb(-34, 112),
+      armBack: limb(72, 40),
+      legFront: limb(40, -46),
+      legBack: limb(-28, -36),
+    },
+    release: {
+      lean: deg(-24),
+      head: deg(10),
+      armFront: limb(94, 2),
+      armBack: limb(-52, 88),
+      legFront: limb(54, -56),
+      legBack: limb(-46, -6),
+    },
+    settle: 0.35,
+  },
+  // Eclipse of the Damned: sunk on his heels with his fists together, then the arms thrown wide as the seal opens (then `witchCasterPose`).
+  eclipseOfTheDamned: {
+    windup: { lean: deg(-20), head: deg(18), armFront: limb(44, 104), armBack: limb(52, 100), ...CROUCH },
+    tremble: deg(3),
+    release: {
+      lean: deg(6),
+      head: deg(-6),
+      armFront: limb(96, 34),
+      armBack: limb(-84, -30),
+      legFront: limb(24, -20),
+      legBack: limb(-26, -16),
+    },
+    settle: 0.4,
+  },
   // Soul Tether (Necro, B13): the free hand raised high, then driven down to open the symbol in the floor, the staff held low.
   soulTether: {
     windup: { lean: deg(8), head: deg(-6), armBack: limb(160, 30), armFront: limb(40, 80) },
@@ -3296,6 +3390,29 @@ const CLAW_RAKES: readonly { cock: Partial<Pose>; strike: Partial<Pose> }[] = [
   },
 ];
 
+/** Hexbreaker: a straight, a hook with the whole back in it, then both fists down on the hex. */
+const HEX_BLOWS: readonly { cock: Partial<Pose>; strike: Partial<Pose> }[] = [
+  {
+    cock: { lean: deg(-8), armFront: limb(-10, 128), armBack: limb(40, 112), legFront: limb(34, -36) },
+    strike: { lean: deg(-26), head: deg(8), armFront: limb(94, 4), armBack: limb(-10, 120), legFront: limb(48, -44) },
+  },
+  {
+    cock: { lean: deg(-4), armFront: limb(50, 116), armBack: limb(-58, 90) },
+    strike: { lean: deg(-32), head: deg(10), armFront: limb(-6, 112), armBack: limb(106, 40), legBack: limb(-40, -8) },
+  },
+  {
+    cock: { lean: deg(20), head: deg(-12), armFront: limb(156, 44), armBack: limb(148, 56), legFront: limb(26, -20) },
+    strike: {
+      lean: deg(-50),
+      head: deg(20),
+      armFront: limb(46, 8),
+      armBack: limb(34, 18),
+      legFront: limb(66, -88),
+      legBack: limb(-34, -40),
+    },
+  },
+];
+
 /** One cut of a fighter's own sequence: snap in, hold, ease to the next cock. */
 function sequenceCut(
   base: Pose,
@@ -3356,6 +3473,7 @@ export function assaultPose(base: Pose, a: AssaultState, abilityId?: string): Po
   if (abilityId === 'rendingFlurry') return flurryPose(base, a);
   if (abilityId === 'bladeTempest') return swordCut(base, a, 0);
   if (abilityId === 'bloodfangRend') return sequenceCut(base, a, CLAW_RAKES);
+  if (abilityId === 'hexbreaker') return sequenceCut(base, a, HEX_BLOWS);
   if (abilityId === 'overdrive') return hammerBlow(base, a);
   const s = STABS[a.stab % STABS.length]!;
   const cock = { ...base, ...s.cock };
@@ -3432,40 +3550,48 @@ export function judgementPose(
 }
 
 /**
- * Sky Dive's flight, `u` 0..1: the climb (arms swept up and back, legs trailing, body laid out), the bend over the top
- * (curled, wings beating), and the dive (head first, arms pinned back, legs together). Blended through the curve.
+ * Sky Dive's flight, `u` 0..1: the diagonal climb (one arm reaching for the sky, legs streaming behind), the turn at the top (drawn up tight, fist cocked),
+ * and the stoop (head first, that fist leading, the other arm and the legs straight behind it).
  */
 export function swoopPose(base: Pose, u: number): Pose {
   const climb: Pose = {
     ...base,
-    lean: deg(18),
-    head: deg(-16),
-    armFront: limb(150, 12),
-    armBack: limb(140, 12),
-    legFront: limb(-20, -20),
-    legBack: limb(-30, -14),
+    lean: deg(-34),
+    head: deg(-14),
+    armFront: limb(158, 6),
+    armBack: limb(-34, 14),
+    legFront: limb(-26, -14),
+    legBack: limb(-44, -8),
   };
   const top: Pose = {
     ...base,
-    lean: deg(-8),
-    head: deg(4),
-    armFront: limb(100, 20),
-    armBack: limb(-100, 20),
-    legFront: limb(10, -40),
-    legBack: limb(-10, -50),
+    lean: deg(-26),
+    head: deg(24),
+    armFront: limb(-46, 104),
+    armBack: limb(96, 40),
+    legFront: limb(84, -100),
+    legBack: limb(30, -96),
   };
   const dive: Pose = {
     ...base,
-    lean: deg(-70),
-    head: deg(22),
-    armFront: limb(-30, 4),
-    armBack: limb(-40, 4),
-    legFront: limb(-20, -6),
-    legBack: limb(-26, -6),
+    lean: deg(-142),
+    head: deg(-10),
+    armFront: limb(172, 4),
+    armBack: limb(-22, 10),
+    legFront: limb(-8, -10),
+    legBack: limb(-18, -26),
   };
-  if (u < 0.28) return blendPose(climb, top, ease(u / 0.28));
-  if (u < 0.5) return blendPose(top, dive, ease((u - 0.28) / 0.22));
+  if (u < 0.34) return blendPose(base, climb, ease(Math.min(1, u / 0.12)));
+  if (u < 0.5) return blendPose(climb, top, ease((u - 0.34) / 0.16));
+  if (u < 0.62) return blendPose(top, dive, ease((u - 0.5) / 0.12));
   return dive;
+}
+
+/** The wind off that flight: which way he goes on the drawing (y down) and how hard it tears at him, 0..1. */
+export function swoopWind(u: number): { x: number; y: number; k: number } {
+  const down = ease(Math.min(1, Math.max(0, (u - 0.46) / 0.12)));
+  const a = deg(-48) + deg(126) * down;
+  return { x: Math.cos(a), y: Math.sin(a), k: 0.4 * Math.min(1, u / 0.08) + 0.6 * down };
 }
 
 /** One slash of the Flurry: snap through in the first 55% of its time, follow through, and flow into the next. */

@@ -15,6 +15,31 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-26-select-screen-looks',
+    date: '26/12/2026',
+    title: 'Better select-screen animations and a stronger Sky Dive',
+    items: [
+      "Aerion's Sky Dive climbs diagonally toward the target, then drops straight down onto it. It is faster and hits harder.",
+      'Gutrot moves like the walking dead, has a new portrait and is a little bigger.',
+      'DX07 has a new gun routine and sunglasses that fit his face.',
+      'Kenshiro has a calmer guard, a new helmet with his face showing under it, and his whole sword stays in the picture.',
+      "Necro's staff carries a ghostly skull of purple light, and he holds the staff in front of it.",
+      "Titan's double flex is back, Prismor has a new routine, Vexoris a new mask, and Mimic's stick stands on the floor.",
+      'Loose lines on faces, arms and shoulders are gone from every fighter.',
+    ],
+  },
+  {
+    id: '2026-12-26-wraithwitch',
+    date: '26/12/2026',
+    title: 'New fighter: Hexon, the chain witch',
+    items: [
+      'A hooded brute in a black and gold battle coat. He brands you, hooks you with golden chains and settles it with his fists.',
+      'His chains can drag you to him, bind you from under the floor or pull him to you. Twin chain blades replace his fists for a while.',
+      'His ultimate opens a giant golden seal. Get out before the count ends, or be chained, lifted and slammed.',
+      'The moving fighter on the select screen has a wider picture, so big moves are no longer cut off at the sides.',
+    ],
+  },
+  {
     id: '2026-12-26-soul-tether-symbol',
     date: '26/12/2026',
     title: "Necro's Soul Tether is now a death symbol",

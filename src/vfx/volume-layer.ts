@@ -60,6 +60,8 @@ export const VOLUME = {
   waterball: 20,
   /** A laser along the square: a hard-edged beam with streaks racing down it. `k` is how far it has died away. */
   laser: 21,
+  /** A stretch of iron chain along the square, its links lying flat and edge on by turns. `k` is how much chain, in half heights, came before it. */
+  chain: 22,
 } as const;
 export type VolumeKind = (typeof VOLUME)[keyof typeof VOLUME];
 
@@ -397,6 +399,21 @@ void main() {
     c = mix(c, mix(vHot, vCore, 0.65), cut(0.36, g));
     c = mix(c, mix(vCore, vec3(1.0), 0.75), cut(0.55, g));
     a = 1.0; line = inside(h); warm = 1.0;
+  } else if (kind == 22) {
+    // Two links make one repeat: a round-barred oval seen from above, then the next one edge on, threaded through both its neighbours.
+    float x = (p.x + 1.0) * vLook.z + k, step1 = 1.75, bar = 0.23;
+    float at = mod(x + step1, 2.0 * step1) - step1, on = mod(x, 2.0 * step1) - step1;
+    vec2 q = vec2(sign(at) * max(abs(at) - 0.72, 0.0), p.y), e = vec2(sign(on) * max(abs(on) - 1.12, 0.0), p.y);
+    float away = length(q), u = (away - 0.66) / bar, v = length(e) / (bar + 0.05), wear = (noise(vec2(x * 2.6, p.y * 3.0) + seed * 9.0) - 0.5) * 0.25;
+    float flat1 = 1.0 - abs(u), edge1 = 1.0 - v;
+    if (flat1 < 0.0 && edge1 < 0.0) discard;
+    bool over = edge1 > 0.0 && (flat1 < 0.0 || on > 0.0);
+    vec3 N = over ? vec3(e / (bar + 0.05), sqrt(max(0.0, 1.0 - v * v))) : vec3(q / max(away, 1e-3) * u, sqrt(max(0.0, 1.0 - u * u)));
+    float l = dot(N, L) + wear;
+    c = mix(mix(vDeep, vHot, 0.2), vHot, cut(0.3, l));
+    c = mix(c, mix(vHot, vCore, 0.5), cut(0.72, l));
+    c = mix(c, mix(vCore, vec3(1.0), 0.6), cut(1.0, l));
+    a = 1.0; pen = clamp(metre * 0.016, 0.8, 4.0); line = over ? inside(edge1) : inside(flat1);
   } else {
     p = vec2(p.x / (0.62 - 0.34 * p.y), p.y); r = length(p);
     if (r > 1.0) discard;
@@ -580,6 +597,18 @@ export class VolumeLayer {
     const reach = rad / 0.8;
     const k = Math.min(1, Math.max(0, (1 - wide / 2 / (reach * 0.2)) / 0.94));
     this.add(VOLUME.ring, x, y, reach, reach * flat, tones, alpha, seed, k);
+  }
+
+  /** A chain through these points, `half` metres to its edge, `run` metres of it already past the first point (so its links travel). */
+  chain(pts: readonly { x: number; y: number }[], half: number, tones: VolumeTones, alpha = 1, run = 0): void {
+    let gone = run / half;
+    for (let i = 1; i < pts.length; i++) {
+      const [a, b] = [pts[i - 1]!, pts[i]!];
+      const len = Math.hypot(b.x - a.x, b.y - a.y);
+      const turn = Math.atan2(b.y - a.y, b.x - a.x);
+      this.add(VOLUME.chain, (a.x + b.x) / 2, (a.y + b.y) / 2, len / 2, half, tones, alpha, 0, gone, turn);
+      gone = (gone + len / half) % 7;
+    }
   }
 
   /** Light falling on whatever is behind it. */

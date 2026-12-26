@@ -128,6 +128,7 @@ export type IdleStyle =
   | 'pyro'
   | 'psychic'
   | 'sorcerer'
+  | 'binder'
   | 'elder'
   | 'mechanic'
   | 'sonic'
@@ -167,6 +168,7 @@ export function idleStyleFor(clipId: string | undefined): IdleStyle {
   if (clipId === 'proc.idle.psychic') return 'psychic';
   if (clipId === 'proc.idle.sorcerer') return 'sorcerer';
   if (clipId === 'proc.idle.elder') return 'elder';
+  if (clipId === 'proc.idle.binder') return 'binder';
   if (clipId === 'proc.idle.mechanic') return 'mechanic';
   if (clipId === 'proc.idle.sonic') return 'sonic';
   if (clipId === 'proc.idle.temporal') return 'temporal';
@@ -867,6 +869,41 @@ function sorcererIdle(timeS: number, bones: BoneLengths): Pose {
   };
 }
 
+/**
+ * BINDER (Hexon, owner 26/12/2026: an aggressive brute, never a caster who stands still): low and wide with the weight over the lead foot, the near
+ * hand open and reaching at the opponent as if it already held the other end of a chain, the far fist wound tight at the hip. The reaching hand draws in and
+ * lets out with a slow, heavy breath.
+ */
+function binderIdle(timeS: number, bones: BoneLengths): Pose {
+  const breath = Math.sin(timeS * TAU * 0.42);
+  const draw = Math.sin(timeS * TAU * 0.21 + 0.9);
+  return {
+    lean: deg(-13 - breath * 1.4),
+    head: deg(8 + draw * 1.5),
+    armFront: { root: deg(66 + draw * 5), bend: deg(38 - draw * 9) },
+    armBack: { root: deg(-34 + breath * 2.5), bend: deg(92 + breath * 4) },
+    legFront: legIk(0.31, 0.71 - breath * 0.011, bones.thigh, bones.shin),
+    legBack: legIk(-0.3, 0.71 - breath * 0.011, bones.thigh, bones.shin),
+  };
+}
+
+/** Binder walk: a prowling, shouldering advance, low over long planted steps, the open hand kept out in front and the fist by the hip. */
+function binderWalkPose(phase: number, bones: BoneLengths, k = 1): Pose {
+  return gaitPose(phase, bones, {
+    hips: 0.925,
+    bob: 0.008,
+    plant: 0.018,
+    leadX: 0.05,
+    rearX: -0.03,
+    reach: 0.23 * k,
+    lift: 0.05,
+    lean: -11,
+    sway: 3,
+    head: 6,
+    arms: { lead: { x: 0.36, y: 0.3 }, rear: { x: -0.06, y: 0.36 }, swingX: 0.06, swingY: 0.03 },
+  });
+}
+
 /** MIMIC as himself (owner brief 24/12/2026): weight on bent knees, the near hand out on his stick, a slow, slightly unsteady breath. */
 function elderIdle(timeS: number, bones: BoneLengths): Pose {
   const breath = Math.sin(timeS * TAU * 0.22);
@@ -1175,6 +1212,7 @@ export function idlePose(timeS: number, bones: BoneLengths, style: IdleStyle = '
   if (style === 'acupuncture') return acupunctureIdle(timeS, bones);
   if (style === 'sorcerer') return sorcererIdle(timeS, bones);
   if (style === 'elder') return elderIdle(timeS, bones);
+  if (style === 'binder') return binderIdle(timeS, bones);
   if (style === 'hunter') return hunterIdle(timeS, bones);
   if (style === 'swordsman') return swordsmanIdle(timeS, bones);
   if (style === 'tide') return tideIdle(timeS, bones);
@@ -1445,6 +1483,7 @@ export function walkPose(
   if (style === 'fourarm') return fourArmGait(heavyWalkPose(phase, bones, k), phase, 0);
   if (style === 'heavyweight') return heavyWalkPose(phase, bones, k);
   if (style === 'bruiser') return bruiserWalkPose(phase, bones, k);
+  if (style === 'binder') return binderWalkPose(phase, bones, k);
   if (style === 'rotting') return rottingWalkPose(phase, bones, k);
   if (style === 'kungfu') return kungfuWalkPose(phase, bones, k);
   if (style === 'rift') return riftWalkPose(phase, bones, k, backwards);
@@ -1917,6 +1956,21 @@ const BRUISER_RUN: RunStyle = {
   pumpBack: { shoulder: -34, elbow: 84 },
 };
 
+/** BINDER RUN (Hexon): a shoulder-first charge, driving hard off the back leg with the coat streaming behind and the lead arm half out to grab. */
+const BINDER_RUN: RunStyle = {
+  hips: 0.925,
+  bob: 0.03,
+  reach: 0.32,
+  push: 0.48,
+  fold: 92,
+  knee: 50,
+  lean: -17,
+  drive: 4,
+  head: 12,
+  pumpFront: { shoulder: 58, elbow: 70 },
+  pumpBack: { shoulder: -46, elbow: 88 },
+};
+
 /** Heavyweight sprint (and his charge): lower and leaning further, stronger drive, still grounded. */
 const HEAVY_SPRINT: RunStyle = {
   hips: 0.923,
@@ -2103,6 +2157,7 @@ const RUN_STYLES: { readonly [K in IdleStyle]?: readonly [RunStyle, RunStyle?] }
   mechanic: [MECHANIC_RUN],
   samurai: [SAMURAI_RUN],
   bruiser: [BRUISER_RUN],
+  binder: [BINDER_RUN],
   rotting: [BRUISER_RUN],
   heavyweight: [HEAVY_RUN, HEAVY_SPRINT],
   fourarm: [HEAVY_RUN, HEAVY_SPRINT],

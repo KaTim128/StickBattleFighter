@@ -189,6 +189,8 @@ export interface PremiumSkin {
   readonly elder?: ElderClothes;
   /** The Sorcerer's flowing cloak, gilt fronts and hood (mage-parts.ts). */
   readonly mageRobe?: MageRobe;
+  /** Hexon's gilt battle coat: a torn coat open at the front, pointed shoulder pads, straps crossed on the chest and banded gauntlets and boots. */
+  readonly battleCoat?: { readonly gold: number };
   /** Messy kelp-like hair: long wavy green strands round the head that sway with movement (Rawa). */
   readonly hair?: { readonly colour: number; readonly shade: number; readonly strands: number };
   /** Layered feathered wings from the shoulder blades (Aerion). */
@@ -198,8 +200,14 @@ export interface PremiumSkin {
     readonly edge: number;
     readonly glow: number;
   };
+  /** Plain round hands, no thumb or fingers (Gutrot). */
+  readonly fingerless?: boolean;
   /** A samurai helmet over the head: a bowl and brow, a neck guard, and crescent horns (Kenshiro). */
-  readonly helm?: { readonly armour: number; readonly trim: number };
+  readonly helm?: {
+    readonly armour: number;
+    readonly trim: number /** The skin of the face under it. */;
+    readonly face: number;
+  };
   /** Waist cloth: two flaps of cloth from the belt to the thighs, with a trimmed hem (Kenshiro). */
   readonly tassets?: { readonly cloth: number; readonly shade: number; readonly trim: number };
   /** A circular structure floating behind the upper body, turning slowly (Psion). */
@@ -434,6 +442,7 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
     },
     fire: { core: false, veins: false, fists: false },
     head: 'brute',
+    fingerless: true,
     belly: { size: 0.92, exposed: 0xa34a48, torn: 0x2a1c1a },
     heavyBuild: true,
     slimed: { patch: 0x9aa892, drip: 0xa7b89a },
@@ -709,6 +718,40 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
     handGlow: 0x7fd8ff,
     head: 'own',
   },
+  // Hexon (owner, 26/12/2026, from his concept art): black layered cloth with antique gold on every edge, a compact pointed hood over nothing.
+  witch: {
+    palette: {
+      outline: 0x060403,
+      skin: 0x241d18,
+      skinLit: 0x4a3d31,
+      skinShade: 0x0d0a08,
+      skinBack: 0x151110,
+      rim: 0xffcf6b,
+      armour: 0x211a15,
+      armourLit: 0x43372b,
+      armourEdge: 0x070504,
+      seam: 0xc9952f,
+      lava: null,
+      glow: 0xffc14a,
+    },
+    // Broad and strong under the coat, nothing like the slight Sorcerer (owner, 26/12/2026).
+    bulk: 1.45,
+    muscle: 1.15,
+    arms: 1.14,
+    gear: {
+      shoulder: 'none',
+      bracers: true,
+      legs: 'trousers',
+      kneeGuards: false,
+      shinGuards: true,
+      feet: 'boots',
+      belt: true,
+    },
+    fire: { core: false, veins: false, fists: false },
+    garment: { hem: 'coat', trim: 0xc9952f, cloth: [0x1b1613, 0x322920, 0x0b0807] },
+    battleCoat: { gold: 0xc9952f },
+    head: 'cowl',
+  },
   // Mimic (owner, 25/12/2026, from his reference picture): a bald, bent old man in a white robe and wide purple trousers.
   elder: {
     palette: {
@@ -885,7 +928,7 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
     },
     fire: { core: false, veins: false, fists: false },
     head: 'own',
-    helm: { armour: 0x1b1315, trim: 0xc9a34a },
+    helm: { armour: 0x1b1315, trim: 0xc9a34a, face: 0xfff7e2 },
     tassets: { cloth: 0x9c1d2c, shade: 0x5a0f18, trim: 0xc9a34a },
   },
   // Psion (master plan section 4): a slim dark purple psychic warrior, psychic light round the hands, geometric

@@ -163,6 +163,12 @@ export const BOSS_PROFILES: Readonly<Record<string, BossProfile>> = {
     rules: { healthMultiplier: 0.85, cooldownMultiplier: 0.87 },
     traits: { knockbackDealt: 1.15, stunTaken: 1.25 },
   },
+  wraithwitch: {
+    strength: 'A warden: hits hard and is hard to knock about',
+    weakness: 'Slow to close the gap, with no way to slip a corner',
+    rules: { healthMultiplier: 1, speedMultiplier: 0.92, damageMultiplier: 1.12 },
+    traits: { knockbackTaken: 0.7 },
+  },
   shroud: {
     strength: 'A hunter: faster on its feet, and hits harder',
     weakness: 'The least health of any boss, and pushed further',

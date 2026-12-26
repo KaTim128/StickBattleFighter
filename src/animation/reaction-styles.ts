@@ -98,6 +98,13 @@ const MANNERS: Partial<Record<IdleStyle, Manner>> = {
     rise: 'float',
     dodge: GLIDE,
   },
+  // Banded gauntlets crossed before the hood.
+  binder: {
+    guard: { lean: deg(-6), head: deg(16), armFront: limb(74, 116), armBack: limb(60, 124) },
+    give: 0.7,
+    rise: 'heave',
+    dodge: SHOULDER,
+  },
   psychic: {
     guard: { lean: deg(12), head: deg(2), armFront: limb(104, 14), armBack: limb(88, 20) },
     rise: 'float',

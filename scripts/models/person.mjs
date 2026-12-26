@@ -62,8 +62,8 @@ export function rest(bones, { shoulder = 0.175, hip = 0.085 } = {}) {
 }
 
 /** An athletic stickman body without a head: the muscles under every fighter's own armour or clothes. `k` thickens it, `arms` the arms and shoulders further. */
-export function athlete(j, k = 1, paint = 0, muscle = 1, arms = 1) {
-  return muscle < 0 ? plain(j, k, paint) : muscled(j, k, paint, muscle, arms);
+export function athlete(j, k = 1, paint = 0, muscle = 1, arms = 1, fingers = true) {
+  return muscle < 0 ? plain(j, k, paint) : muscled(j, k, paint, muscle, arms, fingers);
 }
 
 /** A stickman's smooth body: rounded limbs and trunk with no muscles on them. */
@@ -132,7 +132,7 @@ export function belly(j, k, muscle) {
   };
 }
 
-function muscled(j, k, paint, muscle, arms) {
+function muscled(j, k, paint, muscle, arms, fingers) {
   const c = j.chest;
   const h = j.pelvis;
   const at = (o, x, y, z) => [o[0] + x, o[1] + y, o[2] + z];
@@ -184,6 +184,13 @@ function muscled(j, k, paint, muscle, arms) {
         0.02,
         paint,
       ),
+      cap(b('th'), t(0.02), s.knee, 0.084 * k, 0.055 * k, 0.035, paint),
+      ell(b('th'), addv(t(0.42), [1, 0, 0], 0.024), m(0.072, 0.11, 0.07), 0.035, paint),
+      cap(b('sh'), s.knee, s.ankle, 0.051 * k, 0.04 * k, 0.03, paint),
+      ell(b('sh'), addv(c2(0.3), [1, 0, 0], -0.023), m(0.053, 0.085, 0.049), 0.03, paint),
+    );
+    if (!fingers) continue;
+    P.push(
       cap(
         b('ha'),
         addv(s.hand, [0.045, -0.02, 0]),
@@ -193,10 +200,6 @@ function muscled(j, k, paint, muscle, arms) {
         0.008,
         paint,
       ),
-      cap(b('th'), t(0.02), s.knee, 0.084 * k, 0.055 * k, 0.035, paint),
-      ell(b('th'), addv(t(0.42), [1, 0, 0], 0.024), m(0.072, 0.11, 0.07), 0.035, paint),
-      cap(b('sh'), s.knee, s.ankle, 0.051 * k, 0.04 * k, 0.03, paint),
-      ell(b('sh'), addv(c2(0.3), [1, 0, 0], -0.023), m(0.053, 0.085, 0.049), 0.03, paint),
     );
     // Four curled fingers across the front of the fist.
     for (let i = 0; i < 4; i++) {

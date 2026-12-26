@@ -350,6 +350,7 @@ export const BODY_STYLES = [
   'inkbeast',
   'magix',
   'sorcerer',
+  'witch',
   'elder',
   'rabbit',
   'bohemeth',

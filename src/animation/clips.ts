@@ -67,6 +67,7 @@ export const PROCEDURAL_CLIPS = [
   'proc.idle.reacher',
   'proc.idle.acupuncture',
   'proc.idle.sorcerer',
+  'proc.idle.binder',
   'proc.idle.hunter',
   'proc.idle.rift',
   'proc.idle.swordsman',
@@ -1918,6 +1919,84 @@ const STRIKES = {
   ),
 
   // ---- Standard kicks (shared default: a plain, readable version of each).
+  // Hexon: heavy, committed brawling. Every blow loads through the hips and follows through past the body.
+  'wraithwitch.gauntlet-jab': strike(
+    { lean: deg(-6), armFront: limb(10, 135), armBack: limb(30, 110), legFront: limb(24, -30) },
+    { lean: deg(-20), armFront: limb(92, 6), armBack: limb(5, 120), legFront: limb(34, -34), legBack: limb(-28, -10) },
+  ),
+  'wraithwitch.grave-hook': strike(
+    { lean: deg(6), armBack: limb(-55, 95), armFront: limb(55, 115), legBack: limb(-20, -34) },
+    {
+      lean: deg(-30),
+      head: deg(8),
+      armBack: limb(104, 55),
+      armFront: limb(0, 115),
+      legFront: limb(42, -48),
+      legBack: limb(-34, -6),
+    },
+  ),
+  'wraithwitch.boot': strike(
+    { lean: deg(10), legFront: limb(84, -122), armFront: limb(45, 100), armBack: limb(-20, 100) },
+    { lean: deg(24), head: deg(-10), legFront: limb(98, -4), armFront: limb(-5, 70), armBack: limb(-45, 75) },
+  ),
+  'wraithwitch.spur-knee': strike(
+    { lean: deg(-14), armFront: limb(110, 40), armBack: limb(90, 60), legBack: limb(-30, -20) },
+    {
+      lean: deg(14),
+      head: deg(-6),
+      legFront: limb(112, -140),
+      armFront: limb(35, 115),
+      armBack: limb(-20, 100),
+      legBack: limb(-14, -2),
+    },
+  ),
+  // The finisher: both fists up behind the head, then everything he has, down.
+  'wraithwitch.hex-hammer': strike(
+    { lean: deg(22), head: deg(-12), armFront: limb(150, 55), armBack: limb(140, 70), legFront: limb(20, -20) },
+    {
+      lean: deg(-46),
+      head: deg(16),
+      armFront: limb(48, 12),
+      armBack: limb(36, 24),
+      legFront: limb(62, -82),
+      legBack: limb(-30, -40),
+    },
+  ),
+  'wraithwitch.tombstone': strike(
+    {
+      lean: deg(20),
+      head: deg(-8),
+      armFront: limb(-60, 110),
+      armBack: limb(60, 90),
+      legBack: limb(-26, -44),
+      legFront: limb(36, -40),
+    },
+    {
+      lean: deg(-40),
+      head: deg(12),
+      armFront: limb(86, 4),
+      armBack: limb(-40, 90),
+      legFront: limb(56, -64),
+      legBack: limb(-38, -4),
+    },
+    { lean: deg(6), armFront: limb(-20, 100), legBack: limb(-20, -40) },
+  ),
+  'wraithwitch.falling-heel': strike(
+    {
+      lean: deg(10),
+      legFront: limb(120, -30),
+      legBack: limb(10, -100),
+      armFront: limb(120, 50),
+      armBack: limb(-40, 70),
+    },
+    {
+      lean: deg(-12),
+      legFront: limb(44, -6),
+      legBack: limb(-20, -110),
+      armFront: limb(40, 90),
+      armBack: limb(-60, 60),
+    },
+  ),
   'std.front-kick': strike(
     { lean: deg(8), legFront: limb(80, -115), armFront: limb(70, 110), armBack: limb(50, 130) },
     { lean: deg(16), head: deg(-6), legFront: limb(96, -4), armFront: limb(40, 90), armBack: limb(-30, 60) },

@@ -1,7 +1,7 @@
 import type { Graphics } from 'pixi.js';
 import type { Point } from '../animation/skeleton';
 import type { BodyStyle } from '../characters/schema';
-import { INK, seeded } from './painted-light';
+import { INK, oval, seeded } from './painted-light';
 
 /** Where a posed fighter's hands and head are, in the drawing's metres: `near` is the arm on the viewer's side. */
 export interface PortraitHands {
@@ -52,10 +52,10 @@ function bolt(g: Graphics, a: Point, b: Point, w: number, seed: number, fork = t
 
 /** A ball of power: an ink rim, two tones and a light. */
 function orb(g: Graphics, p: Point, r: number, colour: number, dark: number, core: number): void {
-  g.circle(p.x, p.y, r * 1.14).fill({ color: INK.colour, alpha: 0.9 });
-  g.circle(p.x, p.y, r).fill(dark);
-  g.circle(p.x - r * 0.14, p.y - r * 0.16, r * 0.78).fill(colour);
-  g.circle(p.x - r * 0.24, p.y - r * 0.28, r * 0.34).fill(core);
+  oval(g, p.x, p.y, r * 1.14).fill({ color: INK.colour, alpha: 0.9 });
+  oval(g, p.x, p.y, r).fill(dark);
+  oval(g, p.x - r * 0.14, p.y - r * 0.16, r * 0.78).fill(colour);
+  oval(g, p.x - r * 0.24, p.y - r * 0.28, r * 0.34).fill(core);
 }
 
 /** A broken stone, held up by nothing. */
@@ -78,8 +78,8 @@ function card(g: Graphics, p: Point, turn: number, size: number, red: boolean): 
     .stroke({ width: 0.01, color: INK.colour, join: 'round' });
   const ink = red ? 0xc02436 : INK.colour;
   g.poly(flat([at(0, -0.2), at(0.15, 0), at(0, 0.2), at(-0.15, 0)])).fill(ink);
-  g.circle(at(-0.24, -0.36).x, at(-0.24, -0.36).y, size * 0.06).fill(ink);
-  g.circle(at(0.24, 0.36).x, at(0.24, 0.36).y, size * 0.06).fill(ink);
+  oval(g, at(-0.24, -0.36).x, at(-0.24, -0.36).y, size * 0.06).fill(ink);
+  oval(g, at(0.24, 0.36).x, at(0.24, 0.36).y, size * 0.06).fill(ink);
 }
 
 /** A bat in flight, wings spread. */
@@ -120,7 +120,7 @@ function heart(g: Graphics, p: Point, r: number): void {
       .bezierCurveTo(p.x + q * 0.9, p.y - q * 1.3, p.x + q * 1.7, p.y - q * 0.1, p.x, p.y + q)
       .fill(c);
   }
-  g.ellipse(p.x - r * 0.42, p.y - r * 0.42, r * 0.2, r * 0.13).fill(0xffd6e6);
+  oval(g, p.x - r * 0.42, p.y - r * 0.42, r * 0.2, r * 0.13).fill(0xffd6e6);
 }
 
 /** A sweep of a blade or an arm: part of a circle round `c`, angles in radians (0 = ahead, up is negative). */
@@ -181,11 +181,11 @@ function splat(g: Graphics, p: Point, r: number, colour: number, core: number, s
     const [a, d] = [rng() * Math.PI * 2, r * (1.1 + rng() * 0.9)];
     return { at: off(p, Math.cos(a) * d, Math.sin(a) * d), r: r * (0.14 + rng() * 0.22) };
   });
-  for (const d of drops) g.circle(d.at.x, d.at.y, d.r + 0.009).fill(INK.colour);
-  g.ellipse(p.x, p.y, r * 1.12, r * 0.95).fill(INK.colour);
-  for (const d of drops) g.circle(d.at.x, d.at.y, d.r).fill(colour);
-  g.ellipse(p.x, p.y, r, r * 0.84).fill(colour);
-  g.ellipse(p.x - r * 0.3, p.y - r * 0.3, r * 0.34, r * 0.2).fill(core);
+  for (const d of drops) oval(g, d.at.x, d.at.y, d.r + 0.009).fill(INK.colour);
+  oval(g, p.x, p.y, r * 1.12, r * 0.95).fill(INK.colour);
+  for (const d of drops) oval(g, d.at.x, d.at.y, d.r).fill(colour);
+  oval(g, p.x, p.y, r, r * 0.84).fill(colour);
+  oval(g, p.x - r * 0.3, p.y - r * 0.3, r * 0.34, r * 0.2).fill(core);
 }
 
 type Facets = readonly [edge: number, dark: number, body: number, lit: number, glint: number];
@@ -231,7 +231,7 @@ const PROPS: Partial<Record<BodyStyle, Draw>> = {
       [-0.06, -0.3],
       [0.14, -0.36],
     ] as const)
-      g.circle(near.x + x, near.y + y, 0.014).fill(0xffb347);
+      oval(g, near.x + x, near.y + y, 0.014).fill(0xffb347);
   },
   // Titan: the force of a crushing fist.
   muscle: (behind, g, { near }) => {
@@ -243,21 +243,29 @@ const PROPS: Partial<Record<BodyStyle, Draw>> = {
     burst(behind, off(far, 0.12, -0.16), 0.16, 0xe8a23c, 0xfff0c2, 6);
     burst(behind, off(near, 0.14, 0.22), 0.12, 0xe8a23c, 0xfff0c2, 13);
   },
-  // Gutrot: infection running off his hands.
-  rotten: (behind, g, { near, far }) => {
-    splat(behind, off(far, 0.08, -0.06), 0.12, 0x9bc43a, 0xe6f7a4, 5);
-    splat(g, off(near, 0.06, 0.05), 0.075, 0x86b030, 0xdcf28e, 9);
-    for (const [x, l] of [
-      [0.02, 0.2],
-      [0.09, 0.13],
+  // Gutrot: slime roping off his reaching arms, and spores drifting out of the dark behind them.
+  rotten: (behind, g, { near, far, head }) => {
+    const rng = seeded(11);
+    for (let i = 0; i < 16; i++) {
+      const at = off(head, 0.22 + rng() * 0.75, -0.2 + rng() * 0.85);
+      const r = 0.008 + rng() * 0.02;
+      oval(behind, at.x, at.y, r).fill({ color: 0xd8f27a, alpha: 0.35 + rng() * 0.45 });
+    }
+    const rope = (p: Point, long: number, w: number): void => {
+      const line = curve(8, (t) => off(p, Math.sin(t * 3 + long * 20) * 0.012, t * long));
+      painted(g, line, w, 0x86b030, 0xdcf28e);
+      const drop = line.at(-1)!;
+      oval(g, drop.x, drop.y, w * 0.95, w * 1.2).fill({ color: INK.colour, alpha: 0.9 });
+      oval(g, drop.x, drop.y, w * 0.62, w * 0.85).fill(0x9bc43a);
+      oval(g, drop.x - w * 0.2, drop.y - w * 0.25, w * 0.18, w * 0.26).fill(0xf0ffc0);
+    };
+    for (const [p, x, l, w] of [
+      [near, 0.035, 0.16, 0.026],
+      [near, -0.03, 0.24, 0.03],
+      [far, 0.02, 0.13, 0.024],
+      [far, -0.045, 0.07, 0.018],
     ] as const)
-      painted(
-        g,
-        [off(near, x, 0.04), off(near, x + 0.004, 0.04 + l / 2), off(near, x, 0.04 + l)],
-        0.03,
-        0x86b030,
-        0xdcf28e,
-      );
+      rope(off(p, x, 0.03), l, w);
   },
   // Stacey: a heartbreaker blown from the pom-pom.
   cheer: (_, g, { far }) => {
@@ -275,12 +283,40 @@ const PROPS: Partial<Record<BodyStyle, Draw>> = {
       [0.055, 0.014],
       [0.105, 0.01],
     ] as const)
-      g.circle(p.x, p.y, r).stroke({ width: w, color: 0x7ff2da });
-    g.circle(p.x, p.y, 0.022).fill(0xffffff);
+      oval(g, p.x, p.y, r).stroke({ width: w, color: 0x7ff2da });
+    oval(g, p.x, p.y, 0.022).fill(0xffffff);
     for (const a of [-2.0, -1.65, -1.3]) {
       const at = (d: number): Point => off(far, Math.cos(a) * d, Math.sin(a) * d);
       painted(g, [at(0.03), at(0.14), at(0.25)], 0.016, 0xcfe8e6, 0xffffff);
-      g.circle(at(0.07).x, at(0.07).y, 0.014).fill(0x17b59a);
+      oval(g, at(0.07).x, at(0.07).y, 0.014).fill(0x17b59a);
+    }
+  },
+  // Hexon: gold rings burning round the open hand, and the chain he throws from it.
+  witch: (behind, g, { near }) => {
+    for (const [r, w, colour] of [
+      [0.27, 0.03, INK.colour],
+      [0.27, 0.014, 0xffc14a],
+      [0.19, 0.008, 0xffe6a6],
+    ] as const)
+      oval(behind, near.x, near.y, r, r * 0.92).stroke({ width: w, color: colour });
+    for (let i = 0; i < 6; i++) {
+      const [a, b] = [i, i + 2].map((n) => (n / 6) * Math.PI * 2 + 0.3) as [number, number];
+      const [p, q] = [a, b].map((t) => off(near, Math.cos(t) * 0.27, Math.sin(t) * 0.25)) as [Point, Point];
+      behind.moveTo(p.x, p.y).lineTo(q.x, q.y).stroke({ width: 0.01, color: 0xe09a2a });
+    }
+    // Links turned flat and edge on by turns, sagging out of the frame.
+    const at = (t: number): Point => off(near, 0.03 + t * 0.5, 0.03 + t * 0.62 - t * t * 0.18);
+    for (let i = 0; i < 9; i++) {
+      const [p, q] = [at(i / 9), at((i + 1.15) / 9)];
+      const [c, turn] = [mid(p, q), Math.atan2(q.y - p.y, q.x - p.x)];
+      const [long, thick] = [0.052, i % 2 ? 0.012 : 0.03];
+      const link = curve(16, (t) => {
+        const [x, y] = [Math.cos(t * Math.PI * 2) * long, Math.sin(t * Math.PI * 2) * thick];
+        return off(c, x * Math.cos(turn) - y * Math.sin(turn), x * Math.sin(turn) + y * Math.cos(turn));
+      });
+      g.poly(flat(link)).stroke({ width: 0.036, color: INK.colour });
+      g.poly(flat(link)).stroke({ width: 0.02, color: 0xc9952f });
+      g.poly(flat(link)).stroke({ width: 0.006, color: 0xffe6a6 });
     }
   },
   // The Sorcerer: a ring of runes turning round the spell in his hands.
@@ -291,7 +327,7 @@ const PROPS: Partial<Record<BodyStyle, Draw>> = {
       .stroke({ width: 0.03, color: INK.colour })
       .circle(c.x, c.y, 0.25)
       .stroke({ width: 0.014, color: 0x8fc7f2 });
-    behind.circle(c.x, c.y, 0.18).stroke({ width: 0.008, color: 0x8fc7f2 });
+    oval(behind, c.x, c.y, 0.18).stroke({ width: 0.008, color: 0x8fc7f2 });
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * Math.PI * 2 + 0.3;
       const q = off(c, Math.cos(a) * 0.25, Math.sin(a) * 0.25);
@@ -406,7 +442,7 @@ const PROPS: Partial<Record<BodyStyle, Draw>> = {
       const stem = curve(14, (t) => off(root, Math.sin(t * 5) * b * (0.4 + t * 0.6), -h * t));
       painted(x > 0.2 ? g : behind, stem, 0.06, 0x4f8a34, 0xc6e88c);
       const tip = stem[10]!;
-      g.ellipse(tip.x + 0.03, tip.y, 0.04, 0.018)
+      oval(g, tip.x + 0.03, tip.y, 0.04, 0.018)
         .fill(0x7fbf4a)
         .stroke({ width: 0.008, color: INK.colour });
     }
@@ -497,9 +533,9 @@ const PROPS: Partial<Record<BodyStyle, Draw>> = {
   // Riftwalker: a portal opening on his hand.
   rift: (behind, _, { near }) => {
     const c = off(near, 0.03, 0);
-    behind.ellipse(c.x, c.y, 0.15, 0.27).fill({ color: INK.colour, alpha: 0.95 });
-    behind.ellipse(c.x, c.y, 0.11, 0.22).fill(0x123a5c);
-    behind.ellipse(c.x + 0.01, c.y, 0.06, 0.14).fill(0x2fb4e8);
+    oval(behind, c.x, c.y, 0.15, 0.27).fill({ color: INK.colour, alpha: 0.95 });
+    oval(behind, c.x, c.y, 0.11, 0.22).fill(0x123a5c);
+    oval(behind, c.x + 0.01, c.y, 0.06, 0.14).fill(0x2fb4e8);
     for (const [r, from] of [
       [0.27, 0.4],
       [0.23, 3.3],
@@ -527,7 +563,7 @@ const PROPS: Partial<Record<BodyStyle, Draw>> = {
       [0.18, 0.1],
       [0.12, 0.14],
     ] as const)
-      g.circle(near.x + 0.04, near.y - 0.2, r).fill({ color: 0x39b6ff, alpha });
+      oval(g, near.x + 0.04, near.y - 0.2, r).fill({ color: 0x39b6ff, alpha });
     for (const [x, y, long, wide, tilt] of [
       [-0.12, -0.1, 0.19, 0.065, -0.5],
       [0.19, -0.1, 0.2, 0.07, 0.5],
@@ -540,7 +576,7 @@ const PROPS: Partial<Record<BodyStyle, Draw>> = {
       [0.26, -0.2, 0.01],
       [-0.03, -0.46, 0.01],
     ] as const)
-      g.circle(near.x + x, near.y + y, r).fill(0xe6fbff);
+      oval(g, near.x + x, near.y + y, r).fill(0xe6fbff);
   },
   // Vesper: bats let loose from the raised hand.
   vampire: (_, g, { near }) => {

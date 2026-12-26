@@ -274,6 +274,13 @@ import voltarCharacter from '../data/characters/voltar/character.json';
 import voltarEffects from '../data/characters/voltar/effects.json';
 import voltarMoveset from '../data/characters/voltar/moveset.json';
 import voltarStats from '../data/characters/voltar/stats.json';
+import wraithwitchAi from '../data/characters/wraithwitch/ai.json';
+import wraithwitchAnimation from '../data/characters/wraithwitch/animation-profile.json';
+import wraithwitchAudio from '../data/characters/wraithwitch/audio.json';
+import wraithwitchCharacter from '../data/characters/wraithwitch/character.json';
+import wraithwitchEffects from '../data/characters/wraithwitch/effects.json';
+import wraithwitchMoveset from '../data/characters/wraithwitch/moveset.json';
+import wraithwitchStats from '../data/characters/wraithwitch/stats.json';
 import zombieBruteAi from '../data/characters/zombie-brute/ai.json';
 import zombieBruteCharacter from '../data/characters/zombie-brute/character.json';
 import zombieBruteEffects from '../data/characters/zombie-brute/effects.json';
@@ -346,6 +353,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     riftwalkerCharacter,
     vexorisCharacter,
     voltarCharacter,
+    wraithwitchCharacter,
     vesperCharacter,
     rawaCharacter,
     gunsmithCharacter,
@@ -398,6 +406,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     riftwalkerAnimation,
     vexorisAnimation,
     voltarAnimation,
+    wraithwitchAnimation,
     vesperAnimation,
     rawaAnimation,
     gunsmithAnimation,
@@ -440,6 +449,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     riftwalkerMoveset,
     vexorisMoveset,
     voltarMoveset,
+    wraithwitchMoveset,
     vesperMoveset,
     rawaMoveset,
     gunsmithMoveset,
@@ -487,6 +497,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     riftwalkerStats,
     vexorisStats,
     voltarStats,
+    wraithwitchStats,
     vesperStats,
     rawaStats,
     gunsmithStats,
@@ -536,6 +547,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     riftwalkerEffects,
     vexorisEffects,
     voltarEffects,
+    wraithwitchEffects,
     vesperEffects,
     rawaEffects,
     gunsmithEffects,
@@ -579,6 +591,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     riftwalkerAudio,
     vexorisAudio,
     voltarAudio,
+    wraithwitchAudio,
     vesperAudio,
     rawaAudio,
     gunsmithAudio,
@@ -623,6 +636,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     riftwalkerAi,
     vexorisAi,
     voltarAi,
+    wraithwitchAi,
     vesperAi,
     rawaAi,
     gunsmithAi,

@@ -399,6 +399,7 @@ describe('Mimic', () => {
       illusions: [],
       rifts: [],
       seals: [],
+      witch: [],
       timeS: 1,
       props: [],
       broken: null,

@@ -628,6 +628,24 @@ const STYLES: Readonly<Record<FinisherStyle, Build>> = {
     };
   },
 
+  // 30 Hexon: a hex burns underfoot, bands of gold close round the body from the feet up, and it is dragged down into the floor.
+  shackled: (i, n) => {
+    const bind = ease(span(i.k, 0.08, 0.5));
+    const drag = ease(span(i.k, 0.55, 0.9));
+    return {
+      tint: { colour: 0xf2b63c, amount: 0.08 + bind * 0.5 },
+      stretchY: 1 - drag * 0.75,
+      stretchX: 1 - bind * 0.1,
+      alpha: 1 - ease(span(i.k, 0.68, 0.93)),
+      shake: i.k >= 0.55 && i.k < 0.62 ? 0.35 : 0,
+      dust: [
+        dust(ringPoints(i.foot, 1, 6, 0.02, i.timeS * 0.6), [0xf2b63c, 0xfff1c4], i.k < 0.9 ? n(80) : 0),
+        dust(ringPoints(i.at(bind * 0.9), 0.36, 10, 0.02, i.timeS * 5), [0xf2b63c, 0xb06f10], i.k < 0.8 ? n(90) : 0),
+        dust(bodyPoints(i.at, 5), [0xffd36a, 0x7a4a08, 0x3a2206], drag > 0 && i.k < 0.88 ? n(160) : 0),
+      ],
+    };
+  },
+
   // 27 Riftwalker: cyan rings open round the feet and climb; the body brightens, thins and is gone, and the rings snap shut.
   doorway: (i, n) => {
     const open = ease(span(i.k, 0.1, 0.45));

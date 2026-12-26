@@ -5,6 +5,7 @@ import { solveSkeleton } from '../animation/skeleton';
 import { actPose } from '../animation/stance';
 import type { BodyStyle } from '../characters/schema';
 import type { FighterDef } from '../data/fighters/fighter-def';
+import { gunsAt } from '../data/presentation/select-acts';
 import type { SelectStance } from '../data/presentation/select-stances';
 import { inFullDetail } from './figure3d/figure-mesh';
 import { figuresReady } from './figure3d/figure-model';
@@ -62,14 +63,16 @@ export function heroPose(def: FighterDef): Pose {
     muscle: hold(62, 88, -46, 66, 10),
     // Leaning back with open hands: hit me if you dare.
     weathered: hold(56, 58, 74, 56, 12),
-    // Lurching forward, both hands groping for you.
-    rotten: hold(62, 18, 92, -14, -14),
+    // The walking dead: bent forward from the hips, both arms held out limp in front, one sagging below the other.
+    rotten: hold(46, 26, 70, 24, -20),
     // A fist raised out of broken ground.
     stone: hold(34, 96, 60, 80, 2),
     // One pom-pom high, one on the hip. The far arm is the raised one, so nothing crosses her face (owner, 25/12/2026).
     cheer: hold(-42, 104, 112, 34, 5),
     // Two straight fingers striking for the point, needles ready by his shoulder.
     doctor: hold(-6, 112, 84, 84, -4),
+    // The open hand thrust out at you with the chain running from it, the other fist at his hip.
+    witch: hold(78, 44, -40, 80, 6),
     // Bent over the staff in his hands, face clear of them.
     elder: hold(34, 48, 26, 66, -7),
     // Water drawn from the low hand to the high one.
@@ -281,6 +284,8 @@ const PREMIUM: Readonly<Record<string, PremiumLook>> = {
   ink: { deep: '#040405', mid: '#1c1c24', glow: '#6d6d78', spark: '#f2eee3', frame: '#cfcabb' },
   elder: { deep: '#0b0712', mid: '#2f2140', glow: '#c99a4a', spark: '#f2ead8', frame: '#b89a6a', roomK: 1.04 },
   sorcerer: { deep: '#05061a', mid: '#1c1f56', glow: '#2ee6d6', spark: '#ffdc7a', frame: '#e0b552' },
+  // Hexon (26/12/2026): dusk violet ruins behind him, lit by his gold, as on the owner's picture.
+  witch: { deep: '#0c0714', mid: '#43325e', glow: '#ffae34', spark: '#ffe6a6', frame: '#d9a441' },
   magix: { deep: '#07040f', mid: '#2a1450', glow: '#b3263a', spark: '#ffe08a', frame: '#d9a6ff' },
   bohemeth: { deep: '#0a0402', mid: '#3a1a10', glow: '#e8540f', spark: '#ffc890', frame: '#c8855a' },
   gunslinger: { deep: '#140808', mid: '#5a2a14', glow: '#ff8a3a', spark: '#fff0c0', frame: '#ffb070' },
@@ -293,7 +298,7 @@ const PREMIUM: Readonly<Record<string, PremiumLook>> = {
   // Goliath (04/12/2026): a rusted bronze backdrop, so its portrait is not left without colour like the other fighters' have.
   weathered: { deep: '#2a1808', mid: '#8c5622', glow: '#f0a43c', spark: '#fff0c8', frame: '#ffc070' },
   // Gutrot (10/12/2026): a murky grey-green backdrop with sickly yellow-green light.
-  rotten: { deep: '#0b0f0a', mid: '#3c4636', glow: '#d6f23a', spark: '#f3ffc0', frame: '#9eab92' },
+  rotten: { deep: '#0b0f0a', mid: '#3c4636', glow: '#d6f23a', spark: '#f3ffc0', frame: '#9eab92', roomK: 1.3 },
   // Brock (11/12/2026): a dusty stone backdrop with warm sand-gold light.
   stone: { deep: '#14110d', mid: '#5a4f42', glow: '#e2c887', spark: '#fff0c8', frame: '#b3a692' },
   // Crazella (11/12/2026): a hot pink stage backdrop with a soft rose spotlight.
@@ -417,8 +422,11 @@ export async function renderPortrait(app: Application, def: FighterDef): Promise
   return (await renderPortraits(app, [def]))[0]!;
 }
 
-/** The select screen's window, metres: tall enough for the giant and a planted staff, feet on a floor line. */
-const SELECT_WINDOW = { heightM: 2.75, widthM: 2.1, floorM: 0.14 } as const;
+/**
+ * The select screen's window, metres: tall enough for the giant and a planted staff, wide enough for every kick, wing and drifting spark (owner,
+ * 26/12/2026: "expand the width ... so wide animations don't clip"), feet on a floor line. Only the height sets how large a fighter is drawn.
+ */
+export const SELECT_WINDOW = { heightM: 2.75, widthM: 3.3, floorM: 0.14 } as const;
 
 /** How long a select-screen routine takes, seconds. */
 const ACT_S = 4.8;
@@ -525,6 +533,11 @@ export async function renderIdleStrips(
       view.riftShowcase = stance?.showcase ? phase : null;
       // Each frame is its own moment at real speed, so flames and glows keep burning forward, never in reverse (owner, 13/11/2026).
       view.clockOverrideS = phase * spanS;
+      if (stance?.guns) {
+        const { spin, flash } = gunsAt(stance.guns, phase);
+        view.gunSpin = spin;
+        view.gunFlash = flash;
+      }
       view.draw(poseAt(0.5 - 0.5 * Math.cos(2 * Math.PI * phase * breathsOf), phase), -1, 0);
       view.root.scale.set(px);
       // A floating fighter hangs above the floor and bobs a little with the breath.

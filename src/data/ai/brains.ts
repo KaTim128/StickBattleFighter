@@ -813,6 +813,29 @@ export const BRAIN_DESIGNS: Readonly<Record<string, BrainDesign>> = {
       ['a3', 'a1'],
     ],
   },
+  // Hexon: a brute who walks the enemy down. Hooks or binds it first, then works it over at arm's length.
+  'wraithwitch-ai': {
+    style: 'Chain brute: presses in, hooks or binds the enemy, then breaks it with fists, boots and reaper chains.',
+    preferredRangeM: [0.9, 2],
+    movement: 'direct',
+    meleeBias: 0.8,
+    heavyBias: 0.4,
+    defence: 'block',
+    retreatBelowHp: 0.15,
+    hitAndRunS: 0,
+    tactics: {
+      a2: { role: 'gapClose', minM: 2.5, maxM: 8.5, weight: 1.4 },
+      a1: { role: 'burst', minM: 0, maxM: 5.5, weight: 1.3 },
+      a3: { role: 'control', minM: 2, maxM: 8.5, weight: 1.1 },
+      a4: { role: 'buff', minM: 0, maxM: 4, weight: 1.1 },
+      ult: { role: 'burst', minM: 0, maxM: 5, weight: 1.5 },
+    },
+    combos: [
+      ['a2', 'a1'],
+      ['a3', 'a4'],
+      ['a4', 'a2'],
+    ],
+  },
   // Shroud: an evasive assassin. Stalks just out of reach, appears behind his prey or lunges
   // through it, rips in with the flurry and slips away before the counter; vanishes when cornered.
   'shroud-ai': {
@@ -870,6 +893,8 @@ export const ALTERNATE_TACTICS: Readonly<Record<string, AbilityTactic>> = {
   // Quickdraw Execution: finish a hurt target in range. Gravehook Launch: leap over distance onto a target in the open.
   // Empat Tetak: a close-in run of four bleeding swipes, best from middle range.
   // Half Dead: throw the torso at a target at middle range; it crawls on if it misses.
+  // Hexbound Pursuit: close a long gap along the chain.
+  hexboundPursuit: { role: 'gapClose', minM: 2.5, maxM: 9.5, weight: 1.2 },
   // Riftwalker's mirror: held up when the opponent is far enough off to be shooting.
   dimensionalReflect: { role: 'control', minM: 3, maxM: 12, weight: 0.9 },
   tribalSpearWarriors: { role: 'summon', minM: 0, maxM: 10, weight: 1.1 },

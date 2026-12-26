@@ -1,7 +1,6 @@
 import { displayName } from '../admin/local-access';
 import { seededRandom } from '../combat/combatant';
 import { WATCHED_AI_DIFFICULTY } from '../data/ai/difficulty';
-import { TOURNAMENT_SIZE } from '../interface/main-menu';
 import { TournamentScreen } from '../interface/tournament-screen';
 import {
   createTournament,
@@ -70,6 +69,8 @@ export function startTournament(
     fighter: string;
     arena: string;
     difficulty: string;
+    /** How many places the draw has. */
+    size: number;
     spectate?: boolean;
     /** Only these fighters take part (the administrator's ticked line-up). */
     entrants?: readonly string[];
@@ -84,7 +85,7 @@ export function startTournament(
   const field = lineUp ? pool.filter((p) => lineUp.includes(p.fighter)) : pool;
   const book = loadStats();
   const state = createTournament(
-    TOURNAMENT_SIZE,
+    choice.size,
     {
       fighter: choice.fighter,
       name: `${displayName(playerName ?? 'You')} (${me?.name ?? choice.fighter})`,
@@ -95,7 +96,7 @@ export function startTournament(
     {
       rank: (f) => rankScore(book.fighters[f]),
       meetings: (a, b) => meetingCount(book, a, b),
-      rivalries: rivalriesFor(book, TOURNAMENT_SIZE),
+      rivalries: rivalriesFor(book, choice.size),
     },
   );
   settleStage(state); // a player with a bye goes straight to the battles

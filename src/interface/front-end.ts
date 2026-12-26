@@ -20,6 +20,7 @@ import { LATEST_UPDATE, UPDATES } from '../data/presentation/updates';
 import { browserStorage } from '../input/settings-store';
 import { MODES, modeEnabled, visibleModes } from '../modes/registry';
 import { aiTeam, TEAM } from '../modes/team/team-battle';
+import { tournamentSizes } from '../modes/tournament/tournament-format';
 import { liveBook, loadStats } from '../modes/tournament/tournament-stats';
 import { loadTournament } from '../modes/tournament/tournament-store';
 import type { OnlineFightInfo } from '../online/online-client';
@@ -34,7 +35,6 @@ import { openEntrantPicker } from './entrant-picker';
 import type { FighterSheet, SheetAbility } from './fighter-sheet';
 import { FourVsFourScreen, type FourVsFourSetup } from './four-v-four-setup';
 import type { MenuArena, MenuFighter, MenuOpponent } from './main-menu';
-import { TOURNAMENT_SIZE } from './main-menu';
 import { nameKeypad } from './name-keypad';
 import { OnlineLobby } from './online-lobby';
 import { quitGame } from './quit-game';
@@ -142,6 +142,8 @@ export interface TournamentSetup {
   readonly fighter: string;
   readonly arena: string;
   readonly difficulty: string;
+  /** How many fighters are in the draw: one of `tournamentSizes`. */
+  readonly size: number;
   /** The administrator's ticked line-up; without it the field is drawn from everyone. */
   readonly entrants?: readonly string[];
   /** Spectate from the start (T4): the picked fighter is played by the AI and every match is watched. */
@@ -169,7 +171,7 @@ export interface FrontEndOptions {
   readonly difficulties: readonly MenuOpponent[];
   /** Open Zone opponents: the training dummy first, then every fighter. */
   readonly opponents: readonly MenuOpponent[];
-  readonly initial: TournamentSetup;
+  readonly initial: Omit<TournamentSetup, 'size'>;
   presentation(fighterId: string): FighterPresentation | undefined;
   sheetFor(fighterId: string): FighterSheet | null;
   /** Put the fighter's alternative ability on the button `slot` (the ability there goes to the bench, master plan B14). */
@@ -255,6 +257,8 @@ export class FrontEnd {
     spectate: boolean;
     /** Parkour: the course picked. */
     course: string;
+    /** Tournament: the bracket size picked, when there is a choice. */
+    size: number;
     /** Open Zone: whether AI fighters fight back (owner spec 7.6). */
     fightBack: boolean;
     dummyActive: boolean;
@@ -293,6 +297,7 @@ export class FrontEnd {
       spectate: false,
       endless: false,
       course: o.courses[0]?.id ?? '',
+      size: 16,
       fightBack: false, // Open Zone always starts with the OPPONENT switch off (owner, 04/12/2026)
       dummyActive: false,
     };
@@ -1518,6 +1523,20 @@ export class FrontEnd {
           },
         ),
       );
+    const sizes = tournamentSizes(this.o.isAdmin());
+    if (this.selectFor === 'tournament' && sizes.length > 1)
+      bar.append(
+        dropdownField(
+          'Bracket',
+          'bracket',
+          sizes.map((n) => ({ id: String(n), name: `${n} fighters` })),
+          () => String(this.choice.size),
+          (v) => {
+            this.choice.size = Number(v);
+          },
+          true,
+        ),
+      );
     // Difficulty first, then the Spectate switch (owner, 03/12/2026).
     if (this.selectFor === 'tournament') bar.append(this.spectateToggle());
     if (this.selectFor === 'squad') this.buildSquadOptions(bar);
@@ -1589,16 +1608,19 @@ export class FrontEnd {
 
   /** Fight: the administrator ticks the line-up first (owner, 24/12/2026); everyone else goes straight to the draw. */
   private startTournamentSetup(): void {
-    if (!this.o.isAdmin()) {
-      this.o.startTournament({ ...this.choice });
+    const sizes = tournamentSizes(this.o.isAdmin());
+    const size = sizes.includes(this.choice.size) ? this.choice.size : sizes[0]!;
+    // With no more fighters than places everyone takes part, so there is nobody to tick.
+    if (!this.o.isAdmin() || this.o.fighters.length <= size) {
+      this.o.startTournament({ ...this.choice, size });
       return;
     }
     openEntrantPicker(this.root, {
       fighters: this.o.fighters.map((f) => ({ id: f.id, name: this.names.get(f.id) ?? f.name })),
       player: this.choice.fighter,
-      size: TOURNAMENT_SIZE,
+      size,
       face: (id) => this.portraits.get(id),
-      onStart: (entrants) => this.o.startTournament({ ...this.choice, entrants }),
+      onStart: (entrants) => this.o.startTournament({ ...this.choice, size, entrants }),
     });
   }
 

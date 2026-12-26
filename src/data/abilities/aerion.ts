@@ -22,14 +22,14 @@ export const AERION_KIT: AbilityKit = {
     durationS: 4,
     speedPerStack: 0.04,
   },
-  // A1 (Q): Sky Dive. He takes flight: a steep climb, a curve over the top and a dive onto the aimed spot, the path an
-  // upside-down J. The landing is a wind burst that damages and pushes away everyone near. Untouchable in the air.
+  // A1 (Q): Sky Dive. He takes flight: a diagonal climb that carries him nearly over the aimed spot, then a stoop almost
+  // straight down onto it, one fist leading. The landing is a wind burst that damages and pushes away everyone near. Untouchable in the air.
   a1: {
     id: 'skyDive',
     name: 'Sky Dive',
     label: 'DIVE',
     description:
-      'Takes flight along a curved path, climbing steeply, arcing over and diving onto the aimed spot. The landing releases a wind burst that damages and pushes away nearby opponents. Cannot be hit in the air.',
+      'Soars up diagonally toward the aimed spot, then folds his wings and drops straight down onto it. The landing releases a wind burst that damages and pushes away nearby opponents. Cannot be hit in the air.',
     icon: 'sky-dive',
     slot: 'a1',
     staminaCost: 28,
@@ -40,27 +40,27 @@ export const AERION_KIT: AbilityKit = {
     moveFactor: 0,
     interruptible: false,
     payload: {
-      damage: 100,
-      knockbackMps: 9,
+      damage: 120,
+      knockbackMps: 10.5,
       heavy: true,
       strength: 560,
       impact: 'knuckle-heavy',
       falloff: { fullWithinM: 0.9, minFactor: 0.55 },
     },
-    delivery: { type: 'leap', maxRangeM: 7, airS: 1.15, peakM: 4.2, radiusM: 2.4, aimSpeedMps: 7, swoop: true },
+    delivery: { type: 'leap', maxRangeM: 7, airS: 1, peakM: 3.6, radiusM: 2.4, aimSpeedMps: 7, swoop: true },
     vfx: 'sky-dive',
     sfx: { cast: 'wing-flap', release: 'sky-launch', impact: 'wind-burst' },
     look: {
       palette: WIND,
       impact: {
-        flashM: 1.4,
-        sparks: 22,
-        motes: 50,
-        ringM: 2.6,
-        smoke: 10,
+        flashM: 1.8,
+        sparks: 30,
+        motes: 60,
+        ringM: 3,
+        smoke: 14,
         groundFire: false,
         smokeColour: 0xbcd6ea,
-        shake: 0.4,
+        shake: 0.6,
       },
       hitFlash: 0xd4eeff,
       airBody: 'wind',

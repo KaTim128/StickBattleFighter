@@ -53,7 +53,7 @@ export interface SearchInputs {
   readonly settings: readonly { id: string; label: string; group: string; category: CategoryId }[];
 }
 
-const COMBAT_GROUPS = new Set(['Matches', 'Punch Clash', 'Electric stun']);
+const COMBAT_GROUPS = new Set(['Matches', 'Bracket size', 'Punch Clash', 'Electric stun']);
 const SLOT_NAME: Readonly<Record<string, string>> = {
   a1: 'Ability 1',
   a2: 'Ability 2',

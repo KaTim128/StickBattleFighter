@@ -164,6 +164,29 @@ function blade(m, slot, stations, flat, ground, edges = 'lower') {
     loop.map(([e, c], i) => [e, c, out[i]]),
   );
 }
+/** A curved blade: its outer edge on the `spine`, its cutting edge on `inner`, station by station; `thick` metres to each side at its root. */
+function crescent(m, slot, spine, inner, thick, back, edge) {
+  const P = spine.map(([x, y], i) => ({
+    o: [x, -y, 0],
+    i: [inner[i][0], -inner[i][1], 0],
+    t: mix(thick, thick * 0.23, i / (spine.length - 1)),
+  }));
+  const mid = (s, k, z) => [mix(s.o[0], s.i[0], k), mix(s.o[1], s.i[1], k), z];
+  for (let k = 0; k < P.length - 1; k++)
+    for (const z of [1, -1]) {
+      const [p, q] = [P[k], P[k + 1]];
+      facet(m, slot, [p.o, q.o, mid(q, 0.2, q.t * z), mid(p, 0.2, p.t * z)], back);
+      facet(m, slot, [mid(p, 0.2, p.t * z), mid(q, 0.2, q.t * z), mid(q, 0.62, q.t * z), mid(p, 0.62, p.t * z)], back);
+      facet(m, slot, [mid(p, 0.62, p.t * z), mid(q, 0.62, q.t * z), q.i, p.i], edge);
+    }
+  const loop = [...P.map((s) => [s.o, mid(s, 0.5, 0)]), ...[...P].reverse().map((s) => [s.i, mid(s, 0.5, 0)])];
+  const out = outward(loop.map(([e]) => e));
+  inkSheet(
+    m,
+    slot,
+    loop.map(([e, c], i) => [e, c, out[i]]),
+  );
+}
 /** A round, bent bar through [x, y, z, radius] points. */
 function tube(m, slot, path, paint, { group = 'solid', around = 10, steps = 3, squash = 1 } = {}) {
   const P = path.map(([x, y, z, r]) => [x, -y, z, r]);
@@ -244,6 +267,44 @@ const bristle = (p) => ({
   colour: lit([0.05, 0.05, 0.065], mix(0.6, 2.6, smooth(0.45, 0.75, fbm([p[0] * 3, p[1] * 60, p[2] * 60])))),
   mat: [0.3, 0, 0, 0],
 });
+
+/** A human skull, `size` metres from crown to chin, looking along +z: deep lit sockets, cheekbones, a nose hole and two rows of teeth. */
+function deathsHead(m, slot, size, bone) {
+  const paint = (p) => {
+    const q = p.map((x) => x / size);
+    const b = SURFACE.bone(tone(bone))(q);
+    return { ...b, colour: lit(b.colour, mix(0.5, 1.1, smooth(-0.28, 0.12, q[2])) * mix(0.78, 1.08, fbm(q, 9))) };
+  };
+  const by = (v) => v.map((x) => x * size);
+  const e = (p, r, k = 0.06) => ell(slot, by(p), by(r), k * size);
+  const c = (a, b, r0, r1, k) => cap(slot, by(a), by(b), r0 * size, r1 * size, k * size);
+  const hole = (p, r, k) => cut(by(p), by(r), k * size);
+  m.body(
+    [
+      e([0, 0.16, -0.05], [0.36, 0.34, 0.33], 0.1),
+      e([0, -0.08, 0.1], [0.24, 0.22, 0.2], 0.1),
+      c([-0.23, 0.1, 0.2], [0.23, 0.1, 0.2], 0.075, 0.075, 0.07),
+      e([-0.23, -0.1, 0.13], [0.1, 0.075, 0.12]),
+      e([0.23, -0.1, 0.13], [0.1, 0.075, 0.12]),
+      c([-0.23, -0.16, 0], [-0.12, -0.42, 0.14], 0.05, 0.055, 0.05),
+      c([0.23, -0.16, 0], [0.12, -0.42, 0.14], 0.05, 0.055, 0.05),
+      c([-0.1, -0.43, 0.17], [0.1, -0.43, 0.17], 0.065, 0.065, 0.05),
+      hole([-0.135, 0.02, 0.3], [0.105, 0.095, 0.16], 0.03),
+      hole([0.135, 0.02, 0.3], [0.105, 0.095, 0.16], 0.03),
+      hole([0, -0.13, 0.32], [0.04, 0.065, 0.1], 0.02),
+    ],
+    0.028 * size,
+    paint,
+  );
+  for (const y of [-0.27, -0.345])
+    for (let i = -3; i <= 3; i++)
+      ball(m, slot, by([i * 0.046, -y, 0.24 - Math.abs(i) * 0.018]), 0.026 * size, SURFACE.bone(tone(0xf0e8fa)), {
+        rows: 4,
+        around: 7,
+      });
+  for (const x of [-0.135, 0.135])
+    ball(m, slot, by([x, -0.02, 0.17]), 0.05 * size, glow(0xb45cff), { rows: 5, around: 9, group: 'trim' });
+}
 
 const ITEMS = {
   tomahawk(m) {
@@ -629,27 +690,7 @@ const ITEMS = {
       [0.463, 0.172],
       [0.4945, 0.212],
     ];
-    const P = spine.map(([x, y], i) => ({
-      o: [x, -y, 0],
-      i: [inner[i][0], -inner[i][1], 0],
-      t: mix(0.013, 0.003, i / 7),
-    }));
-    const mid = (s, k, z) => [mix(s.o[0], s.i[0], k), mix(s.o[1], s.i[1], k), z];
-    const back = SURFACE.plate(tone(0x565c6a));
-    for (let k = 0; k < P.length - 1; k++)
-      for (const z of [1, -1]) {
-        const [p, q] = [P[k], P[k + 1]];
-        facet(m, 0, [p.o, q.o, mid(q, 0.2, q.t * z), mid(p, 0.2, p.t * z)], back);
-        facet(m, 0, [mid(p, 0.2, p.t * z), mid(q, 0.2, q.t * z), mid(q, 0.62, q.t * z), mid(p, 0.62, p.t * z)], back);
-        facet(m, 0, [mid(p, 0.62, p.t * z), mid(q, 0.62, q.t * z), q.i, p.i], honed);
-      }
-    const loop = [...P.map((s) => [s.o, mid(s, 0.5, 0)]), ...[...P].reverse().map((s) => [s.i, mid(s, 0.5, 0)])];
-    const out = outward(loop.map(([e]) => e));
-    inkSheet(
-      m,
-      0,
-      loop.map(([e, c], i) => [e, c, out[i]]),
-    );
+    crescent(m, 0, spine, inner, 0.013, SURFACE.plate(tone(0x565c6a)), honed);
     turned(
       m,
       0,
@@ -709,7 +750,7 @@ const ITEMS = {
       gnarl,
     );
   },
-  /** Necro's cursed staff. Slot 0: the shaft and claws, from its foot along +x. Slot 1: the horned skull, facing +x, upright. */
+  /** Necro's cursed staff. Slot 0: the shaft and claws, from its foot along +x. */
   staff(m) {
     const L = 1.95;
     const old = (p) => ({
@@ -761,10 +802,10 @@ const ITEMS = {
       0.016,
     );
     for (const [y, z] of [
-      [-1, 0.25],
-      [1, 0.25],
-      [-0.5, 0.85],
-      [0.55, 0.85],
+      [-1, 0.1],
+      [1, 0.1],
+      [-0.75, -0.65],
+      [0.75, -0.65],
       [0, -1],
     ])
       tube(
@@ -778,59 +819,6 @@ const ITEMS = {
         ],
         old,
         { around: 7, steps: 3 },
-      );
-    const r = 0.155;
-    const skull = (p) => {
-      const b = SURFACE.bone(tone(0xe2d0a6))(p);
-      const deep = smooth(-0.2, 0.25, fbm(p, 26) - 0.35);
-      return { ...b, colour: lit(b.colour, mix(0.72, 1.06, deep)) };
-    };
-    const at = (x, y, z) => [x * r, y * r, z * r];
-    const e = (p, q, k = 0.03) => ell(1, at(...p), at(...q), k);
-    m.body(
-      [
-        e([-0.1, 0.12, 0], [1, 0.92, 0.82], 0.05),
-        e([0.5, -0.22, 0], [0.55, 0.62, 0.6], 0.05),
-        // Brow, cheekbones and the long jaw.
-        cap(1, at(0.66, 0.2, -0.42), at(0.74, 0.12, 0), 0.034, 0.03, 0.03),
-        cap(1, at(0.66, 0.2, 0.42), at(0.74, 0.12, 0), 0.034, 0.03, 0.03),
-        e([0.45, -0.3, 0.52], [0.36, 0.17, 0.17]),
-        e([0.45, -0.3, -0.52], [0.36, 0.17, 0.17]),
-        cap(1, at(0.05, -0.55, 0.38), at(0.8, -1.0, 0.16), 0.024, 0.03, 0.03),
-        cap(1, at(0.05, -0.55, -0.38), at(0.8, -1.0, -0.16), 0.024, 0.03, 0.03),
-        cap(1, at(0.82, -1.0, -0.12), at(0.82, -1.0, 0.12), 0.034, 0.034, 0.03),
-        cut(at(0.95, -0.08, 0.34), at(0.34, 0.24, 0.24), 0.012),
-        cut(at(0.95, -0.08, -0.34), at(0.34, 0.24, 0.24), 0.012),
-        cut(at(1.08, -0.44, 0), at(0.2, 0.17, 0.11), 0.01),
-        cut(at(0.4, -0.52, 0.72), at(0.3, 0.14, 0.24), 0.012),
-      ],
-      0.0125,
-      skull,
-    );
-    for (const z of [-0.34, -0.2, -0.07, 0.07, 0.2, 0.34])
-      for (const y of [-0.72, -0.86])
-        ball(m, 1, [(0.98 - Math.abs(z) * 0.55) * r, -y * r, z * r], 0.0115, SURFACE.bone(tone(0xece4d2)), {
-          rows: 4,
-          around: 6,
-        });
-    for (const z of [-0.34, 0.34])
-      ball(m, 1, at(0.76, 0.07, z), 0.032, glow(0xb03cff), { rows: 5, around: 8, group: 'trim' });
-    for (const z of [-1, 1])
-      tube(
-        m,
-        1,
-        [
-          [-0.05, -0.68, 0.42],
-          [-0.35, -1.15, 0.75],
-          [-0.9, -1.25, 0.85],
-          [-1.3, -0.95, 0.72],
-          [-1.42, -0.55, 0.6],
-        ].map(([x, y, w], i) => [x * r, y * r, w * r * z, [0.034, 0.03, 0.024, 0.015, 0.002][i]]),
-        (p) => {
-          const b = SURFACE.bone(tone(0x7d5a3c))(p);
-          return { ...b, colour: lit(b.colour, 0.75 + 0.45 * Math.abs(Math.sin(Math.hypot(p[0], p[1]) * 150))) };
-        },
-        { around: 9 },
       );
   },
   knife(m) {
@@ -1697,6 +1685,79 @@ const ITEMS = {
         'solid',
       );
     }
+  },
+  /** Hexon's chain blade: a gilt eye the chain runs through, then a black crescent with a pale ground edge and a barb on its back. */
+  'reaper-blade'(m) {
+    const black = SURFACE.plate(tone(0x3a2f2a));
+    const pale = SURFACE.steel(tone(0xffe9b0));
+    ring(m, 0, [0.03, 0, 0], [0, 0, 1], 0.036, 0.013, gold, { around: 14 });
+    turned(
+      m,
+      0,
+      [
+        [0.06, 0],
+        [0.06, 0.03],
+        [0.09, 0.041],
+        [0.12, 0.03],
+        [0.16, 0.034],
+        [0.19, 0.044],
+        [0.21, 0],
+      ],
+      gold,
+    );
+    const spine = [
+      [0.17, -0.05],
+      [0.25, -0.088],
+      [0.35, -0.1],
+      [0.45, -0.078],
+      [0.535, -0.022],
+      [0.59, 0.058],
+      [0.612, 0.15],
+      [0.598, 0.25],
+    ];
+    const inner = [
+      [0.17, 0.05],
+      [0.225, 0.052],
+      [0.29, 0.052],
+      [0.355, 0.066],
+      [0.42, 0.098],
+      [0.48, 0.142],
+      [0.54, 0.194],
+      [0.597, 0.251],
+    ];
+    crescent(m, 0, spine, inner, 0.024, black, pale);
+    // A gilt rib laid along the back of the blade, and the barb that stops it pulling free.
+    for (const z of [1, -1])
+      tube(
+        m,
+        0,
+        spine
+          .slice(0, 7)
+          .map(([x, y], i) => [
+            mix(x, inner[i][0], 0.2),
+            mix(y, inner[i][1], 0.2),
+            z * mix(0.021, 0.007, i / 7),
+            mix(0.011, 0.004, i / 6),
+          ]),
+        gold,
+        { around: 7, steps: 2 },
+      );
+    blade(
+      m,
+      0,
+      [
+        [0.3, -0.09, -0.06, 0.014, 0.5],
+        [0.35, -0.15, -0.08, 0.011, 0.5],
+        [0.385, -0.205, -0.2, 0.001, 0.5],
+      ],
+      black,
+      pale,
+      'upper',
+    );
+  },
+  /** The death's head at the heart of Necro's Soul Tether symbol, one metre from crown to chin, looking at the viewer. */
+  'soul-skull'(m) {
+    deathsHead(m, 0, 1, 0xd9cdea);
   },
   /** The nailed bat of Heartbreaker. */
   bat(m) {

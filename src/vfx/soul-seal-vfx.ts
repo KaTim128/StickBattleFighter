@@ -1,79 +1,98 @@
-import type { Graphics } from 'pixi.js';
 import type { SoulSealView } from '../abilities/soul-seal-world';
+import { ribbon } from './ink-strokes';
+import type { Project, SealLayers } from './seal-layers';
+import { drawFloorSeal } from './seal-layers';
+import { VOLUME, type VolumeTones } from './volume-layer';
 
-type Project = (x: number, y: number, z?: number) => { x: number; y: number };
-
-const DEEP = 0x14051f;
-const VIOLET = 0x7a35d0;
-const BRIGHT = 0xb98cff;
-const PALE = 0xecdcff;
+const DARK = 0x12041c;
+const SOUL: VolumeTones = { deep: 0x2b0a52, hot: 0x7a1fe0, core: 0xf2e4ff };
+/** Lines of light on the floor, bright enough to read on any ground. */
+const LIT: VolumeTones = { deep: 0x3d0f78, hot: 0xa64dff, core: 0xf2e4ff };
+const DIM: VolumeTones = { deep: 0x1c0638, hot: 0x4a1a86, core: 0x8d5ad6 };
+const TAU = Math.PI * 2;
 /** A linked symbol under a fighter is a little smaller than the one that had to be escaped. */
 const LINK_SCALE = 0.75;
 
 /**
- * Soul Tether's death symbol, flat on the floor (`f`, in world metres; the floor layer projects it) with wisps in the air (`g`, at projected points). While it charges a bright arc closes round its rim and its inner star fills in; once linked it
- * rides under the bound fighter, turning and beating, with wisps rising off it.
+ * Soul Tether's death symbol: a scorched floor cut with a five-pointed star, a bone skull lying at its heart, and soul fire standing round its rim.
+ * While it charges, the star is drawn a stroke at a time and the fire closes round the rim; once linked it rides under the bound fighter, burning
+ * all the way round, with drawn souls streaming up off it.
  */
-export function drawSoulSeals(
-  f: Graphics,
-  g: Graphics,
-  P: Project,
-  seals: readonly SoulSealView[],
-  timeS: number,
-): void {
+export function drawSoulSeals(P: Project, on: SealLayers, seals: readonly SoulSealView[], t: number): void {
   for (const s of seals) {
     const k = Math.min(1, s.t / Math.max(0.01, s.dur));
+    const linked = s.phase === 'link';
     const alpha = s.phase === 'fade' ? 1 - k : 1;
     const charge = s.phase === 'charge' ? k : 1;
-    const r = s.radiusM * (s.phase === 'link' ? LINK_SCALE : 1);
-    const beat = s.phase === 'link' ? 0.5 + 0.5 * Math.sin(timeS * 7) : 0;
-    const at = (a: number, rr: number) => ({ x: s.x + Math.cos(a) * rr, y: s.y + Math.sin(a) * rr });
-    const ring = (rr: number, from = 0, to = Math.PI * 2) =>
-      Array.from({ length: 37 }, (_, i) => at(from + ((to - from) * i) / 36, rr));
-    const path = (pts: readonly { x: number; y: number }[], color: number, width: number, a: number) => {
-      f.moveTo(pts[0]!.x, pts[0]!.y);
-      for (const p of pts.slice(1)) f.lineTo(p.x, p.y);
-      f.stroke({ color, width, alpha: a * alpha });
-    };
-
-    f.poly(ring(r).flatMap((p) => [p.x, p.y])).fill({ color: DEEP, alpha: (0.3 + 0.3 * charge) * alpha });
-    path(ring(r), VIOLET, 0.07, 0.55 + 0.35 * beat);
-    path(ring(r * 0.82), VIOLET, 0.035, 0.6);
-    // The charge: a pale arc closing round the rim.
-    path(ring(r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * charge), PALE, 0.085, 0.95);
-    // A five-pointed star drawn in one stroke, a stroke at a time as it charges.
-    const turn = timeS * (s.phase === 'link' ? 0.9 : 0.35);
-    for (let i = 0; i < 5; i++) {
-      const lit = Math.min(1, Math.max(0, charge * 5 - i));
-      const from = at(turn + (i * 4 * Math.PI) / 5, r * 0.82);
-      const to = at(turn + ((i + 1) * 4 * Math.PI) / 5, r * 0.82);
-      path([from, to], VIOLET, 0.035, 0.4);
-      if (lit > 0)
-        path([from, { x: from.x + (to.x - from.x) * lit, y: from.y + (to.y - from.y) * lit }], BRIGHT, 0.06, 0.9);
+    const r = s.radiusM * (linked ? LINK_SCALE : 1);
+    const beat = linked ? 0.5 + 0.5 * Math.sin(t * 7) : 0;
+    const turn = t * (linked ? 0.9 : 0.35);
+    drawFloorSeal(on.floor, on.pool, s, r, {
+      points: 5,
+      turn,
+      ink: DARK,
+      dark: 0.35 + 0.35 * charge,
+      drawn: charge,
+      lit: LIT,
+      dim: DIM,
+      alpha,
+      heat: 0.35 + 0.5 * charge + 0.15 * beat,
+    });
+    // The skull lies on the near half of the star, clear of the feet of whoever stands there, its eyes waking with the charge.
+    const c = P(s.x + r * 0.3, s.y + r * 0.3, 0.05);
+    const size = r * 0.5 * (0.8 + 0.2 * charge) * (1 + 0.05 * beat);
+    on.solid(
+      'soul-skull',
+      { ...c, depth: P(s.x, s.y, 0).y - 0.06 },
+      size,
+      { angle: 0, roll: -0.5 },
+      alpha * (0.45 + 0.55 * charge),
+    );
+    on.air.light(c.x, c.y - 0.1, r * (0.8 + 0.25 * beat), SOUL, 0.28 * charge * alpha, 0.7);
+    // Soul fire round the rim, lit from the first flame to the last as the count runs; the far half stands behind the fighters.
+    const flames = 16;
+    for (let i = 0; i < flames; i++) {
+      const lit = Math.min(1, Math.max(0, charge * flames - i));
+      if (lit <= 0) continue;
+      const a = -Math.PI / 2 + (i / flames) * TAU;
+      const p = P(s.x + Math.cos(a) * r, s.y + Math.sin(a) * r, 0);
+      const tall = (linked ? 0.46 + 0.12 * beat : 0.34) * (0.8 + 0.35 * Math.sin(i * 2.7) ** 2) * lit;
+      (Math.cos(a) + Math.sin(a) > 0 ? on.air : on.rear).flame(
+        p.x,
+        p.y,
+        0.13,
+        tall,
+        SOUL,
+        alpha,
+        i * 0.23,
+        0,
+        1 - alpha,
+      );
     }
-    // Bone-like runes between the rings, turning the other way, waking one by one.
-    for (let i = 0; i < 10; i++) {
-      const a = -turn * 1.4 + (i / 10) * Math.PI * 2;
-      const woken = charge * 10 >= i;
-      const colour = woken ? BRIGHT : VIOLET;
-      const a0 = woken ? 0.95 : 0.35;
-      path([at(a, r * 0.86), at(a, r * 0.97)], colour, 0.045, a0);
-      path([at(a - 0.05, r * (i % 2 ? 0.9 : 0.94)), at(a + 0.05, r * (i % 2 ? 0.9 : 0.94))], colour, 0.045, a0);
-    }
-    // The skull at its heart.
-    const u = r * 0.2;
-    const bone = (0.25 + 0.6 * charge) * alpha;
-    f.ellipse(s.x, s.y - u * 0.15, u, u * 0.85).fill({ color: BRIGHT, alpha: bone });
-    f.rect(s.x - u * 0.45, s.y + u * 0.45, u * 0.9, u * 0.45).fill({ color: BRIGHT, alpha: bone });
-    for (const side of [-1, 1])
-      f.ellipse(s.x + side * u * 0.38, s.y - u * 0.1, u * 0.26, u * 0.24).fill({ color: DEEP, alpha });
-    // Wisps rising once it has hold.
-    const wisps = s.phase === 'link' ? 7 : Math.round(charge * 4);
-    for (let i = 0; i < wisps; i++) {
-      const life = (timeS * 0.8 + i * 0.37) % 1;
-      const w = at(i * 2.4 + turn, r * 0.7);
-      const p = P(w.x, w.y, life * (s.phase === 'link' ? 1.3 : 0.6));
-      g.circle(p.x, p.y, 0.07 * (1 - life)).fill({ color: i % 2 ? BRIGHT : PALE, alpha: (1 - life) * 0.8 * alpha });
+    // Souls torn upward: a bright head with its fire streaming down behind it.
+    const souls = linked ? 5 : s.phase === 'charge' ? 2 : 0;
+    for (let i = 0; i < souls; i++) {
+      const life = (t * (linked ? 0.55 : 0.8) + i * 0.37) % 1;
+      const a = i * 2.4 + turn * 1.6 + life * 2.2;
+      const out = r * (0.85 - 0.35 * life);
+      const at = (l: number) => {
+        const w = a - (life - l) * 2.2;
+        return P(s.x + Math.cos(w) * out, s.y + Math.sin(w) * out, l * (linked ? 1.7 : 0.8));
+      };
+      const [head, tail] = [at(life), at(Math.max(0, life - 0.16))];
+      const show = Math.min(1, life * 6) * (1 - life) * alpha;
+      ribbon(on.paint, [tail, head], [0.01, 0.1 * (1 - life * 0.5)], SOUL.hot, 0.7 * show);
+      on.air.add(
+        VOLUME.orb,
+        head.x,
+        head.y,
+        0.075 * (1 - life * 0.5),
+        0.075 * (1 - life * 0.5),
+        LIT,
+        show * 1.6,
+        i * 0.31,
+      );
+      on.air.light(head.x, head.y, 0.24, SOUL, 0.7 * show);
     }
   }
 }

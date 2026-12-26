@@ -1,5 +1,6 @@
 import { type Graphics, Texture } from 'pixi.js';
 import type { Mote, StanceFx } from '../data/presentation/select-acts';
+import { oval } from './painted-light';
 
 /**
  * The air round a fighter on the select screen (owner, 25/12/2026: "some could have aura, some look cool"): soft light, drifting things, lightning, rings,
@@ -48,7 +49,7 @@ const MOTES: Readonly<
 > = {
   ember: (g, x, y, r, _, color, alpha) => {
     soft(g, x, y, r * 4, r * 4, color, alpha * 0.7);
-    g.circle(x, y, r).fill({ color, alpha });
+    oval(g, x, y, r).fill({ color, alpha });
   },
   mist: (g, x, y, r, _, color, alpha) => soft(g, x, y, r * 1.9, r * 1.5, color, alpha * 1.9),
   feather: (g, x, y, r, spin, color, alpha) => {
@@ -172,17 +173,17 @@ const MOTES: Readonly<
       .fill({ color, alpha })
       .stroke({ width: r * 0.14, color: 0x17120e, alpha });
     // Lit from above, whichever way it has tumbled.
-    g.ellipse(x - r * 0.12, y - r * 0.34, r * 0.5, r * 0.26).fill({ color: 0xffffff, alpha: alpha * 0.2 });
+    oval(g, x - r * 0.12, y - r * 0.34, r * 0.5, r * 0.26).fill({ color: 0xffffff, alpha: alpha * 0.2 });
   },
   drop: (g, x, y, r, _, color, alpha) => {
-    g.ellipse(x, y, r * 0.8, r).fill({ color, alpha });
-    g.circle(x - r * 0.25, y - r * 0.35, r * 0.24).fill({ color: 0xffffff, alpha: alpha * 0.75 });
+    oval(g, x, y, r * 0.8, r).fill({ color, alpha });
+    oval(g, x - r * 0.25, y - r * 0.35, r * 0.24).fill({ color: 0xffffff, alpha: alpha * 0.75 });
   },
   bubble: (g, x, y, r, _, color, alpha) => {
-    g.circle(x, y, r)
+    oval(g, x, y, r)
       .fill({ color, alpha: alpha * 0.4 })
       .stroke({ width: r * 0.16, color, alpha });
-    g.circle(x - r * 0.35, y - r * 0.35, r * 0.2).fill({ color: 0xffffff, alpha: alpha * 0.8 });
+    oval(g, x - r * 0.35, y - r * 0.35, r * 0.2).fill({ color: 0xffffff, alpha: alpha * 0.8 });
   },
   heart: (g, x, y, r, spin, color, alpha) => {
     const pts: [number, number][] = [];
@@ -227,8 +228,8 @@ const MOTES: Readonly<
   fly: (g, x, y, r, spin, color, alpha) => {
     const beat = Math.abs(Math.sin(spin * 9));
     for (const z of [-1, 1])
-      g.ellipse(x + z * r * 0.8, y - r * 0.7 * beat, r, r * 0.4).fill({ color: 0xdfe8d0, alpha: alpha * 0.5 });
-    g.ellipse(x, y, r * 0.9, r * 0.7).fill({ color, alpha });
+      oval(g, x + z * r * 0.8, y - r * 0.7 * beat, r, r * 0.4).fill({ color: 0xdfe8d0, alpha: alpha * 0.5 });
+    oval(g, x, y, r * 0.9, r * 0.7).fill({ color, alpha });
   },
   gear: (g, x, y, r, spin, color, alpha) => {
     const pts: [number, number][] = [];
@@ -240,8 +241,8 @@ const MOTES: Readonly<
     poly(g, x, y, spin, pts)
       .fill({ color, alpha })
       .stroke({ width: r * 0.1, color: 0x15110d, alpha });
-    g.circle(x, y, r * 0.52).stroke({ width: r * 0.08, color: 0x15110d, alpha: alpha * 0.6 });
-    g.circle(x, y, r * 0.26).fill({ color: 0x15110d, alpha });
+    oval(g, x, y, r * 0.52).stroke({ width: r * 0.08, color: 0x15110d, alpha: alpha * 0.6 });
+    oval(g, x, y, r * 0.26).fill({ color: 0x15110d, alpha });
   },
   eyes: (g, x, y, r, _, color, alpha) => {
     // They open as they appear and narrow again as they go.
@@ -259,7 +260,7 @@ const MOTES: Readonly<
         at + z * r * 0.2,
         y + open * 0.6,
       ]).fill({ color, alpha });
-      g.ellipse(at + z * r * 0.06, y - open * 0.1, r * 0.055, open * 0.6).fill({ color: 0x0b0610, alpha });
+      oval(g, at + z * r * 0.06, y - open * 0.1, r * 0.055, open * 0.6).fill({ color: 0x0b0610, alpha });
     }
   },
 };
@@ -366,8 +367,8 @@ function rings(back: Graphics, fx: Of<'rings'>, phase: number): void {
     const alpha = (1 - k) * Math.min(1, k * 6) * 0.75;
     const r = 0.15 + k * 0.8;
     const [ry, y] = fx.floor ? [r * 0.3, -0.02] : [r, -1.15];
-    back.ellipse(0, y, r, ry).stroke({ width: 0.07 * (1 - k * 0.6), color: fx.colour, alpha: alpha * 0.3 });
-    back.ellipse(0, y, r, ry).stroke({ width: 0.022 * (1 - k * 0.5), color: fx.colour, alpha });
+    oval(back, 0, y, r, ry).stroke({ width: 0.07 * (1 - k * 0.6), color: fx.colour, alpha: alpha * 0.3 });
+    oval(back, 0, y, r, ry).stroke({ width: 0.022 * (1 - k * 0.5), color: fx.colour, alpha });
   }
 }
 
@@ -379,8 +380,8 @@ function dial(back: Graphics, fx: Of<'dial'>, phase: number): void {
     back.moveTo(-c * 0.09, cy - s * 0.09).lineTo(c * long, cy + s * long);
     back.stroke({ width, color: fx.colour, alpha: 0.85, cap: 'round' });
   };
-  back.circle(0, cy, r).fill({ color: fx.dark, alpha: 0.34 }).stroke({ width: 0.03, color: fx.colour, alpha: 0.8 });
-  back.circle(0, cy, r * 0.8).stroke({ width: 0.01, color: fx.colour, alpha: 0.6 });
+  oval(back, 0, cy, r).fill({ color: fx.dark, alpha: 0.34 }).stroke({ width: 0.03, color: fx.colour, alpha: 0.8 });
+  oval(back, 0, cy, r * 0.8).stroke({ width: 0.01, color: fx.colour, alpha: 0.6 });
   for (let i = 0; i < 60; i++) {
     // The ring of minutes slips back one mark at a time, against the hands.
     const a = TAU * ((i - ((phase * 5) % 5)) / 60);
@@ -410,7 +411,7 @@ function sigil(back: Graphics, fx: Of<'sigil'>, phase: number): void {
     [0.9, 0.009],
     [0.46, 0.012],
   ] as const)
-    back.ellipse(0, cy, r * long, r * long * flat).stroke({ width, color: fx.colour, alpha: 0.75 * beat });
+    oval(back, 0, cy, r * long, r * long * flat).stroke({ width, color: fx.colour, alpha: 0.75 * beat });
   const skip = n % 2 === 0 ? n / 2 - 1 : 2;
   for (let k = 0; k < n; k++) {
     back
@@ -418,7 +419,7 @@ function sigil(back: Graphics, fx: Of<'sigil'>, phase: number): void {
       .lineTo(...at(k + skip, 0.9))
       .stroke({ width: 0.013, color: fx.colour, alpha: 0.7 * beat });
     const [x, y] = at(k + 0.5, 0.95, -1);
-    back.circle(x, y, 0.022).fill({ color: 0xffffff, alpha: 0.8 * beat });
+    oval(back, x, y, 0.022).fill({ color: 0xffffff, alpha: 0.8 * beat });
   }
 }
 

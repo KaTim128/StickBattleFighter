@@ -64,6 +64,7 @@ const roster = await page.evaluate(async () => {
     return { ...s, blob: await data(s.blob) };
   };
   const playable = new Set(roster.playableFighters(lib).map((c) => c.id));
+  window.selectWindow = portraits.SELECT_WINDOW;
   return roster
     .adminCharacters(lib)
     .map((c) => ({ id: c.id, playable: playable.has(c.id), key: pictures.lookKey(defOf(c.id)) }));
@@ -71,7 +72,8 @@ const roster = await page.evaluate(async () => {
 
 if (args.includes('--index')) {
   const looks = Object.fromEntries(roster.map((f) => [f.id, f.key]).sort(([a], [b]) => (a < b ? -1 : 1)));
-  const cellW = Math.round((2.1 * CELL_H) / 2.75);
+  const win = await page.evaluate(() => window.selectWindow);
+  const cellW = Math.round((win.widthM * CELL_H) / win.heightM);
   const out = join(root, 'src/data/presentation/roster-pictures.json');
   writeFileSync(out, `${JSON.stringify({ cellW, cellH: CELL_H, looks }, null, 2)}\n`);
 } else {

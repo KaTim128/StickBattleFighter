@@ -262,8 +262,11 @@ export class Model {
         }
   }
 
-  /** A turned shape: `profile` is [distance along the axis, radius] pairs from `at` toward `dir`; `flat` squashes it sideways. */
-  lathe(bone, at, dir, profile, paint, { group = 'solid', around = 24, squash = 1 } = {}) {
+  /**
+   * A turned shape: `profile` is [distance along the axis, radius] pairs from `at` toward `dir`; `squash` flattens it sideways. `worn`: it goes round a
+   * limb, so its own ends push the pen line outward and never along the limb, where it would lie on the skin as a stray line.
+   */
+  lathe(bone, at, dir, profile, paint, { group = 'solid', around = 24, squash = 1, worn = false } = {}) {
     const d = norm(dir);
     const [u, w] = sideways(d);
     const rows = profile.map(([t, r], i) => {
@@ -273,7 +276,8 @@ export class Model {
         const a = (j / around) * Math.PI * 2;
         const out = addv([u[0] * Math.cos(a), u[1] * Math.cos(a), u[2] * Math.cos(a)], w, Math.sin(a) * squash);
         const pos = addv(addv(at, d, t), out, r);
-        const n = norm(addv([out[0] * slope[0], out[1] * slope[0], out[2] * slope[0]], d, -slope[1]));
+        const end = worn && (i < 2 || i > profile.length - 3);
+        const n = end ? norm(out) : norm(addv([out[0] * slope[0], out[1] * slope[0], out[2] * slope[0]], d, -slope[1]));
         const { colour, mat } = paint(pos, n);
         return this.push(pos, n, colour, mat, [bone, bone, 1]);
       });

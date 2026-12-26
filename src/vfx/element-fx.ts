@@ -8,7 +8,7 @@ import { VOLUME, type VolumeLayer, type VolumeTones } from './volume-layer';
  * ropes of fire, a standing wall of flames; "same goes for other stickmen, have their own details"). Everything here is chosen by what the ability is made of
  * (`palette.matter`), never by who casts it. Places are on the screen, in metres.
  */
-type Palette = MagicLook['palette'];
+export type Palette = MagicLook['palette'];
 
 const TAU = Math.PI * 2;
 const rand = (n: number): number => {

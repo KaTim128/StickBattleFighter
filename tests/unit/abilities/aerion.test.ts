@@ -70,7 +70,7 @@ describe('Aerion kit', () => {
     expect(far.hits).toHaveLength(0);
   });
 
-  it('Sky Dive flies an upside-down J: climbs steeply with little forward travel, peaks early, then dives onto the aimed spot', () => {
+  it('Sky Dive climbs diagonally over most of the way, then stoops almost straight down onto the aimed spot, ever faster', () => {
     const a = arena({ x: 6, y: 0 });
     a.world.release('me', AERION_KIT.a1, { x: 6, y: 0 }, a.host);
     const d = AERION_KIT.a1.delivery;
@@ -78,10 +78,12 @@ describe('Aerion kit', () => {
     let peakAt = 0;
     let peak = 0;
     let xAtPeak = 0;
+    const path: { x: number; h: number }[] = [];
     const steps = Math.round(d.airS * 60);
     for (let i = 0; i < steps - 1; i++) {
       a.world.update(1 / 60, a.host);
       const h = a.world.liftOf('me');
+      path.push({ x: a.me.x, h });
       if (h > peak) {
         peak = h;
         peakAt = i / steps;
@@ -89,8 +91,12 @@ describe('Aerion kit', () => {
       }
     }
     expect(peak).toBeGreaterThan(3.5);
-    expect(peakAt).toBeLessThan(0.4); // the height peaks early: a steep climb
-    expect(xAtPeak).toBeLessThan(6 * 0.3); // and little ground is covered getting there
+    expect(peakAt).toBeGreaterThan(0.35);
+    expect(xAtPeak).toBeGreaterThan(6 * 0.6); // the climb is the diagonal that carries him there
+    const down = path.slice(Math.round(steps * 0.6));
+    const [first, last] = [down[0]!, down.at(-1)!];
+    expect((first.h - last.h) / Math.abs(last.x - first.x)).toBeGreaterThan(2.5); // steep: far more down than along
+    expect(down[1]!.h - down[2]!.h).toBeLessThan(down.at(-2)!.h - last.h);
     run(a, 0.3);
     expect(a.me.x).toBeGreaterThan(5.4); // down onto the spot
     expect(a.hits.filter((h) => h.target === 'foe')).toHaveLength(1);

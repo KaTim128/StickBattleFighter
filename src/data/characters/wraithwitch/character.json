@@ -1,0 +1,66 @@
+{
+  "id": "wraithwitch",
+  "template": "base-stickman",
+  "displayName": "Hexon",
+  "description": "They burned the coven and missed the one who did the lifting. Hexon came out of the ashes with forearms like anchor posts and the circle's forbidden binding rites stitched into his coat in gold thread. He does not chant from the back of a room. He walks up, chains you to the spot and settles it with his hands, and nobody has yet seen what looks out from under the hood.",
+  "characterType": "fighter",
+  "element": "none",
+  "combatStyle": "boxing",
+  "profiles": {
+    "animation": "wraithwitch-animation",
+    "moveset": "wraithwitch-moveset",
+    "stats": "wraithwitch-stats",
+    "effects": "wraithwitch-effects",
+    "audio": "wraithwitch-audio",
+    "ai": "wraithwitch-ai"
+  },
+  "rig": {
+    "bones": {
+      "spine": 0.52,
+      "neck": 0.06,
+      "headRadius": 0.135,
+      "upperArm": 0.3,
+      "foreArm": 0.28,
+      "thigh": 0.42,
+      "shin": 0.41
+    },
+    "colour": "#1f1b17",
+    "colourBack": "#141210",
+    "outline": "#070504",
+    "limbWidthM": 0.11,
+    "outlineWidthM": 0.038,
+    "scale": 1.08
+  },
+  "capabilities": {
+    "canWalk": true,
+    "canRun": true,
+    "canJump": true,
+    "canPunch": true,
+    "canKick": true,
+    "canBlock": true,
+    "canParry": true,
+    "canUseCombos": true,
+    "canUseAerialPunches": true,
+    "canUseAerialKicks": true,
+    "canUseDownwardKick": true,
+    "canUseSpinningKick": false,
+    "canUsePunchClash": true,
+    "canWallBounce": true,
+    "canGroundBounce": true,
+    "canDisintegrate": true,
+    "isPlayable": true,
+    "canDoubleJump": false,
+    "usesElementalEffects": false,
+    "usesFireEffects": false,
+    "usesElectricEffects": false,
+    "usesIceEffects": false,
+    "isBossCharacter": false,
+    "isAIControlled": false
+  },
+  "unlock": {
+    "unlockedByDefault": true,
+    "tokenCost": 0,
+    "requirement": "Starter fighter."
+  },
+  "abilityKit": "wraithwitch-kit"
+}

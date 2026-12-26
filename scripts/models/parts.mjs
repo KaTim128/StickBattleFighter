@@ -83,7 +83,7 @@ export function shell(m, bone, a, b, [t0, t1], [r0, r1], paint, edge) {
       [y1, r1 - 0.014],
     ],
     paint,
-    { around: 18 },
+    { around: 18, worn: true },
   );
   if (edge)
     for (const [y, r] of [
@@ -183,7 +183,8 @@ export function shoulderGuards(m, j, paint, edge, k = 1) {
       const at = addv(s.shoulder, [0, -1, 0], i * 0.036 * k);
       const r = (0.096 - i * 0.006) * k;
       const on = i === 0 ? B.chest : B[`ua${s.k}`];
-      m.ball(on, at, r, paint, { dir, from: 0.64, rows: 7, around: 20 });
+      // It lies on the shoulder, inside the arm's own outline.
+      m.ball(on, at, r, paint, { dir, from: 0.64, rows: 7, around: 20, group: 'trim' });
       if (i === 0 && edge) m.ring(on, addv(at, dir, Math.cos(0.8) * r), dir, Math.sin(0.8) * (r + 0.001), 0.0045, edge);
     }
 }
@@ -326,6 +327,20 @@ const HOODS = {
     drape: 0.225,
     fall: 0.12,
     torn: 0.09,
+  },
+  /** Hexon's: compact and sharply peaked, a gilt edge round it and on the mantle's points. */
+  warlock: {
+    r: 1.2,
+    peak: 0.06,
+    slack: 0.03,
+    arch: 0.06,
+    flare: 0.02,
+    narrow: 0.04,
+    loose: 0,
+    panels: true,
+    drape: 0.165,
+    fall: 0.05,
+    torn: 0.05,
   },
   /** The Sorcerer's court robes: smooth and full, a band of gold over the crown and round a neat capelet. */
   regal: {

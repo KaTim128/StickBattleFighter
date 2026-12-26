@@ -28,6 +28,7 @@ import { SORCERER_KIT } from '../data/abilities/sorcerer';
 import { VESPER_KIT } from '../data/abilities/vesper';
 import { VEXORIS_KIT } from '../data/abilities/vexoris';
 import { VOLTAR_KIT } from '../data/abilities/voltar';
+import { WRAITHWITCH_KIT } from '../data/abilities/wraithwitch';
 import type { AbilityKit } from './ability-def';
 
 /** Ability kits by id: a Character Definition's `abilityKit` names one (TD-039). */
@@ -48,6 +49,7 @@ export const ABILITY_KITS: Readonly<Record<string, AbilityKit>> = {
   'shroud-kit': SHROUD_KIT,
   'vexoris-kit': VEXORIS_KIT,
   'voltar-kit': VOLTAR_KIT,
+  'wraithwitch-kit': WRAITHWITCH_KIT,
   'vesper-kit': VESPER_KIT,
   'rawa-kit': RAWA_KIT,
   'gunsmith-kit': GUNSMITH_KIT,

@@ -656,6 +656,12 @@ const RECIPES: Readonly<Record<string, readonly Layer[]>> = {
     { tone: { wave: 'triangle', f0: 1760, f1: 110, dur: 0.6, gain: 0.3, delay: 0.7 } },
     { crackle: { dur: 0.7, gain: 0.3, count: 9 } },
   ],
+  // Hexon: chains rattle tight, then a deep golden gong as the seal swallows the body.
+  'fin-shackled': [
+    { crackle: { dur: 0.8, gain: 0.4, count: 26 } },
+    { tone: { wave: 'sine', f0: 110, f1: 55, dur: 0.9, gain: 0.55, delay: 0.75 } },
+    { tone: { wave: 'triangle', f0: 440, f1: 420, dur: 0.8, gain: 0.12, delay: 0.75 } },
+  ],
   'fin-heartbreak': [
     { tone: { wave: 'triangle', f0: 880, f1: 440, dur: 0.5, gain: 0.35 } },
     { crackle: { dur: 0.5, gain: 0.45, count: 10 } },
@@ -814,6 +820,82 @@ const RECIPES: Readonly<Record<string, readonly Layer[]>> = {
     { noise: { dur: 0.15, gain: 0.42, type: 'bandpass', freq: 1900, freqEnd: 4400, q: 2.6, attack: 0.025 } },
   ],
   // Steel drawn from a sheath: a short scraping ring.
+  // Hexon: iron chains, heavy fists and low, ringing hex magic.
+  'hex-brand': [
+    { tone: { wave: 'sine', f0: 520, f1: 780, dur: 0.25, gain: 0.2, attack: 0.05 } },
+    { tone: { wave: 'triangle', f0: 1040, f1: 1560, dur: 0.3, gain: 0.08, delay: 0.05 } },
+  ],
+  'witch-rush': [{ noise: { dur: 0.3, gain: 0.4, type: 'bandpass', freq: 500, freqEnd: 2200, q: 1.4, attack: 0.06 } }],
+  'hex-punch-1': [
+    { tone: { wave: 'sine', f0: 150, f1: 62, dur: 0.12, gain: 0.7 } },
+    { noise: { dur: 0.09, gain: 0.4, type: 'lowpass', freq: 1500, freqEnd: 400, q: 1 } },
+  ],
+  'hex-punch-2': [
+    { tone: { wave: 'sine', f0: 130, f1: 55, dur: 0.13, gain: 0.75 } },
+    { noise: { dur: 0.1, gain: 0.42, type: 'lowpass', freq: 1800, freqEnd: 400, q: 1 } },
+  ],
+  'hex-detonate': [
+    { tone: { wave: 'sine', f0: 95, f1: 38, dur: 0.4, gain: 0.9 } },
+    { noise: { dur: 0.3, gain: 0.5, type: 'lowpass', freq: 2400, freqEnd: 300, q: 1 } },
+    { tone: { wave: 'triangle', f0: 880, f1: 660, dur: 0.45, gain: 0.18, delay: 0.02 } },
+  ],
+  'chain-coil': [
+    { crackle: { dur: 0.3, gain: 0.3, count: 14 } },
+    { noise: { dur: 0.25, gain: 0.15, type: 'bandpass', freq: 2600, freqEnd: 3400, q: 4 } },
+  ],
+  'chain-fling': [
+    { crackle: { dur: 0.35, gain: 0.4, count: 22 } },
+    { noise: { dur: 0.3, gain: 0.35, type: 'bandpass', freq: 700, freqEnd: 3200, q: 1.6 } },
+  ],
+  'chain-hook': [
+    { tone: { wave: 'triangle', f0: 1900, f1: 900, dur: 0.12, gain: 0.25 } },
+    { tone: { wave: 'sine', f0: 140, f1: 60, dur: 0.14, gain: 0.6 } },
+    { crackle: { dur: 0.2, gain: 0.35, count: 9 } },
+  ],
+  'witch-burrow': [
+    { noise: { dur: 0.8, gain: 0.55, type: 'lowpass', freq: 180, freqEnd: 420, q: 1, attack: 0.2 } },
+    { crackle: { dur: 0.7, gain: 0.25, count: 18 } },
+  ],
+  'grave-erupt': [
+    { tone: { wave: 'sine', f0: 80, f1: 35, dur: 0.45, gain: 0.85 } },
+    { crackle: { dur: 0.5, gain: 0.45, count: 30 } },
+    { noise: { dur: 0.3, gain: 0.3, type: 'bandpass', freq: 900, freqEnd: 3000, q: 1.2 } },
+  ],
+  'grave-bind': [
+    { tone: { wave: 'sine', f0: 110, f1: 48, dur: 0.22, gain: 0.7 } },
+    { crackle: { dur: 0.35, gain: 0.45, count: 16 } },
+    { tone: { wave: 'triangle', f0: 1500, f1: 700, dur: 0.16, gain: 0.2 } },
+  ],
+  'reaper-bite': [
+    { tone: { wave: 'triangle', f0: 2100, f1: 420, dur: 0.12, gain: 0.35 } },
+    { crackle: { dur: 0.16, gain: 0.5, count: 9 } },
+    { tone: { wave: 'sine', f0: 150, f1: 60, dur: 0.14, gain: 0.6 } },
+  ],
+  'reaper-summon': [
+    { crackle: { dur: 0.45, gain: 0.4, count: 24 } },
+    { tone: { wave: 'triangle', f0: 330, f1: 660, dur: 0.4, gain: 0.2, delay: 0.1, attack: 0.1 } },
+    { tone: { wave: 'sine', f0: 1320, f1: 1300, dur: 0.5, gain: 0.08, delay: 0.3 } },
+  ],
+  'hex-bolt': [
+    { tone: { wave: 'sine', f0: 900, f1: 420, dur: 0.25, gain: 0.25 } },
+    { noise: { dur: 0.2, gain: 0.15, type: 'highpass', freq: 3000, freqEnd: 5000, q: 1 } },
+  ],
+  'eclipse-chant': [
+    { tone: { wave: 'sine', f0: 110, f1: 108, dur: 1.0, gain: 0.35, attack: 0.3 } },
+    { tone: { wave: 'triangle', f0: 165, f1: 163, dur: 1.0, gain: 0.2, delay: 0.1, attack: 0.3 } },
+    { tone: { wave: 'sine', f0: 220, f1: 330, dur: 0.9, gain: 0.12, delay: 0.3, attack: 0.3 } },
+  ],
+  'eclipse-open': [
+    { tone: { wave: 'sine', f0: 70, f1: 70, dur: 1.4, gain: 0.6, attack: 0.05 } },
+    { tone: { wave: 'triangle', f0: 440, f1: 435, dur: 1.2, gain: 0.14 } },
+    { crackle: { dur: 0.8, gain: 0.2, count: 16 } },
+  ],
+  'eclipse-crash': [
+    { tone: { wave: 'sine', f0: 70, f1: 28, dur: 0.9, gain: 1.0 } },
+    { noise: { dur: 0.7, gain: 0.7, type: 'lowpass', freq: 3000, freqEnd: 200, q: 1 } },
+    { crackle: { dur: 0.9, gain: 0.5, count: 40 } },
+    { tone: { wave: 'triangle', f0: 660, f1: 330, dur: 0.7, gain: 0.2 } },
+  ],
   'knife-draw': [
     { noise: { dur: 0.22, gain: 0.25, type: 'bandpass', freq: 3800, freqEnd: 6000, q: 6, attack: 0.04 } },
     { tone: { wave: 'triangle', f0: 2650, f1: 2600, dur: 0.25, gain: 0.03, delay: 0.08 } },

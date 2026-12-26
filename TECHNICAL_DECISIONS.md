@@ -3475,3 +3475,41 @@ Addition (owner, later on 25/12/2026): Mimic's old man has no muscles and no fac
 **Decision:** a `soulSeal` delivery with its own small world (`soul-seal-world.ts`) replaces the `tether` payload. Base numbers: radius 1.3 m, charge 1 s, link 5 s (kept), reflect 0.8, range 9 m. Reflection answers all health Necro really loses (after his defence, from any source), but never damage that was itself reflected (`Combatant.linkableLoss`), so two links cannot feed each other. It goes straight to health, is skipped while the target is invulnerable, and is not absorbed by shields or guard. Dodging at the moment the second completes breaks the spell. The link ends at its time or when either is knocked out; the blow that fells Necro is still answered. The symbols are in the online snapshot (protocol 141).
 
 **Superseded:** the bolt, pull and purple chain, and the 100% return of only the bound fighter's damage (spec §22 SUP-454).
+
+## TD-455: Hexon, the chain witch (26/12/2026) — ACCEPTED
+
+**Context (owner, 26/12/2026):** a new playable fighter from the owner's brief and picture (`docs/references/wraithwitch/`), in the same style as the other stickmen, unique as a chain witch; later the same day: "a little muscular and physically stronger in looks compared to the sorcerer".
+
+**Decision:** Three new deliveries (`chainHook`, `graveChains`, `eclipse`) run in their own small world (`witch-world.ts`), like the Sorcerer's and Necro's; `arsenal` gained the `reapers` weapon and moveset. Drawing is `witch-vfx.ts` (links, hooks, seals, marks, blades) and `witch-poses.ts` (hauling, kick, knee, the rite). His body is a modelled skin (`battleCoat`, hood cut `warlock`). Online clients draw the server's casts (protocol 142).
+
+**Added the same day (owner):** he is called Hexon (ids and folders stay `wraithwitch`). Soul Snatcher pulls whoever is lighter (`pulls: 'lighter'`, by `massKg`; equal weights pull the enemy, an enemy that cannot be moved is always gone to), and ends in his kick either way; Hexbound Pursuit always takes him to them (`pulls: 'self'`). His effects and Necro's Soul Tether are built like the other fighters' abilities: lit chain links (`VOLUME.chain`), modelled props (`reaper-blade`, `soul-skull`), props sorted by depth between the fighters (`SolidRack`), and one shared floor seal (`seal-layers.ts`).
+
+**Limits:** all values provisional (OQ-05); win rates not measured; not tried on two real devices.
+
+## TD-456: Wider select-screen picture (26/12/2026) — ACCEPTED
+
+**Context (owner, 26/12/2026):** widen the fighter preview on the select screen to the marked reference without scaling the fighters or moving their camera, so wide animations are not clipped.
+
+**Decision:** the drawn window is 3.3 m wide instead of 2.1 m at the same 2.75 m height (`SELECT_WINDOW`), so scale and centre are unchanged. The picture may be wider than its column and runs on behind the panels. Every loop was drawn again (`STRIP_RENDERER_VERSION` 33).
+
+## TD-457: 32-fighter tournament (26/12/2026) — ACCEPTED
+
+**Context (owner, 26/12/2026):** a 32-fighter bracket for the admin only until it is published; the admin picks the public format; the draw must be scrollable.
+
+**Decision:** the public setting offers 16 only, 32 only or both; players see a size choice only when both are available, and the admin always has 32. A draw taller than the screen scrolls with the wheel anywhere on the screen or with a finger, opens on the next match, keeps its place on a redraw and fades at an edge that hides more pairs.
+
+**Trade-off:** 32 entrants need fighters to repeat or the whole roster to take part; the existing variety rule decides who repeats.
+
+## TD-458: Outlines on foreshortened limbs, the aura skull and Sky Dive's path (26/12/2026) — ACCEPTED
+
+**Context.** Owner, 26/12/2026: loose outlines on faces and arms, a list of select-screen routines and looks to fix, Necro's staff skull "exactly like an aura skeleton ... like a holograph", and a Sky Dive that climbs diagonally and then drops straight down.
+
+**Decision.**
+- **Outlines.** A limb that points at the viewer is squashed along its bone. The figure shader turned its normals with the same matrix, so the outline shell showed through the near side as an arc. Normals now use the cofactor matrix. Thin worn shells (`lathe` option `worn`) and shoulder balls no longer push a pen line along the skin.
+- **Aura skull.** The staff's skull is light, not a solid: `auraSkull` in `stickman-view.ts` draws it over the staff from one table of points (`SKULL`). Its face slides a little across its own ball so that it does not look flat. The old horned skull is deleted, in the solid staff and in the flat fallback.
+- **Small round shapes.** Pixi draws a circle a few centimetres wide as a diamond when the scene is in metres; `oval` in `painted-light.ts` replaces it in portraits, select effects and the staff's flames.
+- **Pistols.** `SelectAct.guns` is data (spins and shots); `StickmanView.gunSpin` and `gunFlash` draw them, in the select screen and in the wind-up of two abilities.
+- **Sky Dive.** `swoopHeight` and `swoopSpeedFactor` in `ability-world.ts` give the new path. Air time 1.15 s to 1 s, damage 100 to 120, knockback 9 to 10.5 m/s, peak 4.2 m to 3.6 m so he stays in view. The wind is drawn by the figure (`gale`) in place of puffs of smoke.
+- **Gutrot.** `rig.scale` 1.0 to 1.1; `fingerless` gives him plain round hands.
+
+**Trade-offs.** Protocol 142 covers the simulation changes because it was not released before them. Win rates with the stronger Sky Dive were not measured.

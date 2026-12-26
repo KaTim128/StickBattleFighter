@@ -16,6 +16,10 @@ export const TOURNAMENT_RULES = {
   overtimeAiAggression: 0.95,
   /** Seconds after overtime ends before the score is used if the match somehow has no result. */
   fallbackAfterS: 0,
+  /** The 32-fighter draw: 0 = administrators only, 1 = everyone, in the format below (owner, 26/12/2026). */
+  bracket32Public: 0,
+  /** The draw sizes players get once the 32-fighter draw is public: 16, 32, or 0 for a choice of both. */
+  publicFormat: 0,
   /** Raised by the admin's public scoreboard reset: a browser that sees a higher number than before clears its own standings once. */
   publicScoreboardReset: 0,
 } as const;

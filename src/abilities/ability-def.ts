@@ -670,8 +670,8 @@ export interface LeapDelivery {
     readonly look: MagicLook;
   };
   /**
-   * Fly and dive instead of jump and slam (Aerion's Sky Dive): up steeply with little forward travel, over the top in
-   * a curve and down onto the end point, the whole path an upside-down J.
+   * Fly and dive instead of jump and slam (Aerion's Sky Dive): a long diagonal climb toward the spot, then a stoop
+   * almost straight down onto it.
    */
   readonly swoop?: boolean;
   /**
@@ -998,7 +998,7 @@ export interface ArsenalDelivery {
   readonly type: 'arsenal';
   readonly durationS: number;
   /** Which weapon grows and whose moveset takes over: Prismor's crystal swords (default) or Inkmaster's ink spear. */
-  readonly weapon?: 'blades' | 'spear' | 'longsword';
+  readonly weapon?: 'blades' | 'spear' | 'longsword' | 'reapers';
   /**
    * While Crystal Sovereign's armour is up, using this ability changes the weapon in his hands (dual swords <-> the two-handed longsword)
    * for the rest of the armour's time instead of growing a fresh pair (owner, 16/12/2026). The armour is never touched by the swap.
@@ -2044,6 +2044,57 @@ export interface BeastMoveDelivery {
 }
 
 /**
+ * A thrown spectral chain (Hexon). It flies out, catches the first enemy it meets (a dodge slips it, a guard toward the caster turns it aside) and
+ * then moves a body along itself: `drag` hauls the target to the caster, `zip` hauls the caster to the target. When they meet the `finish` blow lands.
+ */
+export interface ChainHookDelivery {
+  readonly type: 'chainHook';
+  /** Who travels along the chain: the lighter of the two (level weights: the one hooked), or always him. */
+  readonly pulls: 'lighter' | 'self';
+  readonly speedMps: number;
+  readonly radiusM: number;
+  readonly maxRangeM: number;
+  readonly reelMps: number;
+  /** The gap at which the two bodies meet and the finishing blow lands, metres. */
+  readonly meetM: number;
+  /** A beat between meeting and the blow (the wind-up of the kick or knee), seconds. */
+  readonly windS: number;
+  readonly finish: AbilityPayload;
+}
+
+/**
+ * Chains from under the floor (Hexon): they run underground to the nearest enemy, following it only for `trackS`, and burst up after `warnS`.
+ * Whoever is then within `radiusM` and neither dodging nor above `jumpOverM` is wrapped and held helpless for `holdS`.
+ */
+export interface GraveChainsDelivery {
+  readonly type: 'graveChains';
+  readonly rangeM: number;
+  readonly trackS: number;
+  readonly warnS: number;
+  readonly radiusM: number;
+  readonly jumpOverM: number;
+  readonly chains: number;
+  readonly holdS: number;
+}
+
+/**
+ * Eclipse of the Damned (Hexon's ultimate): a seal grows under him for `growS`, then counts down `warnS`. Every enemy still inside `radiusM` is
+ * chained at once, hauled to the middle over `gatherS`, hung `liftM` up for `hangS` and slammed down together over `slamS`; the payload lands once each.
+ */
+export interface EclipseDelivery {
+  readonly type: 'eclipse';
+  readonly radiusM: number;
+  readonly growS: number;
+  readonly warnS: number;
+  readonly gatherS: number;
+  readonly hangS: number;
+  readonly slamS: number;
+  readonly liftM: number;
+  /** How far from the middle the captives are gathered, metres. */
+  readonly clusterM: number;
+}
+
+/**
  * Soul Tether (Necro): a symbol under the nearest enemy within `rangeM`. Staying inside `radiusM` for `chargeS` without leaving links that enemy for
  * `linkS`, during which `reflect` (0..1) of all the health the caster loses is taken from the enemy too.
  */
@@ -2076,6 +2127,9 @@ export interface PersonaDelivery {
 
 export type Delivery =
   | SoulSealDelivery
+  | ChainHookDelivery
+  | GraveChainsDelivery
+  | EclipseDelivery
   | ShiftDelivery
   | BeastMoveDelivery
   | UnshiftDelivery
@@ -2266,8 +2320,8 @@ export interface MagicLook {
   readonly shout?: 'scream' | 'screech';
   /** Afterimages trail the caster while this ability runs (Chronos). */
   readonly afterimages?: boolean;
-  /** What wraps the caster while a leap carries it: flames (default), streaming wind (Aerion's dives) or nothing (Kamaw's leap on his chain). */
-  readonly airBody?: 'flames' | 'wind' | 'none';
+  /** What wraps the caster while a leap carries it: flames when left out, streaming wind (Aerion's dives) or nothing (Kamaw's leap on his chain). */
+  readonly airBody?: 'wind' | 'none';
   /**
    * A buff's aura while it lasts: 'full' (default) has rising embers and steam (a fury); 'quiet'
    * keeps only the soft ring on the floor, for casters whose own body glow shows the power

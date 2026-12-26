@@ -106,6 +106,9 @@ export function drawnAt(bones: Float32Array, name: (typeof FIGURE_BONES)[number]
   return { x: x * CT - z * ST, y: -(y * CP) + (x * ST + z * CT) * SP };
 }
 
+/** How far down the drawing the floor lies under the point drawn at `x`, on the body's middle plane: what is nearer the viewer stands lower. */
+export const floorAt = (x: number): number => (x / CT) * ST * SP;
+
 /** The point on the body's middle plane drawn at `at`, moved `z` to the near side: its drawing shifts as a real shoulder's would. */
 function beside(at: Point, z: number): V {
   const p = through(at, 0);

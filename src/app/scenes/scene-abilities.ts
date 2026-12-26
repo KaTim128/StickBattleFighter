@@ -28,6 +28,7 @@ import type { FallFacing } from '../../combat/combatant';
 import { CRYSTAL_LONGSWORD_MOVESET } from '../../data/abilities/crystal-longsword';
 import { INK_SPEAR_MOVESET } from '../../data/abilities/ink-spear';
 import { SHARD_BLADE_MOVESET } from '../../data/abilities/shard-blade';
+import { TWIN_REAPER_MOVESET } from '../../data/abilities/twin-reapers';
 import type { ImpactId } from '../../data/combat/impacts';
 import { isFragile } from '../../data/objects/props';
 import type { ArenaProps } from '../../environment/arena-props';
@@ -106,6 +107,14 @@ export function massOf(f: FighterEntity): number {
 const EXIT_CLEAR_M = 0.5;
 /** The longest a portal ever keeps a fighter out of sight, seconds (the veil is lifted by the portal itself). */
 const VEIL_MAX_S = 2;
+
+/** The moves each summoned weapon lends its holder. */
+const WEAPON_MOVESETS = {
+  blades: SHARD_BLADE_MOVESET,
+  spear: INK_SPEAR_MOVESET,
+  longsword: CRYSTAL_LONGSWORD_MOVESET,
+  reapers: TWIN_REAPER_MOVESET,
+} as const;
 
 /**
  * How long a fighter's body is, and where its middle lies while it is down: it is drawn turned about the feet, a quarter turn across the screen,
@@ -859,6 +868,17 @@ export class SceneAbilities implements AbilityHost {
     this.byName(targetId)?.combatant.takeReflectedDamage(amount);
   }
 
+  guarding(casterId: string, targetId: string): boolean {
+    const f = this.byName(casterId);
+    const t = this.byName(targetId);
+    if (!f || !t || !t.combatant.guarding) return false;
+    return (f.x - t.x) * t.aim.x + (f.y - t.y) * t.aim.y > 0;
+  }
+
+  unmovable(targetId: string): boolean {
+    return this.byName(targetId)?.combatant.unstoppable === true;
+  }
+
   hold(targetId: string, seconds: number): void {
     const f = this.byName(targetId);
     if (!f || f.combatant.unstoppable) return;
@@ -1129,7 +1149,7 @@ export class SceneAbilities implements AbilityHost {
   arm(
     casterId: string,
     durationS: number,
-    weapon: 'blades' | 'spear' | 'longsword' = 'blades',
+    weapon: 'blades' | 'spear' | 'longsword' | 'reapers' = 'blades',
     swapsTo?: 'longsword',
   ): void {
     const f = this.byName(casterId);
@@ -1142,8 +1162,7 @@ export class SceneAbilities implements AbilityHost {
     }
     f.heldWeapon = held;
     f.weaponLeftS = left;
-    const set =
-      held === 'spear' ? INK_SPEAR_MOVESET : held === 'longsword' ? CRYSTAL_LONGSWORD_MOVESET : SHARD_BLADE_MOVESET;
+    const set = WEAPON_MOVESETS[held];
     f.combo.useMoveset(set.moves, set.starters);
   }
 

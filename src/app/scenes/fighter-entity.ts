@@ -267,7 +267,9 @@ export class FighterEntity {
   /** Presentation (winged fighters): how far the hover has lifted it, and the wings' spread and beat. */
   hoverNow = 0;
   /** Shard Blade: his crystal swords last while `weaponLeftS` runs; their moveset has taken over his unarmed taps. */
-  heldWeapon: 'blades' | 'spear' | 'longsword' | null = null;
+  heldWeapon: 'blades' | 'spear' | 'longsword' | 'reapers' | null = null;
+  /** Twin Chain Reapers: how far the chains have grown out of his gauntlets, 0..1 (drawing only). */
+  reaperForm = 0;
   /** Presentation: a thrown weapon just caught on its way back (Sharp Boomerang) shows in the hand for `thrownCatchS` more seconds. */
   caughtItem: NonNullable<AbilityDef['castItem']> | null = null;
   thrownCatchS = 0;

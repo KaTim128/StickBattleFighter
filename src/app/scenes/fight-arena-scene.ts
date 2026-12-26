@@ -19,6 +19,7 @@ import { applyLoadout, equippedIds, type Loadout, randomLoadout } from '../../ab
 import { PYLON_LEAVE_S, type Pylon } from '../../abilities/pylon-world';
 import { renameRifts } from '../../abilities/rift-world';
 import { renameSeals } from '../../abilities/soul-seal-world';
+import { renameWitch } from '../../abilities/witch-world';
 import { AI_LEAD_S, aimPoint, type BrainView, FighterBrain, type Hazard } from '../../ai/fighter-brain';
 import { shouldTargetGenerator, shouldTargetPylon } from '../../ai/generator-target';
 import { timingOf } from '../../ai/move-timing';
@@ -51,6 +52,7 @@ import {
   stalkPose,
   surfPose,
   swoopPose,
+  swoopWind,
 } from '../../animation/ability-poses';
 import { smoothing } from '../../animation/animator';
 import { type ArmName, armTo, shoulderOf } from '../../animation/arm-aim';
@@ -88,6 +90,7 @@ import { isRiftCast } from '../../animation/rift-poses';
 import { blendPose, type Pose } from '../../animation/skeleton';
 import { soundCasterPose } from '../../animation/sound-poses';
 import { isWielded, wieldPose } from '../../animation/wield';
+import { witchCasterPose } from '../../animation/witch-poses';
 import { addArenaColliders } from '../../arenas/arena-colliders';
 import { CameraShake } from '../../camera/camera-shake';
 import { fitRectToView } from '../../camera/fit-view';
@@ -199,6 +202,7 @@ import {
 import { EFFECTS, type EffectDef } from '../../vfx/effects-library';
 import { brushOnPage } from '../../vfx/ink-vfx';
 import type { RiftCircle, SkyOrb } from '../../vfx/sorcerer-vfx';
+import type { ReaperView, WitchBody, WitchScene } from '../../vfx/witch-vfx';
 import type { ArenaScene, Viewport } from './arena-scene';
 import { BeastFrames } from './beast-frame';
 import { fighterEffects } from './fighter-effects';
@@ -1261,6 +1265,11 @@ export class FightArenaScene implements ArenaScene {
             seals: renameSeals(this.abilities.world.seals.view(), (id) => String(all.findIndex((f) => f.name === id))),
           }
         : {}),
+      ...(this.abilities && this.abilities.world.witch.list.length > 0
+        ? {
+            witch: renameWitch(this.abilities.world.witch.view(), (id) => String(all.findIndex((f) => f.name === id))),
+          }
+        : {}),
       ...(t
         ? {
             team: {
@@ -1437,6 +1446,7 @@ export class FightArenaScene implements ArenaScene {
       this.abilities.world.illusionsRemote = true;
       this.abilities.world.rift.remote = true;
       this.abilities.world.seals.remote = true;
+      this.abilities.world.witch.remote = true;
     }
     if (this.props) this.props.replica = true; // the server decides wrecks and explosions; this phone draws them when told
     // The countdown runs on the server's clock: combat unlocks here when it does there.
@@ -1475,6 +1485,7 @@ export class FightArenaScene implements ArenaScene {
       const seats = this.seatFighters();
       this.abilities.world.rift.list = renameRifts(view.rifts, (n) => seats[Number(n)]?.name ?? '');
       this.abilities.world.seals.list = renameSeals(view.seals, (n) => seats[Number(n)]?.name ?? '');
+      this.abilities.world.witch.list = renameWitch(view.witch, (n) => seats[Number(n)]?.name ?? '');
     }
     const sinceSnapS = Math.max(0, view.timeS - this.lastSnapTimeS);
     if (view.fresh) this.lastSnapTimeS = view.timeS;
@@ -2420,7 +2431,10 @@ export class FightArenaScene implements ArenaScene {
       if (f.heldWeapon) {
         f.weaponLeftS -= stepS;
         const castingOther =
-          f.caster?.cast != null && f.caster.cast.def.delivery.type !== 'arsenal' && !f.buff?.sovereign; // the Sovereign keeps his weapon through other casts
+          f.caster?.cast != null &&
+          f.caster.cast.def.delivery.type !== 'arsenal' &&
+          !f.buff?.sovereign && // the Sovereign keeps his weapon through other casts
+          f.heldWeapon !== 'reapers'; // the reaper chains stay wrapped on for their whole time
         if (f.weaponLeftS <= 0 || f.combatant.isKo || castingOther) this.abilities?.disarm(f);
       }
       f.recoilS = Math.max(0, f.recoilS - stepS);
@@ -3495,6 +3509,58 @@ export class FightArenaScene implements ArenaScene {
     // A cannon arm is always on its line; a palm only as far as it is thrust out.
     const out = (n: ArmName) => (d.chargeAim ? k : k * Math.max(0, 1 - pose[n].bend / 1.9));
     return armTo(armTo(pose, v.rigBones, 'armFront', at, out('armFront')), v.rigBones, 'armBack', at, out('armBack'));
+  }
+
+  /** Where a drawn fighter stands and where its hands are, for chains that leave or reach them. */
+  private chainBody(f: FighterEntity): WitchBody {
+    const h = f.view?.handTips();
+    const lift = f.hop.heightM + f.abilityLift;
+    const at = (p: { x: number; z: number } | undefined) => besideOnScreen(f.x, f.y, p?.x ?? 0, p?.z ?? lift + 1);
+    return { x: f.x, y: f.y, lift, near: at(h?.near), far: at(h?.far) };
+  }
+
+  /** Everything of Hexon's magic to draw this frame; undefined when there is none. */
+  private witchScene(frameDtS: number): WitchScene | undefined {
+    const world = this.abilities?.world;
+    if (!world) return undefined;
+    const reapers: ReaperView[] = [];
+    const brands: { x: number; y: number; lift: number; k: number }[] = [];
+    for (const f of this.fighters) {
+      const out = f.heldWeapon === 'reapers' && !f.combatant.isKo;
+      f.reaperForm = Math.min(1, Math.max(0, f.reaperForm + (out ? frameDtS * 4 : -frameDtS * 5)));
+      if (f.reaperForm > 0) {
+        const a = f.combo.attack;
+        const long = a ? a.windupS + a.activeS + a.recoveryS : 1;
+        reapers.push({
+          body: this.chainBody(f),
+          aim: f.aim,
+          swing: a?.id.startsWith('reaper-') ? a.id : null,
+          k: f.combo.progress,
+          from: a ? a.windupS / long : 0,
+          to: a ? (a.windupS + a.activeS) / long : 1,
+          form: f.reaperForm,
+        });
+      }
+      const cast = f.caster?.cast;
+      if (cast?.def.delivery.type !== 'assault' || cast.def.vfx !== 'hexbreaker') continue;
+      const rush = world.assaultOf(f.name);
+      const foe = rush?.targetId ? this.fighterByName(rush.targetId) : this.nearestSeenEnemy(f);
+      const reach = cast.def.aimRangeM ?? 6;
+      if (!foe || (cast.phase === 'recovery' && !rush) || (!rush && Math.hypot(foe.x - f.x, foe.y - f.y) > reach))
+        continue;
+      const k = rush?.phase === 'stab' ? (rush.stab + rush.t) / cast.def.delivery.stabs : 0;
+      brands.push({ x: foe.x, y: foe.y, lift: foe.hop.heightM + foe.abilityLift, k });
+    }
+    if (!reapers.length && !brands.length && !world.witch.list.length) return undefined;
+    return {
+      casts: world.witch.list,
+      reapers,
+      brands,
+      body: (id) => {
+        const f = this.fighterByName(id);
+        return f ? this.chainBody(f) : null;
+      },
+    };
   }
 
   /** The hammer arms' last blow is held for a moment after the assault itself is over. */
@@ -5708,6 +5774,13 @@ export class FightArenaScene implements ArenaScene {
     for (const t of world.telegraphs)
       if (foe(t.casterId))
         out.push({ kind: 'zone', x: t.x, y: t.y, radiusM: t.radiusM, leftS: Math.max(0, t.durationS - t.ageS) });
+    // Rings that catch whoever is still inside when they close: Necro's death symbol, and Hexon's grave chains and eclipse.
+    for (const s of world.seals.list)
+      if (foe(s.casterId) && s.phase === 'charge')
+        out.push({ kind: 'zone', x: s.x, y: s.y, radiusM: s.radiusM, leftS: Math.max(0, s.dur - s.t) });
+    for (const w of world.witch.list)
+      if (foe(w.casterId) && (w.phase === 'burrow' || w.phase === 'warn'))
+        out.push({ kind: 'zone', x: w.x, y: w.y, radiusM: w.radiusM, leftS: Math.max(0, w.dur - w.t) });
     for (const c of world.clouds) {
       if (!foe(c.casterId)) continue;
       if (c.mine)
@@ -7109,18 +7182,13 @@ export class FightArenaScene implements ArenaScene {
       }
       // Eruption in the air: the whole body wrapped in flames and glowing embers (only the leaper's
       // own leap; a fighter hoisted by a grab is lifted too, without fire).
-      if (f.abilityLift > 0.05 && cast?.def.delivery.type === 'leap' && cast.def.look?.airBody !== 'none') {
+      if (f.abilityLift > 0.05 && cast?.def.delivery.type === 'leap' && !cast.def.look?.airBody) {
         const pts = [0.2, 0.6, 1.0, 1.4].map((z) =>
           besideOnScreen(f.x, f.y, (this.fxRng() - 0.5) * 0.3, f.abilityLift + z),
         );
-        if (cast.def.look?.airBody === 'wind') {
-          // Aerion's dive: the body streams pale wind instead of burning.
-          this.frameFlames.push({ points: pts, strength: 0.7, palette: cast.def.look.palette });
-        } else {
-          this.frameFlames.push({ points: pts, strength: 1 });
-          burning.push({ x: f.x, y: f.y, heightM: f.abilityLift + 1.1, baseM: f.abilityLift, widthM: 0.75 });
-          burning.push({ x: f.x, y: f.y, heightM: f.abilityLift + 1.8, baseM: f.abilityLift + 0.8, widthM: 0.55 });
-        }
+        this.frameFlames.push({ points: pts, strength: 1 });
+        burning.push({ x: f.x, y: f.y, heightM: f.abilityLift + 1.1, baseM: f.abilityLift, widthM: 0.75 });
+        burning.push({ x: f.x, y: f.y, heightM: f.abilityLift + 1.8, baseM: f.abilityLift + 0.8, widthM: 0.55 });
       }
     }
     for (const p of this.props?.props ?? []) {
@@ -7305,6 +7373,7 @@ export class FightArenaScene implements ArenaScene {
       })),
       stone: this.abilities?.world.stone,
       seals: this.abilities?.world.seals.list,
+      witch: this.witchScene(frameDtS),
       rift: this.abilities
         ? {
             world: this.abilities.world.rift,
@@ -7753,6 +7822,7 @@ export class FightArenaScene implements ArenaScene {
             : beybladePose(pose);
       const swoop = this.abilities?.world.swoopOf(f.name);
       if (swoop !== null && swoop !== undefined) pose = swoopPose(pose, swoop);
+      f.view.gale = typeof swoop === 'number' ? swoopWind(swoop) : null;
       const judgement = this.abilities?.world.judgementOf(f.name);
       if (judgement) pose = judgementPose(pose, judgement);
       // A slashing knife leaves its red ribbon (Rending Flurry).
@@ -7766,7 +7836,10 @@ export class FightArenaScene implements ArenaScene {
             : d.type === 'dash' && slashLook && f.driveVelocity
               ? { index: 0, last: true, ...slashLook }
               : null;
-    } else f.view.slash = null;
+    } else {
+      f.view.slash = null;
+      f.view.gale = null;
+    }
     // Death Mark: he sinks into a stalking crouch while it charges, and his eyes burn red once it is ready.
     const mark = this.abilities?.world.markOf(f.name);
     f.stalkAmount += ((mark?.phase === 'stalk' ? 1 : 0) - f.stalkAmount) * smoothing(10, frameDtS);
@@ -7786,6 +7859,7 @@ export class FightArenaScene implements ArenaScene {
     if (this.abilities) {
       pose = riftCasterPose(this.abilities.world.rift, f.name, pose);
       pose = soundCasterPose(this.abilities.world.sound, f.name, pose);
+      pose = witchCasterPose(this.abilities.world.witch.list, f.name, pose, this.simTimeS);
     }
 
     // The Masterpiece: the brush is on the page, wherever the stroke has got to.
@@ -8077,10 +8151,18 @@ export class FightArenaScene implements ArenaScene {
         f.hoverNow *
         (1 + 0.22 * Math.sin(this.simTimeS * 2.4) + 0.3 * f.view.motion * Math.sin(this.simTimeS * 4.2));
       const moving = f.view.motion;
-      const spreadTarget = air > 0.25 ? 0.9 : 0.5 + 0.3 * moving;
-      const flapTarget = whirl ? 1 : air > 0.25 ? 0.7 : Math.min(0.5, moving * 0.15 + c.momentumStacks * 0.05);
+      // In Sky Dive's stoop the wings are folded tight.
+      const stooping = (this.abilities?.world.swoopOf(f.name) ?? 0) > 0.56;
+      const spreadTarget = stooping ? 0.05 : air > 0.25 ? 0.9 : 0.5 + 0.3 * moving;
+      const flapTarget = whirl
+        ? 1
+        : stooping
+          ? 0
+          : air > 0.25
+            ? 0.7
+            : Math.min(0.5, moving * 0.15 + c.momentumStacks * 0.05);
       if (whirl) f.wingSpreadNow = 1;
-      f.wingSpreadNow += (spreadTarget - f.wingSpreadNow) * smoothing(9, frameDtS);
+      f.wingSpreadNow += (spreadTarget - f.wingSpreadNow) * smoothing(stooping ? 22 : 9, frameDtS);
       f.wingFlapNow += (flapTarget - f.wingFlapNow) * smoothing(7, frameDtS);
       f.view.wingSpread = f.wingSpreadNow;
       f.view.wingFlap = f.wingFlapNow;
@@ -8261,6 +8343,13 @@ export class FightArenaScene implements ArenaScene {
         castId === 'quickdrawExecution' ||
         castId === 'ricochetShot' ||
         this.abilities?.world.burstOf(f.name) === 'quickdrawExecution';
+      // Dual Barrage and Quick Draw: the guns turn once round his finger as they come up.
+      const cast = f.caster?.cast;
+      const twirl =
+        cast?.phase === 'windup' && (castId === 'dualBarrage' || castId === 'quickdrawExecution') && !c.isKo
+          ? f.caster!.phaseProgress ** 0.7 * Math.PI * 2
+          : 0;
+      v.gunSpin = { near: twirl, far: twirl };
       // Shotgun Blast: both pistols drop and a shotgun comes out into one hand (the machine gun swap, quicker).
       const sgOn = castId === 'explosiveRounds';
       if (sgOn) v.gunKind = 'sg';

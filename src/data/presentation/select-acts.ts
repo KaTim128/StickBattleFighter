@@ -78,7 +78,43 @@ export type StanceFx =
   /** A band of water, ink or wind winding round it. */
   | { readonly kind: 'ribbon'; readonly colours: readonly number[]; readonly widthM: number; readonly turns: number };
 
+/** What his pistols do in the routine: whole turns round the trigger finger over a stretch of the loop, and shots fired. */
+export interface GunPlay {
+  readonly spins: readonly {
+    readonly from: number;
+    readonly to: number;
+    readonly near: number;
+    readonly far: number;
+  }[];
+  readonly shots: readonly { readonly at: number; readonly near?: boolean; readonly far?: boolean }[];
+}
+
+/** The guns at one moment of the loop: how far each is turned (radians) and how bright its muzzle burns (0..1). */
+export function gunsAt(
+  play: GunPlay,
+  phase: number,
+): { spin: { near: number; far: number }; flash: { near: number; far: number } } {
+  const spin = { near: 0, far: 0 };
+  const flash = { near: 0, far: 0 };
+  for (const s of play.spins) {
+    const k = Math.min(1, Math.max(0, (phase - s.from) / (s.to - s.from)));
+    const turned = (k < 1 ? k * k * (3 - 2 * k) : 0) * Math.PI * 2;
+    spin.near += turned * s.near;
+    spin.far += turned * s.far;
+  }
+  for (const s of play.shots) {
+    const k = (phase - s.at) / SHOT_SHARE;
+    if (k < 0 || k >= 1) continue;
+    if (s.near) flash.near = Math.max(flash.near, 1 - k);
+    if (s.far) flash.far = Math.max(flash.far, 1 - k);
+  }
+  return { spin, flash };
+}
+/** How much of the loop a muzzle flash lasts. */
+const SHOT_SHARE = 0.026;
+
 export interface SelectAct {
+  readonly guns?: GunPlay;
   readonly beats?: readonly StanceBeat[];
   readonly fx?: readonly StanceFx[];
 }
@@ -133,71 +169,15 @@ export const SELECT_ACTS: Readonly<Record<string, SelectAct>> = {
       },
     ],
   },
-  // One hand on his hip, he raises the other arm and flexes it, twice.
+  // One hand on his hip, he raises the other arm and flexes it, twice (owner, 26/12/2026: his earlier routine back).
   rampage: {
-    // A wrestler's warm-up: sinks low, heaves one leg high and stamps it down, then the other, takes a grip and throws.
     beats: [
-      {
-        at: 0.08,
-        pelvis: 0.68,
-        leadFoot: 0.46,
-        rearFoot: -0.46,
-        lean: -8,
-        front: { x: 0.5, y: 0.62 },
-        back: { x: 0.3, y: 0.66 },
-      },
-      {
-        at: 0.19,
-        pelvis: 0.86,
-        leadFoot: 0.5,
-        leadLift: 0.62,
-        lean: 9,
-        front: { x: 0.62, y: 0.3 },
-        back: { x: -0.08, y: 0.34 },
-      },
-      {
-        at: 0.27,
-        pelvis: 0.62,
-        leadFoot: 0.52,
-        rearFoot: -0.46,
-        lean: -12,
-        head: 6,
-        front: { x: 0.5, y: 0.68 },
-        back: { x: 0.2, y: 0.72 },
-      },
-      {
-        at: 0.4,
-        pelvis: 0.86,
-        rearFoot: -0.54,
-        rearLift: 0.62,
-        lean: -16,
-        front: { x: -0.08, y: 0.34 },
-        back: { x: 0.62, y: 0.3 },
-      },
-      {
-        at: 0.48,
-        pelvis: 0.62,
-        leadFoot: 0.46,
-        rearFoot: -0.5,
-        lean: -12,
-        head: 6,
-        front: { x: 0.5, y: 0.68 },
-        back: { x: 0.2, y: 0.72 },
-      },
-      // Takes a grip with both hands, then wrenches it down to the hip: the throw.
-      { at: 0.6, pelvis: 0.9, lean: -6, front: { x: 0.82, y: 0.08 }, back: { x: 0.66, y: 0.2 } },
-      { at: 0.67, pelvis: 0.88, lean: -4, front: { x: 0.74, y: 0.02 }, back: { x: 0.6, y: 0.14 } },
-      {
-        at: 0.77,
-        pelvis: 0.72,
-        leadFoot: 0.44,
-        rearFoot: -0.46,
-        lean: -20,
-        head: 8,
-        front: { x: 0.36, y: 0.58 },
-        back: { x: 0.14, y: 0.66 },
-      },
-      { at: 0.86, pelvis: 0.86, lean: -6, front: { x: 0.2, y: 0.7 }, back: { x: 0.12, y: 0.72 } },
+      { at: 0.16, front: { x: 0.34, y: 0.3 }, head: 4, lean: 0 },
+      { at: 0.32, front: { x: 0.46, y: -0.34 }, head: -6, lean: 5, pelvis: 0.92 },
+      { at: 0.42, front: { x: 0.34, y: -0.38 }, head: -10, lean: 7, pelvis: 0.93 },
+      { at: 0.52, front: { x: 0.46, y: -0.34 }, head: -8, lean: 6, pelvis: 0.92 },
+      { at: 0.62, front: { x: 0.34, y: -0.38 }, head: -10, lean: 7, pelvis: 0.93 },
+      { at: 0.8, front: { x: 0.34, y: 0.34 }, head: 0, lean: 2 },
     ],
     fx: [
       { kind: 'glow', colour: 0xc9502a, strength: 0.28, beats: 2 },
@@ -205,55 +185,25 @@ export const SELECT_ACTS: Readonly<Record<string, SelectAct>> = {
       { kind: 'motes', mote: 'stone', path: 'rise', count: 7, sizeM: 0.026, colours: [0x8d7a66, 0x6b5b4b] },
     ],
   },
-  // Pats a full belly, leans back and belches; the flies never leave him.
+  // The dead stand still: slumped and motionless, then his head jerks up at something only he can smell and one arm, then both, reach out for it, the
+  // fingers grasping at nothing before they sink again.
   gutrot: {
-    // A shambling hunger: lurches forward with both arms groping out, snatches at the air twice, then rears back with his head thrown up and heaves.
     beats: [
-      {
-        at: 0.14,
-        pelvis: 0.86,
-        lean: -16,
-        head: 16,
-        leadFoot: 0.44,
-        front: { x: 0.95, y: 0.06 },
-        back: { x: 0.86, y: -0.08 },
-      },
-      {
-        at: 0.22,
-        pelvis: 0.84,
-        lean: -19,
-        head: 20,
-        leadFoot: 0.44,
-        front: { x: 0.72, y: 0.34 },
-        back: { x: 0.9, y: -0.14 },
-      },
-      {
-        at: 0.3,
-        pelvis: 0.86,
-        lean: -16,
-        head: 6,
-        leadFoot: 0.44,
-        front: { x: 0.96, y: -0.08 },
-        back: { x: 0.66, y: 0.3 },
-      },
-      {
-        at: 0.38,
-        pelvis: 0.84,
-        lean: -19,
-        head: 18,
-        leadFoot: 0.44,
-        front: { x: 0.68, y: 0.3 },
-        back: { x: 0.68, y: 0.26 },
-      },
-      { at: 0.54, pelvis: 0.93, lean: 13, head: -22, front: { x: 0.5, y: -0.3 }, back: { x: -0.5, y: 0.46 } },
-      { at: 0.64, pelvis: 0.95, lean: 16, head: -26, front: { x: 0.62, y: -0.4 }, back: { x: -0.56, y: 0.42 } },
-      { at: 0.78, pelvis: 0.8, lean: -20, head: 24, front: { x: 0.66, y: 0.72 }, back: { x: -0.2, y: 0.82 } },
-      { at: 0.9, pelvis: 0.86, lean: -8, head: 4, front: { x: 0.62, y: 0.56 }, back: { x: -0.24, y: 0.66 } },
+      { at: 0.2 },
+      { at: 0.24, head: 12, lean: -8 },
+      { at: 0.27, head: 26, lean: -12 },
+      { at: 0.32, head: 4, lean: -10 },
+      { at: 0.46, head: -4, lean: -14, front: { x: 0.94, y: -0.02 } },
+      { at: 0.54, head: 2, lean: -16, front: { x: 0.99, y: -0.08 }, back: { x: 0.3, y: 0.82 } },
+      { at: 0.64, head: -6, lean: -18, pelvis: 0.88, front: { x: 0.93, y: 0.05 }, back: { x: 0.9, y: 0.02 } },
+      { at: 0.7, head: 3, lean: -19, pelvis: 0.88, front: { x: 0.99, y: -0.06 }, back: { x: 0.8, y: 0.14 } },
+      { at: 0.76, head: -3, lean: -19, pelvis: 0.88, front: { x: 0.9, y: 0.06 }, back: { x: 0.92, y: -0.04 } },
+      { at: 0.88, head: 18, lean: -13, front: { x: 0.55, y: 0.72 }, back: { x: 0.44, y: 0.8 } },
     ],
     fx: [
       { kind: 'glow', colour: 0x7a9a2a, strength: 0.3, beats: 1 },
-      { kind: 'motes', mote: 'bubble', path: 'rise', count: 9, sizeM: 0.036, colours: [0xa8c840, 0x7a9a2a] },
-      { kind: 'motes', mote: 'fly', path: 'orbit', count: 7, sizeM: 0.017, colours: [0x15180c], cycles: 3 },
+      { kind: 'motes', mote: 'mist', path: 'rise', count: 8, sizeM: 0.2, colours: [0x54622c, 0x39431f], alpha: 0.22 },
+      { kind: 'motes', mote: 'fly', path: 'orbit', count: 8, sizeM: 0.017, colours: [0x15180c], cycles: 3 },
     ],
   },
   // Draws the ground up with both palms, holds it, and lets it down.
@@ -360,6 +310,23 @@ export const SELECT_ACTS: Readonly<Record<string, SelectAct>> = {
       { kind: 'glow', colour: 0x4f6cff, strength: 0.42, beats: 2 },
       { kind: 'sigil', colour: 0x8fb4ff, points: 6, floor: false },
       { kind: 'motes', mote: 'star', path: 'orbit', count: 9, sizeM: 0.034, colours: [0xffffff, 0x9fd0ff, 0xc9a4ff] },
+    ],
+  },
+  // Closes the raised hand on a chain nobody else can see, hauls it in to his hip hand over hand, then stamps and opens the hand again.
+  wraithwitch: {
+    beats: [
+      { at: 0.12, front: { x: 0.94, y: -0.12 }, back: { x: 0.1, y: 0.66 }, lean: -9, pelvis: 0.79 },
+      { at: 0.28, front: { x: 0.26, y: 0.5 }, back: { x: 0.62, y: 0.2 }, lean: 9, pelvis: 0.77, head: 2 },
+      { at: 0.36, front: { x: 0.24, y: 0.52 }, back: { x: 0.86, y: 0.1 }, lean: -5, pelvis: 0.78 },
+      { at: 0.52, front: { x: 0.5, y: 0.34 }, back: { x: 0.1, y: 0.64 }, lean: 12, pelvis: 0.76, head: 0 },
+      { at: 0.66, front: { x: 0.5, y: -0.46 }, back: { x: 0.04, y: 0.74 }, lean: 9, pelvis: 0.86, leadLift: 0.2 },
+      { at: 0.74, front: { x: 0.62, y: 0.4 }, back: { x: 0.0, y: 0.78 }, lean: -14, pelvis: 0.72 },
+      { at: 0.82, front: { x: 0.64, y: 0.36 }, back: { x: -0.02, y: 0.78 }, lean: -12, pelvis: 0.73 },
+    ],
+    fx: [
+      { kind: 'glow', colour: 0xffb43a, strength: 0.34, beats: 2 },
+      { kind: 'sigil', colour: 0xffc14a, points: 6, floor: true },
+      { kind: 'motes', mote: 'ember', path: 'whirl', count: 12, sizeM: 0.03, colours: [0xffd98a, 0xe09a2a, 0xfff0c0] },
     ],
   },
   // Two fingers find the point: a slow draw, a snap forward, and the needles turn round him.
@@ -492,28 +459,31 @@ export const SELECT_ACTS: Readonly<Record<string, SelectAct>> = {
       { kind: 'motes', mote: 'feather', path: 'whirl', count: 10, sizeM: 0.075, colours: [0xffffff, 0xd5e6f4] },
     ],
   },
-  // One cut from overhead, held at its end while the petals come down.
+  // Guard, the sword drawn up beside his head, one step and a full cut, held while the petals come down, and back to guard.
   kenshiro: {
     beats: [
-      { at: 0.24, front: { x: 0.42, y: -0.5 }, back: { x: 0.3, y: -0.42 }, lean: 3, head: -2, pelvis: 0.8 },
-      { at: 0.38, front: { x: 0.38, y: -0.56 }, back: { x: 0.26, y: -0.48 }, lean: 4, head: -2, pelvis: 0.81 },
+      { at: 0.1 },
+      { at: 0.26, front: { x: 0.42, y: -0.12 }, back: { x: 0.3, y: 0.06 }, lean: 4, head: -2, pelvis: 0.88 },
+      { at: 0.36, front: { x: 0.38, y: -0.18 }, back: { x: 0.26, y: 0.0 }, lean: 5, head: -2, pelvis: 0.88 },
       {
         at: 0.44,
-        front: { x: 0.84, y: 0.36 },
-        back: { x: 0.62, y: 0.44 },
-        lean: -14,
+        front: { x: 0.72, y: 0.56 },
+        back: { x: 0.5, y: 0.62 },
+        lean: -10,
         head: 5,
-        pelvis: 0.7,
-        leadFoot: 0.5,
+        pelvis: 0.78,
+        leadFoot: 0.48,
+        rearFoot: -0.42,
       },
       {
-        at: 0.66,
-        front: { x: 0.84, y: 0.38 },
-        back: { x: 0.62, y: 0.46 },
-        lean: -14,
-        head: 5,
-        pelvis: 0.7,
-        leadFoot: 0.5,
+        at: 0.64,
+        front: { x: 0.72, y: 0.58 },
+        back: { x: 0.5, y: 0.64 },
+        lean: -9,
+        head: 4,
+        pelvis: 0.78,
+        leadFoot: 0.48,
+        rearFoot: -0.42,
       },
     ],
     fx: [
@@ -621,21 +591,51 @@ export const SELECT_ACTS: Readonly<Record<string, SelectAct>> = {
       { kind: 'rings', colour: 0x5ff2e6, count: 4, floor: false, cycles: 1 },
     ],
   },
-  // Draws, levels, spins one up to blow the smoke off, then levels both.
+  // Both guns out across his chest, a shot from each, a drop into a wide low stance for two more, then he rises spinning them on his fingers.
   gunsmith: {
     beats: [
-      { at: 0.14, front: { x: 0.2, y: 0.62 } },
-      { at: 0.2, front: { x: 0.95, y: -0.04 }, lean: -3 },
-      { at: 0.32, front: { x: 0.95, y: -0.04 }, lean: -3 },
-      { at: 0.42, front: { x: 0.44, y: -0.28 }, head: 7, lean: 2 },
-      { at: 0.52, front: { x: 0.44, y: -0.28 }, head: 9, lean: 2 },
-      { at: 0.61, front: { x: 0.95, y: -0.02 }, back: { x: 0.88, y: 0.06 }, lean: -6, pelvis: 0.9 },
-      { at: 0.78, front: { x: 0.95, y: -0.02 }, back: { x: 0.88, y: 0.06 }, lean: -6, pelvis: 0.9 },
+      { at: 0.08, front: { x: 0.42, y: -0.06 }, back: { x: 0.4, y: 0.1 }, lean: 3, head: 6, pelvis: 0.94 },
+      { at: 0.16, front: { x: 0.99, y: -0.06 }, back: { x: 0.44, y: 0.16 }, lean: 4, leadFoot: 0.3, rearFoot: -0.28 },
+      { at: 0.24, front: { x: 0.97, y: -0.1 }, back: { x: 0.44, y: 0.16 }, lean: 6, leadFoot: 0.3, rearFoot: -0.28 },
+      { at: 0.32, front: { x: 0.42, y: 0.0 }, back: { x: 0.98, y: -0.06 }, lean: -3, leadFoot: 0.34, rearFoot: -0.32 },
+      {
+        at: 0.44,
+        pelvis: 0.72,
+        leadFoot: 0.56,
+        rearFoot: -0.54,
+        lean: -9,
+        head: 5,
+        front: { x: 0.98, y: 0.02 },
+        back: { x: 0.95, y: 0.1 },
+      },
+      {
+        at: 0.58,
+        pelvis: 0.72,
+        leadFoot: 0.56,
+        rearFoot: -0.54,
+        lean: -8,
+        head: 5,
+        front: { x: 0.97, y: -0.02 },
+        back: { x: 0.95, y: 0.06 },
+      },
+      { at: 0.7, pelvis: 0.95, lean: 4, head: -4, front: { x: 0.56, y: 0.02 }, back: { x: 0.5, y: 0.2 } },
+      { at: 0.84, pelvis: 0.96, lean: 4, head: -5, front: { x: 0.52, y: 0.06 }, back: { x: 0.46, y: 0.24 } },
+      { at: 0.92, front: { x: 0.3, y: 0.66 }, back: { x: 0.14, y: 0.76 }, lean: 1 },
     ],
+    guns: {
+      spins: [{ from: 0.68, to: 0.87, near: 3, far: -3 }],
+      shots: [
+        { at: 0.19, near: true },
+        { at: 0.345, far: true },
+        { at: 0.47, near: true },
+        { at: 0.515, far: true },
+        { at: 0.56, near: true },
+      ],
+    },
     fx: [
-      { kind: 'glow', colour: 0xd89a4a, strength: 0.22, beats: 1 },
+      { kind: 'glow', colour: 0xd89a4a, strength: 0.28, beats: 2 },
       { kind: 'motes', mote: 'mist', path: 'rise', count: 8, sizeM: 0.17, colours: [0xc9c2b8, 0x9b948b], alpha: 0.15 },
-      { kind: 'motes', mote: 'spark', path: 'linger', count: 6, sizeM: 0.036, colours: [0xffd36b], cycles: 2 },
+      { kind: 'motes', mote: 'spark', path: 'linger', count: 9, sizeM: 0.036, colours: [0xffd36b], cycles: 2 },
     ],
   },
   // Silat flow: the blade draws circles while the free hand guards.
@@ -720,16 +720,18 @@ export const SELECT_ACTS: Readonly<Record<string, SelectAct>> = {
       { kind: 'motes', mote: 'ember', path: 'orbit', count: 12, sizeM: 0.015, colours: [0xffe9b0, 0xe8b84a] },
     ],
   },
-  // Lifts the crystal arm to the light, then drives it into his palm.
+  // Draws himself up, throws a crystal fist to the sky, sweeps both arms wide as the shards turn round him, and folds them on his chest.
   prismor: {
     beats: [
-      { at: 0.22, front: { x: 0.62, y: -0.52 }, head: -10, lean: 5 },
-      { at: 0.4, front: { x: 0.6, y: -0.56 }, head: -11, lean: 6 },
-      { at: 0.5, front: { x: 0.5, y: 0.26 }, back: { x: 0.46, y: 0.32 }, head: 8, lean: -7, pelvis: 0.88 },
-      { at: 0.68, front: { x: 0.5, y: 0.26 }, back: { x: 0.46, y: 0.32 }, head: 6, lean: -7, pelvis: 0.88 },
+      { at: 0.12, front: { x: 0.3, y: 0.42 }, back: { x: 0.2, y: 0.5 }, lean: -4, head: 5 },
+      { at: 0.24, front: { x: 0.3, y: -0.88 }, back: { x: -0.24, y: 0.72 }, lean: 5, head: -14 },
+      { at: 0.38, front: { x: 0.34, y: -0.86 }, back: { x: -0.26, y: 0.7 }, lean: 6, head: -15 },
+      { at: 0.52, front: { x: 0.82, y: 0.3 }, back: { x: -0.62, y: 0.5 }, lean: 6, head: -8 },
+      { at: 0.66, front: { x: 0.84, y: 0.22 }, back: { x: -0.64, y: 0.46 }, lean: 7, head: -9 },
+      { at: 0.82, front: { x: 0.46, y: 0.3 }, back: { x: 0.34, y: 0.24 }, lean: 3, head: -5 },
     ],
     fx: [
-      { kind: 'glow', colour: 0x6ad8ff, strength: 0.36, beats: 2 },
+      { kind: 'glow', colour: 0x6ad8ff, strength: 0.4, beats: 2 },
       { kind: 'motes', mote: 'shard', path: 'orbit', count: 9, sizeM: 0.085, colours: [0xbdf0ff, 0x7cc8f5, 0xd9b8ff] },
       { kind: 'motes', mote: 'star', path: 'linger', count: 8, sizeM: 0.04, colours: [0xffffff], cycles: 2 },
     ],

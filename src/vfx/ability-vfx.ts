@@ -77,7 +77,9 @@ import { drawInk } from './ink-vfx';
 import { drawMagix } from './magix-vfx';
 import { lensM, PylonRack } from './pylon-rack';
 import { drawRifts, type RiftLimbLook } from './rift-vfx';
+import type { SealLayers } from './seal-layers';
 import { SnakeRack } from './snake-rack';
+import { SolidRack } from './solid-rack';
 import { drawRiftCircle, drawSkyOrb, type RiftCircle, type SkyOrb } from './sorcerer-vfx';
 import { drawSoulSeals } from './soul-seal-vfx';
 import { drawSound } from './sound-vfx';
@@ -88,6 +90,7 @@ import { tonesOf, VOLUME, VolumeLayer, type VolumeTones } from './volume-layer';
 import { WaterFloor } from './water-floor';
 import { WaterSheets } from './water-sheet';
 import { drawWater, spawnWaterJet, spawnWaterSplash } from './water-vfx';
+import { drawWitch, type WitchScene } from './witch-vfx';
 
 /**
  * Fire effects for abilities (GREYBOX vector VFX, PRS targets in spec §11.2):
@@ -445,6 +448,8 @@ export interface AbilityVfxInput {
   readonly stone?: StoneWorld;
   /** Necro's Soul Tether symbols on the floor. */
   readonly seals?: readonly SoulSealView[];
+  /** Hexon's chains, seals, marks and blades. */
+  readonly witch?: WitchScene;
   /** Riftwalker's portals, and the colours of whoever's limbs come out of them. */
   readonly rift?: {
     readonly world: RiftWorld;
@@ -629,6 +634,7 @@ export class AbilityVfx {
   private readonly shellWakes: ShellWake[] = [];
   private readonly lasers: LaserTrail[] = [];
   private readonly pylonRack = new PylonRack();
+  private readonly solids = new SolidRack();
   private readonly flashes: {
     x: number;
     y: number;
@@ -2531,7 +2537,18 @@ export class AbilityVfx {
         },
         input.rift.world,
       );
-    if (input.seals?.length) drawSoulSeals(f, g, P, input.seals, t);
+    this.solids.start();
+    const on: SealLayers = {
+      floor: f,
+      pool,
+      paint: g,
+      rear,
+      air: vol,
+      solid: (id, at, size, lay, alpha) => this.solids.put(this.actorsLayer, id, at, size, lay, t, alpha),
+    };
+    if (input.seals?.length) drawSoulSeals(P, on, input.seals, t);
+    if (input.witch) drawWitch(P, on, input.witch, t);
+    this.solids.end();
     if (input.stone) drawStone(f, g, P, input.stone, t, (at, bias = 0) => this.mineLayer(at, g, bias));
     if (input.crystalWalls)
       drawCrystalWalls(f, P, input.crystalWalls, t, (at, bias = 0) => this.mineLayer(at, g, bias));

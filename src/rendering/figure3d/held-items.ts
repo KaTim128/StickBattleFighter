@@ -103,8 +103,8 @@ export function layBrush(rack: PropRack, rear: Point, front: Point, t: number, f
 }
 
 /** Necro's staff from its foot along `angle`; the skull on top stays upright, facing the way he does and turned to the viewer. */
-export function layStaff(mesh: PropMesh, foot: Point, angle: number, skull: Point, nod: number): void {
-  mesh.lay({ ...foot, angle, roll: HELD_ROLL_RAD }).lay({ ...skull, angle: nod, yaw: 0.62, roll: 0 }, 1);
+export function layStaff(mesh: PropMesh, foot: Point, angle: number): void {
+  mesh.lay({ ...foot, angle, roll: HELD_ROLL_RAD });
 }
 
 /** The crescent of a chained sickle with its base ring at `base`; its own short handle shows only when it is on the chain. */

@@ -60,7 +60,10 @@ void main() {
   vec4 r0 = mix(uBone[b], uBone[a], aBones.z), r1 = mix(uBone[b + 1], uBone[a + 1], aBones.z), r2 = mix(uBone[b + 2], uBone[a + 2], aBones.z);
   vec4 q = vec4(p, 1.0);
   vec3 w = vec3(dot(r0, q), dot(r1, q), dot(r2, q));
-  vec3 n = normalize(vec3(dot(r0.xyz, aNormal.xyz), dot(r1.xyz, aNormal.xyz), dot(r2.xyz, aNormal.xyz)));
+  // A limb pointing at the viewer is drawn shorter: its surface must turn with the squash, or the outline shows through its near side as a loose arc.
+  vec3 c0 = cross(r1.xyz, r2.xyz), c1 = cross(r2.xyz, r0.xyz), c2 = cross(r0.xyz, r1.xyz);
+  vec3 n = vec3(dot(c0, aNormal.xyz), dot(c1, aNormal.xyz), dot(c2, aNormal.xyz)) * sign(dot(r0.xyz, c0));
+  n /= max(length(n), 1e-9);
   vRest = p;
   bool shadowed = uShape.x > 2.5;
   if (shadowed) w += n * (uShape.y + uShape.z * max(w.y, 0.0));

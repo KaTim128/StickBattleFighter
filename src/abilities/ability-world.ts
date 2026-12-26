@@ -42,6 +42,7 @@ import { SoulSealWorld } from './soul-seal-world';
 import { SoundWorld } from './sound-world';
 import { StoneWorld } from './stone-world';
 import { WARD_RADIUS_M, WaterWorld } from './water-world';
+import { WitchWorld } from './witch-world';
 /**
  * Ability deliveries in the arena (REQ-ABL-1): projectiles, dashes with fire
  * trails, telegraphed rings and leaps. The world owns their motion and timing;
@@ -219,7 +220,12 @@ export interface AbilityHost {
   /** Hold a target in a scream: for `seconds` it cannot walk toward the caster (`awayX/awayY` is the direction from the caster). Optional. */
   pin?(targetId: string, away: Vec2, seconds: number): void;
   /** Crystal Arsenal: the caster's fists turn to crystal for `durationS` seconds (replacing its unarmed moves). Optional. */
-  arm?(casterId: string, durationS: number, weapon?: 'blades' | 'spear' | 'longsword', swapsTo?: 'longsword'): void;
+  arm?(
+    casterId: string,
+    durationS: number,
+    weapon?: 'blades' | 'spear' | 'longsword' | 'reapers',
+    swapsTo?: 'longsword',
+  ): void;
   /** Hold a fighter's legs in crystal for `seconds` (0 frees them): no walking, jumping, dodging or flying, and a flier is dragged down. Optional. */
   trap?(targetId: string, seconds: number, netted?: boolean): void;
   /** A gentle current: add this velocity to a fighter's own movement for this step only (Ink Cyclone; they can still walk or dodge out). Optional. */
@@ -231,6 +237,10 @@ export interface AbilityHost {
   damageTaken?(id: string): number;
   /** Take reflected damage straight from a fighter's health, unless nothing can hurt it right now. Optional. */
   reflectDamage?(targetId: string, amount: number): void;
+  /** Is the target's guard up and turned toward the caster? A thrown chain is turned aside by it. Optional. */
+  guarding?(casterId: string, targetId: string): boolean;
+  /** Nothing may seize this fighter right now (an unstoppable ability). Optional. */
+  unmovable?(targetId: string): boolean;
   /** Water Vortex: is this fighter ringed by a vortex that turns shots and beams aside? Optional. */
   shotWarded?(targetId: string): boolean;
   legTrapState?(targetId: string): { heightM: number; trappedS: number };
@@ -886,12 +896,15 @@ const rotate = (v: Vec2, rad: number): Vec2 => ({
 });
 
 /**
- * Sky Dive's flight (an upside-down J): the climb is steep and early (the height peaks a quarter of the way through),
- * the forward travel is saved for the end, so the path rises, bends over the top and drops onto the end point.
+ * Sky Dive's flight (owner, 26/12/2026: "more diagonal and then diving down straight to the opponent like the eagle"): a long diagonal climb that covers most
+ * of the ground, a moment at the top all but over the spot, then a stoop that gathers speed all the way down.
  */
+const SWOOP_TOP = 0.46;
+const SWOOP_STOOP = 0.56;
 const swoopHeight = (u: number, peakM: number): number => {
-  const q = u ** 0.55;
-  return 4 * peakM * q * (1 - q);
+  if (u < SWOOP_TOP) return peakM * Math.sin((Math.PI / 2) * (u / SWOOP_TOP));
+  if (u < SWOOP_STOOP) return peakM;
+  return peakM * (1 - ((u - SWOOP_STOOP) / (1 - SWOOP_STOOP)) ** 1.9);
 };
 /** Hailing Light's flight: a smooth climb in the first fifth, hanging at the top while the bolts fall, then a soft drop to the ground at the very end. */
 const hailHeight = (u: number, peakM: number): number => {
@@ -900,7 +913,11 @@ const hailHeight = (u: number, peakM: number): number => {
   if (u > 0.92) return peakM * ease((1 - u) / 0.08);
   return peakM;
 };
-const swoopSpeedFactor = (u: number): number => 2.6 * u ** 1.6;
+/** Its travel along the floor: full pace through the climb, a third of it in the stoop. The factor makes the whole flight cover the whole way. */
+const swoopSpeedFactor = (u: number): number => {
+  const k = Math.min(1, Math.max(0, (u - SWOOP_TOP) / (SWOOP_STOOP - SWOOP_TOP)));
+  return 1.6103 * Math.min(1, u / 0.1) * (1 - 0.72 * k * k * (3 - 2 * k));
+};
 
 const norm = (v: Vec2): Vec2 => {
   const l = Math.hypot(v.x, v.y);
@@ -989,6 +1006,11 @@ export class AbilityWorld {
   );
   /** Necro's Soul Tether symbols. */
   readonly seals = new SoulSealWorld((f, casterId, host) => this.friendly(f, casterId, host));
+  /** Hexon's chains. */
+  readonly witch = new WitchWorld(
+    (f, casterId, host) => this.friendly(f, casterId, host),
+    (h, c, t, pl, dir, flash, id, def) => this.hit(h, c, t, pl, dir, flash, id, def),
+  );
   /** Riftwalker's portals. */
   /** Mimic's animal forms. */
   readonly beast = new BeastWorld(
@@ -1289,6 +1311,7 @@ export class AbilityWorld {
     for (const id of this.stone.runningIds(casterId)) ids.add(id);
     for (const id of this.crystalWalls.runningIds(casterId)) ids.add(id);
     for (const id of this.water.runningIds(casterId)) ids.add(id);
+    for (const id of this.witch.runningIds(casterId)) ids.add(id);
     const sounding = this.sound.runningId(casterId);
     if (sounding) ids.add(sounding);
     for (const id of this.rift.runningIds(casterId)) ids.add(id);
@@ -1400,15 +1423,25 @@ export class AbilityWorld {
    * A knife assault's state for the caster's animation: which stab (0, 1, 2) and how far through
    * it (0..1), or the retreat; null when none is under way.
    */
-  assaultOf(
-    casterId: string,
-  ): { phase: 'approach' | 'stab' | 'retreat'; stab: number; t: number; readonly dir: Vec2 } | null {
+  assaultOf(casterId: string): {
+    phase: 'approach' | 'stab' | 'retreat';
+    stab: number;
+    t: number;
+    readonly dir: Vec2;
+    readonly targetId: string | null;
+  } | null {
     const a = this.actions.find((x) => x.kind === 'assault' && x.casterId === casterId) as AssaultAction | undefined;
     const d = a?.def.delivery;
     if (!a || d?.type !== 'assault') return null;
     if (a.phase === 'stab')
-      return { phase: 'stab', stab: Math.max(0, a.stabs - 1), t: Math.min(1, a.t / d.stabIntervalS), dir: a.dir };
-    return { phase: a.phase, stab: 0, t: a.t, dir: a.dir };
+      return {
+        phase: 'stab',
+        stab: Math.max(0, a.stabs - 1),
+        t: Math.min(1, a.t / d.stabIntervalS),
+        dir: a.dir,
+        targetId: a.targetId,
+      };
+    return { phase: a.phase, stab: 0, t: a.t, dir: a.dir, targetId: a.targetId };
   }
 
   /** Who is dragging whom right now (Grave Chains), for the chain drawn between them. */
@@ -2207,12 +2240,24 @@ export class AbilityWorld {
       case 'tide':
         this.water.release(casterId, def, aim, host);
         break;
+      case 'chainHook':
+        this.witch.throwHook(casterId, def, dir, host);
+        break;
+      case 'graveChains': {
+        const foe = this.nearestEnemy(casterId, at, d.rangeM, host);
+        const reach = { x: at.x + dir.x * d.rangeM * 0.6, y: at.y + dir.y * d.rangeM * 0.6 };
+        this.witch.burrow(casterId, def, d, foe ? { x: foe.x, y: foe.y } : reach, foe?.id ?? null, host);
+        break;
+      }
       case 'soulSeal': {
         const foe = this.nearestEnemy(casterId, at, d.rangeM, host);
         const ahead = { x: at.x + dir.x * d.rangeM * 0.5, y: at.y + dir.y * d.rangeM * 0.5 };
         this.seals.open(casterId, def, d, foe ? { x: foe.x, y: foe.y } : ahead, foe?.id ?? null, host);
         break;
       }
+      case 'eclipse':
+        this.witch.eclipse(casterId, def, d, host);
+        break;
       case 'soundWaves':
         this.sound.release(casterId, def, d, dir, host);
         break;
@@ -2624,6 +2669,7 @@ export class AbilityWorld {
     this.magix.cancel(casterId);
     this.rift.cancel(casterId);
     this.sound.clearOf(casterId, false);
+    this.witch.clearOf(casterId, host);
     this.beast.abort(casterId, host);
     for (let i = this.strikes.length - 1; i >= 0; i--)
       if (this.strikes[i]!.casterId === casterId) this.strikes.splice(i, 1);
@@ -2749,6 +2795,7 @@ export class AbilityWorld {
     this.crystalWalls.clearOf(casterId);
     this.water.clearOf(casterId);
     this.sound.clearOf(casterId, true);
+    this.witch.clearOf(casterId, host);
     this.seals.clearOf(casterId);
     this.rift.clearOf(casterId);
     if (host) this.beast.end(casterId, host);
@@ -2804,6 +2851,7 @@ export class AbilityWorld {
     this.crystalWalls.update(dtS, host);
     this.water.update(dtS, host);
     this.sound.update(dtS, host);
+    this.witch.update(dtS, host);
     this.seals.update(dtS, host);
     this.rift.update(dtS, host);
     this.beast.update(dtS, host);

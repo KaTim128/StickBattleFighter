@@ -8,6 +8,7 @@ import type { UltimateCharge } from './ability-def';
  * Change an ultimate's strength here and its charge follows.
  *
  * Why each rating (judged on what the ultimate does for how long):
+ * - Eclipse of the Damned 1.45: a very wide seal that binds and crushes everyone left in it, but he is rooted for a 3.5 s count anyone can run from.
  * - Hunting Frenzy 0.9: only 4 s, but the whole arena goes dark for the opponent and he is 17% faster.
  * - Undead Army 1.0: two frail, stun-free skeletons per cast, never more than four.
  * - Plague Bloom 1.2: a huge toxic burst, but its strength is two stacks of poison, and a full second of warning.
@@ -27,6 +28,7 @@ import type { UltimateCharge } from './ability-def';
  */
 export const ULTIMATE_POWER = {
   huntingFrenzy: 0.9,
+  eclipseOfTheDamned: 1.45,
   plagueBloom: 1.2,
   undeadArmy: 1.0,
   zombieSwarm: 1.1,

@@ -1,6 +1,7 @@
 import type { IllusionSnap } from '../abilities/illusion';
 import { type Rift, renameRifts } from '../abilities/rift-world';
 import { renameSeals, type SoulSealView } from '../abilities/soul-seal-world';
+import { renameWitch, type WitchView } from '../abilities/witch-world';
 import type { PropSnap } from '../environment/arena-props';
 import type { PlayerIntents } from '../input/intents';
 import { NetInput } from './net-input';
@@ -29,6 +30,7 @@ export interface OnlineView {
   readonly rifts: readonly Rift[];
   /** Soul Tether symbols, fighters named the same way. */
   readonly seals: readonly SoulSealView[];
+  readonly witch: readonly WitchView[];
   /** How far the server's copy of you may trail your predicted one before it is eased back (grows with the measured round trip). */
   readonly deadzoneM: number;
   /** The one-way trip, seconds (half the measured round trip, at most 0.4): how stale the server's remaining stun and knockdown times are on arrival. */
@@ -208,6 +210,10 @@ export class OnlineSession {
           return String(seat === this.seat ? 0 : 1 + this.remoteSeatList.indexOf(seat));
         }),
         seals: renameSeals(last.seals ?? [], (n) => {
+          const seat = Number(n);
+          return String(seat === this.seat ? 0 : 1 + this.remoteSeatList.indexOf(seat));
+        }),
+        witch: renameWitch(last.witch ?? [], (n) => {
           const seat = Number(n);
           return String(seat === this.seat ? 0 : 1 + this.remoteSeatList.indexOf(seat));
         }),

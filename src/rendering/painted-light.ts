@@ -157,3 +157,12 @@ float inkNoise(vec3 p) {
   vec4 b = vec4(inkHash(i + vec3(0, 0, 1)), inkHash(i + vec3(1, 0, 1)), inkHash(i + vec3(0, 1, 1)), inkHash(i + vec3(1, 1, 1)));
   vec4 m = mix(a, b, f.z); vec2 n = mix(m.xz, m.yw, f.x); return mix(n.x, n.y, f.y);
 }`;
+
+/** An ellipse that stays round however small it is: things drawn in metres are so small that Pixi's own comes out as a diamond. */
+export const oval = (g: Graphics, x: number, y: number, rx: number, ry = rx): Graphics =>
+  g.poly(
+    Array.from({ length: 28 }, (_, i) => {
+      const a = (i / 28) * Math.PI * 2;
+      return [x + Math.cos(a) * rx, y + Math.sin(a) * ry];
+    }).flat(),
+  );

@@ -1,5 +1,5 @@
 /**
- * Tournament mode (owner, 13/11/2026): a knockout bracket from 4 to 16 fighters (any count from 2
+ * Tournament mode (owner, 13/11/2026): a knockout bracket of 16 or 32 fighters (any count from 2
  * up works: the bracket rounds up to the next power of two and fills the gaps with byes, so a
  * bigger cap needs no rebuild). The player's fighter plus AI fighters are drawn at random into
  * pairs; each match's winner goes through, the loser is out for good. Stages are named by how many
@@ -8,12 +8,6 @@
  * Pure rules and state: no engine, no storage, no randomness of its own (the caller passes `rand`),
  * so a tournament is reproducible and every rule is unit-tested.
  */
-export const TOURNAMENT = {
-  minEntrants: 4,
-  /** The current cap; the bracket itself supports any size (owner: "expand beyond 16 in the future"). */
-  maxEntrants: 16,
-} as const;
-
 export interface Entrant {
   readonly id: string;
   /** The character it fights as. */
@@ -76,12 +70,13 @@ export function bracketSeeds(n: number): number[] {
   let seeds = [1];
   for (let size = 2; size <= n; size *= 2) seeds = seeds.flatMap((s) => [s, size + 1 - s]);
   // The top four read clockwise from the top left (owner, 09/12/2026): 1 top left, 2 top right,
-  // 3 bottom right, 4 bottom left. In a 16 draw that means the last two matches of each half swap
-  // (the siblings stay siblings, so who can meet whom is unchanged).
-  if (n === 16) {
-    for (const start of [4, 12]) {
-      const a = seeds.slice(start, start + 4);
-      seeds.splice(start, 4, ...a.slice(2), ...a.slice(0, 2));
+  // 3 bottom right, 4 bottom left. In a draw of 16 or more that means the matches of each half's lower quarter
+  // are read in reverse (the siblings stay siblings, so who can meet whom is unchanged).
+  if (n >= 16) {
+    const q = n / 4;
+    for (const start of [q, 3 * q]) {
+      const pairs = Array.from({ length: q / 2 }, (_, i) => [seeds[start + 2 * i]!, seeds[start + 2 * i + 1]!]);
+      seeds.splice(start, q, ...pairs.reverse().flat());
     }
   }
   return seeds;
@@ -241,7 +236,7 @@ export function separateRepeats(
     if (!x || !y) return 0;
     const fa = byId.get(x)!.fighter;
     const fb = byId.get(y)!.fighter;
-    if (fa === fb) return 0;
+    if (fa === fb) return 500; // a big draw can hold a fighter twice; they should not open against each other
     const n = meetings(fa, fb);
     return n >= MEETING_LIMIT ? 1000 + n : 0;
   };

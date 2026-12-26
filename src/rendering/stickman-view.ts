@@ -14,7 +14,7 @@ import { BeastMesh } from './figure3d/beast-mesh';
 import { beastModel } from './figure3d/cast-models';
 import { FigureCast, FigureFists, FigureMesh, type PropMesh } from './figure3d/figure-mesh';
 import { figureModel } from './figure3d/figure-model';
-import { depthBeside } from './figure3d/figure-pose';
+import { depthBeside, floorAt } from './figure3d/figure-pose';
 import {
   angleOf,
   GRIP_CROSS_RAD,
@@ -41,7 +41,7 @@ import { drawInkBow, drawInkBrush, drawInkDrips, drawInkSpear, drawInkSword } fr
 import { drawKama } from './kama-blade';
 import { drawWand, drawWandGlint, WAND_LENGTH_M } from './magix-parts';
 import { MagmaModel } from './magma-model';
-import { SHADOW } from './painted-light';
+import { oval, SHADOW } from './painted-light';
 import type { Part, Shape } from './person-shapes';
 import { drawPerson } from './person-view';
 import { PREMIUM_SKINS, type PremiumDrawState, PremiumModel, type PremiumSkin, SUIT_CLOSES_AT } from './premium-model';
@@ -159,6 +159,8 @@ const SOFT_SPOT = [
   [0.7, 0.08],
   [0.5, 0.09],
 ] as const;
+/** The soles lie this far under the ankles the pose gives. */
+const CANE_SOLE_M = 0.03;
 const CANE_SWING_M = 0.85;
 
 /** Inkmaster's brush: held across the body, the bristles up and forward (counter-clockwise on screen). */
@@ -177,6 +179,100 @@ export function spinWidth(angle: number): number {
   return c < 0 ? -w : w;
 }
 
+/** The staff's skull, in skull radii round the middle of its brow line (y down), drawn turned a little to the right. */
+const SKULL: Record<
+  'outline' | 'far' | 'near' | 'crown' | 'eyeFar' | 'eyeNear' | 'nose',
+  readonly (readonly [number, number])[]
+> = {
+  outline: [
+    [-1, -0.13],
+    [-0.95, -0.47],
+    [-0.78, -0.73],
+    [-0.5, -0.89],
+    [-0.16, -0.97],
+    [0.16, -0.97],
+    [0.48, -0.88],
+    [0.74, -0.7],
+    [0.91, -0.42],
+    [0.99, -0.05],
+    [0.96, 0.36],
+    [1.02, 0.5],
+    [0.97, 0.72],
+    [0.82, 0.82],
+    [0.65, 0.89],
+    [0.67, 1.2],
+    [0.64, 1.56],
+    [0.48, 1.76],
+    [0.22, 1.8],
+    [0, 1.72],
+    [-0.13, 1.45],
+    [-0.27, 1.1],
+    [-0.5, 1.01],
+    [-0.76, 0.93],
+    [-0.87, 0.72],
+    [-0.88, 0.5],
+    [-0.97, 0.25],
+  ],
+  far: [
+    [-0.97, -0.12],
+    [-0.8, -0.62],
+    [-0.78, 0.04],
+    [-0.72, 0.5],
+    [-0.86, 0.48],
+  ],
+  near: [
+    [0.7, -0.66],
+    [0.88, -0.41],
+    [0.95, -0.05],
+    [0.93, 0.36],
+    [0.83, 0.12],
+    [0.74, -0.3],
+  ],
+  crown: [
+    [-0.24, -0.92],
+    [0.2, -0.93],
+    [0.62, -0.76],
+    [0.52, -0.58],
+    [0.32, -0.5],
+    [0.08, -0.67],
+  ],
+  eyeFar: [
+    [-0.63, 0.34],
+    [-0.52, 0.27],
+    [-0.27, 0.27],
+    [-0.15, 0.36],
+    [-0.11, 0.52],
+    [-0.48, 0.61],
+    [-0.62, 0.5],
+  ],
+  eyeNear: [
+    [0.3, 0.32],
+    [0.46, 0.15],
+    [0.69, 0.1],
+    [0.76, 0.2],
+    [0.72, 0.36],
+    [0.43, 0.46],
+  ],
+  nose: [
+    [0.08, 0.72],
+    [0.17, 0.53],
+    [0.3, 0.71],
+    [0.19, 0.69],
+  ],
+};
+/** The corners of a closed shape softened, each cut twice. */
+function rounded(pts: readonly (readonly [number, number])[]): [number, number][] {
+  let out = pts.map(([x, y]): [number, number] => [x, y]);
+  for (let pass = 0; pass < 2; pass++)
+    out = out.flatMap((p, i): [number, number][] => {
+      const q = out[(i + 1) % out.length]!;
+      return [0.25, 0.75].map((u) => [p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u]);
+    });
+  return out;
+}
+
+const GUNS_STILL = { near: 0, far: 0 } as const;
+
 /** The presentation fields a mirrored figure copies (`mirrorFrom`). */
 const MIRRORED = [
   'turn',
@@ -187,6 +283,9 @@ const MIRRORED = [
   'gunKind',
   'gunOne',
   'gunAim',
+  'gunSpin',
+  'gunFlash',
+  'gale',
   'sickleOut',
   'chainShown',
   'chainWrap',
@@ -328,6 +427,12 @@ export class StickmanView {
   gunOne = false;
   /** Gunsmith: the on-screen angle his guns aim along while firing (in the figure's own facing; down positive), or null. */
   gunAim: number | null = null;
+  /** Gunsmith: how far each pistol is turned round his trigger finger, radians. */
+  gunSpin: { readonly near: number; readonly far: number } = GUNS_STILL;
+  /** Wind tearing off a body that flies: the way it goes on the drawing (a unit vector, y down) and how hard, 0..1. */
+  gale: { readonly x: number; readonly y: number; readonly k: number } | null = null;
+  /** Gunsmith: how bright the fire at each pistol's muzzle is, 0..1. */
+  gunFlash: { readonly near: number; readonly far: number } = GUNS_STILL;
   /** Kamaw: his chained sickle is out (thrown, embedded or hooked on someone); only the handle and the start of the chain stay in his hand. */
   sickleOut = false;
   /** Kamaw: show the long chain coiled beside him (the select screen). In battle it stays hidden until an ability throws the blade. */
@@ -728,6 +833,19 @@ export class StickmanView {
     return { near: s?.armFront[2] ?? zero, far: s?.armBack[2] ?? zero, head: this.headAt };
   }
 
+  /** Both hands as last drawn: across the screen from the feet and up from the floor, metres. Null before the first drawing. */
+  handTips(): { readonly near: { x: number; z: number }; readonly far: { x: number; z: number } } | null {
+    const l = this.last;
+    if (!l) return null;
+    const [c, s] = [Math.cos(l.rot), Math.sin(l.rot)];
+    const at = (h: Point) => {
+      const x = h.x * l.facing * l.spinX * this.size;
+      const y = h.y * this.size - l.heightM;
+      return { x: x * c - y * s, z: -(x * s + y * c) };
+    };
+    return { near: at(l.s.armFront[2]), far: at(l.s.armBack[2]) };
+  }
+
   /** Take on everything that decides how `source` looks this frame (the false images of an illusion mirror the real figure). */
   mirrorFrom(source: StickmanView): void {
     const to = this as unknown as Record<string, unknown>;
@@ -1055,14 +1173,15 @@ export class StickmanView {
     wipe(this.under);
     this.rack.begin({ t, facing });
     this.rackBehind.begin({ t, facing });
+    if (this.gale) this.drawGale(s, this.gale);
     if (this.fists) {
       const crystals = (this.weapon?.form ?? 0) > 0.05;
       const grips = (this.held !== null && this.held !== 'pompoms' && this.held !== 'needle-fingers') || crystals;
       const holding =
         (grips || (this.castItem !== null && this.castItem !== 'hydraulics')) && !this.handEmpty && flame < 0.01;
       this.fists.visible = this.in3d && holding;
-      // The staff is in his far hand; everything else is in the near one, or in both.
-      this.fists.near = this.held !== 'staff' || this.castItem !== null;
+      // The near hand is in front of whatever he holds, in it or not (owner, 26/12/2026, of Necro's staff).
+      this.fists.near = true;
       const hammer = this.weaponStrike?.kind === 'hammer' && hammerForm(this.weaponStrike.k) > 0.3;
       this.fists.far =
         this.held === 'staff' ||
@@ -2157,6 +2276,8 @@ export class StickmanView {
     const rest = Math.min(1.15, Math.max(0.4, (floorY - hand.y) / Math.max(0.5, uy)));
     const length = rest * (1 - k) + CANE_SWING_M * k;
     const tip = { x: hand.x + ux * length, y: hand.y + uy * length };
+    // Its foot stands nearer the viewer than his shoes, so the floor under it lies lower on the screen (owner, 26/12/2026: "on the ground").
+    if (this.in3d) tip.y += (1 - k) * (floorAt(tip.x) - floorAt((s.legFront[2].x + s.legBack[2].x) / 2) + CANE_SOLE_M);
     // Leaning on it, his palm rests on top of the knob (owner, 25/12/2026); to strike, he takes it just below.
     const under = 0.075 * (1 - k) - 0.05 * k;
     const top = { x: hand.x + ux * under, y: hand.y + uy * under };
@@ -2297,10 +2418,12 @@ export class StickmanView {
       // The flames stand behind the skull, their front licks and embers over it.
       this.skullFlames(g, head, r, flare, 1);
       for (let i = 0; i < 6; i++)
-        this.fire
-          .circle(head.x, head.y - r * 0.6, r * (2.7 - i * 0.3))
-          .fill({ color: violet, alpha: (0.025 + 0.045 * m) * pulse });
-      layStaff(solid, butt, Math.atan2(uy, ux), { x: head.x, y: head.y - r * 0.1 }, Math.sin(t * 1.3) * 0.03);
+        oval(this.fire, head.x, head.y - r * 0.6, r * (2.7 - i * 0.3)).fill({
+          color: violet,
+          alpha: (0.025 + 0.045 * m) * pulse,
+        });
+      layStaff(solid, butt, Math.atan2(uy, ux));
+      this.auraSkull(this.status, head, r);
       this.skullFront(head, r, flare);
       return;
     }
@@ -2414,83 +2537,95 @@ export class StickmanView {
       );
       taper(g, claw, tw, Math.abs(side) > 0.6 ? boneShade : bone);
     }
-    // The glow round the head: always a soft violet halo, stronger in magic.
-    this.fire.circle(head.x, head.y - r * 0.6, r * 2.2).fill({ color: violet, alpha: (0.07 + 0.15 * m) * pulse });
-    // The skull, turned three-quarters toward where he faces: the cranium's back in shadow, two horns
-    // sweeping back, scowling sockets, a cracked brow, the jaw and teeth set forward.
-    const skull = 0xcabfae;
-    const skullShade = 0x7d7262;
-    const cy = head.y - r * 0.1;
-    for (const [dx, k] of [
-      [-0.55, 0.85],
-      [-0.2, 1],
-    ] as const) {
-      const base = { x: head.x + dx * r, y: cy - r * 0.62 };
-      const horn = [
-        base,
-        { x: base.x - r * 0.55 * k, y: base.y - r * 0.55 * k },
-        { x: base.x - r * 1.05 * k, y: base.y - r * 0.25 * k },
-      ];
-      const hw = [r * 0.3, r * 0.2, r * 0.03];
-      taper(
-        g,
-        horn,
-        hw.map((x) => x + o * 2),
-        edge,
-      );
-      taper(g, horn, hw, dx < -0.4 ? skullShade : 0xb5ab98);
-    }
-    const jaw = { x: head.x + r * 0.32, y: cy + r * 0.72, w: r * 0.95, h: r * 0.62 };
-    g.circle(head.x, cy, r + o).fill(edge);
-    g.roundRect(jaw.x - jaw.w / 2 - o, jaw.y - jaw.h / 2 - o, jaw.w + o * 2, jaw.h + o * 2, r * 0.25).fill(edge);
-    g.circle(head.x, cy, r).fill(skull);
-    g.roundRect(jaw.x - jaw.w / 2, jaw.y - jaw.h / 2, jaw.w, jaw.h, r * 0.22).fill(skull);
-    g.ellipse(head.x - r * 0.42, cy + r * 0.12, r * 0.5, r * 0.78).fill({ color: skullShade, alpha: 0.6 });
-    // The flame's violet light washing over the crown.
-    g.ellipse(head.x, cy - r * 0.55, r * 0.8, r * 0.4).fill({ color: 0x9b6ad8, alpha: 0.3 });
-    g.moveTo(head.x - r * 0.05, cy + r * 0.25)
-      .quadraticCurveTo(head.x + r * 0.05, cy + r * 0.55, head.x, cy + r * 0.75)
-      .stroke({ width: o * 0.6, color: edge, alpha: 0.7, cap: 'round' });
-    g.ellipse(head.x + r * 0.1, cy - r * 0.55, r * 0.4, r * 0.2).fill({ color: 0xffffff, alpha: 0.3 });
-    g.moveTo(head.x + r * 0.05, cy - r)
-      .lineTo(head.x + r * 0.25, cy - r * 0.62)
-      .lineTo(head.x + r * 0.15, cy - r * 0.38)
-      .stroke({ width: o * 0.7, color: edge, cap: 'round' });
-    const nose = head.x + r * 0.62;
-    // [centre x, scale, which way the nose is]: the near socket full size, the far one foreshortened.
-    for (const [sx, k2, dir] of [
-      [head.x + r * 0.28, 1, 1],
-      [head.x + r * 0.84, 0.55, -1],
-    ] as const) {
-      const sy = cy + r * 0.12;
-      const sock = [
-        sx - dir * r * 0.3 * k2,
-        sy - r * 0.2,
-        sx + dir * r * 0.22 * k2,
-        sy - r * 0.02,
-        sx + dir * r * 0.12 * k2,
-        sy + r * 0.26,
-        sx - dir * r * 0.26 * k2,
-        sy + r * 0.18,
-      ];
-      g.poly(sock).fill(0x07050a);
-      const lit = 0.45 + 0.55 * m;
-      this.fire.circle(sx, sy + r * 0.05, r * 0.45 * k2).fill({ color: violet, alpha: 0.4 * lit * pulse });
-      g.circle(sx, sy + r * 0.05, r * 0.11 * k2).fill({ color: violet, alpha: 0.6 + 0.4 * m });
-      this.fire.circle(sx, sy + r * 0.05, r * 0.05 * k2).fill({ color: pale, alpha: 0.6 + 0.4 * m });
-    }
-    g.poly([nose - r * 0.06, cy + r * 0.46, nose + r * 0.08, cy + r * 0.48, nose + r * 0.02, cy + r * 0.64]).fill(
-      0x07050a,
-    );
-    g.moveTo(jaw.x - jaw.w * 0.35, jaw.y + r * 0.05)
-      .lineTo(jaw.x + jaw.w * 0.48, jaw.y + r * 0.05)
-      .stroke({ width: o * 0.7, color: edge, cap: 'round' });
-    for (const tx of [-0.18, 0.0, 0.16, 0.3, 0.42]) {
-      g.moveTo(jaw.x + tx * r * 1.2, jaw.y - r * 0.1)
-        .lineTo(jaw.x + tx * r * 1.2, jaw.y + r * 0.2)
-        .stroke({ width: o * 0.5, color: edge });
-    }
+    this.auraSkull(g, head, r);
     this.skullFront(head, r, flare);
+  }
+
+  /**
+   * The skull on the staff (owner, 26/12/2026: "exactly like an aura skeleton ... like a holograph, not flat but just a little round"): dark violet light one can
+   * nearly see through, a burning rim, lit sockets, nose and teeth. It is turned a little to where he faces and sways, its face sliding across its own ball.
+   */
+  private auraSkull(g: Graphics, head: Point, r: number): void {
+    const t = this.clockS;
+    const turn = Math.sin(t * 1.3) * 0.045;
+    const k = r * 1.08;
+    /** `deep`: how far toward the viewer a point of the face lies; the nearer, the further it slides. */
+    const at = (pts: readonly (readonly [number, number])[], deep = 0): number[] =>
+      pts.flatMap(([x, y]) => [head.x + (x + turn * deep) * k, head.y + (y - 0.3) * k]);
+    const rim = at(rounded(SKULL.outline));
+    g.poly(rim).stroke({ width: k * 0.34, color: 0x8a2bf0, alpha: 0.22, join: 'round' });
+    g.poly(rim).stroke({ width: k * 0.2, color: 0xb45cff, alpha: 0.35, join: 'round' });
+    g.poly(rim).fill({ color: 0x1d0c52, alpha: 0.86 });
+    // The ball of the skull: lighter toward the lit side, dark round the face.
+    for (let i = 0; i < 6; i++)
+      oval(
+        g,
+        head.x + k * (0.12 + i * 0.05),
+        head.y - k * (0.5 + i * 0.045),
+        k * (0.82 - i * 0.11),
+        k * (0.62 - i * 0.085),
+      ).fill({
+        color: 0x6a35e0,
+        alpha: 0.085,
+      });
+    for (let i = 0; i < 5; i++)
+      oval(
+        g,
+        head.x + k * (0.06 + turn),
+        head.y + k * (0.3 + i * 0.03),
+        k * (0.86 - i * 0.12),
+        k * (0.6 - i * 0.07),
+      ).fill({
+        color: 0x0b0322,
+        alpha: 0.16,
+      });
+    g.poly(at(SKULL.far, 0.3)).fill({ color: 0x5b2bd0, alpha: 0.6 });
+    g.poly(at(SKULL.crown, 0.5)).fill({ color: 0xa04cf0, alpha: 0.8 });
+    g.poly(at(SKULL.near, 0.3)).fill({ color: 0xc874ff, alpha: 0.85 });
+    for (const x of [-0.06, 0.12, 0.3, 0.47])
+      g.poly(
+        at(
+          [
+            [x, 1.0],
+            [x + 0.09, 0.99],
+            [x + 0.1, 1.33],
+            [x + 0.02, 1.34],
+          ],
+          0.9,
+        ),
+      ).fill({ color: 0x4b2478, alpha: 0.75 });
+    for (const [x, low] of [
+      [0.0, 1.56],
+      [0.155, 1.63],
+      [0.31, 1.63],
+      [0.46, 1.55],
+    ] as const)
+      g.poly(
+        at(
+          rounded([
+            [x, 1.38],
+            [x + 0.125, 1.38],
+            [x + 0.115, low],
+            [x + 0.02, low],
+          ]),
+          0.9,
+        ),
+      ).fill(0xf0a4ff);
+    const lit = 0.86 + 0.14 * Math.sin(t * 4);
+    for (const part of [SKULL.eyeFar, SKULL.eyeNear, SKULL.nose]) {
+      const p = at(rounded(part), 1);
+      g.poly(p).stroke({ width: k * 0.13, color: 0xb04cff, alpha: 0.4 * lit, join: 'round' });
+      g.poly(p).fill(0xe58cff);
+    }
+    for (const [x, y, rx] of [
+      [-0.37, 0.43, 0.15],
+      [0.55, 0.27, 0.13],
+    ] as const)
+      oval(g, head.x + (x + turn) * k, head.y + (y - 0.3) * k, rx * k, rx * 0.62 * k).fill({
+        color: 0xffe2ff,
+        alpha: 0.85 * lit,
+      });
+    g.poly(rim).stroke({ width: k * 0.055, color: 0xf0b4ff, join: 'round' });
   }
 
   /** Small front licks of flame over the staff skull's crown, and embers rising off it. */
@@ -2501,9 +2636,10 @@ export class StickmanView {
       const ph = (t * 0.7 + i / 4) % 1;
       const ex = head.x + Math.sin(ph * 6 + i * 2) * r * 0.5;
       const ey = head.y - r * 1.4 - ph * r * 2.6 * flare;
-      this.fire
-        .circle(ex, ey, r * (0.1 * (1 - ph) + 0.03))
-        .fill({ color: i % 2 ? 0xe2c8ff : 0x9b4dff, alpha: 0.8 * (1 - ph) });
+      oval(this.fire, ex, ey, r * (0.1 * (1 - ph) + 0.03)).fill({
+        color: i % 2 ? 0xe2c8ff : 0x9b4dff,
+        alpha: 0.8 * (1 - ph),
+      });
     }
   }
 
@@ -2515,22 +2651,22 @@ export class StickmanView {
     const t = this.clockS;
     const front = scale < 1;
     const layers = front
-      ? ([[0x9b4dff, 0.4, 0.6]] as const)
+      ? ([[0x9b4dff, 0.22, 0.6]] as const)
       : ([
-          [0x14052a, 1, 1.09],
-          [0x4a0fa0, 1, 1],
-          [0x8a2bf0, 0.95, 0.72],
-          [0xd08bff, 0.92, 0.42],
+          [0x4a12a8, 0.5, 1],
+          [0x8a2bf0, 0.62, 0.8],
+          [0xc05cff, 0.8, 0.56],
+          [0xffc4ff, 0.9, 0.3],
         ] as const);
     for (const [colour, alpha, k] of layers) {
       // The body of the fire: a rounded mass the skull sits in.
-      if (!front) g.ellipse(head.x, head.y - r * 0.45 * k, r * 1.6 * k, r * 1.5 * k).fill({ color: colour, alpha });
+      if (!front) oval(g, head.x, head.y - r * 0.2 * k, r * 1.42 * k, r * 1.4 * k).fill({ color: colour, alpha });
       for (const [dx, h, w, ph] of [
-        [-1.2, 1.9, 0.62, 0.4],
-        [-0.62, 2.5, 0.72, 1.7],
-        [0.0, 2.9, 0.8, 3.1],
-        [0.62, 2.4, 0.7, 4.4],
-        [1.15, 1.7, 0.56, 5.6],
+        [-1.25, 1.6, 0.4, 0.4],
+        [-0.7, 2.3, 0.5, 1.7],
+        [0.0, 2.8, 0.58, 3.1],
+        [0.66, 2.2, 0.48, 4.4],
+        [1.2, 1.5, 0.38, 5.6],
       ] as const) {
         const sway = Math.sin(t * 6.5 + ph) * r * 0.25;
         const flick = (1 + 0.18 * Math.sin(t * 11 + ph * 2)) * flare * scale;
@@ -2538,28 +2674,20 @@ export class StickmanView {
         const bx = head.x + dx * r * (front ? 0.6 : 0.85) * k;
         // The front licks start along the crown, so no hard line cuts across the bone.
         const by = head.y - r * (front ? 0.98 - 0.22 * dx * dx : 0.2);
-        const tipX = bx + sway * 1.8 - r * 0.2;
-        const tipY = by - h * r * flick * (0.55 + 0.45 * k);
-        // Full, rounded sides that pinch to a curling tip.
-        g.moveTo(bx - bw, by)
-          .bezierCurveTo(
-            bx - bw * 1.2,
-            by - h * r * 0.35 * flick,
-            tipX - bw * 0.5 + sway,
-            tipY + h * r * 0.35,
-            tipX,
-            tipY,
-          )
-          .bezierCurveTo(
-            tipX + bw * 0.4 + sway,
-            tipY + h * r * 0.4,
-            bx + bw * 1.2,
-            by - h * r * 0.3 * flick,
-            bx + bw,
-            by,
-          )
-          .quadraticCurveTo(bx, by + bw * (front ? 0.5 : 1.6), bx - bw, by)
-          .fill({ color: colour, alpha });
+        const tip = { x: bx + sway * 1.8 - r * 0.2, y: by - h * r * flick * (0.55 + 0.45 * k) };
+        // Full, rounded sides that pinch to a curling tip. Points, not curves: at the scale of a skull a curve comes out as a few straight cuts.
+        const side = (sgn: number): number[][] =>
+          Array.from({ length: 13 }, (_, i) => {
+            const u = i / 12;
+            const half = bw * (sgn < 0 ? 1.12 : 1.02) * Math.cos((Math.PI / 2) * u ** 1.25) ** 0.85;
+            const curl = Math.sin(u * 5 + t * 5 + ph) * r * 0.1 * u;
+            return [bx + (tip.x - bx) * u * u + curl + sgn * half, by + (tip.y - by) * u];
+          });
+        const foot = Array.from({ length: 7 }, (_, i) => {
+          const u = (i + 1) / 8;
+          return [bx + bw * (1 - 2 * u), by + Math.sin(Math.PI * u) * bw * (front ? 0.25 : 0.8)];
+        });
+        g.poly([...side(-1), ...side(1).reverse(), ...foot].flat()).fill({ color: colour, alpha });
       }
     }
   }
@@ -2700,6 +2828,89 @@ export class StickmanView {
   }
 
   /**
+   * A flight through the air (Aerion's Sky Dive): streaks of wind off his limbs, and as it grows to a stoop a spear of pale light round him with a bright bow
+   * at its point.
+   */
+  private drawGale(
+    s: ReturnType<typeof solveSkeleton>,
+    way: { readonly x: number; readonly y: number; readonly k: number },
+  ): void {
+    const t = this.clockS;
+    const mid = { x: (s.chest.x + s.pelvis.x) / 2, y: (s.chest.y + s.pelvis.y) / 2 };
+    /** `ahead` metres along the flight, `side` across it. */
+    const at = (ahead: number, side: number): [number, number] => [
+      mid.x + way.x * ahead - way.y * side,
+      mid.y + way.y * ahead + way.x * side,
+    ];
+    const hard = Math.max(0, way.k - 0.5) * 2;
+    if (hard > 0) {
+      for (const [w, long, colour, alpha] of [
+        [0.62, 2.9, 0x8fd0ff, 0.2],
+        [0.45, 2.3, 0xbfe6ff, 0.24],
+        [0.28, 1.7, 0xffffff, 0.26],
+      ] as const) {
+        const half = (sgn: number): [number, number][] =>
+          Array.from({ length: 15 }, (_, i) => {
+            const u = i / 14;
+            const flutter = Math.sin(u * 9 - t * 26 + sgn) * 0.05 * u;
+            return at(1.05 - u * (1.05 + long * hard), sgn * w * Math.sin(Math.PI * u ** 0.55) ** 0.8 + flutter);
+          });
+        this.under.poly([...half(-1), ...half(1).reverse()].flat()).fill({ color: colour, alpha: alpha * hard });
+      }
+      const bow = (r: number, thick: number): [number, number][] =>
+        Array.from({ length: 13 }, (_, i) => {
+          const a = (i / 12 - 0.5) * 2.3;
+          return at(1.18 - (1 - Math.cos(a)) * r * 1.5 - thick * Math.cos(a / 1.15) ** 2, Math.sin(a) * r);
+        });
+      this.fire
+        .poly([...bow(0.46, 0), ...bow(0.46, 0.09).reverse()].flat())
+        .fill({ color: 0xe8f7ff, alpha: 0.75 * hard });
+    }
+    for (let i = 0; i < 9; i++) {
+      const run = (t * 2.6 + i * 0.37) % 1;
+      const side = (((i * 0.618) % 1) - 0.5) * 1.15;
+      const from = 0.45 - run * 2.1;
+      const long = (0.45 + 0.75 * way.k) * (0.6 + ((i * 0.41) % 1) * 0.7);
+      const wide = 0.018 * Math.sin(Math.PI * run);
+      this.under
+        .poly([
+          ...at(from, side),
+          ...at(from - long * 0.35, side + wide),
+          ...at(from - long, side),
+          ...at(from - long * 0.35, side - wide),
+        ])
+        .fill({ color: 0xf2fbff, alpha: 0.85 * way.k });
+    }
+  }
+
+  /** The fire at a pistol's muzzle: a long tongue ahead and short ones to the sides, white at the heart. */
+  private muzzleFlash(hand: Point, ang: number, k: number): void {
+    const [ux, uy] = [Math.cos(ang), Math.sin(ang)];
+    const at = (along: number, side: number): number[] => [
+      hand.x + ux * (0.27 + along * k) - uy * (side * k - 0.055),
+      hand.y + uy * (0.27 + along * k) + ux * (side * k - 0.055),
+    ];
+    this.fire.circle(...(at(0.08, 0) as [number, number]), 0.2 * k).fill({ color: 0xffa030, alpha: 0.22 * k });
+    for (const [colour, s] of [
+      [0xff7a1a, 1],
+      [0xffd257, 0.72],
+      [0xfffbe0, 0.42],
+    ] as const)
+      this.fire
+        .poly(
+          [
+            at(-0.02, 0),
+            at(0.02, -0.12 * s),
+            at(0.07, -0.035 * s),
+            at(0.34 * s, 0),
+            at(0.07, 0.035 * s),
+            at(0.02, 0.12 * s),
+          ].flat(),
+        )
+        .fill({ color: colour, alpha: 0.95 });
+  }
+
+  /**
    * Gunsmith's weapons and the swap between them. With the machine gun away (gunMg 0) both pistols are in the hands. Drawing it, the pistols
    * are dropped (they fall to the floor and fade there), the machine gun comes out from behind the back and is brought round into both hands.
    * Putting it away reverses it: the gun goes back over the shoulder and out of sight, and the pistols come up out of the holsters.
@@ -2721,7 +2932,10 @@ export class StickmanView {
         // A one-gun draw (Quick Draw): the back hand keeps its pistol down at his side, pointing at the floor.
         // One-arm shots (Ricochet Shot, Quick Draw): the non-shooting hand hangs empty, straight down at his side.
         if (this.gunOne && n === 0) return;
-        this.drawPistol(g, at, this.gunAngle(arm[1], arm[2]), 0.68, o);
+        const hand = n === 1 ? 'near' : 'far';
+        const ang = this.gunAngle(arm[1], arm[2]) - this.gunSpin[hand];
+        this.drawPistol(g, at, ang, 0.68, o);
+        if (this.gunFlash[hand] > 0) this.muzzleFlash(at, ang, this.gunFlash[hand]);
       });
     }
     if (dir > 0 && t > 0 && t < 0.42) {
@@ -3202,7 +3416,9 @@ export class StickmanView {
     };
     // The far hand held low is behind her: her waist and skirt hide the pompom in it (owner, 25/12/2026, of Sweet Kiss).
     const far = s.armBack[2];
-    pom(far, 0.4, 0xff3d8b, far.y > (s.chest.y + s.pelvis.y) / 2);
+    // Raised, it is behind her head and hair (owner, 26/12/2026).
+    const overHead = far.y < s.head.y + this.bones.headRadius;
+    pom(far, 0.4, 0xff3d8b, overHead || far.y > (s.chest.y + s.pelvis.y) / 2);
     pom(s.armFront[2], 0, 0xff6fa8);
   }
 

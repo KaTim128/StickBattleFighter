@@ -2,6 +2,7 @@ import {
   type Entrant,
   entrant,
   fightersInRound,
+  nextInDrawOrder,
   openAiMatches,
   playerMatch,
   playerPlacement,
@@ -13,6 +14,9 @@ import type { TournamentRecord } from '../modes/tournament/tournament-flow';
 import { emptyBook, liveBook, type StatsBook } from '../modes/tournament/tournament-stats';
 import { tournamentBoard } from './tournament-board';
 import { switchButton } from './ui-controls';
+
+/** The smallest the draw is shown before it scrolls instead. */
+const MIN_SCALE = 0.5;
 
 /**
  * The tournament screen (owner, 13/11/2026): the whole bracket with every fighter's portrait, the
@@ -46,6 +50,15 @@ export class TournamentScreen {
     this.root.setAttribute('aria-label', 'Tournament');
     parent.appendChild(this.root);
     window.addEventListener('resize', () => this.fit());
+    // The wheel moves a draw that scrolls wherever the pointer is, the title and the buttons included.
+    this.root.addEventListener(
+      'wheel',
+      (e) => {
+        const fit = this.fitBox?.fit;
+        if (fit?.classList.contains('tn-scrolls') && !fit.contains(e.target as Node)) fit.scrollTop += e.deltaY;
+      },
+      { passive: true },
+    );
   }
 
   /** Portrait images by fighter id (drawn by the game once the page is idle). */
@@ -80,8 +93,13 @@ export class TournamentScreen {
 
   show(state: TournamentState, history: readonly TournamentRecord[]): void {
     this.last = { state, history };
+    const seen = this.root.hidden ? null : { at: this.fitBox?.fit.scrollTop ?? 0, next: this.nextId };
     this.root.hidden = false;
     this.root.replaceChildren();
+    const taken = new Set<string>();
+    this.repeated = new Set(
+      state.entrants.flatMap((e) => (taken.size === taken.add(e.fighter).size ? [e.fighter] : [])),
+    );
     const me = state.entrants.find((e) => e.isPlayer)!;
     const head = el('div', 'tn-head');
     const title = el('h1', 'tn-title', state.champion ? 'TOURNAMENT CHAMPION' : 'TOURNAMENT');
@@ -100,6 +118,7 @@ export class TournamentScreen {
     fit.appendChild(bracket);
     this.root.appendChild(fit);
     this.fitBox = { fit, bracket };
+    fit.addEventListener('scroll', () => this.markEdges(fit), { passive: true });
     const actions = el('div', 'tn-actions');
     if (this.latest) actions.appendChild(el('p', 'tn-latest', this.latest));
     const out = !stillIn(state).has(me.id);
@@ -152,6 +171,20 @@ export class TournamentScreen {
     document.querySelector('.tn-board')?.remove();
     if (this.boardOpen) document.body.appendChild(this.board(state, history));
     this.fit();
+    // A draw that scrolls opens on the player's next fight, else on the next battle; drawn again with nothing new, it stays where it was left.
+    this.nextId = (playerMatch(state) ?? nextInDrawOrder(state))?.id ?? null;
+    if (seen && seen.next === this.nextId) fit.scrollTop = seen.at;
+    else if (fit.classList.contains('tn-scrolls') && this.nextId)
+      bracket.querySelector(`[data-match="${this.nextId}"]`)?.scrollIntoView({ block: 'center' });
+    this.markEdges(fit);
+  }
+
+  private nextId: string | null = null;
+
+  /** Which edges of a scrolling draw have more past them. */
+  private markEdges(fit: HTMLElement): void {
+    fit.classList.toggle('tn-more-up', fit.scrollTop > 4);
+    fit.classList.toggle('tn-more-down', fit.scrollHeight - fit.clientHeight - fit.scrollTop > 4);
   }
 
   /** The name to show for a fighter id: the current display name, never the stored id or an older name. */
@@ -163,7 +196,10 @@ export class TournamentScreen {
   private label(e: Entrant): string {
     const live = this.names[e.fighter];
     if (live === undefined) return e.name;
-    return e.isPlayer ? e.name.replace(/\([^)]*\)$/, `(${live})`) : live;
+    if (e.isPlayer) return e.name.replace(/\([^)]*\)$/, `(${live})`);
+    // A draw with more places than fighters holds some of them twice: the second one keeps its number.
+    const nth = / (\d+)$/.exec(e.name)?.[1];
+    return nth && this.repeated.has(e.fighter) ? `${live} ${nth}` : live;
   }
 
   /** The participants leaderboard, with how far each has got in this tournament. */
@@ -182,6 +218,8 @@ export class TournamentScreen {
     });
   }
 
+  /** The fighters in this draw more than once. */
+  private repeated: ReadonlySet<string> = new Set();
   private fitBox: { fit: HTMLElement; bracket: HTMLElement } | null = null;
 
   /** Scale the bracket down (never up) so it fits the space between the header and the actions. */
@@ -193,9 +231,15 @@ export class TournamentScreen {
     const h = box.bracket.offsetHeight;
     // A phone can show the draw larger than its natural size when the width allows (the 16-fighter draw was too small to read).
     const cap = document.documentElement.classList.contains('short') ? 1.25 : 1;
-    const k = Math.min(cap, box.fit.clientWidth / Math.max(1, w), box.fit.clientHeight / Math.max(1, h));
+    const [wide, high] = [box.fit.clientWidth / Math.max(1, w), box.fit.clientHeight / Math.max(1, h)];
+    // A 32-fighter draw is too tall for a phone: it is shown across the full width and scrolls up and down instead of shrinking past reading.
+    const scrolls = high < MIN_SCALE && wide > high;
+    const k = Math.min(cap, wide, scrolls ? Math.max(high, MIN_SCALE) : high);
+    box.fit.classList.toggle('tn-scrolls', scrolls);
+    box.bracket.style.marginBottom = scrolls ? `${Math.round(h * (k - 1))}px` : '';
     box.bracket.style.transform = k !== 1 ? `scale(${k})` : '';
     box.bracket.dataset.scale = k.toFixed(3);
+    this.markEdges(box.fit);
   }
 
   /** The seed number sits in the top-right corner of its box (owner 09/12/2026), never on the portrait. */
@@ -224,7 +268,8 @@ export class TournamentScreen {
   private bracket(state: TournamentState): HTMLElement {
     const R = state.rounds.length;
     // A 16-fighter draw on a phone (owner, 09/12/2026) is packed tighter so the whole draw can be shown larger: narrower boxes and gaps, shorter rows.
-    const compact = R >= 4 && document.documentElement.classList.contains('short');
+    // A 32-fighter draw is packed the same way on every screen.
+    const compact = R >= 5 || (R >= 4 && document.documentElement.classList.contains('short'));
     const W = compact ? 152 : 170;
     const GAP = compact ? 20 : 46;
     const ROW = compact ? 48 : 52;

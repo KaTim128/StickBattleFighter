@@ -1,0 +1,18 @@
+{
+  "id": "wraithwitch-animation",
+  "extends": "style-boxing",
+  "states": {
+    "Idle": "proc.idle.binder",
+    "FightingStance": "proc.idle.binder",
+    "Turn": "proc.idle.binder",
+    "Jab": "wraithwitch.gauntlet-jab",
+    "Hook": "wraithwitch.grave-hook",
+    "FrontKick": "wraithwitch.boot",
+    "StraightPunch": "wraithwitch.spur-knee",
+    "HeavyPunch": "wraithwitch.hex-hammer",
+    "HeavyAttack": "wraithwitch.tombstone",
+    "DownwardAerialKick": "wraithwitch.falling-heel",
+    "ClashFinisher": "wraithwitch.hex-hammer",
+    "ClashWin": "wraithwitch.hex-hammer"
+  }
+}

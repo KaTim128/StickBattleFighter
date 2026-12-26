@@ -362,6 +362,39 @@ export const SETTINGS: readonly SettingDef[] = [
   ...Object.keys(ARENA_SHOWN).map((id) =>
     def(`arenas.${id}.shown`, 'Arenas', `${ARENA_LABELS[id] ?? id}: shown (1) or hidden (0)`, ARENA_SHOWN, id, 0, 1, 1),
   ),
+  {
+    ...def(
+      'tournament.bracket32Public',
+      'Bracket size',
+      '32-fighter tournament: who can play it',
+      TOURNAMENT_RULES,
+      'bracket32Public',
+      0,
+      1,
+      1,
+    ),
+    options: [
+      { label: 'Administrators only', value: 0 },
+      { label: 'Everyone (uses the public format below)', value: 1 },
+    ],
+  },
+  {
+    ...def(
+      'tournament.publicFormat',
+      'Bracket size',
+      'Public tournament format (once the 32-fighter draw is for everyone)',
+      TOURNAMENT_RULES,
+      'publicFormat',
+      0,
+      32,
+      1,
+    ),
+    options: [
+      { label: '16 fighters only', value: 16 },
+      { label: '32 fighters only', value: 32 },
+      { label: 'Both: players choose 16 or 32', value: 0 },
+    ],
+  },
   def(
     'tournament.regulationS',
     'Matches',

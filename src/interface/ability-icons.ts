@@ -10,6 +10,7 @@ import { images } from '../assets/image-store';
  * `AbilityKit.heavyIcon`).
  */
 type Theme =
+  | 'hex'
   | 'magic'
   | 'fire'
   | 'earth'
@@ -44,6 +45,7 @@ const THEME: Readonly<Record<Theme, readonly [string, string, string]>> = {
   water: ['#e6fbff', '#1f8fe6', '#04203f'],
   soul: ['#ecdcff', '#7a35d0', '#170622'],
   blood: ['#ffb0a8', '#b3121c', '#1a0204'],
+  hex: ['#ffe7a0', '#9a6008', '#140c02'],
   shade: ['#b9bfcc', '#383a48', '#060609'],
   decay: ['#e2f7b8', '#4f7a1c', '#0f1608'],
   blue: ['#d8f0ff', '#1f6fe8', '#020a22'],
@@ -107,6 +109,32 @@ const tongue = (x: number, y: number, h: number, w: number) =>
   `<path d="M${x} ${y} C${x - w} ${y - h * 0.35} ${x - w * 0.2} ${y - h * 0.65} ${x + w * 0.15} ${y - h} C${x + w * 0.35} ${y - h * 0.6} ${x + w} ${y - h * 0.4} ${x} ${y}Z" fill="url(#fl)"/>`;
 
 /** A knife along +x from (0,0), length ~34, inside a transform. */
+/** A six-sided seal of two rings. */
+const HEX = (x: number, y: number, r: number, stroke = '#ffd25a') => {
+  const ring = (k: number) =>
+    Array.from({ length: 6 }, (_, i) => {
+      const a = (i / 6) * Math.PI * 2;
+      return `${(x + Math.cos(a) * r * k).toFixed(1)},${(y + Math.sin(a) * r * k).toFixed(1)}`;
+    }).join(' ');
+  return `<g fill="none" stroke="${stroke}" stroke-linejoin="round" filter="url(#gl)"><polygon points="${ring(1)}" stroke-width="2.4"/><polygon points="${ring(0.55)}" stroke-width="1.4"/><circle cx="${x}" cy="${y}" r="${(r * 0.2).toFixed(1)}" stroke-width="1.4"/></g>`;
+};
+
+/** A run of chain links from (x1, y1) to (x2, y2). */
+const LINKS = (x1: number, y1: number, x2: number, y2: number, n: number) => {
+  const turn = (Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI;
+  const long = Math.hypot(x2 - x1, y2 - y1) / n;
+  return Array.from({ length: n }, (_, i) => {
+    const k = (i + 0.5) / n;
+    const x = (x1 + (x2 - x1) * k).toFixed(1);
+    const y = (y1 + (y2 - y1) * k).toFixed(1);
+    return `<ellipse cx="${x}" cy="${y}" rx="${(long * 0.68).toFixed(1)}" ry="${i % 2 ? 1.1 : 2.7}" transform="rotate(${turn.toFixed(0)} ${x} ${y})" fill="none" stroke="#f2b63c" stroke-width="1.8"/>`;
+  }).join('');
+};
+
+/** A hooked reaper blade at the end of a chain, its point curling from (x, y). */
+const HOOK = (x: number, y: number, turn: number, s = 1) =>
+  `<g transform="translate(${x} ${y}) rotate(${turn}) scale(${s})" filter="url(#ds)"><path d="M0 -3 C10 -9 20 -4 19 9 C16 2 10 0 0 3 Z" fill="#f7c85a" stroke="#3a2206" stroke-width="1.3" stroke-linejoin="round"/></g>`;
+
 const KNIFE = `<path d="M10 -3.4 H26 L36 0 L26 3.4 H10 Z" fill="url(#st)" stroke="#20242c" stroke-width="1.1" stroke-linejoin="round"/><path d="M12 -1.8 H26 L33 0" stroke="#fff" stroke-width=".9" fill="none" opacity=".9"/><rect x="7.5" y="-5.2" width="3" height="10.4" rx="1.2" fill="#9aa3b2" stroke="#20242c" stroke-width=".8"/><rect x="-3" y="-3" width="11" height="6" rx="2.6" fill="url(#sh)" stroke="#000" stroke-width="1"/>`;
 
 /** Shroud's empty hood centred at (x, y), scale s. */
@@ -698,6 +726,31 @@ export const ABILITY_ICONS: Readonly<Record<string, string>> = {
     'blood',
     rays(24, 22, 16, '#ffd0c8', 0.24),
     `${HOOD(24, 25, 1.35)}<g fill="#7a0a10" stroke="#3a0306" stroke-width=".6"><path d="M9 30 C9 33 11 34 11 34 C11 34 13 33 13 30 C13 28 11 26 11 26 C11 26 9 28 9 30 Z"/><path d="M35 36 C35 39 37 40 37 40 C37 40 39 39 39 36 C39 34 37 32 37 32 C37 32 35 34 35 36 Z"/></g>`,
+  ),
+  // ---------------- Hexon (antique gold) ----------------
+  hexbreaker: icon('hex', rays(24, 24, 12, '#ffe7a0', 0.16), `${HEX(24, 24, 18)}${fist(24, 24, 0.75)}`),
+  'soul-snatcher': icon('hex', rays(34, 18, 10, '#ffe7a0', 0.16), `${LINKS(5, 43, 30, 20, 6)}${HOOK(29, 20, -42)}`),
+  'gravebound-chains': icon(
+    'hex',
+    rays(24, 40, 12, '#ffe7a0', 0.2),
+    `${LINKS(8, 44, 14, 14, 6)}${LINKS(24, 44, 24, 8, 7)}${LINKS(40, 44, 34, 14, 6)}${HOOK(14, 14, -20, 0.6)}${HOOK(34, 14, 200, 0.6)}<ellipse cx="24" cy="42" rx="19" ry="4" fill="none" stroke="#ffd25a" stroke-width="1.6"/>`,
+  ),
+  'twin-chain-reapers': icon(
+    'hex',
+    rays(24, 24, 16, '#ffe7a0', 0.16),
+    `${LINKS(24, 40, 9, 22, 4)}${LINKS(24, 40, 39, 22, 4)}${HOOK(9, 21, -100, 0.95)}${HOOK(39, 21, -80, 0.95)}`,
+  ),
+  'hexbound-pursuit': icon('hex', rays(36, 16, 10, '#ffe7a0', 0.18), `${LINKS(6, 40, 32, 18, 6)}${HEX(34, 16, 10)}`),
+  'eclipse-of-the-damned': icon(
+    'hex',
+    rays(24, 24, 18, '#ffe7a0', 0.26),
+    `${HEX(24, 26, 21)}<circle cx="24" cy="26" r="7" fill="#140c02" stroke="#fff1c4" stroke-width="1.6" filter="url(#gl)"/>${LINKS(24, 26, 8, 6, 5)}${LINKS(24, 26, 40, 6, 5)}`,
+  ),
+  'witch-fist': icon('hex', rays(24, 24, 10, '#ffe7a0', 0.12), `${fist(25, 24, 1.15)}${LINKS(5, 36, 20, 30, 4)}`),
+  'witch-hammer': icon(
+    'hex',
+    rays(24, 34, 12, '#ffe7a0', 0.2),
+    `${fist(24, 21, 1.1)}<path d="M8 40 H40 M14 44 H34" stroke="#ffd25a" stroke-width="2.4" filter="url(#gl)"/>`,
   ),
   // ---------------- Vexoris (toxic green) ----------------
   // Karate combo: a gloved fist and a kick leaving green streaks.

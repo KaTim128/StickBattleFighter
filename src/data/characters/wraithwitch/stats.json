@@ -1,0 +1,39 @@
+{
+  "id": "wraithwitch-stats",
+  "maxHp": 1020,
+  "maxStamina": 100,
+  "staminaRegenPerS": 32,
+  "staminaRegenDelayS": 0.75,
+  "movement": {
+    "maxSpeedMps": 4.9,
+    "accelMps2": 48,
+    "decelMps2": 44,
+    "jumpSpeedMps": 6.3,
+    "gravityMps2": 21
+  },
+  "body": {
+    "footRadiusM": 0.35,
+    "massKg": 92
+  },
+  "power": 1.05,
+  "defence": 1.15,
+  "critChance": 0.1,
+  "critMultiplier": 1.7,
+  "knockbackResistance": 0.3,
+  "multipliers": {
+    "attackSpeed": 0.95,
+    "punchDamage": 1.1,
+    "kickDamage": 1.05,
+    "aerialDamage": 1,
+    "knockback": 1.1,
+    "movementSpeed": 1.0,
+    "jumpForce": 1.0,
+    "clashPower": 1,
+    "specialCharge": 1
+  },
+  "hitStunResistance": 0.1,
+  "objects": {
+    "maxLiftKg": 40,
+    "throwPower": 1.35
+  }
+}

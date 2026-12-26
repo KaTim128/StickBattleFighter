@@ -95,7 +95,6 @@ import {
   MainMenu,
   type MenuFighter,
   type MenuOpponent,
-  TOURNAMENT_SIZE,
 } from '../interface/main-menu';
 import { formatTime, MEDAL_LABEL, RunHud } from '../interface/run-hud';
 import { SettingsPanel } from '../interface/settings-panel';
@@ -113,6 +112,7 @@ import { FALL_PENALTY_S } from '../modes/parkour/run';
 import { MODES } from '../modes/registry';
 import { FINAL_WAVE, HORDE_SCALE, HORDE_TUNING } from '../modes/survival/waves';
 import { aiTeam } from '../modes/team/team-battle';
+import { tournamentSizes } from '../modes/tournament/tournament-format';
 import { applyPublicReset } from '../modes/tournament/tournament-reset';
 import { ONLINE_STORAGE_KEY, OnlineClient, type OnlineFightInfo, onOutdatedClient } from '../online/online-client';
 import { OnlineSession } from '../online/online-session';
@@ -1312,12 +1312,13 @@ export async function bootstrap({ container, status, debugPanel }: BootstrapElem
       goFullscreen();
       if (choice.mode === 'tournament') {
         const pool = menuFighters().map((f) => ({ fighter: f.id, name: f.name }));
+        const size = tournamentSizes(true)[0]!; // the settings screen has no size choice: that is on fighter select
         openEntrantPicker(document.body, {
           fighters: pool.map((f) => ({ id: f.fighter, name: f.name })),
           player: choice.fighter,
-          size: TOURNAMENT_SIZE,
+          size,
           face: (id) => portraitById.get(id),
-          onStart: (entrants) => startTournament({ ...choice, entrants }, pool, params.has('mute'), playerName),
+          onStart: (entrants) => startTournament({ ...choice, size, entrants }, pool, params.has('mute'), playerName),
         });
         return;
       }

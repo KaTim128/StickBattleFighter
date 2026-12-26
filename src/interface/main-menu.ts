@@ -35,9 +35,6 @@ export interface MenuChoice {
   readonly mode: 'practice' | 'tournament';
 }
 
-/** Every tournament started from the menus has this many fighters (owner, 24/12/2026). */
-export const TOURNAMENT_SIZE = 16;
-
 /** An opponent the menu offers: the training dummy or a playable fighter run by the AI. */
 export interface MenuOpponent {
   readonly id: string;

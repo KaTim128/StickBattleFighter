@@ -374,6 +374,11 @@ export class Combatant {
     return Math.max(this.stunS, this.knockdownS);
   }
 
+  /** Whether the guard is up right now. */
+  get guarding(): boolean {
+    return this.guardUp;
+  }
+
   /** Raise or lower the guard (ignored while unable to act). */
   setGuard(want: boolean): void {
     if (want && !this.guardUp && this.canAct && !this.netted) {

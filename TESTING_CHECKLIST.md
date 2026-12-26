@@ -1615,3 +1615,23 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [x] 1 s inside links; leaving early never links, even on stepping back (necro.test.ts)
 - [x] 80% reflected from any source; reflected damage is never reflected again (necro.test.ts)
 - [ ] Owner play test: radius and timing feel; online match with two devices
+
+## Hexon (TD-455) and the wider select picture (TD-456)
+- [x] Every ability, the four reaper swings, KO release and the online copy (`wraithwitch.test.ts`)
+- [ ] Chains, seals, marks and blades look right in a fight (browser)
+- [ ] Two real players online see the same chains
+- [ ] Win rates against the roster
+- [ ] The select screen shows every fighter at its old size, centred, with nothing cut off at the sides (browser, desktop and phone)
+
+## TD-455 additions and TD-457 (26/12/2026)
+- [x] Soul Snatcher pulls the lighter fighter, his kick ends it (integration test).
+- [x] Hexon's chains, seals, marks and blades, and Necro's Soul Tether, looked at in the browser.
+- [x] A 32-fighter draw scrolls to the last pair with the wheel at 1056×498 and with a finger on a phone (`tournament-32-scroll.spec.ts`).
+- [ ] Hexon and Soul Tether between two real devices.
+
+## TD-458 (26/12/2026)
+
+- [x] Sky Dive's path: diagonal climb, steep accelerating stoop, one hit, lands on the spot (`aerion.test.ts`; seen in a browser).
+- [x] Every routine stays within reach, loops without a jump and never spins an arm (`select-stances.test.ts`); pistols spin whole turns and flash (`select-stances.test.ts`).
+- [x] Seen in a browser: Gutrot, Titan, Kahrok, Necro, Stacey, Mimic, Brock, Vexoris, Prismor, DX07 and Kenshiro on the select screen; portraits of Gutrot and Kenshiro.
+- [ ] Owner: check the new looks on a real phone.

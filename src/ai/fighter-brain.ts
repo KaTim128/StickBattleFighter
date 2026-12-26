@@ -65,6 +65,10 @@ export interface Hazard {
   readonly toY?: number;
 }
 
+/** Farther than this from the edge of a warning ring counts as deep inside it, and how fast it reckons it can run out (m/s). */
+const WIDE_RING_M = 2.5;
+const RUN_MPS = 4.5;
+
 /** A pylon's laser this close to firing is dodged, not walked out of. */
 const LASER_DODGE_AT_S = 0.15;
 
@@ -611,6 +615,7 @@ export class FighterBrain implements AiController {
     let threatened = false;
     let urgent = false;
     let dodgeNow = false;
+    let run = false;
     const inside = (x: number, y: number): { x: number; y: number; soon: boolean } | null => {
       let ax = 0;
       let ay = 0;
@@ -635,7 +640,11 @@ export class FighterBrain implements AiController {
         const margin = h.radiusM + (h.kind === 'mine' ? 0.7 : 0.5);
         if (d >= margin) continue;
         // A ring that is not about to burst is only worth leaving once it nears; what lingers or flies is always worth it.
-        if (h.kind === 'zone' && h.leftS > 1.6) continue;
+        // From deep inside a wide ring the way out is long: it sets off earlier and does not stop to cast.
+        const wayOutM = margin - d;
+        const wide = h.kind === 'zone' && wayOutM > WIDE_RING_M;
+        if (h.kind === 'zone' && h.leftS > (wide ? wayOutM / RUN_MPS + 1.6 : 1.6)) continue;
+        if (wide) run = true;
         hit = true;
         if (h.leftS < 0.8 || h.kind === 'beam' || h.kind === 'shot' || h.kind === 'laser') soon = true;
         // About to fire with no time left to walk clear: dodge through it.
@@ -681,7 +690,8 @@ export class FighterBrain implements AiController {
     out.sprint = true;
     out.jump = false;
     if (dodgeNow) out.dodge = true;
-    if (urgent) {
+    if (run) out.ability = null;
+    if (urgent || run) {
       out.melee = false;
       out.heavy = false;
     }
