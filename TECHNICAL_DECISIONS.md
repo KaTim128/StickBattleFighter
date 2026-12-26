@@ -3541,5 +3541,6 @@ Addition (owner, later on 25/12/2026): Mimic's old man has no muscles and no fac
 - **Rocks.** `standCrags` gives each rock the depth of its own foot, in slices of 0.16 m, instead of one depth for a whole wall, slab or pillar. Each has a heap of earth at its foot; the wall's shadow lies along the wall.
 - **Seismic Spikes** (`stoneSpikes`, id `seismicSpikes`): three rocks 0.09 s apart, each 0.9 m from the aimed spot with 0.75 m reach. Together they cover about the ground the fist's 1.3 m circle did. Damage, launch, stamina, warning and cooldown are unchanged; an enemy is struck once per cast.
 - **Draw.** Heading and controls share one bar above the draw. The draw's place is kept for the tab, because the page loads afresh after each battle, and it glides (0.9 s) to the next battle; a touch or the wheel stops the glide. On phones the boxes are narrower, so everything is shown larger.
+- **Reson's arms** (`straightForearms`): the forearm is one even rod that hinges sharply at the elbow, without the swell and the soft bend that made it look like rubber when raised.
 
 **Trade-offs.** More layers for Brock's rocks (pooled). A saved ability arrangement of Brock's that named the old id falls back to his standard four. Win rates were not measured.

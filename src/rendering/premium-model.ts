@@ -88,6 +88,8 @@ export interface PremiumSkin {
   readonly muscle: number;
   /** How much thicker the arms and shoulders are than the rest of the build. Default 1. */
   readonly arms?: number;
+  /** Forearms as straight, even rods that hinge at the elbow, without the swell below it. */
+  readonly straightForearms?: boolean;
   readonly gear: {
     readonly shoulder: 'guard' | 'bone' | 'none';
     readonly bracers: boolean;
@@ -1162,6 +1164,7 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
     },
     bulk: 1.1,
     muscle: 0.4,
+    straightForearms: true,
     gear: {
       shoulder: 'none',
       bracers: false,

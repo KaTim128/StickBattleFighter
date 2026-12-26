@@ -223,7 +223,11 @@ export function fighter(style, skin, look, bones, { helm = look.head, suit = fal
   for (const s of [j.N, j.F]) {
     const wrist = s.hand[1] + 0.028;
     const machine = skin.machineArm && s === j.N;
-    m.body(of(`ua${s.k}`, `fa${s.k}`, `ha${s.k}`), cell * 0.92, (p, n) => {
+    const fore = skin.straightForearms
+      ? [cap(B[`fa${s.k}`], s.elbow, s.hand, 0.05 * k, 0.045 * k, 0.012)]
+      : of(`fa${s.k}`);
+    const arm = [...of(`ua${s.k}`), ...fore, ...of(`ha${s.k}`)];
+    const armPaint = (p, n) => {
       if (machine) {
         const t = tone(skin.machineArm.steel);
         const y = (s.shoulder[1] - p[1]) * 22;
@@ -233,7 +237,8 @@ export function fighter(style, skin, look, bones, { helm = look.head, suit = fal
       if (skin.riftSuit && Math.abs(p[2] - s.hand[2] - 0.043 * s.z * k) < 0.008 && Math.abs(p[0]) < 0.007)
         return S.glow(c.seam)(p);
       return sleeve(p, n);
-    });
+    };
+    m.body(arm, cell * 0.92, armPaint, skin.straightForearms ? { soft: 150 } : {});
     // A very heavy build stands on pillars, not a runner's legs.
     const bulky = stout
       ? [
