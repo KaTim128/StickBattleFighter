@@ -59,7 +59,7 @@ import { smoothing } from '../../animation/animator';
 import { bowDrawAt } from '../../animation/archer-poses';
 import { type ArmName, armTo, shoulderOf } from '../../animation/arm-aim';
 import { CARTWHEEL_TURN_S, CARTWHEEL_TURNS, cartwheelRoll } from '../../animation/cartwheel';
-import { CLIPS, type StrikeClip, strikePose, turnAt } from '../../animation/clips';
+import { strikePose, turnAt } from '../../animation/clips';
 import { LOOSE } from '../../animation/hands';
 import { paintingPose } from '../../animation/painting-pose';
 import {

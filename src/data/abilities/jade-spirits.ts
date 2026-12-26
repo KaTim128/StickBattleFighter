@@ -1,4 +1,4 @@
-import type { AbilityDef, AbilityKit, MagicLook } from '../../abilities/ability-def';
+import type { AbilityKit, MagicLook } from '../../abilities/ability-def';
 import { chargeFor } from '../../abilities/ultimate-charge';
 import { dormant } from './ink-summons';
 

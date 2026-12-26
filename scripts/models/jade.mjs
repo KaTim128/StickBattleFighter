@@ -441,11 +441,11 @@ export function jadePlate(m, j, w, S, k, bones) {
       );
     }
   }
-  jadeHelm(m, j, w, bones, { plate, deep, edge, light, S });
+  jadeHelm(m, j, bones, { plate, deep, edge, S });
 }
 
 /** A closed helm: a keeled visor with one lit slit, breaths cut in its cheek, a comb over the crown. */
-function jadeHelm(m, j, w, bones, { plate, deep, edge, light, S }) {
+function jadeHelm(m, j, bones, { plate, deep, edge, S }) {
   const h = j.head;
   const R = bones.headRadius * 1.12;
   const from = m.v.length;

@@ -1,6 +1,6 @@
 import type { CastShape } from './ability-poses';
 import { deg, ease, limb } from './pose-track';
-import { type BoneLengths, blendPose, legIk, type Pose } from './skeleton';
+import { type BoneLengths, legIk, type Pose } from './skeleton';
 import { wristTo } from './wield';
 
 /**
