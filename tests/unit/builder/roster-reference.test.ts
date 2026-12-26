@@ -40,7 +40,8 @@ describe('roster reference (every new stickman follows the existing fighters)', 
       expect('eyes' in minion).toBe(false);
     }
     const gutrot = lib.characters.gutrot!;
-    expect(gutrot.rig.scale).toBe(lib.characters.bohemeth!.rig.scale);
+    // A little bigger than Bohemeth (owner, 26/12/2026).
+    expect(gutrot.rig.scale).toBeGreaterThan(lib.characters.bohemeth!.rig.scale ?? 1);
     expect(gutrot.rig.scale ?? 1).toBeLessThanOrEqual(lib.characters.rampage!.rig.scale ?? 1);
   });
 

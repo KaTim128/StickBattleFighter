@@ -172,7 +172,7 @@ const hexboundPursuit: AbilityDef = {
     finish: { damage: 84, knockbackMps: 8, heavy: true, strength: 800, impact: 'knuckle-heavy' },
   },
   vfx: 'hexbound-pursuit',
-  sfx: { cast: 'hex-brand', release: 'hex-bolt', impact: 'chain-hook' },
+  sfx: { cast: 'hex-brand', release: 'hex-bolt', impact: 'chain-snare' },
   look: chainLook,
 };
 

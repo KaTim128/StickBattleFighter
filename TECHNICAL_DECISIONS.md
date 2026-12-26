@@ -3512,4 +3512,6 @@ Addition (owner, later on 25/12/2026): Mimic's old man has no muscles and no fac
 - **Sky Dive.** `swoopHeight` and `swoopSpeedFactor` in `ability-world.ts` give the new path. Air time 1.15 s to 1 s, damage 100 to 120, knockback 9 to 10.5 m/s, peak 4.2 m to 3.6 m so he stays in view. The wind is drawn by the figure (`gale`) in place of puffs of smoke.
 - **Gutrot.** `rig.scale` 1.0 to 1.1; `fingerless` gives him plain round hands.
 
+- **Undead Army.** `SummonSpec.apartM` (2.2 m) spreads a band when it rises and, at half that, while it walks; `lifeS` 10 to 20.
+
 **Trade-offs.** Protocol 142 covers the simulation changes because it was not released before them. Win rates with the stronger Sky Dive were not measured.

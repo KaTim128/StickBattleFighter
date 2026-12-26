@@ -4,6 +4,7 @@ Changes to fighter statistics, abilities, combat mechanics, status effects and f
 
 | Date | Change | Files | Why | Tests |
 |---|---|---|---|---|
+| 26/12/2026 | Necro's Undead Army lasts 20 s (was 10) and rises at least 2.2 m apart; the skeletons keep off one another as they walk (TD-458). | necro.ts, scene-summons.ts | Owner's request | necro.test.ts |
 | 26/12/2026 | New fighter Hexon: chain hook, grave chains, twin chain blades, hexes and a seal ultimate; all numbers provisional (TD-455). | wraithwitch.ts, twin-reapers.ts, witch-world.ts | Owner's brief | wraithwitch.test.ts |
 | 26/12/2026 | Gear Grind: laser pylons, lasers and Overdrive Protocol's hammer arms redrawn, the arms in his own metals and growing out of his backpack (TD-440). Every effect on a fighter is listed with its time left (TD-442). Clashes weigh both fighters' condition (TD-443). Ancient Bison: keeps 2.4 m from the wall, horns reach 0.7 m further forward, always lands its leaps (TD-444). Crystal Wall stops everything, both ways (TD-445). Magix's rabbit has its own knockout. |
 | 25/12/2026 | Open Zone: abilities can be changed on fighter select and during the fight, health kept; the training dummy goes round and over obstacles; Kurojin's ink thorns are sorted by depth. No numbers changed (TD-438). |

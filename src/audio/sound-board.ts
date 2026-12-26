@@ -852,6 +852,11 @@ const RECIPES: Readonly<Record<string, readonly Layer[]>> = {
     { tone: { wave: 'sine', f0: 140, f1: 60, dur: 0.14, gain: 0.6 } },
     { crackle: { dur: 0.2, gain: 0.35, count: 9 } },
   ],
+  'chain-snare': [
+    { crackle: { dur: 0.3, gain: 0.4, count: 14 } },
+    { tone: { wave: 'triangle', f0: 1300, f1: 1700, dur: 0.16, gain: 0.2 } },
+    { tone: { wave: 'sine', f0: 170, f1: 75, dur: 0.16, gain: 0.5 } },
+  ],
   'witch-burrow': [
     { noise: { dur: 0.8, gain: 0.55, type: 'lowpass', freq: 180, freqEnd: 420, q: 1, attack: 0.2 } },
     { crackle: { dur: 0.7, gain: 0.25, count: 18 } },
