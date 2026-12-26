@@ -93,7 +93,7 @@ for (const size of [
         const fit = document.querySelector('.tn-fit');
         if (fit?.clientHeight) {
           w.trace.push(fit.scrollTop);
-          w.lay = ['.tn-fit', '.tn-next', '.tn-autoplay', '.tn-participants', '.tn-skip-all'].flatMap(
+          w.lay = ['.tn-fit', '.tn-next', '.tn-autoplay', '.tn-participants', '.tn-skip-all', '.tn-fight'].flatMap(
             (c) => document.querySelector(c)?.getBoundingClientRect().toJSON() ?? [],
           );
         }
@@ -104,7 +104,9 @@ for (const size of [
     await open(page, state);
     const controls = async () =>
       Promise.all(
-        ['.tn-autoplay', '.tn-participants', '.tn-skip-all'].map(async (c) => (await page.locator(c).boundingBox())!),
+        ['.tn-autoplay', '.tn-participants', '.tn-skip-all', '.tn-fight'].map(
+          async (c) => (await page.locator(c).boundingBox())!,
+        ),
       );
     const before = await controls();
     await page.evaluate(() => {
@@ -113,6 +115,14 @@ for (const size of [
     await page.locator('.tn-autoplay [role="switch"]').click();
     const next = page.locator('.tn-next');
     await expect(next).toHaveAttribute('data-match', state.rounds[0]![6]!.id);
+    // The heading and the buttons share the bar without covering one another, also while the countdown is shown.
+    await expect(page.locator('.tn-autoplay-note')).toBeVisible();
+    const gap = await page.evaluate(() => {
+      const [head, actions] = ['.tn-head', '.tn-actions'].map((c) => document.querySelector(c)!);
+      const right = Math.max(...[...head!.children].map((e) => e.getBoundingClientRect().right));
+      return actions!.querySelector('.tn-fight')!.getBoundingClientRect().left - right;
+    });
+    expect(gap).toBeGreaterThanOrEqual(0);
     await snap(page, { path: `test-results/tournament32-follow-${size.width}x${size.height}.png` });
     await page.waitForTimeout(1500);
     const trace = await page.evaluate(() => (window as unknown as { trace: number[] }).trace);
@@ -125,7 +135,7 @@ for (const size of [
     const [fit, box, ...bar] = await page.evaluate(() => (window as unknown as { lay: DOMRect[] }).lay);
     expect(box!.y, 'the next battle is in view').toBeGreaterThanOrEqual(fit!.y);
     expect(box!.y + box!.height).toBeLessThanOrEqual(fit!.y + fit!.height);
-    expect(bar).toHaveLength(3);
+    expect(bar).toHaveLength(4);
     expect(fit!.height, 'the draw keeps most of the screen').toBeGreaterThan(size.height * 0.78);
     for (const [i, box] of bar.entries()) {
       expect(box.y).toBeCloseTo(before[i]!.y, 0);
