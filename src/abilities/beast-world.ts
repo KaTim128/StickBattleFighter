@@ -22,9 +22,6 @@ export interface Beast {
   readonly casterId: string;
   readonly def: AbilityDef;
   readonly d: ShiftDelivery;
-  /** The health it had a moment ago, and how long it has gone unhurt (a form that mends). */
-  hpSeen: number;
-  calmS: number;
   /** Since the button press, and as the animal. */
   sinceS: number;
   ageS: number;
@@ -41,6 +38,7 @@ export interface Beast {
   heldId: string | null;
   /** Length of the rush now under way (s). */
   travelS: number;
+  travelMps: number;
   /** Blows or grip ticks done. */
   count: number;
   /** Everyone this rush has struck, when, and whether the second claw has followed. */
@@ -83,8 +81,6 @@ export class BeastWorld {
       casterId,
       def,
       d,
-      hpSeen: d.hp,
-      calmS: 0,
       sinceS: 0,
       ageS: 0,
       phase: 'morph',
@@ -95,6 +91,7 @@ export class BeastWorld {
       targetId: null,
       heldId: null,
       travelS: 0,
+      travelMps: 0,
       count: 0,
       struck: new Map(),
     });
@@ -111,6 +108,7 @@ export class BeastWorld {
         // The form's own clock ends it; the buff only has to outlast it.
         durationS: d.durationS * 4,
         speedFactor: d.speedFactor,
+        ...(d.bleed ? { meleeBleed: true, meleeBleedDps: d.bleed.dps, meleeBleedS: d.bleed.durationS } : {}),
         damageTakenFactor: 1,
         tapDamage: d.tapDamage,
         heavyDamage: d.heavyDamage,
@@ -275,20 +273,9 @@ export class BeastWorld {
         b.ageS += dtS;
         b.beaten = host.bodyHealth?.(b.casterId) === null;
         if (b.beaten || b.ageS >= b.d.durationS - 1e-9) this.becomeMan(b, host);
-        else this.mend(b, dtS, host);
       }
       this.step(b, dtS, me, host);
     }
-  }
-
-  /** A thick-coated animal left alone gets its health back. */
-  private mend(b: Beast, dtS: number, host: AbilityHost): void {
-    const mend = b.d.trait.mend;
-    if (!mend) return;
-    const hp = host.bodyHealth?.(b.casterId) ?? 0;
-    b.calmS = hp < b.hpSeen ? 0 : b.calmS + dtS;
-    if (b.calmS >= mend.afterS) host.mendBody?.(b.casterId, mend.hpPerS * dtS);
-    b.hpSeen = host.bodyHealth?.(b.casterId) ?? 0;
   }
 
   private step(b: Beast, dtS: number, me: AbilityTarget, host: AbilityHost): void {
@@ -377,7 +364,8 @@ export class BeastWorld {
     const t = m.travel;
     const gap = target ? Math.hypot(target.x - at.x, target.y - at.y) : t.rangeM;
     const reach = Math.min(t.rangeM, t.how === 'land' ? Math.max(0.5, gap - LAND_SHORT_M) : gap + t.pastM);
-    b.travelS = Math.max(0.15, reach / t.speedMps);
+    b.travelS = Math.max(t.minS ?? 0.15, reach / t.speedMps);
+    b.travelMps = t.minS ? reach / b.travelS : t.speedMps;
     this.to(b, 'travel');
   }
 
@@ -394,7 +382,7 @@ export class BeastWorld {
     const k = Math.min(1, b.phaseS / b.travelS);
     // Down out of the air after a hop; otherwise an arc.
     const h = m.hop ? (1 - k) * m.hop.peakM : Math.sin(k * Math.PI) * t.peakM;
-    const v = this.clear(at, b.dir, t.speedMps, dtS, host);
+    const v = this.clear(at, b.dir, b.travelMps, dtS, host);
     host.drive(id, v, h);
     const walled = v.x === 0 && v.y === 0;
     const payload = b.move!.payload;

@@ -17,8 +17,6 @@ export interface BeastTrait {
   readonly movingTaken?: number;
   readonly stillTaken?: number;
   readonly attackingTaken?: number;
-  /** Left unhurt this long, it mends this much of its own health a second. */
-  readonly mend?: { readonly afterS: number; readonly hpPerS: number };
 }
 
 export function beastDeals(t: BeastTrait | undefined, at: { hpShare: number; onBackOrHelpless: boolean }): number {

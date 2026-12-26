@@ -35,8 +35,9 @@ describe("Mimic's animals: strengths and weaknesses hold only on their condition
     expect(beastTakes(eagle, { ...blow, moving: true, attacking: true })).toBeGreaterThan(1);
   });
 
-  it('bear: slow to turn', () => {
+  it('bear: heavy blows barely bite, but it is slow to turn', () => {
     expect(beastTakes(bear, blow)).toBe(1);
+    expect(beastTakes(bear, { ...blow, heavy: true })).toBeLessThan(1);
     expect(beastTakes(bear, { ...blow, fromBehind: true })).toBeGreaterThan(1);
   });
 });

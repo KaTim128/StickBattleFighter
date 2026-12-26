@@ -54,6 +54,11 @@ export class SoundWorld {
     private readonly hit: HitFn,
   ) {}
 
+  /** Is a front still waiting to leave him, from an ability nothing may stop? */
+  unstoppable(casterId: string): boolean {
+    return this.waves.some((w) => w.casterId === casterId && w.delayS > 0 && w.def.unstoppable === true);
+  }
+
   runningId(casterId: string): string | undefined {
     return this.waves.find((w) => w.casterId === casterId)?.def.id;
   }
@@ -123,8 +128,10 @@ export class SoundWorld {
       if (far - f.radiusM > w.frontM || far + f.radiusM < behind - d.thickM) continue;
       // Its body's own width counts at the edges of the front.
       const off = far < 0.01 ? 0 : Math.acos(Math.max(-1, Math.min(1, (rx * w.dir.x + ry * w.dir.y) / far)));
-      if (off > d.halfRad + Math.asin(Math.min(1, f.radiusM / Math.max(far, f.radiusM)))) continue;
-      if (host.blocked(origin, { x: f.x, y: f.y }, true) !== null) continue;
+      const near = far - f.radiusM <= d.nearM;
+      if (!near && off > d.halfRad + Math.asin(Math.min(1, f.radiusM / Math.max(far, f.radiusM)))) continue;
+      // Furniture shelters only further out: at arm's length the sound goes round it.
+      if (host.blocked(origin, { x: f.x, y: f.y }, !near) !== null) continue;
       const out = far < 0.01 ? w.dir : { x: rx / far, y: ry / far };
       const payload = w.index === d.count - 1 ? d.finish : w.def.payload;
       if (this.hit(host, w.casterId, f.id, payload, out, w.def.look?.hitFlash, w.def.id, w.def)) w.passed.add(f.id);

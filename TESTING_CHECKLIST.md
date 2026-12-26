@@ -1593,3 +1593,11 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 ## TD-450 (26/12/2026)
 
 - [x] The ink snake fades where it wrapped its foe; no part of it goes back to where it was painted.
+
+## TD-451 (26/12/2026)
+
+- [ ] Shatterwave: waves leave Reson's mouth; with an opponent touching him it still hits; grabbing, stunning or flooring him mid-cast does not stop it.
+
+## TD-452 (26/12/2026)
+
+- [ ] No animal regains health by itself. Gorilla is slow and its leap is a slow arc. Panther cuts and bite bleed. Eagle is hard to catch. Crocodile and bear hit hard; the bear's charge reaches far.

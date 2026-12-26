@@ -188,6 +188,15 @@ function quadruped(kind: Exclude<BeastKind, 'eagle'>, a: BeastAct): BeastPose {
         });
         body.stretch = 0.05 * blow;
       }
+    } else if (kind === 'panther' && anim === 'strike') {
+      // The bite: it coils on its haunches, then drives head and jaws in and shuts them.
+      const up = ease(clamp(k / 0.24)) * (1 - ease(clamp((k - 0.7) / 0.3)));
+      body.forward = blow * 0.55 - back * 0.15;
+      body.stretch = 0.12 * blow;
+      body.rear = -0.16 * up;
+      add(b, legs(-0.7 * blow, 0.2 * up, 0.55 * blow, 0.3 * up));
+      add(b, { chest: 0.12 * blow, head: -0.3 * back + 0.34 * blow });
+      gape = k < 0.5 ? ease(clamp(k / 0.3)) * 1.25 : 1.25 * (1 - ease(clamp((k - 0.5) / 0.1)));
     } else {
       // Half up on the hind legs, claws spread: one paw raked across, or for a heavy blow both of them, flung wide and brought raking in together.
       const both = anim === 'strike';

@@ -1340,6 +1340,9 @@ export interface BuffDelivery {
   readonly meleeDamageFactor?: number;
   /** Melee hits make the target bleed while it lasts. */
   readonly meleeBleed?: boolean;
+  /** That wound also costs health: this much a second, for this long. */
+  readonly meleeBleedDps?: number;
+  readonly meleeBleedS?: number;
   /**
    * Shorter cooldowns for the caster's other abilities (Rampage Mode, owner 13/11/2026: 0.75 =
    * 25% shorter): cooldowns already running are cut at once, and new ones start shorter while it lasts.
@@ -1913,6 +1916,8 @@ export interface SoundWavesDelivery {
   readonly halfRad: number;
   /** How deep the front is, metres. */
   readonly thickM: number;
+  /** Anyone this close is caught whichever way they stand: the burst at his mouth, metres. */
+  readonly nearM: number;
   readonly finish: AbilityPayload;
 }
 
@@ -1956,6 +1961,8 @@ export interface ShiftDelivery {
   readonly knockbackTaken: number;
   /** Its own strength and weakness. */
   readonly trait: BeastTrait;
+  /** Its ordinary blows open a wound that bleeds this much a second, for this long (the panther). */
+  readonly bleed?: { readonly dps: number; readonly durationS: number };
 }
 
 /** What each of Mimic's animal abilities looks like (`beast-moves.ts` poses them), one per ability. */
@@ -2006,6 +2013,8 @@ export interface BeastMoveDelivery {
     readonly rangeM: number;
     readonly speedMps: number;
     readonly peakM: number;
+    /** The least time in the air: a short leap is still a slow, heavy one. */
+    readonly minS?: number;
     /**
      * `catch`: stops on the first foe it touches; `through`: strikes and carries on past; `over`: a leap over the foe that strikes on the way down; `land`: a
      * leap that strikes where it lands.
@@ -2332,6 +2341,8 @@ export interface AbilityDef {
    * `breaksOnHit` channel or an interruptible wind-up stops it. Editable per ability in the admin.
    */
   readonly survivesKnockdown?: boolean;
+  /** Once begun nothing short of a KO stops it: no flinch, stun, fall, grab or bind until it has all gone out (Shatterwave). */
+  readonly unstoppable?: boolean;
   /**
    * The ability ends the moment its user is knocked down (owner, 17/12/2026): its spin, strikes and effects stop at once instead of playing out over a body lying
    * on the floor (Aerion's Wind Blade). Ignored when `survivesKnockdown` is on.

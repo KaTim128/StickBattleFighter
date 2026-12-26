@@ -23,6 +23,8 @@ export const UPDATES: readonly UpdateNote[] = [
       'Main Menu now lives in Settings only, and it works from the tournament draw and the multiplayer room.',
       "Each of Mimic's animals has a strength and a weakness of its own, listed under the health bars while it is that animal.",
       "Kurojin's ink snake fades away where it coiled instead of floating back to where it appeared.",
+      "Reson's Shatterwave now comes out of his mouth, cannot be stopped once it starts and catches anyone right beside him.",
+      'No animal heals itself. The gorilla is slow and strong, the panther bleeds, the eagle is hard to catch and the crocodile and bear hit hardest.',
     ],
   },
   {

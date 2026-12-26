@@ -299,6 +299,8 @@ export class Combatant {
   knockdownImmune = false;
   /** Hits deal their damage and nothing else: no stagger, stun or fall (Hit Me If You Dare's stand). */
   unflinching = false;
+  /** In the middle of an ability nothing may stop: no flinch, fall or stun reaches it (Shatterwave). */
+  unstoppable = false;
   /**
    * A boss (owner, 18/12/2026): ordinary blows never knock it down, stumble or flinch it (damage is taken in full); a stun lasts `stunTaken` of its length, and
    * the scene pushes it by `knockbackTaken` of a blow's push. Set once for a boss and never cleared by a reset; null for everyone else.
@@ -505,6 +507,7 @@ export class Combatant {
 
   /** Stun this fighter (e.g. its attack was parried). */
   stun(seconds: number): void {
+    if (this.unstoppable) return;
     this.guardUp = false;
     this.stunS = Math.max(this.stunS, seconds * (this.bossGuard?.stunTaken ?? this.stats.steady?.stunTaken ?? 1));
   }
@@ -616,6 +619,7 @@ export class Combatant {
     if (
       hit.staggers === false ||
       this.unflinching ||
+      this.unstoppable ||
       this.bossGuard !== null ||
       this.knockdownS > 0 ||
       this.getUpS > 0
@@ -1129,12 +1133,6 @@ export class Combatant {
   heal(amount: number): void {
     if (this.hp <= 0 || amount <= 0 || this.healingLocked || this.serverHealth) return;
     this.hp = Math.min(this.stats.maxHp, this.hp + amount);
-  }
-
-  /** Health back into the animal's body, never past its full measure (a form that mends). */
-  mendBody(amount: number): void {
-    if (!this.body || amount <= 0 || this.healingLocked || this.serverHealth) return;
-    this.body.hp = Math.min(this.body.max, this.body.hp + amount);
   }
 
   /** Stamina back to full (Zombie Survival's second wind between waves); health is untouched. */

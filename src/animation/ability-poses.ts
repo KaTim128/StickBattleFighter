@@ -1745,26 +1745,27 @@ const SHAPES: Record<string, CastShape> = {
     },
     settle: 0.35,
   },
-  // Shatterwave: both gauntlets raised overhead and brought together, shuddering, then slammed apart and down.
+  // Shatterwave: a huge breath, chest back and arms drawn wide, then the whole body thrown forward behind the roar with the head out and arms flung back.
   shatterwave: {
     windup: {
-      lean: deg(2),
-      head: deg(-8),
-      armFront: limb(158, 50),
-      armBack: limb(152, 54),
+      lean: deg(-18),
+      head: deg(-28),
+      armFront: limb(64, 40),
+      armBack: limb(-64, 30),
       legFront: limb(24, -36),
       legBack: limb(-30, -32),
     },
     tremble: deg(3),
     release: {
-      lean: deg(-24),
-      head: deg(-2),
-      armFront: limb(40, 4),
-      armBack: limb(-30, 6),
-      legFront: limb(36, -36),
-      legBack: limb(-32, -20),
+      lean: deg(22),
+      head: deg(8),
+      armFront: limb(-42, 34),
+      armBack: limb(-66, 24),
+      legFront: limb(40, -44),
+      legBack: limb(-36, -18),
     },
-    settle: 0.55,
+    // Held while the three fronts pour out of him.
+    settle: 1.4,
   },
 
   // ---- Chronos (master plan section 4): precise, with the dial arm doing the work.

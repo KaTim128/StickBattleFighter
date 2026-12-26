@@ -377,6 +377,7 @@ export class SceneAbilities implements AbilityHost {
     // Hit Me If You Dare: the wind-up is already unflinching (activation and stand, plan B5.6), not only the stand itself.
     const castD = caster.cast?.def.delivery;
     f.combatant.unflinching = f.buff?.unflinching === true || (castD?.type === 'buff' && castD.unflinching === true);
+    f.combatant.unstoppable = caster.cast?.def.unstoppable === true || this.world.sound.unstoppable(f.name);
     // Cooldowns, and the ultimate's recharge, wait for everything an ability set going to finish (owner, 20/11/2026).
     const ongoing = this.world.executingIds(f.name);
     f.ultAttackS = isUltAttack(caster, ongoing) ? f.ultAttackS + stepS : 0;
@@ -852,7 +853,7 @@ export class SceneAbilities implements AbilityHost {
 
   hold(targetId: string, seconds: number): void {
     const f = this.byName(targetId);
-    if (!f) return;
+    if (!f || f.combatant.unstoppable) return;
     // Seized (owner, 13/11/2026): whatever it was doing stops at once, a charge or a dash included,
     // or its own drive and the grab's would fight and fling both round the arena. The stun keeps it
     // from starting anything new until it is slammed down.
@@ -873,10 +874,6 @@ export class SceneAbilities implements AbilityHost {
     const c = this.byName(casterId)?.combatant;
     if (hp === null) c?.shedBody();
     else c?.wearBody(hp, max);
-  }
-
-  mendBody(casterId: string, amount: number): void {
-    this.byName(casterId)?.combatant.mendBody(amount);
   }
 
   bodyHealth(casterId: string): number | null {
@@ -1164,7 +1161,7 @@ export class SceneAbilities implements AbilityHost {
   /** Ink Serpent: wrap the target for exactly `seconds`. What it was doing with its body or hands stops, then only walking is left. */
   bind(targetId: string, seconds: number): void {
     const f = this.byName(targetId);
-    if (!f) return;
+    if (!f || (seconds > 0 && f.combatant.unstoppable)) return;
     f.combatant.bind(seconds);
     if (seconds > 0) {
       f.caster?.interrupt(true);

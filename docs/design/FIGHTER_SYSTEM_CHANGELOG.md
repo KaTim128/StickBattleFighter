@@ -363,3 +363,11 @@ Changes to fighter statistics, abilities, combat mechanics, status effects and f
 - (owner, 18/12/2026, TD-304) Boss never knocked down or pushed but takes full damage, slower pace (0.8); Boss screen stat row removed; own gold / ally blue / foe red markers (ring, head chevron, roster YOU); 4 vs 4 Spectate forces Expert (protocol 70).
 - (owner, 17/12/2026, TD-303) Boss Battle selection screen (boss figures, your fighter, optional AI partner, arena, difficulty); walls fade only for a body really behind them (effects no longer count); the menu update bar lists every update, newest first, with NEW marks that are remembered. [x] Unit, scene (four arenas) and e2e tests. [ ] Real phone.
 - Kahrok (23/12/2026, TD-389): the Ancient Bison charges one shown, committed curve (slight correction only, jumpable, turns round after a miss). Vesper: Nocturne Cage reverted to its pulling form (SUP-42).
+
+## 26/12/2026: Reson's Shatterwave (TD-451)
+
+Waves come from his mouth, nothing can stop the cast, and anyone within 1.8 m is caught.
+
+## 26/12/2026: Mimic's animals, second pass (TD-452)
+
+No healing (bear now resists heavy blows); slow strong gorilla; bleeding panther with a bite; quicker eagle; harder crocodile; longer, harder bear charge.

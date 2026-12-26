@@ -83,11 +83,11 @@ const gorilla = form(
   'APE',
   'primal-leap',
   'a1',
-  'Becomes a gorilla: heavy, strong and quicker than it looks. Cornered Fury: under {delivery.trait.rage.belowShare|pct}% of its health its blows are {delivery.trait.rage.factor|up}% harder. Wide Open: hit while attacking, it takes {delivery.trait.attackingTaken|up}% more.',
+  'Becomes a gorilla: huge, strong and slow. Cornered Fury: under {delivery.trait.rage.belowShare|pct}% of its health its blows are {delivery.trait.rage.factor|up}% harder. Wide Open: hit while attacking, it takes {delivery.trait.attackingTaken|up}% more.',
   'mimic-shift-ape',
   {
     hp: 350,
-    speedFactor: 2.1,
+    speedFactor: 1.5,
     tapDamage: 36,
     heavyDamage: 74,
     tapName: 'Ape punch',
@@ -95,8 +95,8 @@ const gorilla = form(
     hands: true,
     reachFactor: 1.35,
     knockbackFactor: 1.3,
-    attackSpeedFactor: 1,
-    dodgeFactor: 0.9,
+    attackSpeedFactor: 0.85,
+    dodgeFactor: 0.8,
     massKg: 180,
     knockbackTaken: 0.55,
     trait: {
@@ -108,6 +108,10 @@ const gorilla = form(
   },
 );
 
+/** The wound a panther's claws and teeth leave: it bleeds this much a second, for this long; another cut starts it again. */
+const PANTHER_BLEED = { dps: 6, durationS: 4 } as const;
+const CUT = { bleed: true, bleedDps: PANTHER_BLEED.dps, bleedS: PANTHER_BLEED.durationS } as const;
+
 const panther = form(
   'panther',
   'pantherForm',
@@ -115,7 +119,7 @@ const panther = form(
   'CAT',
   'predator-pounce',
   'a2',
-  'Becomes a black panther: the fastest of them, low and hard to pin down. Ambush: on a turned back, or a foe stunned or down, its blows are {delivery.trait.ambush|up}% harder. Light Frame: heavy blows hurt it {delivery.trait.heavyTaken|up}% more.',
+  'Becomes a black panther: the fastest of them, low and hard to pin down. Its claws and teeth open wounds that bleed. Ambush: on a turned back, or a foe stunned or down, its blows are {delivery.trait.ambush|up}% harder. Light Frame: heavy blows hurt it {delivery.trait.heavyTaken|up}% more.',
   'mimic-shift-cat',
   {
     hp: 200,
@@ -123,7 +127,8 @@ const panther = form(
     tapDamage: 26,
     heavyDamage: 52,
     tapName: 'Claw swipe',
-    heavyName: 'Double swipe',
+    heavyName: 'Fang bite',
+    bleed: PANTHER_BLEED,
     reachFactor: 1.15,
     knockbackFactor: 0.8,
     attackSpeedFactor: 1.35,
@@ -141,13 +146,13 @@ const crocodile = form(
   'CROC',
   'chop-and-roll',
   'a3',
-  'Becomes a crocodile: slow and heavy, and terrible up close. Armoured Hide: from the front it takes {delivery.trait.frontTaken|down}% less. Soft Flanks: from behind it takes {delivery.trait.backTaken|up}% more.',
+  'Becomes a crocodile: slow and heavy, and the hardest biter of them all. Armoured Hide: from the front it takes {delivery.trait.frontTaken|down}% less. Soft Flanks: from behind it takes {delivery.trait.backTaken|up}% more.',
   'mimic-shift-croc',
   {
     hp: 250,
     speedFactor: 1.6,
-    tapDamage: 38,
-    heavyDamage: 76,
+    tapDamage: 46,
+    heavyDamage: 94,
     tapName: 'Snap',
     heavyName: 'Crushing bite',
     reachFactor: 1.3,
@@ -167,19 +172,19 @@ const eagle = form(
   'WING',
   'falcon-dive',
   'a4',
-  'Becomes a great eagle: light, quick and hard to catch, with the least health. On the Wing: while moving it takes {delivery.trait.movingTaken|down}% less. Grounded: caught standing or attacking, it takes {delivery.trait.stillTaken|up}% more.',
+  'Becomes a great eagle: it darts in, strikes fast and is gone again, with the least health. On the Wing: while moving it takes {delivery.trait.movingTaken|down}% less. Grounded: caught standing or attacking, it takes {delivery.trait.stillTaken|up}% more.',
   'mimic-shift-eagle',
   {
     hp: 150,
     speedFactor: 2.9,
-    tapDamage: 25,
-    heavyDamage: 48,
+    tapDamage: 30,
+    heavyDamage: 58,
     tapName: 'Talon rake',
     heavyName: 'Talon strike',
     reachFactor: 1.15,
     knockbackFactor: 0.8,
-    attackSpeedFactor: 1.2,
-    dodgeFactor: 1.4,
+    attackSpeedFactor: 1.4,
+    dodgeFactor: 1.6,
     massKg: 35,
     knockbackTaken: 1.15,
     trait: { strength: 'On the Wing', weakness: 'Grounded', movingTaken: 0.55, stillTaken: 1.25 },
@@ -193,7 +198,7 @@ const bear = form(
   'BEAR',
   'bear-maul',
   'a4',
-  'Becomes a huge bear: slow to start, very hard to stop. Thick Coat: unhurt for {delivery.trait.mend.afterS|secs}, it mends {delivery.trait.mend.hpPerS} health a second. Slow to Turn: from behind it takes {delivery.trait.backTaken|up}% more.',
+  'Becomes a huge bear: a charging brute that is very hard to stop. Thick Hide: heavy blows do {delivery.trait.heavyTaken|down}% less. Slow to Turn: from behind it takes {delivery.trait.backTaken|up}% more.',
   'mimic-shift-bear',
   {
     hp: 300,
@@ -208,7 +213,7 @@ const bear = form(
     dodgeFactor: 0.8,
     massKg: 260,
     knockbackTaken: 0.4,
-    trait: { strength: 'Thick Coat', weakness: 'Slow to Turn', backTaken: 1.25, mend: { afterS: 3, hpPerS: 12 } },
+    trait: { strength: 'Thick Hide', weakness: 'Slow to Turn', heavyTaken: 0.7, backTaken: 1.25 },
   },
 );
 
@@ -277,15 +282,15 @@ const GORILLA: FormKit = {
     name: 'Primal Crash',
     label: 'CRASH',
     description:
-      'Crouches, then leaps at his foe. Landing on them, he heaves them up and smashes them into the ground, {payload.damage} damage and {delivery.grip.end.damage} more; anyone too heavy to lift is thrown back by the landing instead. The leap goes where he was looking, so it can be dodged.',
+      'Crouches low, then heaves himself into a slow, high leap at his foe. Landing on them, he heaves them up and smashes them into the ground, {payload.damage} damage and {delivery.grip.end.damage} more; anyone too heavy to lift is thrown back by the landing instead. The leap goes where he was looking, so it can be dodged.',
     aimRangeM: 6.5,
     payload: { damage: 45, knockbackMps: 2, heavy: false, strength: 800, impact: 'knuckle-heavy' },
     sfx: ['mimic-ape-roar', 'mimic-ape-slam'],
     ringM: 2,
     shake: 0.5,
     d: {
-      windupS: 0.45,
-      travel: { rangeM: 6.5, speedMps: 11, peakM: 1.9, how: 'land', touchM: 1.2, pastM: 0 },
+      windupS: 0.6,
+      travel: { rangeM: 6.5, speedMps: 6.5, peakM: 2.2, minS: 0.85, how: 'land', touchM: 1.2, pastM: 0 },
       grip: { holdS: 0.75, tickS: 1, tickDamage: 0, liftM: 1.5, maxKg: 95, end: { damage: 70, knockbackMps: 4 } },
       blows: [{ atS: 0.04, reachM: 2.3, factor: 1.7, knockbackMps: 11, heavy: true }],
       strikeS: 0.3,
@@ -318,7 +323,7 @@ const PANTHER: FormKit = {
     description:
       'Dashes low at his foe, slashes with one claw and then the other for {payload.damage} damage each, and slides past them.',
     aimRangeM: 7,
-    payload: { damage: 40, knockbackMps: 3, heavy: false, strength: 400, impact: 'kick' },
+    payload: { damage: 40, knockbackMps: 3, heavy: false, strength: 400, impact: 'kick', ...CUT },
     sfx: ['mimic-cat-pounce', 'mimic-cat-claw'],
     d: {
       windupS: 0.25,
@@ -333,7 +338,7 @@ const PANTHER: FormKit = {
     description:
       'Circles a step, then tears with alternate claws, {payload.damage} damage a swipe, and ends with a hard backhand that throws his foe away.',
     aimRangeM: 2.4,
-    payload: { damage: 15, knockbackMps: 0.6, heavy: false, strength: 300, impact: 'kick' },
+    payload: { damage: 15, knockbackMps: 0.6, heavy: false, strength: 300, impact: 'kick', ...CUT },
     sfx: ['mimic-cat-pounce', 'mimic-cat-claw'],
     d: {
       windupS: 0.3,
@@ -357,7 +362,7 @@ const PANTHER: FormKit = {
     description:
       'Leaps right over his foe, twists in the air and rakes them with the hind claws on the way down: {payload.damage} damage and they lose their footing.',
     aimRangeM: 5.5,
-    payload: { damage: 82, knockbackMps: 5, heavy: true, strength: 500, impact: 'kick' },
+    payload: { damage: 82, knockbackMps: 5, heavy: true, strength: 500, impact: 'kick', ...CUT },
     sfx: ['mimic-cat-pounce', 'mimic-cat-claw'],
     d: {
       windupS: 0.3,
@@ -384,7 +389,7 @@ const CROCODILE: FormKit = {
       grip: {
         holdS: 1.6,
         tickS: 0.36,
-        tickDamage: 11,
+        tickDamage: 14,
         liftM: 0.45,
         maxKg: 90,
         end: { damage: 31, knockbackMps: 5 },
@@ -399,7 +404,7 @@ const CROCODILE: FormKit = {
     description:
       'Whips his whole body round and sweeps his tail through a wide arc: {payload.damage} damage, and everyone it catches is knocked away.',
     aimRangeM: 2.8,
-    payload: { damage: 80, knockbackMps: 12, heavy: true, strength: 700, impact: 'kick' },
+    payload: { damage: 96, knockbackMps: 12, heavy: true, strength: 700, impact: 'kick' },
     sfx: ['mimic-croc-tail', 'mimic-croc-clamp'],
     momentum: true,
     d: { windupS: 0.42, blows: [{ atS: 0.14, reachM: 2.6, halfRad: 2.5 }], strikeS: 0.4, recoverS: 0.4 },
@@ -410,7 +415,7 @@ const CROCODILE: FormKit = {
     description:
       'Drops flat, then surges forward with his whole weight and strikes with the jaws: {payload.damage} damage, and his foe is knocked back.',
     aimRangeM: 6,
-    payload: { damage: 104, knockbackMps: 13, heavy: true, strength: 800, impact: 'kick' },
+    payload: { damage: 128, knockbackMps: 13, heavy: true, strength: 800, impact: 'kick' },
     sfx: ['mimic-croc-lunge', 'mimic-croc-clamp'],
     shake: 0.35,
     momentum: true,
@@ -440,7 +445,7 @@ const EAGLE: FormKit = {
     description:
       'Swoops across his foe and rakes with one foot and then the other, {payload.damage} damage each, then brakes and wheels round to face them.',
     aimRangeM: 8,
-    payload: { damage: 37, knockbackMps: 3, heavy: false, strength: 400, impact: 'kick' },
+    payload: { damage: 46, knockbackMps: 3, heavy: false, strength: 400, impact: 'kick' },
     sfx: ['mimic-eagle-cry', 'mimic-eagle-strike'],
     d: {
       windupS: 0.28,
@@ -455,7 +460,7 @@ const EAGLE: FormKit = {
     description:
       'Springs up and away, out of reach for {delivery.hop.safeS|secs}, then swoops in with one sharp strike of the talons for {payload.damage} damage.',
     aimRangeM: 7,
-    payload: { damage: 66, knockbackMps: 6, heavy: true, strength: 500, impact: 'kick' },
+    payload: { damage: 80, knockbackMps: 6, heavy: true, strength: 500, impact: 'kick' },
     sfx: ['mimic-eagle-cry', 'mimic-eagle-strike'],
     d: {
       windupS: 0.08,
@@ -487,15 +492,15 @@ const BEAR: FormKit = {
     name: 'Rampaging Rush',
     label: 'RAGE',
     description:
-      'Drops to all fours and charges with his head down, bulldozing everyone in the way for {payload.damage} damage, and ends with a rising blow of the paw.',
-    aimRangeM: 7.5,
-    payload: { damage: 48, knockbackMps: 7, heavy: false, strength: 800, impact: 'knuckle-heavy' },
+      'Drops to all fours and charges a long way with his head down, bulldozing everyone in the way for {payload.damage} damage, and ends with a rising blow of the paw.',
+    aimRangeM: 8.5,
+    payload: { damage: 80, knockbackMps: 9, heavy: false, strength: 800, impact: 'knuckle-heavy' },
     sfx: ['mimic-bear-roar', 'mimic-bear-maul'],
     shake: 0.4,
     momentum: true,
     d: {
       windupS: 0.48,
-      travel: { rangeM: 7.5, speedMps: 9.5, peakM: 0, how: 'through', touchM: 1.1, pastM: 0.6 },
+      travel: { rangeM: 8.5, speedMps: 11, peakM: 0, how: 'through', touchM: 1.3, pastM: 1.2 },
       blows: [{ atS: 0.14, reachM: 2.1, halfRad: 1.1, factor: 1.5, heavy: true, knockbackMps: 11 }],
       strikeS: 0.32,
       recoverS: 0.5,

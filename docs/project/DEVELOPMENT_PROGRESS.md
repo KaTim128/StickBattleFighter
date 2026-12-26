@@ -8,6 +8,8 @@ Persistent record of project state. Update after every meaningful piece of work 
 - **Main Menu:** `tournament-page.ts`, `tournament-screen.ts`, `front-end.ts`, `online-lobby.ts`, `hide-seek-hud.ts`, `tutorial-overlay.ts`. e2e specs follow the new way out. Two-player room checked in a browser against a local Worker.
 - **Mimic's animals (TD-449):** `beast-traits.ts`, `mimic.ts`, `beast-world.ts` (mending), `fight-arena-scene.ts`, `fighter-effects.ts`. Tests: `beast-traits.test.ts`, `mimic.test.ts`. Protocol 139. Balance not tested.
 - **Ink snake (TD-450):** `snake-path.ts`, `snake-rack.ts`; test `snake-release.test.ts`; seen in a browser.
+- **Shatterwave (TD-451):** `sound-vfx.ts`, `sound-world.ts`, `reson.ts`, `combatant.ts`, `scene-abilities.ts`; test `reson-ult.test.ts`.
+- **Animal identities (TD-452):** `mimic.ts`, `beast-world.ts`, `beast-pose.ts`; mending removed. Fixed two mimic tests that ignored the owner's saved panther health. Protocol 140.
 
 ## Batch 26/12/2026: effects list, Gear Grind's look, lost graphics, clashes, bison, Crystal Wall, rabbit, 4 vs 4 bars (TD-440 to TD-446)
 

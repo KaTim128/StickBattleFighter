@@ -5998,7 +5998,8 @@ export class FightArenaScene implements ArenaScene {
         hitFighter = true;
         if (attacker.summon?.spear) this.summons.poked(attacker, target);
         if (a.sweep) attacker.sweepHit.add(target.name);
-        if (frenzy?.meleeBleed || a.bleed) target.combatant.bleed(a.bleedDps ?? 0);
+        if (frenzy?.meleeBleed || a.bleed)
+          target.combatant.bleed(a.bleedDps ?? frenzy?.meleeBleedDps ?? 0, frenzy?.meleeBleedS);
         if (a.poison) target.combatant.poison(a.poison);
         if (a.paralyse && !target.combatant.isKo && this.rng() < a.paralyse.chance)
           this.paralyse(target, a.paralyse.durationS);
@@ -8203,7 +8204,10 @@ export class FightArenaScene implements ArenaScene {
     // A shout (Reson): the mouth opens through the wind-up and stays open while the scream pours.
     {
       const sl = f.caster?.cast?.def.look?.shout;
-      const screaming = this.abilities?.world.beams.some((b) => b.casterId === f.name && b.def.look?.shout) ?? false;
+      const screaming =
+        ((this.abilities?.world.beams.some((b) => b.casterId === f.name && b.def.look?.shout) ?? false) ||
+          this.abilities?.world.sound.unstoppable(f.name)) ??
+        false;
       // The whole view trembles for as long as the scream pours (owner, 21/11/2026: a shaking feel).
       if (screaming) this.shake.addTrauma(Math.max(0, 0.4 - this.shake.trauma));
       f.view.shout = sl

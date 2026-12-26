@@ -91,6 +91,8 @@ Both Word documents are kept in `docs/references/` (`Stickman_Arena_Additional_R
 | TD-448 | Settings is the only Main Menu button, and it works on every screen | owner 26/12/2026 | gameplay-verified in a browser, two players in a room |
 | TD-449 | Each of Mimic's animals has a conditional strength and weakness | owner 26/12/2026 | build-verified by tests; effects list seen in a browser |
 | TD-450 | Kurojin's snake fades where it is coiled after the wrap | owner 26/12/2026 | gameplay-verified in a browser |
+| TD-451 | Reson's ultimate comes from his mouth and works with the opponent close | owner 26/12/2026 | gameplay-verified in a browser |
+| TD-452 | No animal heals; gorilla, panther, eagle, crocodile and bear identities | owner 26/12/2026 | build-verified by tests; panther bite and gorilla leap seen in a browser |
 | TD-422 | Gorilla and bear by the real animal; Fatal Stitch near walls; picker portraits | owner 25/12/2026 | gameplay-verified in a desktop browser; real phone not checked |
 | TD-423 | Phones do not heat up or lag in a fight | owner 25/12/2026 | build-verified; compared in a phone-sized browser; real phone not checked |
 | TD-429 | Select screen: back arms natural, motion smooth | owner 25/12/2026 | build-verified; loops seen as stills in a browser, real phone not checked |

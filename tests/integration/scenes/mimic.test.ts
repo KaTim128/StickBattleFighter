@@ -385,6 +385,7 @@ describe('Mimic', () => {
     const t = await setup('mimic', 8);
     const foe = t.foe();
     foe.brain = null;
+    const pantherHp = (foe.caster!.def('a2').delivery as { hp: number }).hp;
     const at = (f: ReturnType<typeof t.me>) => ({
       ...{ x: f.x, y: f.y, h: 0, facing: f.facing, hp: f.combatant.hp, stamina: f.combatant.stamina, state: 'idle' },
     });
@@ -413,7 +414,8 @@ describe('Mimic', () => {
     expect(t.scene.abilities!.world.beast.of(foe.name)?.d.beast).toBe('panther');
     expect(foe.buff?.beast).toBe('panther');
     expect(foe.combatant.health).toBe(120);
-    expect(foe.combatant.healthMax).toBe(200);
+    // The panther's health is whatever is configured (the owner's saved values included).
+    expect(foe.combatant.healthMax).toBe(pantherHp);
     expect(foe.caster!.cooldown('a2')).toBeGreaterThan(1.5);
     apply({}, 0.2);
     expect(t.scene.abilities!.world.beast.of(foe.name)).toBeNull();
@@ -477,21 +479,46 @@ describe('only the gorilla has hands (owner, 25/12/2026)', () => {
     t.scenes.clear();
   }, 60_000);
 
-  it('a thick-coated bear mends when left alone, and no other animal does', async () => {
-    for (const [animal, mends] of [
-      ['bear', true],
-      ['gorilla', false],
-    ] as const) {
+  it('no animal gets health back by itself (owner, 26/12/2026)', async () => {
+    for (const animal of ['gorilla', 'panther', 'crocodile', 'eagle', 'bear'] as const) {
       const t = await setup('training-dummy', 9);
       t.still();
       t.become(animal);
-      t.hit(100);
+      t.hit(60);
       const hurt = t.me().combatant.health;
-      t.run(2);
+      t.run(6);
       expect(t.me().combatant.health, animal).toBe(hurt);
-      t.run(3);
-      expect(t.me().combatant.health > hurt, animal).toBe(mends);
       t.scenes.clear();
     }
+  }, 60_000);
+
+  it("the panther's claws leave a wound that goes on costing health", async () => {
+    const t = await setup('training-dummy', 1.2);
+    t.still();
+    t.become('panther');
+    t.intents.meleePress();
+    t.run(STEP * 2);
+    t.intents.meleeRelease();
+    t.run(0.6);
+    const after = t.foe().combatant.hp;
+    expect(after).toBeLessThan(t.foe().combatant.stats.maxHp);
+    t.run(2);
+    expect(t.foe().combatant.hp).toBeLessThan(after - 5);
+    t.scenes.clear();
+  }, 60_000);
+
+  it("the gorilla's leap is slow and high even at short range", async () => {
+    const t = await setup('training-dummy', 2.5);
+    t.still();
+    t.become('gorilla');
+    t.intents.pressAbility('a2');
+    let airborne = 0;
+    for (let i = 0; i < 180; i++) {
+      t.run(STEP);
+      const beast = t.scene.abilities!.world.beast.list[0];
+      if (beast?.phase === 'travel') airborne += STEP;
+    }
+    expect(airborne).toBeGreaterThan(0.8);
+    t.scenes.clear();
   }, 60_000);
 });

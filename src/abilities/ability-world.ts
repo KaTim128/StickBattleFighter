@@ -208,8 +208,6 @@ export interface AbilityHost {
   /** Mimic's animals: put on a body with health of its own (null: take it off), how much of it is left (null: none), and an ability ready again after so long. Optional. */
   wearBody?(casterId: string, hp: number | null, max?: number): void;
   bodyHealth?(casterId: string): number | null;
-  /** Give health back to the animal's body (a form that mends). Optional. */
-  mendBody?(casterId: string, amount: number): void;
   readyAfter?(casterId: string, id: string, seconds: number): void;
   /** Stop a fighter's own cast at once (their grab was broken out of). Optional. */
   abortCast?(casterId: string): void;

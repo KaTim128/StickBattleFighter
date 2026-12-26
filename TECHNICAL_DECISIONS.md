@@ -3445,3 +3445,17 @@ Addition (owner, later on 25/12/2026): Mimic's old man has no muscles and no fac
 **Context (owner, 26/12/2026):** after the wrap the snake floated back to where it was painted. Unwinding in the last half second of the hold moved its body onto the empty spawn coil.
 
 **Decision:** it no longer unwinds. On letting go the last laid body is kept as it is and only faded (`snake-rack.ts`). Presentation only.
+
+## TD-451: Shatterwave comes from his mouth and cannot be stopped (26/12/2026) — ACCEPTED
+
+**Context (owner, 26/12/2026):** the ultimate should look better, start from his mouth, and it did nothing with the opponent close. A nearby opponent could grab, stun or floor him in the wind-up (a grab cancelled it).
+
+**Decision:** `AbilityDef.unstoppable` (data): from the press until the last front has left, no flinch, fall, stun, grab or bind reaches him (damage and a KO still do). `SoundWavesDelivery.nearM` (1.8 m) catches anyone that close whichever way they stand, round furniture but not through walls. Visuals: crescents from the mouth that grow as they travel (`sound-vfx.ts`), a flare at the lips, open mouth, a roar pose.
+
+**Trade-off:** once begun he cannot be interrupted, so the counter is to get clear of the waves or behind cover.
+
+## TD-452: Each animal fights its own way; none heals (26/12/2026) — ACCEPTED
+
+**Context (owner, 26/12/2026):** animals must not heal themselves; gorilla strong but slow with a slow jump; panther scratches and bites with bleeding; eagle evasive and attacking; crocodile a strong attacker; bear a charging brute.
+
+**Decision (amends TD-449):** the bear's mending is removed with its plumbing; it takes less from heavy blows instead. Gorilla: slower walk and swings, Primal Crash has a minimum air time (`travel.minS`). Panther: claws and fangs bleed (`ShiftDelivery.bleed`, move payloads), heavy blow is a bite. Eagle: faster, harder blows and more dodging. Crocodile: harder bites. Bear: longer, harder charge. All numbers provisional (OQ-05).
