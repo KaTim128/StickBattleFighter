@@ -81,8 +81,8 @@ for (const size of [
     test.skip(testInfo.project.name !== 'desktop-chromium', 'the viewport is set here');
     await page.setViewportSize(size);
     // The first six battles are over, so the next one is near the bottom of the left half; the draw was left at the top.
-    const state = draw();
-    state.entrants.find((e) => e.isPlayer)!.ai = true;
+    const drawn = draw();
+    const state = { ...drawn, entrants: drawn.entrants.map((e) => (e.isPlayer ? { ...e, ai: true } : e)) };
     for (const m of state.rounds[0]!.slice(0, 6)) recordResult(state, m.id, m.a!, 'watched');
     await page.addInitScript(() => {
       localStorage.setItem('stickman-arena.tournament-autoplay.v1', '0');

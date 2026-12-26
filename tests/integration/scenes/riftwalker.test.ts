@@ -128,12 +128,10 @@ describe('Riftwalker in the fight scene (TD-383)', () => {
     expect(t.foe.abilityLift).toBe(0);
   });
 
-  it('Infinite Drop does the same to a heavy fighter', async () => {
-    for (const heavy of ['gutrot', 'bohemeth', 'rampage']) {
-      const { loops, landedAt } = await loopThrough(heavy);
-      expect(loops, heavy).toHaveLength(8);
-      expect(landedAt, heavy).toBe(0);
-    }
+  it.each(['gutrot', 'bohemeth', 'rampage'])('Infinite Drop does the same to a heavy fighter (%s)', async (heavy) => {
+    const { loops, landedAt } = await loopThrough(heavy);
+    expect(loops).toHaveLength(8);
+    expect(landedAt).toBe(0);
   });
 
   it('Infinite Drop opens under the middle of a body that is down, not its feet, and takes all of it (owner, 26/12/2026)', async () => {
