@@ -153,6 +153,8 @@ export class SceneAbilities implements AbilityHost {
   summonSource: (f: FighterEntity, spec: SummonSpec) => void = () => {};
   /** What this fighter has summoned that still stands. */
   standingSource: (f: FighterEntity) => readonly FighterEntity[] = () => [];
+  /** Sends the Monkey King he has standing where he faces; false when it was told only just now. */
+  orderSource: (f: FighterEntity, at?: Vec2) => boolean = () => false;
   /** Stolen Persona: the scene copies the opponent (it owns the bodies and drawings). */
   personaSource: (f: FighterEntity, def: AbilityDef) => void = () => {};
   dropSource: (f: FighterEntity) => void = () => {};
@@ -244,6 +246,11 @@ export class SceneAbilities implements AbilityHost {
       if (!c.canAct || f.combo.attack || f.airborne) return 'busy';
       this.world.rift.useHome(f.name, this);
       return null;
+    }
+    // Jade Monkey King's button again while he stands: send him the way the monk faces (no cost, and nothing is interrupted).
+    if (this.kingOf(f, held)) {
+      if (!c.canAct || f.combo.attack || caster.cast) return 'busy';
+      return this.orderSource(f, aimAt) ? null : 'cooldown';
     }
     // Rewind Time is the one ability that works from inside a grip: it is how Chronos gets out.
     const escaping = caster.def(slot).delivery.type === 'rewindTime' && this.world.seizedBy(f.name) !== null;
@@ -489,6 +496,12 @@ export class SceneAbilities implements AbilityHost {
     return this.sounds.splice(0, this.sounds.length);
   }
 
+  /** The Monkey King `f` has standing, if this is the ability that called him. */
+  private kingOf(f: FighterEntity, d: AbilityDef['delivery']): FighterEntity | null {
+    if (d.type !== 'summon' || d.spirit?.kind !== 'king') return null;
+    return this.standingSource(f).find((s) => s.summon?.spirit?.kind === 'king') ?? null;
+  }
+
   hud(f: FighterEntity): AbilityHudState | null {
     const caster = f.caster;
     if (!caster) return null;
@@ -501,19 +514,26 @@ export class SceneAbilities implements AbilityHost {
       const swap = d.type === 'illusion' && ill && ill.figures.length > 0 ? { ill, everyS: d.swapCdS } : null;
       // While his personal portal stands, the button uses it, with the time it has left as its countdown.
       const home = d.type === 'riftHome' ? this.world.rift.homeOf(f.name) : null;
+      // While his Monkey King stands, the button gives him his orders.
+      const king = this.kingOf(f, d);
+      const again = swap || home || king;
       return {
         slot,
         id: def.id,
-        description: home ? 'Use Portal: steps back to the portal he left behind.' : (def.description ?? ''),
-        label: swap ? 'SWAP' : home ? 'USE' : def.label,
+        description: king
+          ? 'Send King: he goes the way the monk faces and fights whoever is there.'
+          : home
+            ? 'Use Portal: steps back to the portal he left behind.'
+            : (def.description ?? ''),
+        label: swap ? 'SWAP' : home ? 'USE' : king ? 'SEND' : def.label,
         icon: def.icon,
         buttonScale: def.buttonScale ?? 1,
-        name: d.type === 'riftHome' ? (home ? 'Use Portal' : 'Place Portal') : def.name,
-        cooldownS: swap ? swap.ill.swapCdS : home ? 0 : caster.cooldown(slot),
+        name: d.type === 'riftHome' ? (home ? 'Use Portal' : 'Place Portal') : king ? 'Send King' : def.name,
+        cooldownS: swap ? swap.ill.swapCdS : home || king ? 0 : caster.cooldown(slot),
         cooldownMaxS: swap ? swap.everyS : def.cooldownS,
         staminaCost: slot === 'ult' ? 0 : def.staminaCost,
-        block: swap || home ? null : caster.check(slot, ctx),
-        ...(swap || home ? { swap: true } : {}),
+        block: again ? null : caster.check(slot, ctx),
+        ...(again ? { swap: true } : {}),
         disabled: caster.disabled(slot),
         lockedS: Math.max(
           caster.locked?.slot === slot ? caster.locked.leftS : 0,

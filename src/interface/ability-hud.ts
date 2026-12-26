@@ -198,7 +198,7 @@ function paint(el: HTMLElement, s: AbilitySlotState, state: AbilityHudState): vo
       s.block === 'locked'
         ? `🔒${(s.lockedS ?? 0).toFixed(1)}s` // Wand of Misfortune: the seal and its remaining time
         : s.swap
-          ? 'SWAP'
+          ? s.label
           : isUlt
             ? `${Math.floor(state.meter)}%`
             : s.cooldownS > 0
@@ -213,7 +213,7 @@ function paint(el: HTMLElement, s: AbilitySlotState, state: AbilityHudState): vo
     } else if (isUlt) {
       // Over the ultimate's icon: a small READY when the meter is full.
       const tag = el.querySelector('.ab-ult');
-      const text = s.swap ? 'SWAP' : s.block === null ? 'READY' : '';
+      const text = s.swap ? s.label : s.block === null ? 'READY' : '';
       if (tag && tag.textContent !== text) tag.textContent = text;
     }
   }

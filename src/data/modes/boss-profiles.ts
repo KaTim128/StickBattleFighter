@@ -169,6 +169,12 @@ export const BOSS_PROFILES: Readonly<Record<string, BossProfile>> = {
     rules: { healthMultiplier: 1, speedMultiplier: 0.92, damageMultiplier: 1.12 },
     traits: { knockbackTaken: 0.7 },
   },
+  spiritualmonk: {
+    strength: 'High abbot: his calls and his great hand come back sooner',
+    weakness: 'Little health of his own, and he barely outwalks anyone',
+    rules: { healthMultiplier: 0.88, speedMultiplier: 0.95, cooldownMultiplier: 0.8 },
+    traits: { stunTaken: 1.15 },
+  },
   shroud: {
     strength: 'A hunter: faster on its feet, and hits harder',
     weakness: 'The least health of any boss, and pushed further',

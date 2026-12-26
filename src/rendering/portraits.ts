@@ -73,6 +73,8 @@ export function heroPose(def: FighterDef): Pose {
     doctor: hold(-6, 112, 84, 84, -4),
     // The open hand thrust out at you with the chain running from it, the other fist at his hip.
     witch: hold(78, 44, -40, 80, 6),
+    // Tiger style: one claw reaching out of the frame, the other raised beside his face.
+    monk: hold(74, 40, 42, 104, -3),
     // Bent over the staff in his hands, face clear of them.
     elder: hold(34, 48, 26, 66, -7),
     // Water drawn from the low hand to the high one.
@@ -286,6 +288,8 @@ const PREMIUM: Readonly<Record<string, PremiumLook>> = {
   sorcerer: { deep: '#05061a', mid: '#1c1f56', glow: '#2ee6d6', spark: '#ffdc7a', frame: '#e0b552' },
   // Hexon (26/12/2026): dusk violet ruins behind him, lit by his gold, as on the owner's picture.
   witch: { deep: '#0c0714', mid: '#43325e', glow: '#ffae34', spark: '#ffe6a6', frame: '#d9a441' },
+  // The Spiritual Monk (26/12/2026): a dark temple green lit by jade.
+  monk: { deep: '#04110c', mid: '#124a35', glow: '#2fe39a', spark: '#eafff4', frame: '#7fdcae' },
   magix: { deep: '#07040f', mid: '#2a1450', glow: '#b3263a', spark: '#ffe08a', frame: '#d9a6ff' },
   bohemeth: { deep: '#0a0402', mid: '#3a1a10', glow: '#e8540f', spark: '#ffc890', frame: '#c8855a' },
   gunslinger: { deep: '#140808', mid: '#5a2a14', glow: '#ff8a3a', spark: '#fff0c0', frame: '#ffb070' },

@@ -66,6 +66,8 @@ export interface PartPose {
   readonly hair: number;
   /** How far the shoulders round forward over the spine, radians; the hips tuck under by a part of it. */
   readonly stoop: number;
+  /** Metres a great belly holds the arms out to the sides, so that a hand hanging beside it is never lost inside it. */
+  readonly girth?: number;
   /** The head tossed back (positive) or bowed, radians, taking its jaw and hair along. */
   readonly nod?: number;
   readonly tail?: TailPose;
@@ -178,7 +180,7 @@ const mix = (a: V, b: V, t: number): V => [
  * so; shoulders and hips spread to either side as a body turned a little toward the viewer.
  */
 export function poseBones(s: SolvedSkeleton, bones: BoneLengths, out: Float32Array, parts: PartPose = RESTING): void {
-  const { wings, nod = 0 } = parts;
+  const { wings, nod = 0, girth = 0 } = parts;
   // `bones` are the ones the body was MODELLED with: a fighter with longer limbs stretches it, joint to joint.
   const hipY = bones.thigh + bones.shin;
   const chestY = hipY + bones.spine;
@@ -235,8 +237,9 @@ export function poseBones(s: SolvedSkeleton, bones: BoneLengths, out: Float32Arr
     const w = SHOULDER * side;
     const root = drop > 0 ? through(limb[0], 0) : chest;
     const shoulder: V = [root[0] + Math.sin(twist) * w, root[1], Math.cos(twist) * w];
-    const hand = through(limb[2], w * 0.72);
-    const elbow = mix(beside(limb[1], w * 1.16), through(limb[1], w * 1.16), 0.5);
+    const hand = through(limb[2], w * 0.72 + girth * side);
+    const out = w * 1.16 + girth * 0.6 * side;
+    const elbow = mix(beside(limb[1], out), through(limb[1], out), 0.5);
     const z = (SHOULDER + 0.012) * side;
     const top = chestY - drop;
     const elbowY = top - bones.upperArm;

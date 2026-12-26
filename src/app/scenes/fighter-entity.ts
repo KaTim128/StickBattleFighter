@@ -212,6 +212,8 @@ export class FighterEntity {
       offY?: number;
       bite?: number;
     };
+    /** Where the Jade Monkey King was sent, whom he is to fight there, and seconds he still keeps to it (`everyS`: until he can be told again). */
+    order?: { x: number; y: number; targetId?: string; leftS: number; everyS: number };
   } | null = null;
   /** What a Gutrot minion (or Gutrot spitting acid) is doing, for its drawn pose: crouching to pounce, in the air, biting, or vomiting. */
   /** A pouncer's warning lane while it crouches: where the leap will end, and how far the crouch has run (0..1). Drawn only. */

@@ -329,6 +329,23 @@ export const SELECT_ACTS: Readonly<Record<string, SelectAct>> = {
       { kind: 'motes', mote: 'ember', path: 'whirl', count: 12, sizeM: 0.03, colours: [0xffd98a, 0xe09a2a, 0xfff0c0] },
     ],
   },
+  // One slow round of his form: palms gathered at the belly, a claw pushed out, the other claw answering it, and the breath let down again.
+  spiritualmonk: {
+    beats: [
+      { at: 0.14, front: { x: 0.42, y: 0.46 }, back: { x: 0.38, y: 0.5 }, lean: 0, pelvis: 0.84 },
+      { at: 0.26, front: { x: 0.36, y: 0.4 }, back: { x: 0.42, y: 0.5 }, lean: 2, pelvis: 0.85, head: 0 },
+      { at: 0.38, front: { x: 0.96, y: 0.08 }, back: { x: 0.24, y: 0.46 }, lean: -8, pelvis: 0.73 },
+      { at: 0.48, front: { x: 0.95, y: 0.1 }, back: { x: 0.24, y: 0.46 }, lean: -8, pelvis: 0.73 },
+      { at: 0.6, front: { x: 0.4, y: 0.44 }, back: { x: 0.92, y: 0.04 }, lean: -7, pelvis: 0.74 },
+      { at: 0.7, front: { x: 0.4, y: 0.44 }, back: { x: 0.91, y: 0.06 }, lean: -7, pelvis: 0.74 },
+      { at: 0.86, front: { x: 0.5, y: 0.4 }, back: { x: 0.44, y: 0.46 }, lean: 0, pelvis: 0.82 },
+    ],
+    fx: [
+      { kind: 'glow', colour: 0x18a86c, strength: 0.32, beats: 1 },
+      { kind: 'sigil', colour: 0x5ff0b0, points: 8, floor: true },
+      { kind: 'motes', mote: 'spark', path: 'rise', count: 12, sizeM: 0.03, colours: [0x5ff0b0, 0xd6ffe8, 0x18a86c] },
+    ],
+  },
   // Two fingers find the point: a slow draw, a snap forward, and the needles turn round him.
   puncture: {
     beats: [

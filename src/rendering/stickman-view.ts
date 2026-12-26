@@ -28,14 +28,16 @@ import {
   layHammerArm,
   layKama,
   layKatana,
+  layMonkeyStaff,
   layRepulsor,
   laySheathed,
   layStaff,
   layTowerShield,
+  STAFF_AHEAD_M,
 } from './figure3d/held-items';
 import { PROPS, PropRack } from './figure3d/prop-rack';
 import { drawRabbit } from './figure3d/rabbit-pose';
-import { type WildAct, wildParts } from './figure3d/wild-parts';
+import { monkeyTail, type WildAct, wildParts } from './figure3d/wild-parts';
 import { graphicsDetail } from './graphics-quality';
 import { wipe } from './graphics-wipe';
 import { type HammerState, hammerArm } from './hydraulic-arms';
@@ -181,6 +183,13 @@ export function spinWidth(angle: number): number {
   return c < 0 ? -w : w;
 }
 
+/** How high a somersault carries him at the top of its turn. */
+const FLIP_RISE_M = 0.45;
+/** The point `m` metres back from the end of a shaft toward its other end. */
+const beyondTip = (tip: Point, far: Point, m: number): Point => {
+  const k = m / (Math.hypot(far.x - tip.x, far.y - tip.y) || 1);
+  return { x: tip.x + (far.x - tip.x) * k, y: tip.y + (far.y - tip.y) * k };
+};
 /** The staff's skull, in skull radii round the middle of its brow line (y down), drawn turned a little to the right. */
 const SKULL: Record<
   'outline' | 'far' | 'near' | 'crown' | 'eyeFar' | 'eyeNear' | 'nose',
@@ -321,6 +330,8 @@ const MIRRORED = [
   'shout',
   'focus',
   'spinAngle',
+  'flip',
+  'staff',
   'wingFlap',
   'eyeGlow',
   'motion',
@@ -781,6 +792,17 @@ export class StickmanView {
   /** A body of light: how strongly it burns under orders, and how much of it has taken shape from the ground up (0..1 each). */
   spiritPower = 0;
   spiritForm = 1;
+  /**
+   * The Monkey King's staff this frame: how long and thick it has grown, how far it has spun in his hand (radians), whether the rear hand is on it (0..1), which
+   * end strikes, and the screen angle it is driven out along instead of the arm's own (`along`, by `alongK`).
+   */
+  staff = { reach: 1, girth: 1, spin: 0, grip: 1, butt: false, along: 0, alongK: 0 };
+  /** Metres the Monkey King's staff reaches past his hand at its own length. */
+  get staffM(): number {
+    return STAFF_AHEAD_M * this.size;
+  }
+  /** Head over heels about his own middle, radians (0 upright). */
+  flip = 0;
   /** How far the leading hand turns its weapon up from the forearm this frame. */
   private wrist = 0;
 
@@ -922,11 +944,13 @@ export class StickmanView {
         ? this.katanaPose(solved)
         : this.held === 'greatsword'
           ? this.gripHilt(solved, -(pose.wristFront ?? WRIST_REST_RAD), 0.24)
-          : this.held === 'brush'
-            ? this.brushGrip(solved)
-            : this.castItem === 'club'
-              ? this.gripHilt(solved, 0, -0.24) // the great club is held in both hands: the rear hand sits further up the haft
-              : this.crystalGrip(solved, pose);
+          : this.held === 'jade-staff'
+            ? this.gripHilt(solved, -(pose.wristFront ?? WRIST_REST_RAD), 0.42, this.staff.grip)
+            : this.held === 'brush'
+              ? this.brushGrip(solved)
+              : this.castItem === 'club'
+                ? this.gripHilt(solved, 0, -0.24) // the great club is held in both hands: the rear hand sits further up the haft
+                : this.crystalGrip(solved, pose);
     // While the figure spins its width follows the cosine of the turn (see `figure.scale.x` below); every point read back off it must shrink the same way, or a chain
     // or a hand effect hangs where the hand would be if it were not turning (Rawa's Pusaran Sabit chain came loose from his hand).
     this.last = {
@@ -1019,6 +1043,11 @@ export class StickmanView {
       this.figure.y = s.pelvis.y * (1 - k) - (liftM / this.size) * k;
       this.figure.rotation = angle * k;
       this.figure.scale.y = 1 + (length - 1) * k;
+    } else if (this.flip !== 0) {
+      this.figure.pivot.set(s.pelvis.x, s.pelvis.y);
+      this.figure.x = s.pelvis.x * facing;
+      this.figure.y = s.pelvis.y - heightM / this.size - Math.sin(this.flip / 2) * FLIP_RISE_M;
+      this.figure.rotation = facing * this.flip;
     } else if (roll > 0) {
       // Dodge roll ON THE GROUND (owner, 11/11/2026: "rolling on the ground, not floating"): the
       // tucked ball turns a full circle backwards about its own centre, and is lowered every frame
@@ -1210,6 +1239,7 @@ export class StickmanView {
         this.held === 'katana' ||
         this.held === 'brush' ||
         this.held === 'greatsword' ||
+        (this.held === 'jade-staff' && this.staff.grip > 0.5) ||
         (crystals && (this.weapon?.kind === 'longsword' || hammer));
     }
     if (this.cast) {
@@ -1237,8 +1267,10 @@ export class StickmanView {
         faintS: this.animalFaintS,
         motion: this.motion,
         stoop: this.premium?.bent ? ELDER_STOOP_RAD : 0,
+        girth: this.premium?.girth ?? 0,
         jaw: Math.max(this.shout?.k ?? 0, this.premium?.jawRest ?? 0),
         ...(this.wild && wildParts(t, this.wild)),
+        ...(this.premium?.monkeyTail && { tail: monkeyTail(t, this.motion) }),
         blue: this.blueFire,
         outlineM: this.premium?.bent || this.bodyStyle.startsWith('bones') ? FINE_PEN_M : PEN_M,
         handSize: this.held === 'needle-fingers' && !this.castItem ? 0.4 : undefined,
@@ -3709,7 +3741,18 @@ export class StickmanView {
       this.bladeTip = { tip, inner: { x: hand.x + Math.cos(angle) * 0.4, y: hand.y + Math.sin(angle) * 0.4 } };
       return;
     }
-    // Twin shields need no more than the two hands they hang on.
+    if (this.held === 'jade-staff') {
+      const solid = this.solidProp('jade-staff');
+      if (!solid) return;
+      const { reach, girth, spin, butt, along, alongK } = this.staff;
+      const own = Math.atan2(uy, ux) - this.wrist;
+      const off = Math.atan2(Math.sin(along - own), Math.cos(along - own));
+      const ends = layMonkeyStaff(solid, hand, own + off * alongK + spin, { reach, girth, form: this.spiritForm });
+      const [tip, far] = butt ? [ends.butt, ends.tip] : [ends.tip, ends.butt];
+      this.bladeTip = { tip, inner: beyondTip(tip, far, 0.34) };
+      return;
+    }
+    // The shields hang on the two forearms.
     if (this.held === 'tower-shields') {
       const [, backElbow, backHand] = s.armBack;
       const far = this.solidProp('tower-shield', true);

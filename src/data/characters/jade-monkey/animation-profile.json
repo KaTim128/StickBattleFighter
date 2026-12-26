@@ -1,0 +1,13 @@
+{
+  "id": "jade-monkey-animation",
+  "extends": "base-stickman-animation",
+  "states": {
+    "Idle": "proc.idle.monkey-king",
+    "FightingStance": "proc.idle.monkey-king",
+    "Turn": "proc.idle.monkey-king",
+    "Jab": "staff.sweep",
+    "Hook": "staff.butt",
+    "StraightPunch": "staff.thrust",
+    "HeavyAttack": "staff.smash"
+  }
+}

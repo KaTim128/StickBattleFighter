@@ -326,6 +326,10 @@ const DODGE_STEER_MIN = 0.2;
 /** A fighter knocked into a breakable wall chips it by this much per unit of slam (mass × speed). */
 const WALL_SLAM_PER_STRENGTH = 0.1;
 /** What a snapshot says of a fighter's own barrier: nothing while it simply stands. */
+/** The monk's spirits by the number the snapshot gives them, and how much of a gap to the server's copy one snapshot closes. */
+const SPIRITS = ['jade-monkey', 'jade-guardian', 'jade-celestial'];
+const SPIRIT_EASE = 0.3;
+
 function wardSnap(f: FighterEntity): Partial<Pick<FighterSnap, 'wd'>> {
   const w = f.combatant.ward;
   return w && (w.layers !== 1 || w.extra) ? { wd: w.view() } : {};
@@ -1251,6 +1255,7 @@ export class FightArenaScene implements ArenaScene {
         cs: f.combatant.timers,
         ...(f.combatant.downFacing === 'down' ? { fd: 1 as const } : {}),
         ...wardSnap(f),
+        ...this.spiritSnap(f),
         ...this.formSnap(f),
         ...(f.finisher === undefined ? {} : { fin: f.finisher ?? '' }),
         state: f.combatant.state,
@@ -1290,6 +1295,76 @@ export class FightArenaScene implements ArenaScene {
           }
         : {}),
     };
+  }
+
+  /** The worst hurt of the spirits `f` has standing, as a share of its health (undefined: none). */
+  private worstSpirit(f: FighterEntity): number | undefined {
+    const shares = this.summons.standing(f).map((s) => s.combatant.health / s.combatant.healthMax);
+    return shares.length > 0 ? Math.min(...shares) : undefined;
+  }
+
+  /** The jade spirits a fighter has standing, for the server to send. */
+  private spiritSnap(f: FighterEntity): Partial<Pick<FighterSnap, 'sp'>> {
+    if (!f.combatant.ward) return {};
+    const two = (v: number): number => Math.round(v * 100) / 100;
+    const sp = this.summons
+      .standing(f)
+      .map(
+        (s) =>
+          [
+            SPIRITS.indexOf(s.def.id),
+            two(s.x),
+            two(s.y),
+            Math.round(s.combatant.hp),
+            two(s.summon?.leftS ?? 0),
+          ] as const,
+      );
+    return sp.length > 0 ? { sp } : {};
+  }
+
+  /**
+   * Online client: his spirits fight here on the same rules as on the server, and are drawn back to where, and to the health, the server has them. One the
+   * server no longer has goes; one it has and this screen missed is called.
+   */
+  private adoptSpirits(f: FighterEntity, sp: NonNullable<FighterSnap['sp']>): void {
+    const ward = f.combatant.ward;
+    if (!ward) return;
+    const here = this.summons.standing(f);
+    for (const s of here) {
+      s.combatant.serverHealth = true;
+      const there = sp.find((o) => SPIRITS[o[0]] === s.def.id);
+      if (!there) {
+        // Called here a moment before the server heard of it: give it that long.
+        if (s.spiritAgeS > 0.8 && s.summon) s.summon.leftS = 0;
+        continue;
+      }
+      const [, x, y, hp, leftS] = there;
+      s.combatant.syncFromServer(hp, null);
+      if (s.summon) s.summon.leftS = leftS;
+      const gap = Math.hypot(x - s.x, y - s.y);
+      if (gap > SNAP_DISTANCE_M) s.placeAt({ x, y });
+      else if (gap > 0.25) {
+        const at = { x: s.x + (x - s.x) * SPIRIT_EASE, y: s.y + (y - s.y) * SPIRIT_EASE };
+        s.body?.setTranslation(at, true);
+        Object.assign(s.curr, at);
+      }
+    }
+    for (const [kind, x, y, hp, leftS] of sp) {
+      if (here.some((s) => s.def.id === SPIRITS[kind])) continue;
+      const call = Object.values(f.caster?.kit ?? {}).find(
+        (d): d is AbilityDef =>
+          typeof d === 'object' &&
+          'delivery' in d &&
+          d.delivery.type === 'summon' &&
+          d.delivery.character === SPIRITS[kind],
+      );
+      if (call?.delivery.type !== 'summon' || leftS > call.delivery.lifeS! - 0.8) continue; // its own cast is still on the way
+      this.summons.spawn(f, { ...call.delivery, ward: undefined });
+      const raised = this.summons.standing(f).find((s) => s.def.id === SPIRITS[kind]);
+      raised?.placeAt({ x, y });
+      raised?.combatant.syncFromServer(hp, null);
+      if (raised?.summon) raised.summon.leftS = leftS;
+    }
   }
 
   /** One blow to a fighter who fights behind a barrier brings everything down (owner, 26/12/2026): the barrier bursts and all he has called fades. */
@@ -1521,6 +1596,7 @@ export class FightArenaScene implements ArenaScene {
     if (view.fresh) this.lastSnapTimeS = view.timeS;
     if (view.fresh) mine.combatant.downFacing = view.me.fd ? 'down' : 'up';
     if (view.fresh && view.meStamina !== null) mine.combatant.ward?.adopt(view.me.wd ?? [1, 0, 0]);
+    if (view.fresh) this.adoptSpirits(mine, view.me.sp ?? []);
     if (view.fresh && view.me.cs) mine.combatant.syncTimers(...view.me.cs, view.latencyS, sinceSnapS);
     // The ultimate meter, like stamina, is taken only once the server has your inputs (else an ultimate you just cast would refill from a stale copy).
     if (view.meStamina !== null && view.me.meter !== undefined) mine.caster?.syncMeter(view.me.meter);
@@ -1549,6 +1625,7 @@ export class FightArenaScene implements ArenaScene {
         foe.caster?.syncWeakness(snap.nl ?? 0, snap.da ?? 1, snap.nu === 1);
         foe.combatant.downFacing = snap.fd ? 'down' : 'up';
         foe.combatant.ward?.adopt(snap.wd ?? [1, 0, 0]);
+        this.adoptSpirits(foe, snap.sp ?? []);
         if (snap.cs) foe.combatant.syncTimers(...snap.cs, view.latencyS, sinceSnapS);
         if (snap.meter !== undefined) foe.caster?.syncMeter(snap.meter);
       }
@@ -2175,6 +2252,15 @@ export class FightArenaScene implements ArenaScene {
     this.abilities.releaseAimSource = (f, def) => this.aiBeamAim(f, def);
     this.abilities.summonSource = (f, spec) => this.summons.spawn(f, spec);
     this.abilities.standingSource = (f) => this.summons.standing(f);
+    this.abilities.orderSource = (f, at) => {
+      const spot = this.summons.order(f, at);
+      if (spot)
+        this.abilities?.emit({
+          ...{ kind: 'impact', ability: 'jadeMonkeyKing', vfx: 'king-order', sfx: 'king-order' },
+          ...spot,
+        });
+      return spot !== null;
+    };
     this.abilities.personaSource = (f, def) => this.takePersona(f, def);
     this.abilities.dropSource = (f) => this.dropCarried(f, 0);
     this.abilities.summonRoom = (f, spec) => this.summons.room(f, spec);
@@ -4435,6 +4521,7 @@ export class FightArenaScene implements ArenaScene {
         canAct: c.canAct && f.landHoldS === 0,
         busy: f.combo.attack !== null || (caster?.cast ?? null) !== null,
         hpFrac: c.health / c.healthMax,
+        ...(c.ward ? { summonHpFrac: this.worstSpirit(f) } : {}),
         maxHp: c.healthMax,
         mark: this.abilities?.world.markOf(f.name)?.phase ?? null,
         sovereign:
@@ -8228,10 +8315,20 @@ export class FightArenaScene implements ArenaScene {
         const total = a.windupS + a.activeS + a.recoveryS;
         const k = (f.combo.progress * total - a.windupS * 0.6) / (a.activeS + a.windupS * 0.4);
         f.view.spinAngle = k > 0 && k < 1 ? k * Math.PI * 2 : 0;
+      } else if (f.caster?.cast?.def.id === 'staffCyclone') {
+        // Staff Cyclone: right round behind the staff.
+        const k = f.caster.cast.phase === 'recovery' ? Math.min(1, f.caster.cast.t / 0.42) : 0;
+        f.view.spinAngle = k < 1 ? (1 - (1 - k) ** 2) * Math.PI * 2 : 0;
       } else if (spinCycle?.phase === 'spin') {
         // Spin Cycle (Bohemeth): he turns on the spot as many times as the swing lasts, the swung fighter flying round with him.
         f.view.spinAngle = spinCycle.progress * spinCycle.turns * Math.PI * 2;
       } else f.view.spinAngle = whirl ? whirl.ageS * Math.PI * 2 * 3.2 : 0;
+      // Cloud Somersault: once head over heels while it carries him; stopped short, he still comes round onto his feet.
+      const over = this.abilities?.world.drivingDef(f.name)?.id === 'cloudSomersault';
+      if (over || f.view.flip > 0) {
+        const turned = f.view.flip + (frameDtS * Math.PI * 2) / (over ? 0.5 : 0.24);
+        f.view.flip = turned < Math.PI * 2 ? turned : over ? Math.PI * 2 - 0.001 : 0;
+      }
     }
     // Winged fighters (Aerion) hover a little off the floor while standing, bobbing gently, and their wings follow what
     // they do: folded at rest, wide in the air, beating harder with momentum.

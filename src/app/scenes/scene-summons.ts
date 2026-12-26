@@ -788,6 +788,12 @@ export class SceneSummons {
     return this.list.filter((f) => f.summon?.owner === owner && !f.combatant.isKo);
   }
 
+  /** Sends `owner`'s Monkey King the way he faces (or at `at`); the spot he was sent to, or null when he was told only just now. */
+  order(owner: FighterEntity, at?: Vec2): Vec2 | null {
+    const king = this.standing(owner).find((f) => f.summon?.spirit?.kind === 'king');
+    return king ? this.minds.send(king, at ? { x: at.x - owner.x, y: at.y - owner.y } : owner.aim) : null;
+  }
+
   /** The bodyguard that takes a close blow meant for `target`, if one does. */
   coverFor(target: FighterEntity, from: Vec2): FighterEntity | null {
     return this.minds.coverFor(target, from, this.list);

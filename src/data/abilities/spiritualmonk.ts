@@ -2,7 +2,7 @@ import type { AbilityDef, AbilityKit, MagicLook } from '../../abilities/ability-
 import { chargeFor } from '../../abilities/ultimate-charge';
 
 /**
- * The Spiritual Monk's kit (owner, 26/12/2026): he fights from the middle of a meditation and lets jade spirits do the work. A knight with a greatsword hunts
+ * The Spiritual Monk's kit (owner, 26/12/2026): he fights from the middle of a meditation and lets jade spirits do the work. A Monkey King with a staff hunts
  * for him, a guardian with two tower shields keeps others off him, and in his ultimate a crowned giant walks the arena. One blow that reaches him breaks his
  * barrier and sends every spirit away. Values are PROVISIONAL (OQ-05).
  */
@@ -22,13 +22,13 @@ const jade = (ringM: number, shake = 0): MagicLook => ({
   telegraph: 'jade',
 });
 
-const spectralKnight: AbilityDef = {
-  id: 'spectralKnight',
-  name: 'Spectral Knight',
-  label: 'KNIGHT',
+const jadeMonkeyKing: AbilityDef = {
+  id: 'jadeMonkeyKing',
+  name: 'Jade Monkey King',
+  label: 'KING',
   description:
-    'Calls up a towering knight of jade light with a two-handed greatsword. It hunts his enemies for {delivery.lifeS|secs} with its own cuts, thrusts and cleaves, meets some blows with its blade and charges across open ground. It has health of its own. One blow that reaches the monk sends it away.',
-  icon: 'spectral-knight',
+    'Calls up a Monkey King of jade light with a staff that grows at his word. He is quick and nimble and fights for {delivery.lifeS|secs}: chained staff blows, a reaching thrust, a somersault through his enemy, a whirling sweep and a vaulting slam, and he whirls the staff to turn some blows aside. Press again to send him the way the monk faces, at no cost. He has health of his own. One blow that breaks the barrier sends him away.',
+  icon: 'jade-monkey-king',
   slot: 'a1',
   staminaCost: 40,
   cooldownS: 26,
@@ -40,45 +40,48 @@ const spectralKnight: AbilityDef = {
   payload: { damage: 0, knockbackMps: 0, heavy: false, strength: 0 },
   delivery: {
     type: 'summon',
-    character: 'jade-knight',
+    character: 'jade-monkey',
     count: 1,
     lifeS: 20,
     maxAlive: 1,
     spirit: {
-      kind: 'knight',
+      kind: 'king',
       sightM: 16,
-      chargeFromM: 4.2,
+      vaultFromM: 4.6,
+      reachToM: 5.6,
       heavyShare: 0.3,
       guardChance: 0.45,
       guardS: 0.8,
       guardEveryS: 2.6,
+      techniqueRestS: 1.5,
+      order: { rangeM: 12, coneRad: 0.9, aheadM: 7, holdS: 5, everyS: 0.6 },
     },
   },
-  vfx: 'spectral-knight',
-  sfx: { cast: 'jade-chant', release: 'knight-rise', impact: 'none' },
+  vfx: 'jade-monkey-king',
+  sfx: { cast: 'jade-chant', release: 'king-rise', impact: 'king-order' },
   look: jade(1.8),
 };
 
-const jadeRepulsion: AbilityDef = {
-  id: 'jadeRepulsion',
-  name: 'Jade Repulsion',
-  label: 'REPULSE',
+const jadePalm: AbilityDef = {
+  id: 'jadePalm',
+  name: 'Jade Palm',
+  label: 'PALM',
   description:
-    'Opens his palms and drives a ring of jade force out {delivery.radiusM|metres} on every side. Everyone inside is hurt and thrown back; heavy, sturdy enemies are moved less.',
-  icon: 'jade-repulsion',
+    'A giant open hand of jade light bursts out of his barrier and flies {delivery.maxRangeM|metres}. The first enemy it meets is lightly hurt and driven far back; heavy, sturdy enemies are moved less.',
+  icon: 'jade-palm',
   slot: 'a2',
-  staminaCost: 28,
-  cooldownS: 11,
-  castS: 0.24,
+  staminaCost: 24,
+  cooldownS: 7,
+  castS: 0.28,
   recoveryS: 0.35,
-  aimRangeM: 3,
+  aimRangeM: 7.5,
   moveFactor: 0.2,
   interruptible: true,
-  payload: { damage: 46, knockbackMps: 13, heavy: false, strength: 700, impact: 'knuckle-heavy' },
-  delivery: { type: 'nova', radiusM: 3.4, telegraphS: 0.18 },
-  vfx: 'jade-repulsion',
-  sfx: { cast: 'jade-gather', release: 'jade-pulse', impact: 'jade-pulse-hit' },
-  look: jade(3.4, 0.35),
+  payload: { damage: 20, knockbackMps: 17, heavy: false, strength: 800, impact: 'knuckle-heavy' },
+  delivery: { type: 'projectile', speedMps: 13, radiusM: 0.75, maxRangeM: 7.5, impactDir: true },
+  vfx: 'jade-palm',
+  sfx: { cast: 'jade-gather', release: 'great-palm', impact: 'great-palm-hit' },
+  look: jade(1.6, 0.35),
 };
 
 const guardianIntercept: AbilityDef = {
@@ -106,7 +109,7 @@ const guardianIntercept: AbilityDef = {
     spirit: { kind: 'bodyguard', watchM: 9, standM: 1.25, bashM: 1.5, bashRestS: 2.2, coverM: 1.9, coverRestS: 1.8 },
   },
   vfx: 'guardian-intercept',
-  sfx: { cast: 'jade-ward-call', release: 'guardian-rise', impact: 'none' },
+  sfx: { cast: 'jade-ward-call', release: 'guardian-rise', impact: 'guardian-land' },
   look: jade(1.4),
 };
 
@@ -137,7 +140,7 @@ const spiritualSanctuary: AbilityDef = {
     mendSpirits: 0.15,
   },
   vfx: 'spiritual-sanctuary',
-  sfx: { cast: 'jade-breath', release: 'sanctuary-bell', impact: 'none' },
+  sfx: { cast: 'jade-breath', release: 'sanctuary-bell', impact: 'sanctuary-mend' },
   look: jade(1.8),
 };
 
@@ -169,7 +172,7 @@ const spiritCommand: AbilityDef = {
     },
   },
   vfx: 'spirit-command',
-  sfx: { cast: 'command-word', release: 'command-surge', impact: 'none' },
+  sfx: { cast: 'command-word', release: 'command-surge', impact: 'command-mark' },
   look: jade(1.6),
 };
 
@@ -210,13 +213,15 @@ const celestialGuardian: AbilityDef = {
     },
   },
   vfx: 'celestial-guardian',
-  sfx: { cast: 'celestial-chant', release: 'celestial-rise', impact: 'none' },
+  sfx: { cast: 'celestial-chant', release: 'celestial-rise', impact: 'celestial-land' },
   look: jade(3, 0.5),
 };
 
 export const SPIRITUALMONK_KIT: AbilityKit = {
-  a1: spectralKnight,
-  a2: jadeRepulsion,
+  comboIcon: 'tiger-claw',
+  heavyIcon: 'tiger-descends',
+  a1: jadeMonkeyKing,
+  a2: jadePalm,
   a3: guardianIntercept,
   a4: spiritualSanctuary,
   a5: spiritCommand,

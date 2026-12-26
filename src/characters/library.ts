@@ -125,12 +125,12 @@ import jadeGuardianCharacter from '../data/characters/jade-guardian/character.js
 import jadeGuardianEffects from '../data/characters/jade-guardian/effects.json';
 import jadeGuardianMoveset from '../data/characters/jade-guardian/moveset.json';
 import jadeGuardianStats from '../data/characters/jade-guardian/stats.json';
-import jadeKnightAi from '../data/characters/jade-knight/ai.json';
-import jadeKnightAnimation from '../data/characters/jade-knight/animation-profile.json';
-import jadeKnightCharacter from '../data/characters/jade-knight/character.json';
-import jadeKnightEffects from '../data/characters/jade-knight/effects.json';
-import jadeKnightMoveset from '../data/characters/jade-knight/moveset.json';
-import jadeKnightStats from '../data/characters/jade-knight/stats.json';
+import jadeMonkeyAi from '../data/characters/jade-monkey/ai.json';
+import jadeMonkeyAnimation from '../data/characters/jade-monkey/animation-profile.json';
+import jadeMonkeyCharacter from '../data/characters/jade-monkey/character.json';
+import jadeMonkeyEffects from '../data/characters/jade-monkey/effects.json';
+import jadeMonkeyMoveset from '../data/characters/jade-monkey/moveset.json';
+import jadeMonkeyStats from '../data/characters/jade-monkey/stats.json';
 import kahrokAi from '../data/characters/kahrok/ai.json';
 import kahrokAnimation from '../data/characters/kahrok/animation-profile.json';
 import kahrokAudio from '../data/characters/kahrok/audio.json';
@@ -380,7 +380,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     voltarCharacter,
     wraithwitchCharacter,
     spiritualMonkCharacter,
-    jadeKnightCharacter,
+    jadeMonkeyCharacter,
     jadeGuardianCharacter,
     jadeCelestialCharacter,
     vesperCharacter,
@@ -437,7 +437,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     voltarAnimation,
     wraithwitchAnimation,
     spiritualMonkAnimation,
-    jadeKnightAnimation,
+    jadeMonkeyAnimation,
     jadeGuardianAnimation,
     jadeCelestialAnimation,
     vesperAnimation,
@@ -484,7 +484,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     voltarMoveset,
     wraithwitchMoveset,
     spiritualMonkMoveset,
-    jadeKnightMoveset,
+    jadeMonkeyMoveset,
     jadeGuardianMoveset,
     jadeCelestialMoveset,
     vesperMoveset,
@@ -536,7 +536,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     voltarStats,
     wraithwitchStats,
     spiritualMonkStats,
-    jadeKnightStats,
+    jadeMonkeyStats,
     jadeGuardianStats,
     jadeCelestialStats,
     vesperStats,
@@ -590,7 +590,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     voltarEffects,
     wraithwitchEffects,
     spiritualMonkEffects,
-    jadeKnightEffects,
+    jadeMonkeyEffects,
     jadeGuardianEffects,
     jadeCelestialEffects,
     vesperEffects,
@@ -684,7 +684,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     voltarAi,
     wraithwitchAi,
     spiritualMonkAi,
-    jadeKnightAi,
+    jadeMonkeyAi,
     jadeGuardianAi,
     jadeCelestialAi,
     vesperAi,

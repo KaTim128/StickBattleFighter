@@ -2,6 +2,7 @@
 
 import { crystalSuit } from './crystal-suit.mjs';
 import { jadePlate, monkDress } from './jade.mjs';
+import { monkeyKing } from './monkey-king.mjs';
 import {
   arc,
   belt,
@@ -438,6 +439,7 @@ export function fighter(style, skin, look, bones, { helm = look.head, suit = fal
   if (skin.tribal) tribal(m, j, skin.tribal, S, k, bones);
   if (skin.monkRobe) monkDress(m, j, skin.monkRobe, S, k, trunkParts);
   if (skin.jadePlate) jadePlate(m, j, skin.jadePlate, S, k, bones);
+  if (skin.monkeyKing) monkeyKing(m, j, skin.monkeyKing, S, k, bones);
   if (skin.cape) cape(m, j, S.cloth(tone(skin.cape.cloth)), { lining: S.cloth(tone(skin.cape.lining)), torn: 0.05, k });
   if (skin.deathCloak)
     cape(m, j, S.cloth(tone(skin.deathCloak.cloth)), {
@@ -1249,8 +1251,8 @@ function head(m, j, bones, skin, { paintOf, own, c, S, flesh, armour, seam, styl
     m.ball(B.head, h, R * 0.82, () => ({ colour: [0.006, 0.004, 0.012], mat: [1, 0, 0.8, 0] }), { rows: 12 });
     return;
   }
-  // A closed helm is the whole of his head.
-  if (skin.jadePlate) return;
+  // A closed helm is the whole of his head, and the Monkey King's has its own face.
+  if (skin.jadePlate || skin.monkeyKing) return;
   const mark = skin.palette;
   const headPaint =
     skin.magic === 'magician'

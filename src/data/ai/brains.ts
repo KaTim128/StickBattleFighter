@@ -32,6 +32,8 @@ export interface AbilityTactic {
   readonly when?: {
     readonly targetHpBelow?: number;
     readonly selfHpBelow?: number;
+    /** Only while somebody he has called stands with less than this share of its health. */
+    readonly summonHpBelow?: number;
     /** Only while the target carries fewer than this many toxicity stacks (Vexoris does not pile on a poisoned foe). */
     readonly toxicityBelow?: number;
     readonly targetCursed?: boolean;
@@ -813,6 +815,30 @@ export const BRAIN_DESIGNS: Readonly<Record<string, BrainDesign>> = {
       ['a3', 'a1'],
     ],
   },
+  // The Spiritual Monk: lets his spirits fight. Keeps well back behind the guardian, pushes away whoever gets through, and never trades blows.
+  'spiritualmonk-ai': {
+    style:
+      'Spirit caller: keeps away while his Monkey King hunts, holds the guardian close and throws back whoever gets through.',
+    preferredRangeM: [5, 8],
+    movement: 'kite',
+    meleeBias: 0.2,
+    heavyBias: 0.3,
+    defence: 'dodge',
+    retreatBelowHp: 0.6,
+    hitAndRunS: 1.2,
+    tactics: {
+      a1: { role: 'summon', minM: 0, maxM: 14, weight: 1.8 },
+      a2: { role: 'zone', minM: 0, maxM: 6.5, weight: 1.4 },
+      a3: { role: 'summon', minM: 0, maxM: 9, weight: 1.3 },
+      a4: { role: 'buff', minM: 0, maxM: 12, weight: 1.2, when: { summonHpBelow: 0.75 } },
+      ult: { role: 'summon', minM: 0, maxM: 12, weight: 1.6 },
+    },
+    combos: [
+      ['a2', 'a3'],
+      ['a1', 'a4'],
+      ['a3', 'a1'],
+    ],
+  },
   // Hexon: a brute who walks the enemy down. Hooks or binds it first, then works it over at arm's length.
   'wraithwitch-ai': {
     style: 'Chain brute: presses in, hooks or binds the enemy, then breaks it with fists, boots and reaper chains.',
@@ -897,6 +923,8 @@ export const ALTERNATE_TACTICS: Readonly<Record<string, AbilityTactic>> = {
   hexboundPursuit: { role: 'gapClose', minM: 2.5, maxM: 9.5, weight: 1.2 },
   // Riftwalker's mirror: held up when the opponent is far enough off to be shooting.
   dimensionalReflect: { role: 'control', minM: 3, maxM: 12, weight: 0.9 },
+  // Spirit Command: only worth it with a spirit standing to be spurred on.
+  spiritCommand: { role: 'buff', minM: 0, maxM: 12, weight: 1.3, when: { summonHpBelow: 1.01 } },
   tribalSpearWarriors: { role: 'summon', minM: 0, maxM: 10, weight: 1.1 },
   halfDead: { role: 'burst', minM: 2, maxM: 7, weight: 1 },
   empatTetak: { role: 'gapClose', minM: 1.5, maxM: 5, weight: 1.1 },

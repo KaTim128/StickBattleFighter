@@ -2481,6 +2481,48 @@ const ITEMS = {
         { at: [0.08, 0, 0], dir: [0, 0, z], sides: 4 },
       );
   },
+  /**
+   * The Monkey King's staff: slot 0 the shaft (one metre long, stretched to fit), slots 1 and 2 the bright sleeve over either end, each measured inward from
+   * its own tip. A dragon-scale band and cloud rings are cut into the sleeves.
+   */
+  'jade-staff'(m) {
+    turned(
+      m,
+      0,
+      [
+        [0, 0],
+        [0, 0.029],
+        [1, 0.029],
+        [1, 0],
+      ],
+      (p, n) => (Math.sin(Math.atan2(p[2], p[1]) * 3 + p[0] * 60) > 0.86 ? jadeMid : jadeDeep)(p, n),
+      { around: 14 },
+    );
+    for (const slot of [1, 2]) {
+      turned(
+        m,
+        slot,
+        [
+          [0, 0],
+          [0, 0.036],
+          [0.012, 0.047],
+          [0.05, 0.047],
+          [0.058, 0.041],
+          [0.28, 0.039],
+          [0.288, 0.047],
+          [0.318, 0.047],
+          [0.33, 0.028],
+        ],
+        (p, n) => {
+          const scale = Math.sin(p[0] * 150) * Math.cos(Math.atan2(p[2], p[1]) * 5) > 0.35;
+          return (p[0] > 0.06 && p[0] < 0.28 && scale ? jadeMid : jadeEdge)(p, n);
+        },
+        { around: 18 },
+      );
+      for (const x of [0.03, 0.17, 0.302])
+        ring(m, slot, [x, 0, 0], [1, 0, 0], 0.046, 0.0075, jadeLight, { around: 14 });
+    }
+  },
   /** The guardian's tower shield, upright, its face toward the viewer and its middle at the hand: a kite-shaped plate rising to a cut stone. */
   'tower-shield'(m) {
     const rim = [

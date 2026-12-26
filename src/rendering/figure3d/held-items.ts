@@ -118,12 +118,35 @@ export function layKama(mesh: PropMesh, base: Point, angle: number, size: number
 const GREATSWORD_GUARD_M = 0.07;
 const GREATSWORD_BLADE_M = 1.58;
 
-/** The Spectral Knight's greatsword in both hands, pointing along `angle`, `form` (0..1) of its blade grown. Gives the tip. */
+/** The celestial's greatsword in both hands, pointing along `angle`, `form` (0..1) of its blade grown. Gives the tip. */
 export function layGreatsword(mesh: PropMesh, front: Point, angle: number, form: number): Point {
   const guard = beyond(front, angle, GREATSWORD_GUARD_M);
   const k = Math.max(0.001, form);
   mesh.lay({ ...guard, angle, long: k, roll: HELD_ROLL_RAD }).lay({ ...front, angle, roll: HELD_ROLL_RAD }, 1);
   return beyond(guard, angle, GREATSWORD_BLADE_M * k);
+}
+
+/** The Monkey King's staff: how far it stands out past his leading hand, and behind it. */
+export const STAFF_AHEAD_M = 1.18;
+const STAFF_BEHIND_M = 0.86;
+
+/** It lies along `angle` through the leading hand; `reach` and `girth` are how many times its own length ahead and thickness it has grown to. Gives both ends. */
+export function layMonkeyStaff(
+  mesh: PropMesh,
+  hand: Point,
+  angle: number,
+  { reach, girth, form }: { readonly reach: number; readonly girth: number; readonly form: number },
+): { readonly tip: Point; readonly butt: Point } {
+  const k = Math.max(0.02, form);
+  const tip = beyond(hand, angle, STAFF_AHEAD_M * reach * k);
+  const butt = beyond(hand, angle, -STAFF_BEHIND_M * k);
+  const roll = HELD_ROLL_RAD;
+  const end = Math.min(1, k * 2) * (0.6 + 0.4 * girth);
+  mesh
+    .lay({ ...butt, angle, long: apart(butt, tip), wide: girth, roll })
+    .lay({ ...tip, angle: angle + Math.PI, long: end, wide: girth, roll }, 1)
+    .lay({ ...butt, angle, long: Math.min(1, k * 2), wide: girth, roll }, 2);
+  return { tip, butt };
 }
 
 /** One of the Guardian's tower shields: strapped along the forearm, always upright, its face to the front (`turn` radians toward the viewer). */

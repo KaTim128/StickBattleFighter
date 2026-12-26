@@ -111,12 +111,12 @@ const STANCES: Readonly<Record<string, SelectStance>> = {
     rearFoot: -0.26,
     lean: -11,
     head: 24,
-    // A corpse on its feet (owner, 26/12/2026): head sunk on the chest, both arms hanging dead, one ahead of the belly.
-    front: { x: 0.1, y: 0.97 },
-    back: { x: 0.44, y: 0.86 },
+    // A corpse on its feet (owner, 26/12/2026): head sunk on the chest, both arms hanging dead outside the belly, and as big as Titan beside him.
+    front: { x: -0.46, y: 0.82 },
+    back: { x: 0.5, y: 0.84 },
     turn: 0.5,
-    shoulderSpread: 1,
-    scale: 1.05,
+    shoulderSpread: 1.12,
+    scale: 1.32,
     breath: { lean: 1, pelvis: 0.012, hands: 0.02 },
   },
   // Brock (owner, 16/12/2026): a kung-fu horse-stance strike: feet wide and the knees deep, one fist chambered at the hip, the other hand thrust forward as an
@@ -219,6 +219,22 @@ const STANCES: Readonly<Record<string, SelectStance>> = {
     scale: 1.04,
     breath: { lean: 1.2, pelvis: 0.012, hands: 0.02 },
     idle: { weight: 0.03, head: 2, shoulder: 2 },
+  },
+  // Tiger style: sunk wide on both legs, one claw reaching out and one held back by the ribs.
+  spiritualmonk: {
+    title: 'The Still Abbot',
+    style: 'Spirit caller: his jade spirits fight for him while he sits untouched behind his barrier',
+    pelvis: 0.76,
+    leadFoot: 0.46,
+    rearFoot: -0.4,
+    lean: -3,
+    head: 3,
+    front: { x: 0.82, y: 0.26 },
+    back: { x: 0.34, y: 0.44, elbowOut: false },
+    turn: 0.55,
+    scale: 1.02,
+    breath: { lean: 1, pelvis: 0.014, hands: 0.024 },
+    idle: { weight: 0.02, head: 2 },
   },
   puncture: {
     title: 'The Patient Hand',

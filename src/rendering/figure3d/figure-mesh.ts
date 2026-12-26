@@ -214,6 +214,8 @@ export interface FigureState {
   readonly motion?: number;
   /** How far the back is rounded over, radians. */
   readonly stoop?: number;
+  /** How far a great belly holds the arms out, metres. */
+  readonly girth?: number;
   /** The head tossed back or bowed, and how a tail is held, for a creature that has one. */
   readonly nod?: number | undefined;
   readonly tail?: TailPose | undefined;
@@ -347,6 +349,7 @@ export class FigureMesh extends RenderContainer {
       poseBones(s, this.model.rest, this.bone, {
         wings: { spread, lift: (0.3 - spread) * 1.25 + 0.55 + beat },
         stoop: look.stoop ?? 0,
+        girth: look.girth ?? 0,
         nod: look.nod ?? 0,
         ...(look.tail && { tail: look.tail }),
         jaw: (look.jaw ?? 0) * 0.6,

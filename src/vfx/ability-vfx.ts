@@ -77,6 +77,7 @@ import { drawInk } from './ink-vfx';
 import {
   drawJadeMarks,
   drawJadeWarning,
+  drawPalm,
   drawWards,
   type JadeMark,
   jadeLasts,
@@ -783,6 +784,7 @@ export class AbilityVfx {
     }
     for (const p of input.projectiles) {
       const look = p.def.look;
+      if (look?.telegraph === 'jade') continue; // the great hand carries its own light
       if (look?.flight?.bullet || look?.flight?.needle) continue; // a bullet and a needle are drawn bare: no glowing particle trail
       if (look?.flight) this.flightTrail(p, look, dtS);
       else this.emitAt(p.x, p.y, BOLT_HEIGHT_M, 2, 0.6, 0.3, 0.09);
@@ -2947,6 +2949,7 @@ export class AbilityVfx {
     // Fireballs: glow, body, white-hot core and a fading trail; a shadow on the floor.
     for (const p of input.projectiles) {
       const look = p.def.look;
+      if (drawPalm(P, on, among, p, t)) continue;
       if (cheerProjectile(g, P, p, t) || gearProjectile(this.vol, P, p, t) || gustProjectile(g, P, p, t)) continue;
       if (look?.flight) {
         this.magicProjectile(f, g, p, look, t);

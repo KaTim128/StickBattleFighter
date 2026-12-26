@@ -3,8 +3,8 @@ import type { FighterEntity } from './fighter-entity';
 import type { SummonHost } from './scene-summons';
 
 /**
- * How the Spiritual Monk's jade spirits fight (owner, 26/12/2026). The knight hunts with his greatsword: measured cuts in chains, a raised blade when a blow
- * is coming, a charge across open ground. The guardian never leaves the monk: it stands between him and whoever threatens him with both shields up, and
+ * How the Spiritual Monk's jade spirits fight (owner, 26/12/2026). The Monkey King hunts with his staff: quick blows in chains, the staff
+ * whirled before him when a blow is coming, a leap or a somersault across open ground. The guardian never leaves the monk: it stands between him and whoever threatens him with both shields up, and
  * shoves away anyone who gets through. The celestial cannot be fought at all: it drifts to its mark and strikes a fixed series of its own blows.
  */
 type Vec2 = { x: number; y: number };
@@ -24,7 +24,7 @@ export class SpiritMinds {
 
   /** One step of a spirit's life. */
   think(f: FighterEntity, spec: SpiritSpec, stepS: number): void {
-    if (spec.kind === 'knight') this.knight(f, spec, stepS);
+    if (spec.kind === 'king') this.king(f, spec, stepS);
     else if (spec.kind === 'bodyguard') this.bodyguard(f, spec, stepS);
     else this.avatar(f, spec, stepS);
   }
@@ -69,15 +69,60 @@ export class SpiritMinds {
     return s.ai;
   }
 
-  private knight(f: FighterEntity, spec: Of<'knight'>, stepS: number): void {
+  /**
+   * The monk points and the Monkey King goes (owner, 26/12/2026): at the enemy nearest the line he points along, or to the floor out there when nobody is. Told to
+   * go again he drops what he was guarding against. Gives the spot, or null if he was told only just now.
+   */
+  send(f: FighterEntity, way: Vec2): Vec2 | null {
+    const s = f.summon!;
+    if (s.spirit?.kind !== 'king' || (s.order?.everyS ?? 0) > 0) return null;
+    const { rangeM, coneRad, aheadM, holdS, everyS } = s.spirit.order;
+    const { owner } = s;
+    const dir = unit(way);
+    let best = coneRad;
+    let mark: FighterEntity | null = null;
+    for (const o of this.host.fighters()) {
+      if (o.team === f.team || o.combatant.isKo || o.combatant.sheltered) continue;
+      const at = to(owner, o);
+      const off = Math.acos(Math.max(-1, Math.min(1, at.x * dir.x + at.y * dir.y))) + (o.summon ? 0.3 : 0);
+      if (at.d <= rangeM && off < best) {
+        best = off;
+        mark = o;
+      }
+    }
+    let spot = mark ? { x: mark.x, y: mark.y } : { x: owner.x + dir.x * aheadM, y: owner.y + dir.y * aheadM };
+    // The floor out there may be a wall: he goes as far that way as there is floor.
+    for (let m = aheadM; !mark && m > 0.5 && !this.host.isFree(spot, f.def.body.footRadiusM); m -= 0.5)
+      spot = { x: owner.x + dir.x * m, y: owner.y + dir.y * m };
+    s.order = { ...spot, ...(mark ? { targetId: mark.name } : {}), leftS: holdS, everyS };
+    f.combatant.setGuard(false);
+    if (s.ai) Object.assign(s.ai, { phase: 'fight', bite: 0 });
+    return spot;
+  }
+
+  private king(f: FighterEntity, spec: Of<'king'>, stepS: number): void {
     const c = f.combatant;
+    // `t`: seconds until he may whirl his staff again; `bite`: seconds until his next ability; `n`: blows still to come in this chain.
     const ai = this.state(f, 'fight', spec.guardEveryS * 0.5);
     ai.t -= stepS;
-    const target = c.blinded ? null : this.nearest(f, f, Math.min(spec.sightM, c.sightM));
+    ai.bite = Math.max(0, (ai.bite ?? 0) - stepS);
+    const order = f.summon!.order;
+    if (order) {
+      order.leftS -= stepS;
+      order.everyS -= stepS;
+    }
+    const sent = order && order.leftS > 0 ? order : null;
+    const marked = sent?.targetId ? this.host.fighters().find((o) => o.name === sent.targetId) : undefined;
+    const held = marked && !marked.combatant.isKo && !marked.combatant.sheltered && !c.blinded ? marked : null;
+    // Sent to open floor, he only takes on who he meets there.
+    const [around, sight] = sent && !held ? [sent, 3] : [f, Math.min(spec.sightM, c.sightM)];
+    const target = held ?? (c.blinded ? null : this.nearest(f, around, sight));
     if (!target) {
       c.setGuard(false);
-      const home = to(f, f.summon!.owner);
-      this.host.step(f, stepS, home.d > 2.6 ? { x: home.x * 0.8, y: home.y * 0.8 } : STILL);
+      const post = to(f, sent ?? f.summon!.owner);
+      const away = post.d > (sent ? 0.4 : 2.6);
+      const way = sent && away ? to(f, this.host.route(f, sent, stepS) ?? sent) : post;
+      this.host.step(f, stepS, away ? { x: way.x, y: way.y } : STILL);
       return;
     }
     const foe = to(f, target);
@@ -92,7 +137,7 @@ export class SpiritMinds {
         return;
       }
     }
-    // A blow is on its way: now and then the blade goes up to meet it.
+    // A blow is on its way: now and then the staff is whirled to meet it.
     if (ai.t <= 0 && c.state === 'free' && !busy(f) && foe.d < 3.6 && busy(target)) {
       ai.t = 0.5;
       if (this.host.random() < spec.guardChance) {
@@ -105,11 +150,13 @@ export class SpiritMinds {
     }
     const opener = f.def.moves[f.def.starters.tap ?? ''];
     const reach = (opener?.reachM ?? 1.5) + target.def.body.footRadiusM;
-    if (foe.d >= spec.chargeFromM && c.canAct && !busy(f) && this.host.cast(f, 'a1', { x: target.x, y: target.y })) {
+    if (ai.bite === 0 && c.canAct && !busy(f) && this.technique(f, spec, target, foe.d, reach)) {
+      ai.bite = spec.techniqueRestS;
+      ai.n = 0;
       this.host.step(f, stepS, STILL);
       return;
     }
-    // The chain he set out on: the next cut is asked for while the last one is still swinging.
+    // The chain he set out on: the next blow is asked for while the last one is still swinging.
     if (f.combo.attack) {
       if (ai.n > 0 && f.combo.progress > 0.6 && foe.d < reach + 0.8) {
         ai.n--;
@@ -122,6 +169,11 @@ export class SpiritMinds {
     if (foe.d > reach * 0.92) {
       const way = to(f, this.host.route(f, target, stepS) ?? target);
       move = { x: way.x, y: way.y };
+    } else if (f.attackCooldownS > 0.15 && c.state === 'free' && !busy(f)) {
+      // Between two chains he never stands still: he circles, and gives a little ground when he is too close.
+      const side = ai.t % 2 > 1 ? 1 : -1;
+      const back = foe.d < reach * 0.6 ? -0.5 : 0;
+      move = { x: -foe.y * side * 0.55 + foe.x * back, y: foe.x * side * 0.55 + foe.y * back };
     }
     if (foe.d <= reach && c.state === 'free' && !busy(f) && f.attackCooldownS === 0) {
       const heavy = this.host.random() < spec.heavyShare;
@@ -130,6 +182,21 @@ export class SpiritMinds {
       f.attackCooldownS = f.def.ai.attackEveryS * (0.85 + this.host.random() * 0.3);
     }
     this.host.step(f, stepS, move);
+  }
+
+  /** One of his own abilities, whichever fits the distance: the vault from far off, the reaching staff or the somersault from mid range, the cyclone in a crowd. */
+  private technique(f: FighterEntity, spec: Of<'king'>, target: FighterEntity, d: number, reach: number): boolean {
+    const at = { x: target.x, y: target.y };
+    if (d >= spec.vaultFromM && this.host.cast(f, 'a4', at)) return true;
+    if (d > reach) {
+      if (d > spec.reachToM || this.host.blocked(f, at) !== null) return false;
+      const first = this.host.random() < 0.5 ? 'a1' : 'a2';
+      return this.host.cast(f, first, at) || this.host.cast(f, first === 'a1' ? 'a2' : 'a1', at);
+    }
+    const close = this.host
+      .fighters()
+      .filter((o) => o.team !== f.team && !o.combatant.isKo && Math.hypot(o.x - f.x, o.y - f.y) < 2.1).length;
+    return (close > 1 || this.host.random() < 0.012) && d < 2.1 && this.host.cast(f, 'a3', at);
   }
 
   private bodyguard(f: FighterEntity, spec: Of<'bodyguard'>, stepS: number): void {

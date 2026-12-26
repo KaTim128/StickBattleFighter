@@ -490,14 +490,28 @@ export interface NovaDelivery {
 /** How one of the Spiritual Monk's jade spirits fights (`spirit-minds.ts`). */
 export type SpiritSpec =
   | {
-      /** The Spectral Knight: goes after the nearest enemy with his greatsword, meets some blows with the blade and charges from `chargeFromM` away. */
-      readonly kind: 'knight';
+      /** The Jade Monkey King: goes after the nearest enemy, whirls his staff to turn some blows, vaults in from `vaultFromM` away and strikes from up to `reachToM`. */
+      readonly kind: 'king';
       readonly sightM: number;
-      readonly chargeFromM: number;
+      readonly vaultFromM: number;
+      readonly reachToM: number;
       readonly heavyShare: number;
       readonly guardChance: number;
       readonly guardS: number;
       readonly guardEveryS: number;
+      /** At least this long between two of his own abilities. */
+      readonly techniqueRestS: number;
+      /**
+       * The button again while he stands sends him the way the monk faces: at the enemy within `rangeM` nearest that line and inside `coneRad` of it, or to
+       * the floor `aheadM` out. He keeps to it for `holdS`; it can be given again after `everyS`.
+       */
+      readonly order: {
+        readonly rangeM: number;
+        readonly coneRad: number;
+        readonly aheadM: number;
+        readonly holdS: number;
+        readonly everyS: number;
+      };
     }
   | {
       /** The Guardian: stands `standM` from the monk toward the nearest threat, shields up, and shoves away whoever comes within `bashM`. */
@@ -2368,6 +2382,8 @@ export interface MagicLook {
   /** A cage of turning geometric rings round a lifted target (Psion's Floating Prison). */
   readonly cage?: boolean;
   /** The warning ring closes in instead of filling (Psion's Mind Crush), and floating debris rises in a field (Mindstorm). */
+  /** The release effect is told which way it points and how far it reaches. */
+  readonly directed?: boolean;
   readonly telegraph?: 'compress' | 'debris' | 'rings' | 'crystal' | 'ink' | 'jade';
   /** A barrier drawn as rippling sound-wave rings instead of hexagonal facets (Reson's Resonance Barrier). */
   readonly barrierStyle?: 'sonic';

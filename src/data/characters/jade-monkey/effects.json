@@ -1,5 +1,5 @@
 {
-  "id": "jade-knight-effects",
+  "id": "jade-monkey-effects",
   "punchImpact": "impact-light",
   "kickImpact": "impact-kick",
   "heavyImpact": "impact-heavy",
@@ -13,6 +13,6 @@
   "shakeScale": 0.6,
   "hitstopScale": 0.7,
   "head": "round",
-  "body": "jade-knight",
-  "held": "greatsword"
+  "body": "jade-monkey",
+  "held": "jade-staff"
 }

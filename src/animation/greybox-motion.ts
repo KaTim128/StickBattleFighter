@@ -6,6 +6,8 @@ import {
   lotusAir,
   lotusGlide,
   lotusIdle,
+  monkeyKingArms,
+  monkeyKingIdle,
   sageIdle,
 } from './monk-poses';
 import { armIk, type BoneLengths, blendPose, type Limb, legIk, type Pose } from './skeleton';
@@ -142,6 +144,7 @@ export type IdleStyle =
   | 'lotus'
   | 'sage'
   | 'greatsword'
+  | 'monkeyking'
   | 'bulwark'
   | 'elder'
   | 'mechanic'
@@ -186,6 +189,7 @@ export function idleStyleFor(clipId: string | undefined): IdleStyle {
   if (clipId === 'proc.idle.lotus') return 'lotus';
   if (clipId === 'proc.idle.sage') return 'sage';
   if (clipId === 'proc.idle.greatsword') return 'greatsword';
+  if (clipId === 'proc.idle.monkey-king') return 'monkeyking';
   if (clipId === 'proc.idle.bulwark') return 'bulwark';
   if (clipId === 'proc.idle.mechanic') return 'mechanic';
   if (clipId === 'proc.idle.sonic') return 'sonic';
@@ -755,8 +759,8 @@ function rottingIdle(timeS: number, bones: BoneLengths): Pose {
   return {
     lean: deg(s.lean + sway * 1.5 - breath * 1.5),
     head: deg(3 + sway * 3),
-    armFront: armIk(0.3 + sway * 0.02, 0.62 - breath * 0.012, bones.upperArm, bones.foreArm),
-    armBack: armIk(0.04 - sway * 0.02, 0.64 - breath * 0.01, bones.upperArm, bones.foreArm),
+    armFront: armIk(0.45 + sway * 0.02, 0.5 - breath * 0.012, bones.upperArm, bones.foreArm),
+    armBack: armIk(-0.2 - sway * 0.02, 0.58 - breath * 0.01, bones.upperArm, bones.foreArm),
     legFront: legIk(s.leadFootX, s.pelvisM - 0.008 * breath, bones.thigh, bones.shin),
     legBack: legIk(s.rearFootX, s.pelvisM + 0.008 * breath, bones.thigh, bones.shin),
   };
@@ -1234,6 +1238,7 @@ export function idlePose(timeS: number, bones: BoneLengths, style: IdleStyle = '
   if (style === 'lotus') return lotusIdle(timeS);
   if (style === 'sage') return sageIdle(timeS, bones);
   if (style === 'greatsword') return greatswordIdle(timeS, bones);
+  if (style === 'monkeyking') return monkeyKingIdle(timeS, bones);
   if (style === 'bulwark') return bulwarkIdle(timeS, bones);
   if (style === 'hunter') return hunterIdle(timeS, bones);
   if (style === 'swordsman') return swordsmanIdle(timeS, bones);
@@ -1547,6 +1552,23 @@ export function walkPose(
   if (style === 'binder') return binderWalkPose(phase, bones, k);
   if (style === 'sage') return sageWalkPose(phase, bones, k);
   if (style === 'greatsword') return { ...heavyWalkPose(phase, bones, k), ...greatswordArms(phase, 0) };
+  // Low, springy steps that never leave the knees straight.
+  if (style === 'monkeyking')
+    return {
+      ...gaitPose(phase, bones, {
+        hips: 0.86,
+        bob: 0.034,
+        leadX: 0.05,
+        rearX: -0.05,
+        reach: 0.27 * k,
+        lift: 0.13,
+        lean: -13,
+        sway: 3,
+        head: 6,
+        arms: { lead: { x: 0.2, y: 0.4 }, rear: { x: 0, y: 0.4 }, swingX: 0.1, swingY: 0.04 },
+      }),
+      ...monkeyKingArms(phase, 0),
+    };
   if (style === 'bulwark') return bulwarkWalkPose(phase, bones, k);
   if (style === 'rotting') return rottingWalkPose(phase, bones, k);
   if (style === 'kungfu') return kungfuWalkPose(phase, bones, k);
@@ -1738,6 +1760,7 @@ export function relaxedPose(timeS: number, bones: BoneLengths, style: IdleStyle 
     style === 'lotus' ||
     style === 'sage' ||
     style === 'greatsword' ||
+    style === 'monkeyking' ||
     style === 'bulwark' ||
     style === 'crystal'
   )
@@ -2216,6 +2239,18 @@ const CALLIGRAPHER_RUN: RunStyle = {
   pumpBack: { shoulder: 10, elbow: 72 },
 };
 
+/** MONKEY KING RUN: long bounding strides, folded low, the knees coming right up. */
+const MONKEY_KING_RUN: RunStyle = {
+  ...RUN,
+  hips: 0.88,
+  bob: 0.06,
+  reach: 0.31,
+  fold: 118,
+  knee: 78,
+  lean: -20,
+  head: 12,
+};
+
 const RUN_STYLES: { readonly [K in IdleStyle]?: readonly [RunStyle, RunStyle?] } = {
   calligrapher: [CALLIGRAPHER_RUN],
   storm: [STORM_RUN, STORM_SPRINT],
@@ -2227,6 +2262,7 @@ const RUN_STYLES: { readonly [K in IdleStyle]?: readonly [RunStyle, RunStyle?] }
   bruiser: [BRUISER_RUN],
   binder: [BINDER_RUN],
   greatsword: [HEAVY_RUN, HEAVY_SPRINT],
+  monkeyking: [MONKEY_KING_RUN],
   bulwark: [HEAVY_RUN, HEAVY_SPRINT],
   rotting: [BRUISER_RUN],
   heavyweight: [HEAVY_RUN, HEAVY_SPRINT],
@@ -2263,6 +2299,7 @@ export function runningGait(
   if (style === 'swordsman') return { ...pose, ...swordArms((1.6 + 0.8 * sprint) * Math.sin(phase * TAU)) };
   if (style === 'looming') return loomingArms(pose, phase, bones);
   if (style === 'greatsword') return { ...pose, ...greatswordArms(phase, 0.6 + 0.4 * sprint) };
+  if (style === 'monkeyking') return { ...pose, ...monkeyKingArms(phase, 1) };
   if (style === 'bulwark') return { ...pose, ...bulwarkArms(phase) };
   return pose;
 }

@@ -1,4 +1,4 @@
-import type { AbilityFx } from '../abilities/ability-world';
+import type { AbilityFx, Projectile } from '../abilities/ability-world';
 import { drawBurst, type Palette } from './element-fx';
 import { drawFloorSeal, inlay, type Project, type Pt, type SealLayers } from './seal-layers';
 import { VOLUME, type VolumeLayer, type VolumeTones } from './volume-layer';
@@ -11,6 +11,7 @@ import { VOLUME, type VolumeLayer, type VolumeTones } from './volume-layer';
 export const JADE: VolumeTones = { deep: 0x04352a, hot: 0x18a86c, core: 0xd6ffe8 };
 const PALE: VolumeTones = { deep: 0x18a86c, hot: 0x5ff0b0, core: 0xf0fff8 };
 const DIM: VolumeTones = { deep: 0x021a14, hot: 0x0d5b40, core: 0x3aa87c };
+const CLOUD: VolumeTones = { deep: 0x3aa87c, hot: 0xaef5d3, core: 0xf4fffa };
 const GILT: Palette = { ...JADE, bright: 0x5ff0b0, matter: 'energy' };
 const TAU = Math.PI * 2;
 
@@ -60,13 +61,17 @@ export interface JadeMark {
 
 /** How long each mark takes, in seconds. */
 const LASTS: Readonly<Record<string, number>> = {
-  'jade-repulsion': 0.7,
+  'jade-palm': 0.6,
+  'cloud-somersault': 0.9,
+  'staff-cyclone': 0.6,
+  'pillar-slam': 0.9,
+  'king-order': 1.1,
   'spiritual-sanctuary': 1.1,
   'spirit-command': 0.7,
   'spirit-command-mark': 0.8,
   'celestial-guardian': 1.6,
   'shield-bash': 0.4,
-  'knight-charge': 0.4,
+  'reaching-staff': 0.55,
   'celestial-sweep': 0.5,
   'celestial-cleave': 0.8,
   'celestial-thrust': 0.45,
@@ -91,7 +96,15 @@ export function jadeMark(fx: AbilityFx, running: readonly JadeMark[]): JadeMark 
     ageS: 0,
   };
 }
-const NOVAS = new Set(['jade-repulsion', 'celestial-sweep', 'celestial-cleave', 'celestial-judgement']);
+const NOVAS = new Set([
+  'jade-palm',
+  'staff-cyclone',
+  'pillar-slam',
+  'king-order',
+  'celestial-sweep',
+  'celestial-cleave',
+  'celestial-judgement',
+]);
 
 export const jadeLasts = (m: JadeMark): boolean => m.ageS < LASTS[m.vfx]!;
 
@@ -326,6 +339,57 @@ function crescent(
   }
 }
 
+/** Which way a hand flying along `dir` leans on the screen (its fingers trail a little), and whether it is the left or the right one. */
+const across = (P: Project, d: Pt): number => P(d.x, d.y, 0).x - P(0, 0, 0).x;
+const palmLean = (P: Project, d: Pt): number => -0.3 * across(P, d);
+const mirrored = (P: Project, d: Pt): number => (across(P, d) < 0 ? 1 : 0);
+
+/** The great hand of Jade Palm in flight, pushing the air ahead of it and trailing the light it was drawn from. True when `p` is one. */
+export function drawPalm(P: Project, on: SealLayers, among: Among, p: Projectile, t: number): boolean {
+  if (p.def.vfx !== 'jade-palm') return false;
+  const v = among(p, 0.5);
+  const at = P(p.x, p.y, 1);
+  const flown = p.travelledM;
+  const grown = out3(flown / 1.6);
+  const size = 0.42 + 0.68 * grown;
+  const behind = P(p.x - p.dir.x, p.y - p.dir.y, 1);
+  const turn = Math.atan2(at.y - behind.y, at.x - behind.x);
+  v.light(at.x, at.y, 1.7, JADE, 0.7);
+  // The arm of light it reaches out on, back toward the barrier.
+  const long = Math.min(flown, 2.4) * Math.hypot(at.x - behind.x, at.y - behind.y);
+  const [ux, uy] = [Math.cos(turn), Math.sin(turn)];
+  for (let i = 0; i < 3; i++) {
+    const off = (i - 1) * 0.22 * size;
+    v.add(
+      VOLUME.jet,
+      at.x - ux * (long * 0.5 + 0.15) - uy * off,
+      at.y - uy * (long * 0.5 + 0.15) + ux * off,
+      long * 0.55 + 0.1,
+      (i === 1 ? 0.34 : 0.17) * size,
+      i === 1 ? GILT : PALE,
+      0.55,
+      i * 0.3 + p.x * 0.1,
+      0,
+      turn,
+    );
+  }
+  v.add(
+    VOLUME.ring,
+    at.x + ux * 0.32,
+    at.y + uy * 0.32,
+    0.2 + 0.05 * Math.sin(t * 22),
+    size * 0.95,
+    PALE,
+    0.5,
+    0.2,
+    0.75,
+    turn,
+  );
+  v.add(VOLUME.palm, at.x, at.y, size, size, PALE, 1, 0.3, mirrored(P, p.dir), palmLean(P, p.dir));
+  on.pool.light(p.x, p.y, 1.3, JADE, 0.55);
+  return true;
+}
+
 export function drawJadeMarks(P: Project, on: SealLayers, among: Among, marks: readonly JadeMark[], t: number): void {
   for (const m of marks) {
     const k = m.ageS / LASTS[m.vfx]!;
@@ -333,40 +397,97 @@ export function drawJadeMarks(P: Project, on: SealLayers, among: Among, marks: r
     const { air, pool, floor } = on;
     const c = P(m.x, m.y, 0.9);
     switch (m.vfx) {
-      case 'jade-repulsion': {
-        // The sphere itself let go: a shell of glass swelling out to the reach of the blow, the floor under it lit rune by rune.
-        const r = Math.max(0.6, m.r * out3(k * 1.5));
+      case 'jade-palm': {
+        // The hand flattens on what it met and bursts: its print hangs in the air as the push goes on through.
         const v = among(m, 0.6);
-        v.light(c.x, c.y, r * 1.5, JADE, 0.7 * fade);
-        v.add(VOLUME.dome, c.x, c.y + r * 0.12, r, r * 0.72, PALE, fade, 0, 1 + Math.min(0.99, k * 1.2), -Math.PI / 2);
+        const big = 0.95 + 0.7 * out3(k * 1.6);
+        const e = P(m.x + m.dir.x * 0.4, m.y + m.dir.y * 0.4, 1);
+        v.light(e.x, e.y, 2, JADE, 0.9 * fade);
+        if (k < 0.45)
+          v.add(VOLUME.palm, e.x, e.y, big, big, PALE, 1 - k / 0.45, m.seed, mirrored(P, m.dir), palmLean(P, m.dir));
+        for (let i = 0; i < 3; i++) {
+          const q = clamp01(k * 1.7 - i * 0.16);
+          if (q <= 0) continue;
+          const o = P(m.x + m.dir.x * (0.4 + q * 1.5), m.y + m.dir.y * (0.4 + q * 1.5), 1);
+          const turn = Math.atan2(o.y - e.y, o.x - e.x);
+          v.add(VOLUME.ring, o.x, o.y, 0.3 + 0.25 * q, 0.6 + 0.8 * q, PALE, Math.sin(q * Math.PI), i * 0.3, 0.7, turn);
+        }
+        drawBurst(air, e.x, e.y, 0.95, GILT, clamp01(k * 1.4), m.seed);
+        break;
+      }
+      case 'cloud-somersault': {
+        // The wisp he rides: puffs curling up along his path one after another and thinning out behind him.
+        const v = among({ x: m.x + m.dir.x * 2.8, y: m.y + m.dir.y * 2.8 }, -0.4);
+        for (let i = 0; i < 15; i++) {
+          const u = (i + 0.5) / 15;
+          const q = clamp01((k * 1.9 - u) / 0.9);
+          if (q <= 0) continue;
+          const side = (rand(i + m.seed) - 0.5) * 0.5;
+          const p = P(
+            m.x + m.dir.x * m.r * u - m.dir.y * side,
+            m.y + m.dir.y * m.r * u + m.dir.x * side,
+            0.16 + 0.4 * q * rand(i * 3),
+          );
+          const size = (0.24 + 0.2 * rand(i * 1.7)) * (0.7 + 0.8 * out3(q));
+          v.add(VOLUME.gas, p.x, p.y, size, size * 0.72, CLOUD, 0.85 * (1 - ease(q)), rand(i), 0.2 + q * 0.5, 0);
+          if (i % 3 === 0)
+            v.add(VOLUME.ring, p.x, p.y, size * 0.8, size * 0.5, PALE, 0.5 * Math.sin(q * Math.PI), u, 0.8);
+        }
+        pool.light(m.x + m.dir.x * m.r * 0.5, m.y + m.dir.y * m.r * 0.5, m.r * 0.6, JADE, 0.4 * fade);
+        break;
+      }
+      case 'staff-cyclone': {
+        const flat = (z: number) => (a: number, r: number) => P(m.x + Math.cos(a) * r, m.y + Math.sin(a) * r, z);
+        const v = among(m, 0.9);
+        for (let i = 0; i < 3; i++) {
+          const q = clamp01(k * 1.7 - i * 0.12);
+          if (q > 0)
+            crescent(
+              v,
+              flat(0.7 + i * 0.32),
+              m.r * (0.95 - i * 0.14),
+              m.seed * TAU + i * 1.9,
+              TAU * 1.2,
+              q,
+              0.24,
+              fade,
+            );
+        }
+        // Dust and light dragged round with the staff.
+        for (let i = 0; i < 14; i++) {
+          const a = (i / 14) * TAU + k * 5;
+          const r = m.r * (0.6 + 0.5 * out3(k)) * (0.8 + 0.3 * rand(i));
+          const p = P(m.x + Math.cos(a) * r, m.y + Math.sin(a) * r, 0.1 + 0.5 * k * rand(i * 2.3));
+          v.add(VOLUME.gas, p.x, p.y, 0.3, 0.2, DIM, 0.55 * fade, rand(i), 0.3 + k * 0.6);
+        }
+        pool.ring(m.x, m.y, m.r * out3(k * 2), 1, 0.1, JADE, fade, 0.3);
+        break;
+      }
+      case 'pillar-slam': {
+        wound(P, on, among, m, k, fade, 7);
+        pool.ring(m.x, m.y, m.r * out3(k * 1.8), 1, 0.16, PALE, fade, 0.5);
+        const p = P(m.x, m.y, 0);
+        const flash = clamp01(1 - k * 3.4);
+        among(m, 0.9).add(VOLUME.jet, p.x, p.y - 1.3, 1.5, 0.3 * (0.4 + flash), PALE, flash, m.seed, 0, Math.PI / 2);
+        break;
+      }
+      case 'king-order': {
+        // Where he was sent: a small seal that closes on the mark, and a point of light standing over it.
+        const r = 0.9 - 0.45 * out3(k * 2.4);
         drawFloorSeal(floor, pool, m, r, {
-          points: 8,
-          turn: t * 1.4,
+          points: 4,
+          turn: t * 1.8,
           ink: 0x02140e,
-          dark: 0.35,
-          drawn: 1,
+          dark: 0.4,
+          drawn: clamp01(k * 4),
           lit: PALE,
           dim: DIM,
           alpha: fade,
           heat: 1 - k,
         });
-        for (let i = 0; i < 18; i++) {
-          const a = (i / 18) * TAU + m.seed;
-          const p = P(m.x + Math.cos(a) * r, m.y + Math.sin(a) * r, 0.05);
-          const q = P(m.x + Math.cos(a) * r * 1.2, m.y + Math.sin(a) * r * 1.2, 0.05);
-          v.add(
-            VOLUME.comet,
-            p.x,
-            p.y - 0.12,
-            0.42,
-            0.17,
-            GILT,
-            fade * (0.6 + 0.4 * rand(i)),
-            i * 0.13,
-            0,
-            Math.atan2(q.y - p.y, q.x - p.x),
-          );
-        }
+        const p = P(m.x, m.y, 2.5 - 0.35 * out3(k * 3));
+        air.light(p.x, p.y, 0.5, JADE, 0.6 * fade);
+        air.add(VOLUME.shard, p.x, p.y, 0.09, 0.3, PALE, fade, 0.3, 0, Math.PI);
         break;
       }
       case 'spiritual-sanctuary':
@@ -436,9 +557,36 @@ export function drawJadeMarks(P: Project, on: SealLayers, among: Among, marks: r
         v.light(e.x, e.y, 1.3, JADE, 0.7 * fade);
         break;
       }
-      case 'knight-charge': {
-        pool.ring(m.x, m.y, 0.4 + 1.1 * out3(k), 1, 0.1, JADE, fade, 0.4);
-        drawBurst(air, c.x, c.y + 0.6, 0.7, GILT, k, m.seed);
+      case 'reaching-staff': {
+        // Rings of parted air down the line the staff took, and a burst off its end.
+        const v = among(m, 0.6);
+        const [a, b] = [P(m.x, m.y, 1.1), P(m.x + m.dir.x * m.r, m.y + m.dir.y * m.r, 1.1)];
+        const turn = Math.atan2(b.y - a.y, b.x - a.x);
+        for (let i = 0; i < 4; i++) {
+          const s = 0.34 + i * 0.2;
+          const q = clamp01(k * 1.7 - i * 0.1);
+          if (q <= 0) continue;
+          const [x, y] = [a.x + (b.x - a.x) * s, a.y + (b.y - a.y) * s];
+          v.add(
+            VOLUME.ring,
+            x,
+            y,
+            0.1 + 0.08 * q,
+            0.2 + 0.34 * q,
+            PALE,
+            Math.sin(q * Math.PI) * 0.9,
+            i * 0.3,
+            0.78,
+            turn,
+          );
+        }
+        v.light(b.x, b.y, 0.9, JADE, 0.8 * fade);
+        drawBurst(v, b.x, b.y, 0.62, GILT, clamp01(k * 1.5), m.seed);
+        for (let i = 0; i < 7; i++) {
+          const w = turn + (rand(i + m.seed) - 0.5) * 1.5;
+          const far = (0.3 + 0.7 * rand(i * 2.1)) * out3(k * 1.6);
+          v.add(VOLUME.spark, b.x + Math.cos(w) * far, b.y + Math.sin(w) * far, 0.17, 0.03, PALE, fade, i * 0.1, 0, w);
+        }
         break;
       }
       case 'celestial-sweep': {

@@ -646,6 +646,29 @@ const STYLES: Readonly<Record<FinisherStyle, Build>> = {
     };
   },
 
+  // 31 Spiritual Monk: a seal opens underfoot, a sphere of jade closes from the floor up and lifts the loser, then bursts empty.
+  jade: (i, n) => {
+    const close = ease(span(i.k, 0.1, 0.5));
+    const burst = i.k >= 0.72;
+    const shell = (lat: number, spin: number) => {
+      const r = Math.sqrt(Math.max(0.02, 1 - lat * lat));
+      return ringPoints(i.at(0.5 + lat * 0.5), 0.72 * r, 14, 0.03, i.timeS * spin);
+    };
+    return {
+      tint: { colour: 0x2fe39a, amount: 0.06 + close * 0.6 },
+      riseM: ease(span(i.k, 0.35, 0.72)) * 0.55,
+      stretchY: 1 + close * 0.04,
+      alpha: 1 - ease(span(i.k, 0.6, 0.74)),
+      shake: burst && i.k < 0.8 ? 0.3 : 0,
+      dust: [
+        dust(ringPoints(i.foot, 0.95, 8, 0.02, i.timeS * 0.7), [0x18a86c, 0xd6ffe8], i.k < 0.92 ? n(80) : 0),
+        dust(shell(-0.8 + close * 1.6, 3), [0x5ff0b0, 0xf0fff8], burst ? 0 : n(110)),
+        dust(shell(0, -2), [0x18a86c, 0x5ff0b0], close > 0.9 && !burst ? n(70) : 0),
+        dust(bodyPoints(i.at, 6), [0xd6ffe8, 0x5ff0b0, 0x18a86c], burst && i.k < 0.86 ? n(220) : 0),
+      ],
+    };
+  },
+
   // 27 Riftwalker: cyan rings open round the feet and climb; the body brightens, thins and is gone, and the rings snap shut.
   doorway: (i, n) => {
     const open = ease(span(i.k, 0.1, 0.45));

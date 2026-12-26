@@ -111,3 +111,13 @@ export function wildParts(t: number, a: WildAct): WildParts {
     },
   };
 }
+
+/** The Monkey King's tail: a slow curl that never quite rests, streaming out behind him as he runs. */
+export function monkeyTail(t: number, motion: number): TailPose {
+  const beat = t * (1.7 + motion * 3.5);
+  const wave = (i: number): number => Math.sin(beat - i * 1.1);
+  return {
+    lift: [0.12 * wave(0) + 0.35 * motion, 0.16 * wave(1) - 0.1 * motion, 0.1 * wave(2)],
+    sweep: [0.16 * wave(0.7), 0.2 * wave(1.7), 0.08 * wave(2.7)],
+  };
+}

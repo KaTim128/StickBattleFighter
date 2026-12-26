@@ -40,6 +40,8 @@ export interface FighterSnap {
   readonly da?: number;
   /** The Spiritual Monk's barrier (`Ward.view`): layers, seconds until it stands again, seconds of reinforcement left. Absent while it is simply whole. */
   readonly wd?: readonly [number, number, number];
+  /** His jade spirits standing: [which one, x, y, health, seconds left] each. Absent when there is none. */
+  readonly sp?: readonly (readonly [number, number, number, number, number])[];
   /** Mimic's animal form; absent when he is not in one (or reshaping back). */
   readonly bs?: BeastSnap;
   /** Mimic's form cooldowns (`AbilityCaster.formCooldowns`); absent when none is running. */

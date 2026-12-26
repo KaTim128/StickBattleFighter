@@ -221,6 +221,17 @@ export interface PremiumSkin {
     readonly heavy?: boolean;
     readonly horned?: boolean;
   };
+  /** The Jade Monkey King's mail, hide kilt, circlet, face and tail (`scripts/models/monkey-king.mjs`). */
+  readonly monkeyKing?: {
+    readonly plate: number;
+    readonly deep: number;
+    readonly edge: number;
+    readonly cloth: number;
+    readonly light: number;
+    readonly fur: number;
+    readonly furDark: number;
+    readonly face: number;
+  };
   /** Made of light: the body is seen through, in these colours from its dark to its lit parts. */
   readonly spirit?: SpiritLook;
   /** Messy kelp-like hair: long wavy green strands round the head that sway with movement (Rawa). */
@@ -350,8 +361,11 @@ const TORN_TEETH: readonly (readonly [number, number])[] = [
   [1, 0.03],
 ];
 
-/** A knight of green light under full plate; only his build and his armour differ. */
-const jadeSpirit = (bulk: number, plate: { readonly heavy?: boolean; readonly horned?: boolean }): PremiumSkin => ({
+/** A spirit of green light under full plate; only its build and its armour differ. */
+const jadeSpirit = (
+  bulk: number,
+  plate: { readonly heavy?: boolean; readonly horned?: boolean } = {},
+): PremiumSkin => ({
   palette: {
     outline: 0x02251a,
     skin: 0x1f9a68,
@@ -383,6 +397,22 @@ const jadeSpirit = (bulk: number, plate: { readonly heavy?: boolean; readonly ho
   spirit: { deep: 0x033524, body: 0x18a86c, bright: 0xc9ffe4, solid: plate.horned ? 0.72 : 0.76 },
   head: 'own',
 });
+
+/** The Jade Monkey King: the same light, on a leaner, quicker body in his own mail. */
+const { jadePlate: _plate, ...JADE_BODY } = jadeSpirit(1.32);
+const JADE_MONKEY: PremiumSkin = {
+  ...JADE_BODY,
+  monkeyKing: {
+    plate: 0x9a9a9a,
+    deep: 0x4c4c4c,
+    edge: 0xf0f0f0,
+    cloth: 0x3c3c3c,
+    light: 0xffffff,
+    fur: 0x858585,
+    furDark: 0x565656,
+    face: 0xe4e4e4,
+  },
+};
 
 // Kahrok (owner, 21/12/2026): a broad, weathered hunter. Sun-tanned skin, leather wraps and a leather loin belt, a feathered leather guard on each shoulder
 // (no bone pauldron: its ribbed cap read as a stack of rings at the throat, owner 21/12/2026), bare broad feet.
@@ -863,8 +893,8 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
     },
     head: 'own',
   },
-  // The jade spirits he calls (the same art): plate armour made of green light.
-  'jade-knight': jadeSpirit(1.5, {}),
+  // The jade spirits he calls, made of green light: the Monkey King, and two in plate armour (the same art).
+  'jade-monkey': JADE_MONKEY,
   'jade-guardian': jadeSpirit(1.75, { heavy: true }),
   'jade-celestial': jadeSpirit(1.6, { horned: true }),
   // Mimic (owner, 25/12/2026, from his reference picture): a bald, bent old man in a white robe and wide purple trousers.
@@ -5946,6 +5976,13 @@ export class PremiumModel {
     return this.skin.suit;
   }
 
+  /** How far a great belly holds the arms out to the sides, metres. */
+  get girth(): number {
+    return 0.16 * (this.skin.belly?.size ?? 0);
+  }
+  get monkeyTail(): boolean {
+    return this.skin.monkeyKing !== undefined;
+  }
   get bent(): boolean {
     return !!this.skin.elder;
   }

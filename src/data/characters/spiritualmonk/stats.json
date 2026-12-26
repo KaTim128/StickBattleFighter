@@ -1,13 +1,13 @@
 {
   "id": "spiritualmonk-stats",
-  "maxHp": 800,
+  "maxHp": 870,
   "maxStamina": 110,
   "staminaRegenPerS": 34,
   "staminaRegenDelayS": 0.75,
   "movement": {
-    "maxSpeedMps": 4.3,
-    "accelMps2": 26,
-    "decelMps2": 22,
+    "maxSpeedMps": 4.8,
+    "accelMps2": 40,
+    "decelMps2": 36,
     "jumpSpeedMps": 5.8,
     "gravityMps2": 17
   },
@@ -16,7 +16,7 @@
     "massKg": 78
   },
   "power": 0.95,
-  "defence": 1.0,
+  "defence": 1.12,
   "critChance": 0.06,
   "critMultiplier": 1.5,
   "knockbackResistance": 0.12,
@@ -31,7 +31,7 @@
     "clashPower": 0.9,
     "specialCharge": 1
   },
-  "hitStunResistance": 0,
+  "hitStunResistance": 0.36,
   "objects": {
     "maxLiftKg": 18,
     "throwPower": 1

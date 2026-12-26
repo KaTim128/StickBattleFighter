@@ -67,6 +67,8 @@ export const VOLUME = {
    * rest how far the ripples of the last blow have run from the right end of the square; `seed` 0.5 is its far wall.
    */
   dome: 23,
+  /** An open hand of jade light, fingers up, a seal burning in its palm; its wrist fades away below. `k` 1 is the other hand. */
+  palm: 24,
 } as const;
 export type VolumeKind = (typeof VOLUME)[keyof typeof VOLUME];
 
@@ -102,6 +104,18 @@ float noise(vec2 p) {
 }
 const mat2 TURN = mat2(1.6, 1.2, -1.2, 1.6);
 float fbm(vec2 p) { vec2 q = TURN * p + 17.0; return noise(p) * 0.52 + noise(q) * 0.3 + noise(TURN * q + 5.0) * 0.18; }
+float rodAt(vec2 p, vec2 a, vec2 b, float r0, float r1) { vec2 e = b - a; float h = clamp(dot(p - a, e) / dot(e, e), 0.0, 1.0); return length(p - a - e * h) - mix(r0, r1, h); }
+float melt(float a, float b) { float h = max(0.08 - abs(a - b), 0.0) / 0.08; return min(a, b) - h * h * 0.02; }
+/** The outline of an open hand, below 0 inside it. */
+float palmAt(vec2 p) {
+  vec2 q = abs(p - vec2(0.02, -0.26)) - vec2(0.17, 0.17);
+  float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 0.16;
+  float f = min(rodAt(p, vec2(-0.21, 0.02), vec2(-0.33, 0.66), 0.105, 0.08), rodAt(p, vec2(-0.04, 0.08), vec2(-0.07, 0.86), 0.108, 0.082));
+  f = min(f, min(rodAt(p, vec2(0.13, 0.05), vec2(0.18, 0.76), 0.103, 0.078), rodAt(p, vec2(0.28, -0.04), vec2(0.42, 0.52), 0.09, 0.068)));
+  d = melt(d, f);
+  d = melt(d, melt(rodAt(p, vec2(-0.2, -0.36), vec2(-0.5, -0.12), 0.13, 0.11), rodAt(p, vec2(-0.5, -0.12), vec2(-0.66, 0.16), 0.1, 0.08)));
+  return melt(d, rodAt(p, vec2(0.02, -0.5), vec2(0.02, -1.1), 0.21, 0.17));
+}
 /** How far a point is from the nearest crack, the cracks running between scattered cells. */
 float cracks(vec2 p) {
   vec2 i = floor(p), f = fract(p), near; float d = 9.0;
@@ -419,6 +433,30 @@ void main() {
     c = mix(c, mix(vHot, vCore, 0.5), cut(0.72, l));
     c = mix(c, mix(vCore, vec3(1.0), 0.6), cut(1.0, l));
     a = 1.0; pen = clamp(metre * 0.016, 0.8, 4.0); line = over ? inside(edge1) : inside(flat1);
+  } else if (kind == 24) {
+    if (k > 0.5) p.x = -p.x;
+    float d = palmAt(p), e = 0.012;
+    if (d > 0.0) discard;
+    vec2 g = vec2(palmAt(p + vec2(e, 0.0)) - d, palmAt(p + vec2(0.0, e)) - d) / e;
+    if (k > 0.5) g.x = -g.x;
+    float depth = clamp(-d / 0.1, 0.0, 1.0), tall = sqrt(1.0 - (1.0 - depth) * (1.0 - depth));
+    vec3 N = normalize(vec3(g * (1.0 - tall) * 1.4, 0.35 + tall));
+    float l = dot(N, L) + (fbm(p * 3.0 + s + vec2(0.0, -t * 0.6)) - 0.5) * 0.35;
+    vec2 q = p - vec2(0.02, -0.26); float w = length(q), turn = atan(q.y, q.x) + t * 0.8;
+    // The seal: two rings and an eight-pointed star between them.
+    float star = abs(w * cos(mod(turn, 0.7854) - 0.3927) - 0.115);
+    float seal = max(max(1.0 - cut(0.012, abs(w - 0.21)), 1.0 - cut(0.009, abs(w - 0.05))), (1.0 - cut(0.009, star)) * step(w, 0.21));
+    // The creases where the fingers bend.
+    float crease = (1.0 - cut(0.01, abs(p.y - 0.36 - 0.05 * cos(p.x * 5.0)))) * step(-0.45, p.x);
+    c = mix(mix(vDeep, vHot, 0.45), vHot, cut(0.3, l));
+    c = mix(c, mix(vHot, vCore, 0.55), cut(0.7, l));
+    c = mix(c, vCore, cut(1.02, l));
+    c = mix(c, mix(vDeep, vHot, 0.5), crease * 0.6);
+    c = mix(c, mix(vCore, vec3(1.0), 0.5), seal);
+    float edge = 1.0 - smoothstep(0.012, 0.03, -d);
+    c = mix(c, mix(vCore, vec3(1.0), 0.4), edge);
+    a = mix(0.62, 0.95, max(max(seal, edge), 0.35 * cut(0.7, l))) * smoothstep(-0.98, -0.55, p.y);
+    line = 0.0; solid = 0.55;
   } else if (kind == 23) {
     if (r > 1.0) discard;
     float shell = floor(k), hit = fract(k), far = step(0.25, seed), z = sqrt(1.0 - r * r), rim = 1.0 - z;

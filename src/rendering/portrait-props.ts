@@ -319,6 +319,30 @@ const PROPS: Partial<Record<BodyStyle, Draw>> = {
       g.poly(flat(link)).stroke({ width: 0.006, color: 0xffe6a6 });
     }
   },
+  // The Spiritual Monk: the curve of his barrier behind him with its runes, and jade light in both claws.
+  monk: (behind, g, { near, far, head }) => {
+    const c = off(head, 0.02, 0.3);
+    for (const [r, w, colour] of [
+      [0.62, 0.05, INK.colour],
+      [0.62, 0.026, 0x2fe39a],
+      [0.52, 0.01, 0xbfffe0],
+    ] as const)
+      oval(behind, c.x, c.y, r).stroke({ width: w, color: colour });
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2 + 0.1;
+      const at = (r: number, turn = 0): Point => off(c, Math.cos(a + turn) * r, Math.sin(a + turn) * r);
+      const [p, q, s] = [at(0.545), at(0.595), at(0.57, i % 2 ? 0.05 : -0.05)];
+      behind.moveTo(p.x, p.y).lineTo(q.x, q.y).stroke({ width: 0.012, color: 0xbfffe0 });
+      behind.moveTo(q.x, q.y).lineTo(s.x, s.y).stroke({ width: 0.01, color: 0xbfffe0 });
+    }
+    for (const hand of [near, far])
+      for (let i = 0; i < 4; i++) {
+        // Four short claws of light raking off the fingers.
+        const from = off(hand, 0.05, -0.05 + i * 0.03);
+        const to = off(hand, 0.19 - Math.abs(i - 1.5) * 0.02, -0.1 + i * 0.05);
+        painted(g, [from, mid(from, to), to], 0.013, 0x5ff0b0, 0xf0fff8);
+      }
+  },
   // The Sorcerer: a ring of runes turning round the spell in his hands.
   sorcerer: (behind, g, { near, far }) => {
     const c = off(mid(near, far), 0.04, -0.03);

@@ -85,6 +85,8 @@ export interface BrainView {
     readonly busy: boolean;
     /** Health as a share of its maximum. */
     readonly hpFrac: number;
+    /** The worst hurt of those it has called, as a share of that one's health. Absent: none standing. */
+    readonly summonHpFrac?: number;
     /** Its own maximum health (A1: a fragile fighter plays more carefully). */
     readonly maxHp?: number;
     /** Its Death Mark (Shroud): being stalked while the mark charges, or ready to be spent on its next landed attack. Absent: none. */
@@ -1506,6 +1508,7 @@ export class FighterBrain implements AiController {
         )
           continue;
         if (when.selfHpBelow !== undefined && unmet(v.self.hpFrac < when.selfHpBelow, 1.5)) continue;
+        if (when.summonHpBelow !== undefined && unmet((v.self.summonHpFrac ?? 9) < when.summonHpBelow, 1.5)) continue;
         if (when.toxicityBelow !== undefined && unmet(t.toxicity < when.toxicityBelow, 1.6)) continue;
         if (when.targetCursed !== undefined && unmet(t.cursed === when.targetCursed, 1.8)) continue;
         if (when.targetHelpless !== undefined && unmet(t.helpless, 2)) continue;

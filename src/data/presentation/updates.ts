@@ -15,6 +15,18 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-26-spiritual-monk',
+    date: '26/12/2026',
+    title: 'New fighter: the Spiritual Monk',
+    items: [
+      'He floats in a glass barrier of jade and lets his spirits fight. One blow that breaks the barrier sends every spirit away, so go for him.',
+      'His Jade Monkey King is quick and has a health bar of his own. His staff grows as he wishes: chained blows, a long reaching thrust, a somersault through you, a whirling sweep and a vault that ends in a slam.',
+      'Press the same button again to send the Monkey King the way the monk faces.',
+      'Jade Palm throws a giant hand out of the barrier and drives whoever it meets far back.',
+      'A guardian with two shields takes blows for him, Spiritual Sanctuary mends his spirits, and his ultimate calls a giant with four sweeping blows.',
+    ],
+  },
+  {
     id: '2026-12-26-seismic-spikes',
     date: '26/12/2026',
     title: 'Seismic Spikes, new portals and a better tournament draw',

@@ -1,18 +1,18 @@
 {
-  "id": "jade-knight",
+  "id": "jade-monkey",
   "template": "base-stickman",
-  "displayName": "Spectral Knight",
-  "description": "A knight of jade light as big as Titan, called up by the Spiritual Monk. He fights with a two-handed greatsword and fades when his time is up or his master is struck.",
+  "displayName": "Jade Monkey King",
+  "description": "A Monkey King of jade light as big as Titan, called up by the Spiritual Monk. He is quick and restless, fights with a staff that grows and shrinks at his word, and fades when his time is up or his master is struck.",
   "characterType": "summon",
   "element": "none",
   "combatStyle": "boxing",
   "profiles": {
-    "animation": "jade-knight-animation",
-    "moveset": "jade-knight-moveset",
-    "stats": "jade-knight-stats",
-    "effects": "jade-knight-effects",
+    "animation": "jade-monkey-animation",
+    "moveset": "jade-monkey-moveset",
+    "stats": "jade-monkey-stats",
+    "effects": "jade-monkey-effects",
     "audio": "default-audio",
-    "ai": "jade-knight-ai"
+    "ai": "jade-monkey-ai"
   },
   "rig": {
     "bones": {
@@ -63,5 +63,5 @@
     "tokenCost": 0,
     "requirement": "Practice only."
   },
-  "abilityKit": "jade-knight-kit"
+  "abilityKit": "jade-monkey-kit"
 }

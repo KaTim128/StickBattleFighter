@@ -5,8 +5,8 @@ import { wristTo } from './wield';
 
 /**
  * How the Spiritual Monk and his jade spirits hold themselves (owner, 26/12/2026). He sits cross-legged in the air inside his barrier with both hands
- * lifted in mudras, and only comes down onto his feet, into a tiger's crouch, while the barrier is broken (`sage`). The knight carries a two-handed greatsword at his shoulder, and
- * the guardian sinks behind two tower shields.
+ * lifted in mudras, and only comes down onto his feet, into a tiger's crouch, while the barrier is broken (`sage`). The Monkey King stands on
+ * bent legs with his staff planted beside him and one hand shading his eyes, the celestial shoulders a greatsword, and the guardian sinks behind two tower shields.
  */
 const TAU = Math.PI * 2;
 
@@ -78,7 +78,7 @@ const armed = <T extends Pick<Pose, 'armFront' | 'armBack'>>(
   wristBack: wristTo(pose.armBack, towards),
 });
 
-/** The knight: broad and heavy on both feet, both fists at the shoulder, the blade standing up out of them. The point sinks and lifts with his breath. */
+/** The celestial: broad and heavy on both feet, both fists at the shoulder, the blade standing up out of them. The point sinks and lifts with his breath. */
 export function greatswordIdle(timeS: number, bones: BoneLengths): Pose {
   const breath = Math.sin(timeS * TAU * 0.3);
   const drop = 0.76 - breath * 0.01;
@@ -95,13 +95,41 @@ export function greatswordIdle(timeS: number, bones: BoneLengths): Pose {
   );
 }
 
-/** What the knight's arms do over any step he takes: the sword rides at the shoulder and dips as each foot lands. */
+/** What the celestial's arms do over any step he takes: the sword rides at the shoulder and dips as each foot lands. */
 export function greatswordArms(phase: number, effort: number): Partial<Pose> {
   const beat = Math.sin(phase * TAU * 2);
   const armFront = limb(36 + beat * 2 - effort * 6, 102 + effort * 8);
   const armBack = limb(16 + beat * 2, 116);
   const towards = 152 + beat * (3 + effort * 3) + effort * 26;
   return { armFront, armBack, wristFront: wristTo(armFront, towards), wristBack: wristTo(armBack, towards) };
+}
+
+/**
+ * The Monkey King: weight on one bent leg and the other foot light, the staff upright in his leading hand. The free hand rests at his hip, and every few
+ * breaths comes up to shade his eyes while he leans out and looks about.
+ */
+export function monkeyKingIdle(timeS: number, bones: BoneLengths): Pose {
+  const breath = Math.sin(timeS * TAU * 0.42);
+  const bounce = Math.abs(Math.sin(timeS * TAU * 0.42));
+  const look = ease((Math.sin(timeS * TAU * 0.13) - 0.1) / 0.35);
+  const drop = 0.71 + bounce * 0.016;
+  const pose = {
+    lean: deg(-9 - look * 9 - breath),
+    head: deg(6 + look * 5 + Math.sin(timeS * TAU * 0.5) * 5 * look),
+    armFront: limb(52 + breath * 2, 62 - breath * 2),
+    armBack: limb(-34 + look * 122, 84 + look * 50),
+    legFront: legIk(0.33, drop - 0.02 * bounce, bones.thigh, bones.shin),
+    legBack: legIk(-0.21, drop, bones.thigh, bones.shin),
+  };
+  return { ...pose, wristFront: wristTo(pose.armFront, 174 + breath * 2) };
+}
+
+/** On the move the staff lies back over his shoulder, or trails level behind him at a run; the free arm swings. */
+export function monkeyKingArms(phase: number, run: 0 | 1): Partial<Pose> {
+  const beat = Math.sin(phase * TAU);
+  const armFront = run ? limb(-20 - beat * 6, 34) : limb(40 + beat * 5, 104);
+  const armBack = run ? limb(-beat * 52 + 6, 82) : limb(-beat * 30, 48);
+  return { armFront, armBack, wristFront: wristTo(armFront, run ? 262 + beat * 4 : 218 + beat * 5) };
 }
 
 /** The guardian: as low and wide as he can go, one shield out before him and the other held back to cover the flank. */
@@ -145,21 +173,22 @@ export function celestialRise(base: Pose, k: number): Pose {
 }
 
 const DEEP = { legFront: limb(52, -72), legBack: limb(-36, -46) };
+const LUNGE = { legFront: limb(66, -72), legBack: limb(-52, -4) };
 const WIDE = { legFront: limb(30, -20), legBack: limb(-32, -14) };
 
 /** How he calls, and how his spirits strike with their own abilities. His legs are folded over whatever is written here (`seated`). */
 export const MONK_CASTS: Record<string, CastShape> = {
   // Palms pressed together, head bowed; then the leading hand lifts, slow and open, as if it drew something heavy up out of the ground.
-  spectralKnight: {
+  jadeMonkeyKing: {
     windup: { lean: deg(-11), head: deg(16), armFront: limb(30, 104), armBack: limb(22, 112) },
     tremble: deg(1.4),
     release: { lean: deg(6), head: deg(-9), armFront: limb(112, 26), armBack: limb(18, 104) },
     settle: 0.45,
   },
-  // The claws cross over his heart and fly apart.
-  jadeRepulsion: {
-    windup: { lean: deg(-14), head: deg(12), armFront: limb(16, 128), armBack: limb(28, 118), ...DEEP },
-    release: { lean: deg(8), head: deg(-6), armFront: limb(94, 10), armBack: limb(-58, 18), ...WIDE },
+  // The open hand drawn back beside his ribs, then the whole shoulder goes through the palm.
+  jadePalm: {
+    windup: { lean: deg(7), head: deg(-3), twist: -0.6, armFront: limb(-30, 128), armBack: limb(52, 74), ...DEEP },
+    release: { lean: deg(-16), head: deg(10), twist: 0.6, armFront: limb(94, 3), armBack: limb(-34, 124), ...DEEP },
     settle: 0.45,
   },
   // A hand held up before him: no further.
@@ -188,22 +217,100 @@ export const MONK_CASTS: Record<string, CastShape> = {
     release: { lean: deg(10), head: deg(-16), armFront: limb(156, 16), armBack: limb(144, 26) },
     settle: 0.4,
   },
-  // The knight levels his blade beside his ribs and runs behind it; at the end he puts his whole back into the thrust.
-  knightCharge: {
+  // Sunk behind the staff with its end on the mark; then it leaves his hands for as far as it has to go.
+  reachingStaff: {
     windup: armed(
-      { lean: deg(8), head: deg(-2), twist: -0.7, armFront: limb(-34, 112), armBack: limb(-50, 112), ...DEEP },
+      { lean: deg(12), head: deg(-4), twist: -0.8, armFront: limb(-26, 112), armBack: limb(-52, 108), ...DEEP },
       90,
     ),
-    run: armed({ lean: deg(-30), head: deg(20), twist: -0.4, armFront: limb(-14, 100), armBack: limb(-32, 104) }, 90),
     release: armed(
-      { lean: deg(-30), head: deg(20), twist: 0.6, armFront: limb(88, 6), armBack: limb(64, 26), ...DEEP },
+      { lean: deg(-26), head: deg(16), twist: 0.7, armFront: limb(90, 4), armBack: limb(62, 34), ...LUNGE },
       90,
+    ),
+    settle: 0.3,
+  },
+  // Down on his heels, then over: tucked small round the staff all the way across.
+  cloudSomersault: {
+    windup: armed(
+      {
+        lean: deg(-30),
+        head: deg(20),
+        armFront: limb(-14, 70),
+        armBack: limb(-36, 84),
+        legFront: limb(84, -128),
+        legBack: limb(18, -112),
+      },
+      262,
+    ),
+    run: armed(
+      {
+        lean: deg(-46),
+        head: deg(-20),
+        armFront: limb(70, 40),
+        armBack: limb(44, 66),
+        legFront: limb(112, -138),
+        legBack: limb(84, -132),
+      },
+      96,
+    ),
+    release: armed(
+      { lean: deg(-20), head: deg(12), twist: 0.8, armFront: limb(96, 10), armBack: limb(68, 40), ...LUNGE },
+      84,
     ),
     after: armed(
-      { lean: deg(-32), head: deg(20), twist: 0.7, armFront: limb(90, 4), armBack: limb(66, 24), ...DEEP },
+      { lean: deg(-20), head: deg(12), twist: 0.8, armFront: limb(96, 10), armBack: limb(68, 40), ...LUNGE },
+      84,
+    ),
+    settle: 0.5,
+  },
+  // Coiled right round, then let go: the staff at full length carries him about with it.
+  staffCyclone: {
+    windup: armed(
+      { lean: deg(6), head: deg(-2), twist: -1, armFront: limb(-6, 100), armBack: limb(-36, 112), ...DEEP },
+      258,
+    ),
+    release: armed(
+      { lean: deg(-10), head: deg(4), twist: 0.5, armFront: limb(92, 6), armBack: limb(64, 32), ...WIDE },
+      92,
+    ),
+    settle: 0.35,
+  },
+  // The end planted in the floor ahead, up over the top of it, and down again behind a staff grown as thick as a pillar.
+  pillarSlam: {
+    windup: armed(
+      {
+        lean: deg(-26),
+        head: deg(16),
+        armFront: limb(76, 26),
+        armBack: limb(52, 54),
+        legFront: limb(70, -116),
+        legBack: limb(-20, -84),
+      },
+      34,
+    ),
+    air: armed(
+      {
+        lean: deg(12),
+        head: deg(-10),
+        armFront: limb(152, 38),
+        armBack: limb(138, 54),
+        legFront: limb(98, -128),
+        legBack: limb(26, -118),
+      },
+      232,
+    ),
+    release: armed(
+      {
+        lean: deg(-40),
+        head: deg(22),
+        armFront: limb(60, 8),
+        armBack: limb(40, 26),
+        legFront: limb(76, -96),
+        legBack: limb(-34, -58),
+      },
       90,
     ),
-    settle: 0.45,
+    settle: 0.4,
   },
   // Both shields drawn back to his chest, then slammed forward together.
   shieldBash: {

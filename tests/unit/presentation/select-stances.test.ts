@@ -61,8 +61,9 @@ describe('select stances', () => {
       expect(Math.asin(t) * (180 / Math.PI), c.id).toBeLessThanOrEqual(45.1);
     }
     const titan = SELECT_STANCES.rampage!;
+    // Goliath and Gutrot stand as large as he does (owner, 26/12/2026, on Gutrot: "its not big enough in ratio").
     for (const c of playable)
-      if (c.id !== 'rampage' && c.id !== 'goliath')
+      if (!['rampage', 'goliath', 'gutrot'].includes(c.id))
         expect(titan.scale).toBeGreaterThan(SELECT_STANCES[c.id]!.scale * 1.2);
     const def = resolveCharacter('rampage', BUILT_IN_LIBRARY);
     const sk = solveSkeleton(stancePose(titan, def.bones, 0), def.bones);

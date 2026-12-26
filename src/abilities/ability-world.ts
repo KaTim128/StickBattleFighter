@@ -1654,6 +1654,7 @@ export class AbilityWorld {
     this.grabOutcomes.delete(casterId);
     const at = host.position(casterId);
     const dir = norm({ x: aim.x - at.x, y: aim.y - at.y });
+    const d = def.delivery;
     host.emit({
       kind: 'release',
       ability: def.id,
@@ -1662,8 +1663,10 @@ export class AbilityWorld {
       sfx: def.sfx.release,
       x: at.x,
       y: at.y,
+      ...(def.look?.directed
+        ? { dirX: dir.x, dirY: dir.y, radiusM: 'reachM' in d ? d.reachM : 'distanceM' in d ? d.distanceM : undefined }
+        : {}),
     });
-    const d = def.delivery;
     switch (d.type) {
       case 'projectile': {
         if (d.muzzle) {

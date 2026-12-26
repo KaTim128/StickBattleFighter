@@ -354,7 +354,7 @@ export const BODY_STYLES = [
   'sorcerer',
   'witch',
   'monk',
-  'jade-knight',
+  'jade-monkey',
   'jade-guardian',
   'jade-celestial',
   'elder',
@@ -391,6 +391,7 @@ export const HELD_ITEMS = [
   'tribal-spear',
   'cane',
   'greatsword',
+  'jade-staff',
   'tower-shields',
 ] as const;
 export type HeldItem = (typeof HELD_ITEMS)[number];

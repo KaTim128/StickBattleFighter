@@ -32,6 +32,7 @@ type Theme =
   | 'water'
   | 'clinic'
   | 'plains'
+  | 'jade'
   | 'rift';
 
 /** Backdrop colours per element: core, mid, edge. */
@@ -42,6 +43,7 @@ const THEME: Readonly<Record<Theme, readonly [string, string, string]>> = {
   clinic: ['#e6fff9', '#2fbfa5', '#06201e'],
   plains: ['#fff1d6', '#b9824a', '#2a1608'],
   rift: ['#eaffff', '#1668ff', '#031433'],
+  jade: ['#eafff4', '#12805a', '#03160f'],
   water: ['#e6fbff', '#1f8fe6', '#04203f'],
   soul: ['#ecdcff', '#7a35d0', '#170622'],
   blood: ['#ffb0a8', '#b3121c', '#1a0204'],
@@ -134,6 +136,35 @@ const LINKS = (x1: number, y1: number, x2: number, y2: number, n: number) => {
 /** A hooked reaper blade at the end of a chain, its point curling from (x, y). */
 const HOOK = (x: number, y: number, turn: number, s = 1) =>
   `<g transform="translate(${x} ${y}) rotate(${turn}) scale(${s})" filter="url(#ds)"><path d="M0 -3 C10 -9 20 -4 19 9 C16 2 10 0 0 3 Z" fill="#f7c85a" stroke="#3a2206" stroke-width="1.3" stroke-linejoin="round"/></g>`;
+
+/** The barrier's round seal: two rings with strokes between them and an eight-pointed star. */
+const SEAL = (x: number, y: number, r: number) => {
+  const at = (a: number, k: number) =>
+    `${(x + Math.cos(a) * r * k).toFixed(1)} ${(y + Math.sin(a) * r * k).toFixed(1)}`;
+  const spoke = (n: number, a: number, b: number, turn: number) =>
+    Array.from({ length: n }, (_, i) => `M${at((i / n) * 6.283, a)} L${at((i / n) * 6.283 + turn, b)}`).join(' ');
+  return `<g fill="none" stroke="#8cf5c4" filter="url(#gl)"><circle cx="${x}" cy="${y}" r="${r}" stroke-width="2"/><circle cx="${x}" cy="${y}" r="${(r * 0.78).toFixed(1)}" stroke-width="1.1"/><path d="${spoke(14, 0.8, 0.96, 0.12)}" stroke-width="1.2"/><path d="${spoke(8, 0.76, 0.76, 2.356)}" stroke-width="1" opacity=".8"/></g>`;
+};
+
+/** An open hand of jade, fingers up, its palm at (x, y). */
+const PALM = (x: number, y: number, s: number, turn = 0) =>
+  `<g transform="translate(${x} ${y}) rotate(${turn}) scale(${s})" filter="url(#ds)"><path d="M-7 9 L-8 1 L-13 -4 C-15 -7 -12 -9 -10 -7 L-7 -3 L-8 -14 C-8 -17 -4.6 -17 -4.4 -14 L-3.6 -6 L-3 -18 C-3 -21 .8 -21 .8 -18 L1 -6 L2.6 -16 C3 -19 6.4 -18.6 6 -15.6 L5 -5 L8 -11 C9.4 -13.6 12 -12 11 -9.6 L8 1 L7 9 Z" fill="#5fe8ad" stroke="#032016" stroke-width="1.5" stroke-linejoin="round"/><circle cx="0" cy="1" r="4.4" fill="none" stroke="#f0fff8" stroke-width="1.2"/><circle cx="0" cy="1" r="1.4" fill="#f0fff8"/></g>`;
+
+/** The celestial's greatsword, point up, its guard at (x, y). */
+const GREATSWORD = (x: number, y: number, s: number, turn = 0) =>
+  `<g transform="translate(${x} ${y}) rotate(${turn}) scale(${s})" filter="url(#ds)"><path d="M-4 0 L-4.6 -24 L0 -32 L4.6 -24 L4 0 Z" fill="#4fdca0" stroke="#032016" stroke-width="1.4" stroke-linejoin="round"/><path d="M0 -1 V-27" stroke="#f0fff8" stroke-width="1.6"/><path d="M-9 0 H9 V3 H-9 Z M-1.8 3 H1.8 V12 H-1.8 Z" fill="#1f8f63" stroke="#032016" stroke-width="1.2" stroke-linejoin="round"/></g>`;
+
+/** The Monkey King's face from the front: ears, bare heart-shaped face, circlet and two long plumes. */
+const MONKEY = (x: number, y: number, s: number) =>
+  `<g transform="translate(${x} ${y}) scale(${s})" filter="url(#ds)"><path d="M-4 -9 C-9 -19 -17 -20 -21 -13 C-16 -16 -10 -14 -7 -8 Z M4 -9 C9 -19 17 -20 21 -13 C16 -16 10 -14 7 -8 Z" fill="#d6ffe8" stroke="#032016" stroke-width="1.1" stroke-linejoin="round"/><circle cx="-11" cy="1" r="4" fill="#5fe8ad" stroke="#032016" stroke-width="1.3"/><circle cx="11" cy="1" r="4" fill="#5fe8ad" stroke="#032016" stroke-width="1.3"/><path d="M0 -11 C8 -11 11 -5 10 2 L12 6 L8 7 L8 11 L4 10 L0 13 L-4 10 L-8 11 L-8 7 L-12 6 L-10 2 C-11 -5 -8 -11 0 -11 Z" fill="#1f8f63" stroke="#032016" stroke-width="1.5" stroke-linejoin="round"/><path d="M0 -2 C2 -6 8 -5 7.4 0 C7.2 3 5.6 4 5.6 6.4 C5 9.6 2.6 10.4 0 10.4 C-2.6 10.4 -5 9.6 -5.6 6.4 C-5.6 4 -7.2 3 -7.4 0 C-8 -5 -2 -6 0 -2 Z" fill="#bff7dc" stroke="#032016" stroke-width="1"/><path d="M-5.6 -.6 L-1.8 .8 L-4.6 1.6 Z M5.6 -.6 L1.8 .8 L4.6 1.6 Z M-3 6.8 C-1 8 1 8 3 6.8" fill="#032016" stroke="#032016" stroke-width=".8" stroke-linejoin="round"/><path d="M-9.6 -5.2 C-5 -8.4 -2 -7 0 -5 C2 -7 5 -8.4 9.6 -5.2" fill="none" stroke="#ffd98a" stroke-width="2.2" stroke-linecap="round"/></g>`;
+
+/** A closed helm of jade seen from the front, its face a slit of light. */
+const HELM = (x: number, y: number, s: number) =>
+  `<g transform="translate(${x} ${y}) scale(${s})" filter="url(#ds)"><path d="M-9 9 L-10 -3 C-9 -12 9 -12 10 -3 L9 9 L0 13 Z" fill="#2fb880" stroke="#032016" stroke-width="1.5" stroke-linejoin="round"/><path d="M0 -10 V13 M-9 4 L-3 6 M9 4 L3 6" stroke="#032016" stroke-width="1.1" fill="none"/><path d="M-7 -1 L-1.4 .6 V2.6 L-7 1.4 Z M7 -1 L1.4 .6 V2.6 L7 1.4 Z" fill="#f0fff8"/></g>`;
+
+/** The guardian's tall shield. */
+const SHIELD = (x: number, y: number, s: number) =>
+  `<g transform="translate(${x} ${y}) scale(${s})" filter="url(#ds)"><path d="M0 -14 L10 -10 V4 C9 11 4 15 0 17 C-4 15 -9 11 -10 4 V-10 Z" fill="#35c78b" stroke="#032016" stroke-width="1.6" stroke-linejoin="round"/><path d="M0 -10 V12 M-7 -2 H7" stroke="#d6ffe8" stroke-width="1.8"/></g>`;
 
 const KNIFE = `<path d="M10 -3.4 H26 L36 0 L26 3.4 H10 Z" fill="url(#st)" stroke="#20242c" stroke-width="1.1" stroke-linejoin="round"/><path d="M12 -1.8 H26 L33 0" stroke="#fff" stroke-width=".9" fill="none" opacity=".9"/><rect x="7.5" y="-5.2" width="3" height="10.4" rx="1.2" fill="#9aa3b2" stroke="#20242c" stroke-width=".8"/><rect x="-3" y="-3" width="11" height="6" rx="2.6" fill="url(#sh)" stroke="#000" stroke-width="1"/>`;
 
@@ -751,6 +782,47 @@ export const ABILITY_ICONS: Readonly<Record<string, string>> = {
     'hex',
     rays(24, 34, 12, '#ffe7a0', 0.2),
     `${fist(24, 21, 1.1)}<path d="M8 40 H40 M14 44 H34" stroke="#ffd25a" stroke-width="2.4" filter="url(#gl)"/>`,
+  ),
+  // ---------------- Spiritual Monk (jade) ----------------
+  'jade-monkey-king': icon(
+    'jade',
+    rays(24, 24, 14, '#d6ffe8', 0.16),
+    `<g filter="url(#ds)"><path d="M7 44 L42 9" stroke="#032016" stroke-width="6.4" stroke-linecap="round"/><path d="M8 43 L41 10" stroke="#35c78b" stroke-width="3.6" stroke-linecap="round"/><path d="M7 44 L14 37 M35 16 L42 9" stroke="#ffd98a" stroke-width="4.6" stroke-linecap="round"/></g>${MONKEY(23, 27, 1.2)}`,
+  ),
+  'jade-palm': icon(
+    'jade',
+    rays(26, 24, 14, '#d6ffe8', 0.22),
+    `<path d="M2 40 C10 34 14 32 20 30 M2 30 C8 27 12 26 16 25 M8 47 C15 41 19 39 24 36" stroke="#8cf5c4" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".8" filter="url(#gl)"/>${PALM(27, 29, 1.25, 14)}`,
+  ),
+  'guardian-intercept': icon(
+    'jade',
+    rays(24, 26, 12, '#d6ffe8', 0.14),
+    `${HELM(24, 13, 0.72)}${SHIELD(13, 27, 1.05)}${SHIELD(35, 27, 1.05)}<path d="M20 44 L24 40 L28 44" stroke="#f0fff8" stroke-width="2" fill="none" stroke-linecap="round" filter="url(#gl)"/>`,
+  ),
+  'spiritual-sanctuary': icon(
+    'jade',
+    rays(24, 24, 18, '#d6ffe8', 0.2),
+    `${SEAL(24, 24, 20)}<circle cx="24" cy="24" r="13" fill="#5fe8ad" opacity=".22"/><g filter="url(#ds)" fill="#eafff4" stroke="#032016" stroke-width="1"><circle cx="24" cy="17.5" r="3.4"/><path d="M24 21.5 C28 21.5 29 25 29 28 L34 31 C34 33.5 14 33.5 14 31 L19 28 C19 25 20 21.5 24 21.5 Z"/></g>`,
+  ),
+  'spirit-command': icon(
+    'jade',
+    rays(14, 26, 12, '#d6ffe8', 0.2),
+    `${PALM(14, 28, 0.85, 62)}<g fill="none" stroke="#f0fff8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" filter="url(#gl)"><path d="M27 15 L35 24 L27 33"/><path d="M35 15 L43 24 L35 33"/></g>`,
+  ),
+  'celestial-guardian': icon(
+    'jade',
+    rays(24, 18, 20, '#ffe9a8', 0.26),
+    `<circle cx="24" cy="17" r="13" fill="none" stroke="#ffd98a" stroke-width="1.8" filter="url(#gl)"/>${GREATSWORD(24, 45, 1.05)}<path d="M4 48 C5 35 13 30 24 30 C35 30 43 35 44 48 Z" fill="#1f8f63" stroke="#032016" stroke-width="1.5" opacity=".92"/><path d="M8 32 L2 22 L15 29 Z M40 32 L46 22 L33 29 Z" fill="#ffd98a" stroke="#032016" stroke-width="1"/>${HELM(24, 18, 1.05)}`,
+  ),
+  'tiger-claw': icon(
+    'jade',
+    rays(24, 24, 10, '#d6ffe8', 0.12),
+    `<g fill="none" stroke="#032016" stroke-width="6.4" stroke-linecap="round"><path d="M12 10 C20 18 22 28 18 40 M22 7 C30 17 32 29 28 42 M32 8 C40 17 42 28 38 40"/></g><g fill="none" stroke="#8cf5c4" stroke-width="3.6" stroke-linecap="round" filter="url(#gl)"><path d="M12 10 C20 18 22 28 18 40 M22 7 C30 17 32 29 28 42 M32 8 C40 17 42 28 38 40"/></g>`,
+  ),
+  'tiger-descends': icon(
+    'jade',
+    rays(24, 38, 14, '#d6ffe8', 0.2),
+    `<path d="M10 4 V14 M24 2 V10 M38 4 V14" stroke="#8cf5c4" stroke-width="2.4" stroke-linecap="round" opacity=".8"/>${PALM(24, 25, 1.2, 180)}<path d="M6 42 H42 M13 46 H35" stroke="#f0fff8" stroke-width="2.4" stroke-linecap="round" filter="url(#gl)"/>`,
   ),
   // ---------------- Vexoris (toxic green) ----------------
   // Karate combo: a gloved fist and a kick leaving green streaks.

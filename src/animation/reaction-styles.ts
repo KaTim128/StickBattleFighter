@@ -124,6 +124,20 @@ const MANNERS: Partial<Record<IdleStyle, Manner>> = {
     give: 0.4,
     rise: 'heave',
   },
+  // The staff whirled in one hand before him like a wheel, the other palm behind it.
+  monkeyking: {
+    guard: {
+      lean: deg(-10),
+      head: deg(10),
+      armFront: limb(88, 16),
+      armBack: limb(46, 92),
+      wristFront: 0,
+      wristBack: 0,
+    },
+    give: 0.5,
+    rise: 'spring',
+    dodge: SHOULDER,
+  },
   // Both shields brought together before him.
   bulwark: {
     guard: { lean: deg(-14), head: deg(16), armFront: limb(72, 30), armBack: limb(58, 34) },

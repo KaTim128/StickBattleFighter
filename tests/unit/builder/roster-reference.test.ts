@@ -30,7 +30,7 @@ describe('roster reference (every new stickman follows the existing fighters)', 
     expect(isFeaturelessHead(null)).toBe(true);
   });
 
-  it('Gutrot has a featureless head: no eyes on his skin, and he is no taller than Titan', () => {
+  it('Gutrot has a featureless head: no eyes on his skin, and he stands about as tall as Titan', () => {
     expect('eye' in PREMIUM_SKINS.rotten!).toBe(false);
     // Every Gutrot minion body is plain too: no eyes, and no hood that would pass for Necro's (owner, 10/12/2026).
     for (const body of ['rotten', 'ghoul', 'shambler']) {
@@ -42,7 +42,8 @@ describe('roster reference (every new stickman follows the existing fighters)', 
     const gutrot = lib.characters.gutrot!;
     // A little bigger than Bohemeth (owner, 26/12/2026).
     expect(gutrot.rig.scale).toBeGreaterThan(lib.characters.bohemeth!.rig.scale ?? 1);
-    expect(gutrot.rig.scale ?? 1).toBeLessThanOrEqual(lib.characters.rampage!.rig.scale ?? 1);
+    // Bigger again on the same day ("its not big enough in ratio"): he stoops, so it takes longer bones than Titan's to reach Titan's height.
+    expect(gutrot.rig.scale ?? 1).toBeLessThanOrEqual((lib.characters.rampage!.rig.scale ?? 1) * 1.15);
   });
 
   it('the roster measures span every built-in fighter and Gutrot sits inside them', () => {

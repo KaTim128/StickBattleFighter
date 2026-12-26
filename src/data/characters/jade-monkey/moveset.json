@@ -1,13 +1,13 @@
 {
-  "id": "jade-knight-moveset",
+  "id": "jade-monkey-moveset",
   "starters": {
-    "tap": "jade-sweep",
-    "heavy": "jade-overhead"
+    "tap": "staff-sweep",
+    "heavy": "staff-smash"
   },
   "moves": [
     {
-      "id": "jade-sweep",
-      "displayName": "Broad sweep",
+      "id": "staff-sweep",
+      "displayName": "Wide staff sweep",
       "animationState": "Jab",
       "category": "punch",
       "heavy": false,
@@ -29,14 +29,14 @@
       "shake": 0.22,
       "zoomPunch": 0.012,
       "requires": ["canPunch"],
-      "sfx": "jade-slash",
+      "sfx": "staff-swing",
       "next": {
-        "tap": "jade-rise"
+        "tap": "staff-butt"
       }
     },
     {
-      "id": "jade-rise",
-      "displayName": "Rising cut",
+      "id": "staff-butt",
+      "displayName": "Butt strike",
       "animationState": "Hook",
       "category": "punch",
       "heavy": false,
@@ -58,14 +58,14 @@
       "shake": 0.22,
       "zoomPunch": 0.012,
       "requires": ["canPunch"],
-      "sfx": "jade-slash",
+      "sfx": "staff-knock",
       "next": {
-        "tap": "jade-thrust"
+        "tap": "staff-thrust"
       }
     },
     {
-      "id": "jade-thrust",
-      "displayName": "Lunging thrust",
+      "id": "staff-thrust",
+      "displayName": "Long thrust",
       "animationState": "StraightPunch",
       "category": "punch",
       "heavy": false,
@@ -87,11 +87,11 @@
       "shake": 0.24,
       "zoomPunch": 0.012,
       "requires": ["canPunch"],
-      "sfx": "jade-thrust"
+      "sfx": "staff-thrust"
     },
     {
-      "id": "jade-overhead",
-      "displayName": "Overhead cleave",
+      "id": "staff-smash",
+      "displayName": "Overhead staff smash",
       "animationState": "HeavyAttack",
       "category": "punch",
       "heavy": true,
@@ -113,7 +113,7 @@
       "shake": 0.45,
       "zoomPunch": 0.03,
       "requires": ["canPunch"],
-      "sfx": "jade-cleave"
+      "sfx": "staff-smash"
     }
   ]
 }
