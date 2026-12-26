@@ -105,6 +105,31 @@ const MANNERS: Partial<Record<IdleStyle, Manner>> = {
     rise: 'heave',
     dodge: SHOULDER,
   },
+  // Seated: both palms set against the barrier from inside.
+  lotus: {
+    guard: { lean: deg(-6), head: deg(10), armFront: limb(98, 6), armBack: limb(84, 18) },
+    rise: 'float',
+    dodge: { lean: deg(17), head: deg(-4), armFront: limb(70, 20), armBack: limb(-60, -24) },
+  },
+  // The greatsword raised across the body, flat to the blow.
+  greatsword: {
+    guard: {
+      lean: deg(-4),
+      head: deg(10),
+      armFront: limb(96, 40),
+      armBack: limb(70, 70),
+      wristFront: deg(60),
+      wristBack: deg(60),
+    },
+    give: 0.4,
+    rise: 'heave',
+  },
+  // Both shields brought together before him.
+  bulwark: {
+    guard: { lean: deg(-14), head: deg(16), armFront: limb(72, 30), armBack: limb(58, 34) },
+    give: 0.35,
+    rise: 'heave',
+  },
   psychic: {
     guard: { lean: deg(12), head: deg(2), armFront: limb(104, 14), armBack: limb(88, 20) },
     rise: 'float',

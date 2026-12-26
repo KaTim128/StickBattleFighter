@@ -1,0 +1,67 @@
+{
+  "id": "jade-celestial",
+  "template": "base-stickman",
+  "displayName": "Celestial Guardian",
+  "description": "The crowned giant of jade fire the Spiritual Monk calls with both hands. Nothing can touch it, and it stays only as long as its blows take.",
+  "characterType": "summon",
+  "element": "none",
+  "combatStyle": "boxing",
+  "profiles": {
+    "animation": "jade-celestial-animation",
+    "moveset": "jade-celestial-moveset",
+    "stats": "jade-celestial-stats",
+    "effects": "jade-celestial-effects",
+    "audio": "default-audio",
+    "ai": "jade-celestial-ai"
+  },
+  "rig": {
+    "bones": {
+      "spine": 0.56,
+      "neck": 0.07,
+      "headRadius": 0.17,
+      "upperArm": 0.32,
+      "foreArm": 0.3,
+      "thigh": 0.42,
+      "shin": 0.41
+    },
+    "colour": "#18a86c",
+    "colourBack": "#0f7a4e",
+    "outline": "#02251a",
+    "limbWidthM": 0.11,
+    "outlineWidthM": 0.036,
+    "scale": 1.75
+  },
+  "capabilities": {
+    "canWalk": true,
+    "canRun": true,
+    "canJump": true,
+    "canPunch": true,
+    "canKick": true,
+    "canBlock": true,
+    "canParry": false,
+    "canUseCombos": true,
+    "canUseAerialPunches": true,
+    "canUseAerialKicks": true,
+    "canUseDownwardKick": true,
+    "canUseSpinningKick": true,
+    "canUsePunchClash": true,
+    "staggersTargets": true,
+    "canWallBounce": true,
+    "canGroundBounce": true,
+    "canDisintegrate": true,
+    "isPlayable": false,
+    "canDoubleJump": false,
+    "usesElementalEffects": false,
+    "usesFireEffects": false,
+    "usesElectricEffects": false,
+    "usesIceEffects": false,
+    "isBossCharacter": false,
+    "isAIControlled": true
+  },
+  "unlock": {
+    "unlockedByDefault": true,
+    "tokenCost": 0,
+    "requirement": "Practice only."
+  },
+  "abilityKit": "jade-celestial-kit"
+}

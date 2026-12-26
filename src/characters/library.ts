@@ -113,6 +113,24 @@ import inkCharacter from '../data/characters/inkmaster/character.json';
 import inkEffects from '../data/characters/inkmaster/effects.json';
 import inkMoveset from '../data/characters/inkmaster/moveset.json';
 import inkStats from '../data/characters/inkmaster/stats.json';
+import jadeCelestialAi from '../data/characters/jade-celestial/ai.json';
+import jadeCelestialAnimation from '../data/characters/jade-celestial/animation-profile.json';
+import jadeCelestialCharacter from '../data/characters/jade-celestial/character.json';
+import jadeCelestialEffects from '../data/characters/jade-celestial/effects.json';
+import jadeCelestialMoveset from '../data/characters/jade-celestial/moveset.json';
+import jadeCelestialStats from '../data/characters/jade-celestial/stats.json';
+import jadeGuardianAi from '../data/characters/jade-guardian/ai.json';
+import jadeGuardianAnimation from '../data/characters/jade-guardian/animation-profile.json';
+import jadeGuardianCharacter from '../data/characters/jade-guardian/character.json';
+import jadeGuardianEffects from '../data/characters/jade-guardian/effects.json';
+import jadeGuardianMoveset from '../data/characters/jade-guardian/moveset.json';
+import jadeGuardianStats from '../data/characters/jade-guardian/stats.json';
+import jadeKnightAi from '../data/characters/jade-knight/ai.json';
+import jadeKnightAnimation from '../data/characters/jade-knight/animation-profile.json';
+import jadeKnightCharacter from '../data/characters/jade-knight/character.json';
+import jadeKnightEffects from '../data/characters/jade-knight/effects.json';
+import jadeKnightMoveset from '../data/characters/jade-knight/moveset.json';
+import jadeKnightStats from '../data/characters/jade-knight/stats.json';
 import kahrokAi from '../data/characters/kahrok/ai.json';
 import kahrokAnimation from '../data/characters/kahrok/animation-profile.json';
 import kahrokAudio from '../data/characters/kahrok/audio.json';
@@ -242,6 +260,13 @@ import sorcererCharacter from '../data/characters/sorcerer/character.json';
 import sorcererEffects from '../data/characters/sorcerer/effects.json';
 import sorcererMoveset from '../data/characters/sorcerer/moveset.json';
 import sorcererStats from '../data/characters/sorcerer/stats.json';
+import spiritualMonkAi from '../data/characters/spiritualmonk/ai.json';
+import spiritualMonkAnimation from '../data/characters/spiritualmonk/animation-profile.json';
+import spiritualMonkAudio from '../data/characters/spiritualmonk/audio.json';
+import spiritualMonkCharacter from '../data/characters/spiritualmonk/character.json';
+import spiritualMonkEffects from '../data/characters/spiritualmonk/effects.json';
+import spiritualMonkMoveset from '../data/characters/spiritualmonk/moveset.json';
+import spiritualMonkStats from '../data/characters/spiritualmonk/stats.json';
 import dummyAi from '../data/characters/training-dummy/ai.json';
 import dummyCharacter from '../data/characters/training-dummy/character.json';
 import dummyStats from '../data/characters/training-dummy/stats.json';
@@ -354,6 +379,10 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     vexorisCharacter,
     voltarCharacter,
     wraithwitchCharacter,
+    spiritualMonkCharacter,
+    jadeKnightCharacter,
+    jadeGuardianCharacter,
+    jadeCelestialCharacter,
     vesperCharacter,
     rawaCharacter,
     gunsmithCharacter,
@@ -407,6 +436,10 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     vexorisAnimation,
     voltarAnimation,
     wraithwitchAnimation,
+    spiritualMonkAnimation,
+    jadeKnightAnimation,
+    jadeGuardianAnimation,
+    jadeCelestialAnimation,
     vesperAnimation,
     rawaAnimation,
     gunsmithAnimation,
@@ -450,6 +483,10 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     vexorisMoveset,
     voltarMoveset,
     wraithwitchMoveset,
+    spiritualMonkMoveset,
+    jadeKnightMoveset,
+    jadeGuardianMoveset,
+    jadeCelestialMoveset,
     vesperMoveset,
     rawaMoveset,
     gunsmithMoveset,
@@ -498,6 +535,10 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     vexorisStats,
     voltarStats,
     wraithwitchStats,
+    spiritualMonkStats,
+    jadeKnightStats,
+    jadeGuardianStats,
+    jadeCelestialStats,
     vesperStats,
     rawaStats,
     gunsmithStats,
@@ -548,6 +589,10 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     vexorisEffects,
     voltarEffects,
     wraithwitchEffects,
+    spiritualMonkEffects,
+    jadeKnightEffects,
+    jadeGuardianEffects,
+    jadeCelestialEffects,
     vesperEffects,
     rawaEffects,
     gunsmithEffects,
@@ -592,6 +637,7 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     vexorisAudio,
     voltarAudio,
     wraithwitchAudio,
+    spiritualMonkAudio,
     vesperAudio,
     rawaAudio,
     gunsmithAudio,
@@ -637,6 +683,10 @@ export const BUILT_IN_LIBRARY: CharacterLibrary = {
     vexorisAi,
     voltarAi,
     wraithwitchAi,
+    spiritualMonkAi,
+    jadeKnightAi,
+    jadeGuardianAi,
+    jadeCelestialAi,
     vesperAi,
     rawaAi,
     gunsmithAi,

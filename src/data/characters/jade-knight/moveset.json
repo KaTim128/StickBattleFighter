@@ -1,0 +1,119 @@
+{
+  "id": "jade-knight-moveset",
+  "starters": {
+    "tap": "jade-sweep",
+    "heavy": "jade-overhead"
+  },
+  "moves": [
+    {
+      "id": "jade-sweep",
+      "displayName": "Broad sweep",
+      "animationState": "Jab",
+      "category": "punch",
+      "heavy": false,
+      "aerial": false,
+      "startupS": 0.36,
+      "activeS": 0.1,
+      "recoveryS": 0.34,
+      "cancelAt": 0.45,
+      "hitbox": {
+        "reachM": 1.95,
+        "radiusM": 0.75
+      },
+      "damage": 34,
+      "strength": 600,
+      "knockbackMps": 3.4,
+      "lungeMps": 1.4,
+      "moveFactor": 0.15,
+      "impact": "knuckle-light",
+      "shake": 0.22,
+      "zoomPunch": 0.012,
+      "requires": ["canPunch"],
+      "sfx": "jade-slash",
+      "next": {
+        "tap": "jade-rise"
+      }
+    },
+    {
+      "id": "jade-rise",
+      "displayName": "Rising cut",
+      "animationState": "Hook",
+      "category": "punch",
+      "heavy": false,
+      "aerial": false,
+      "startupS": 0.3,
+      "activeS": 0.1,
+      "recoveryS": 0.36,
+      "cancelAt": 0.45,
+      "hitbox": {
+        "reachM": 1.95,
+        "radiusM": 0.6
+      },
+      "damage": 36,
+      "strength": 600,
+      "knockbackMps": 3.2,
+      "lungeMps": 1.2,
+      "moveFactor": 0.15,
+      "impact": "knuckle-light",
+      "shake": 0.22,
+      "zoomPunch": 0.012,
+      "requires": ["canPunch"],
+      "sfx": "jade-slash",
+      "next": {
+        "tap": "jade-thrust"
+      }
+    },
+    {
+      "id": "jade-thrust",
+      "displayName": "Lunging thrust",
+      "animationState": "StraightPunch",
+      "category": "punch",
+      "heavy": false,
+      "aerial": false,
+      "startupS": 0.34,
+      "activeS": 0.1,
+      "recoveryS": 0.4,
+      "cancelAt": 0.4,
+      "hitbox": {
+        "reachM": 2.35,
+        "radiusM": 0.42
+      },
+      "damage": 40,
+      "strength": 700,
+      "knockbackMps": 4.5,
+      "lungeMps": 2.6,
+      "moveFactor": 0.1,
+      "impact": "knuckle-light",
+      "shake": 0.24,
+      "zoomPunch": 0.012,
+      "requires": ["canPunch"],
+      "sfx": "jade-thrust"
+    },
+    {
+      "id": "jade-overhead",
+      "displayName": "Overhead cleave",
+      "animationState": "HeavyAttack",
+      "category": "punch",
+      "heavy": true,
+      "aerial": false,
+      "startupS": 0.62,
+      "activeS": 0.12,
+      "recoveryS": 0.6,
+      "cancelAt": 1,
+      "hitbox": {
+        "reachM": 2.05,
+        "radiusM": 0.75
+      },
+      "damage": 62,
+      "strength": 1200,
+      "knockbackMps": 8,
+      "lungeMps": 1.6,
+      "moveFactor": 0.05,
+      "impact": "knuckle-heavy",
+      "shake": 0.45,
+      "zoomPunch": 0.03,
+      "requires": ["canPunch"],
+      "sfx": "jade-cleave"
+    }
+  ]
+}

@@ -114,6 +114,26 @@ export function layKama(mesh: PropMesh, base: Point, angle: number, size: number
   mesh.lay({ ...base, angle, long: shown, wide: shown, roll: HELD_ROLL_RAD }, 1);
 }
 
+/** How far past the leading hand the greatsword's guard stands, and how long its blade is. */
+const GREATSWORD_GUARD_M = 0.07;
+const GREATSWORD_BLADE_M = 1.58;
+
+/** The Spectral Knight's greatsword in both hands, pointing along `angle`, `form` (0..1) of its blade grown. Gives the tip. */
+export function layGreatsword(mesh: PropMesh, front: Point, angle: number, form: number): Point {
+  const guard = beyond(front, angle, GREATSWORD_GUARD_M);
+  const k = Math.max(0.001, form);
+  mesh.lay({ ...guard, angle, long: k, roll: HELD_ROLL_RAD }).lay({ ...front, angle, roll: HELD_ROLL_RAD }, 1);
+  return beyond(guard, angle, GREATSWORD_BLADE_M * k);
+}
+
+/** One of the Guardian's tower shields: strapped along the forearm, always upright, its face to the front (`turn` radians toward the viewer). */
+export function layTowerShield(mesh: PropMesh, elbow: Point, hand: Point, turn: number): Point {
+  const at = { x: hand.x + (hand.x - elbow.x) * 0.12, y: hand.y + 0.05 };
+  // It leans a little with the arm behind it.
+  mesh.lay({ ...at, angle: Math.max(-0.4, Math.min(0.4, (hand.x - elbow.x) * 0.5 - 0.12)), yaw: turn });
+  return at;
+}
+
 /** Mimic's walking stick between the hand's end and its foot. */
 export function layCane(mesh: PropMesh, top: Point, foot: Point): void {
   const angle = angleOf(foot, top);

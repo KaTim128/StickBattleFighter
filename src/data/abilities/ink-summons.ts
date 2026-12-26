@@ -20,7 +20,7 @@ const impact = (ringM: number, shake = 0) => ({
 });
 
 /** A slot a summon does not use: it can never be cast (its cooldown outlasts any fight). */
-const dormant = (slot: AbilityDef['slot']): AbilityDef => ({
+export const dormant = (slot: AbilityDef['slot']): AbilityDef => ({
   id: `dormant-${slot}`,
   name: 'Dormant',
   label: '-',

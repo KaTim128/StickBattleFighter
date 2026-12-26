@@ -12,6 +12,7 @@ import {
 import type { SolvedSkeleton } from '../../animation/skeleton';
 import { graphicsDetail } from '../graphics-quality';
 import { INK_GLSL } from '../painted-light';
+import type { SpiritLook } from '../premium-model';
 import type { FigureModel, FigureParts } from './figure-model';
 import {
   drawnAt,
@@ -91,7 +92,9 @@ void main() {
     return;
   }
   vec3 at = uProjectionMatrix * uWorldTransformMatrix * uFigure * vec3(v.x, -v.y, 1.0);
-  gl_Position = vec4(at.xy, uSlice.x - clamp(v.z / 6.0, -0.5, 0.5) * uSlice.y, 1.0);
+  // The unseen body that hides a see-through one's far side lies a hair behind it.
+  float behind = uShape.x > 0.6 && uShape.x < 0.9 ? 0.003 : 0.0;
+  gl_Position = vec4(at.xy, uSlice.x - (clamp(v.z / 6.0, -0.5, 0.5) - behind) * uSlice.y, 1.0);
 }`;
 
 /** Every body, fighter or animal, is flat ink art (owner, 25/12/2026: "for the stickmen turn it back to 2D but keep the details"; the animals and ink creatures the same day). */
@@ -127,8 +130,14 @@ const PAINT = `
 const FRAGMENT = `#version 300 es
 in vec3 vNormal; in vec4 vColour; in vec4 vMaterial; in float vHeight; in vec3 vRest;
 uniform vec4 uWorldColorAlpha; uniform vec4 uShape; uniform vec4 uTint; uniform vec4 uFlash; uniform vec4 uInk; uniform vec3 uEmber; uniform vec3 uHot; uniform vec4 uSkin; uniform float uFlip;
+uniform vec4 uSpirit; uniform vec3 uSpiritDeep; uniform vec3 uSpiritBright; uniform vec2 uSpiritAct;
 out vec4 finalColor;
 ${INK_GLSL}
+/** How hot the edge of a body of light burns where it is still taking shape, or -1 where nothing of it is there yet. */
+float forming() {
+  float edge = uSpiritAct.y * 2.7 - 0.12 + (inkNoise(vRest * 9.0 + uShape.y) - 0.5) * 0.35 - vHeight;
+  return edge < 0.0 ? -1.0 : 1.0 - smoothstep(0.0, 0.3, edge);
+}
 void main() {
   float shown = uTint.a * uWorldColorAlpha.a;
   if (uShape.x > 2.5) {
@@ -137,6 +146,21 @@ void main() {
     return;
   }
   vec3 n = normalize(vNormal);
+  bool spirit = uSpirit.a > 0.0;
+  float born = spirit && uSpiritAct.y < 1.0 ? forming() : 0.0;
+  if (born < 0.0) discard;
+  if (uShape.x > 0.6 && uShape.x < 0.9) {
+    finalColor = vec4(0.0);
+    return;
+  }
+  if (spirit && uShape.x < 0.5) {
+    // A line of light instead of a line of ink; it burns brighter while the spirit is under orders.
+    if (n.z > 0.0) discard;
+    float beat = 0.86 + 0.14 * sin(uShape.y * 3.0 - vHeight * 4.0);
+    vec3 line = mix(mix(uSpirit.rgb, uSpiritBright, 0.45 + 0.5 * uSpiritAct.x), uFlash.rgb, uFlash.a * 0.85);
+    finalColor = vec4(line * beat, 0.9) * shown;
+    return;
+  }
   if (uShape.x < 0.5) {
     // The outline: only the far side of a slightly larger body shows past its edges.
     if (n.z > 0.0) discard;
@@ -151,7 +175,22 @@ void main() {
     finalColor = vec4(min(c, vec3(1.0)) * a, a * 0.85) * shown;
     return;
   }
-${PAINT}  c = mix(c, uTint.rgb * dot(c, vec3(0.3, 0.55, 0.15)) * 1.3, uInk.a);
+${PAINT}  if (spirit) {
+    // Its paint only says how light each part is: that picks the jade it glows in. Edges turned from the viewer gather light, slow bands rise through it, and
+    // it is seen through most where it faces us.
+    float lum = dot(c, vec3(0.3, 0.55, 0.15)), rim = pow(1.0 - n.z, 2.2), power = uSpiritAct.x;
+    float band = smoothstep(0.55, 0.8, inkNoise(vec3(vRest.x * 3.0, vRest.y * 2.2 - uShape.y * 0.9, vRest.z * 3.0)));
+    vec3 g = mix(uSpiritDeep, uSpirit.rgb, smoothstep(0.03, 0.42, lum));
+    g = mix(g, uSpiritBright, smoothstep(0.5, 1.0, lum) * 0.75);
+    g = mix(g, uSpiritBright, clamp(rim * 0.42 + band * 0.1 + step(0.6, glow) * 0.8 + power * 0.14, 0.0, 1.0));
+    g = mix(g, vec3(0.93, 1.0, 0.96), born * 0.9);
+    g = mix(g, uFlash.rgb, uFlash.a * 0.8);
+    float a = clamp(uSpirit.a + 0.3 * smoothstep(0.3, 0.9, lum) + rim * 0.35 + band * 0.08 + power * 0.1 + born, 0.0, 1.0) * shown;
+    // Lit from within: it adds a little of its own light to what is behind it.
+    finalColor = vec4(min(g * (1.0 + 0.12 * power), vec3(1.0)) * a, a * (0.93 - 0.08 * power));
+    return;
+  }
+  c = mix(c, uTint.rgb * dot(c, vec3(0.3, 0.55, 0.15)) * 1.3, uInk.a);
   float beat = 0.85 + 0.15 * sin(uShape.y * 4.0 + vHeight * 5.0);
   // Fire glows in the fire's colours, any other light in its own.
   vec3 fire = uEmber * smoothstep(0.0, 0.5, glow) * 0.75 + uHot * smoothstep(0.45, 1.0, glow) * 0.6;
@@ -192,7 +231,13 @@ export interface FigureState {
   readonly outlineM: number;
   /** Flames on or off (0..1). */
   readonly fire?: number;
+  /** A body of light: its colours, how strongly it burns under orders (0..1) and how much of it has taken shape from the ground up (0..1). */
+  readonly spirit?: { readonly look: SpiritLook; readonly power: number; readonly formed: number } | undefined;
 }
+
+type Draw = (pass: number, start: number, size: number, shape?: readonly [number, number, number]) => void;
+/** The pass that only marks where a body is. */
+const HIDE = 0.75;
 
 type RGB = readonly [number, number, number];
 const mix3 = (a: RGB, b: RGB, k: number): [number, number, number] => [
@@ -254,6 +299,10 @@ export class FigureMesh extends RenderContainer {
     uHot: { value: new Float32Array(3), type: 'vec3<f32>' },
     uSkin: { value: new Float32Array(4), type: 'vec4<f32>' },
     uFlip: { value: 1, type: 'f32' },
+    uSpirit: { value: new Float32Array(4), type: 'vec4<f32>' },
+    uSpiritDeep: { value: new Float32Array(3), type: 'vec3<f32>' },
+    uSpiritBright: { value: new Float32Array(3), type: 'vec3<f32>' },
+    uSpiritAct: { value: new Float32Array([0, 1]), type: 'vec2<f32>' },
     uCast: { value: new Float32Array([1, 0, 0, 1]), type: 'vec4<f32>' },
     uCastAt: { value: new Float32Array(2), type: 'vec2<f32>' },
   });
@@ -261,6 +310,7 @@ export class FigureMesh extends RenderContainer {
   private readonly solid = new State();
   private readonly glow = new State();
   private fire = 1;
+  private spirit = false;
   private outlineM = 0.012;
   private t = 0;
 
@@ -334,6 +384,17 @@ export class FigureMesh extends RenderContainer {
     set(u.uFlash as Float32Array, rgbOf(look.flashColour), Math.min(1, look.flash));
     set(u.uTint as Float32Array, rgbOf(look.tint?.colour ?? 0xffffff));
     u.uFlip = look.facing;
+    this.spirit = look.spirit !== undefined;
+    if (look.spirit) {
+      const { look: jade, power, formed } = look.spirit;
+      set(u.uSpirit as Float32Array, rgbOf(jade.body), jade.solid);
+      set(u.uSpiritDeep as Float32Array, rgbOf(jade.deep));
+      set(u.uSpiritBright as Float32Array, rgbOf(jade.bright));
+      (u.uSpiritAct as Float32Array).set([power, formed]);
+      // Its flames are of the same light.
+      set(u.uEmber as Float32Array, rgbOf(jade.body));
+      set(u.uHot as Float32Array, rgbOf(jade.bright));
+    } else (u.uSpirit as Float32Array)[3] = 0;
     this.fire = look.fire ?? 1;
     this.outlineM = look.outlineM;
     this.t = look.t;
@@ -342,8 +403,7 @@ export class FigureMesh extends RenderContainer {
   override render(any: Renderer): void {
     const { at, solid, trim, flame } = partsOf(this.model);
     this.paint(any, this, (draw) => {
-      draw(0, at, solid);
-      draw(1, at, solid + trim);
+      this.passes(draw, [at, solid], [at, solid + trim]);
       if (this.fire > 0.01) draw(2, at + solid + trim, flame);
     });
     if (this.worn?.visible) this.worn.paintItem(any, this, true);
@@ -354,10 +414,8 @@ export class FigureMesh extends RenderContainer {
     const m = partsOf(this.model);
     const start = m.at + m.solid - m.near - m.far;
     this.paint(any, from, (draw) => {
-      for (const pass of [0, 1]) {
-        if (near) draw(pass, start, m.near);
-        if (far) draw(pass, start + m.near, m.far);
-      }
+      if (near) this.passes(draw, [start, m.near], [start, m.near]);
+      if (far) this.passes(draw, [start + m.near, m.far], [start + m.near, m.far]);
     });
   }
 
@@ -377,12 +435,21 @@ export class FigureMesh extends RenderContainer {
     });
   }
 
+  /**
+   * The pen line round some triangles and their paint. A body that is seen through hides its own far side first (`HIDE`), and its line goes on last, so that
+   * neither shows through its front.
+   */
+  protected passes(draw: Draw, line: readonly [number, number], body: readonly [number, number]): void {
+    if (this.spirit) draw(HIDE, ...body);
+    else draw(0, ...line);
+    draw(1, ...body);
+    if (this.spirit) draw(0, ...line);
+  }
+
   protected paint(
     any: Renderer,
     from: RenderContainer,
-    passes: (
-      draw: (pass: number, start: number, size: number, shape?: readonly [number, number, number]) => void,
-    ) => void,
+    passes: (draw: Draw) => void,
     /** Drawn at the same depths as the figure before it, not over it. */
     among = false,
   ): void {
@@ -455,8 +522,7 @@ export class PropMesh extends FigureMesh {
       any,
       from,
       (draw) => {
-        draw(0, start, ink + solid);
-        draw(1, start + ink, solid + trim);
+        this.passes(draw, [start, ink + solid], [start + ink, solid + trim]);
       },
       among,
     );

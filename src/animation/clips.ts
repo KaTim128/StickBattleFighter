@@ -37,6 +37,10 @@ export const PROCEDURAL_CLIPS = [
   'proc.idle.boxer',
   'proc.idle.taekwondo',
   'proc.idle.mage',
+  'proc.idle.lotus',
+  'proc.idle.sage',
+  'proc.idle.greatsword',
+  'proc.idle.bulwark',
   'proc.idle.elder',
   'proc.idle.heavyweight',
   'proc.idle.stalker',
@@ -1996,6 +2000,150 @@ const STRIKES = {
       armFront: limb(40, 90),
       armBack: limb(-60, 60),
     },
+  ),
+  // The Spiritual Monk: he strikes without leaving his seat, a palm at the end of a whole turn of the body.
+  // The Spiritual Monk's tiger style: every claw starts from the ribs or the shoulder and rakes down through the mark, the other hand always home.
+  'monk.tiger-paw': strike(
+    { lean: deg(5), twist: -0.4, armFront: limb(-28, 126), armBack: limb(30, 78) },
+    { lean: deg(-13), twist: 0.4, armFront: limb(84, 8), armBack: limb(-34, 116) },
+  ),
+  // The far claw comes over the top and rakes down.
+  'monk.raking-claw': strike(
+    { lean: deg(4), twist: 0.5, head: deg(-4), armFront: limb(48, 60), armBack: limb(116, 62) },
+    { lean: deg(-17), twist: -0.6, head: deg(6), armFront: limb(-32, 118), armBack: limb(64, 12) },
+  ),
+  // One claw at the throat and one at the belly, together.
+  'monk.tiger-jaws': strike(
+    { lean: deg(9), head: deg(-4), armFront: limb(-20, 134), armBack: limb(-36, 122) },
+    { lean: deg(-18), head: deg(8), armFront: limb(98, 10), armBack: limb(52, 20) },
+  ),
+  // Rears up with both claws over his head and drops his whole weight behind them.
+  'monk.tiger-pounce': strike(
+    { lean: deg(14), head: deg(-12), armFront: limb(136, 44), armBack: limb(122, 54) },
+    { lean: deg(-28), head: deg(12), armFront: limb(74, 8), armBack: limb(60, 12) },
+    { lean: deg(-8), armFront: limb(20, 104), armBack: limb(4, 112) },
+  ),
+  // The far claw wound back beside the ear while the near one measures the distance; then hip, shoulder and claw go through in one line.
+  'monk.descending-tiger': strike(
+    { lean: deg(15), head: deg(-8), twist: 0.8, armFront: limb(76, 14), armBack: limb(-52, 138) },
+    { lean: deg(-26), head: deg(12), twist: -0.8, armFront: limb(-34, 118), armBack: limb(88, 4) },
+    { lean: deg(3), twist: 0.3, armFront: limb(62, 34), armBack: limb(-20, 124) },
+  ),
+  'monk.falling-tiger': strike(
+    { lean: deg(12), head: deg(-12), armFront: limb(148, 30), armBack: limb(128, 46) },
+    { lean: deg(-32), head: deg(14), armFront: limb(48, 8), armBack: limb(30, 16) },
+  ),
+  // The Spectral Knight's greatsword: each cut starts from the last one's end and carries his whole weight.
+  'jade.sweep': strike(
+    held(
+      {
+        lean: deg(10),
+        head: deg(-4),
+        twist: -0.8,
+        armFront: limb(4, 112),
+        armBack: limb(-30, 118),
+        legFront: limb(26, -28),
+        legBack: limb(-30, -36),
+      },
+      232,
+      232,
+    ),
+    held(
+      {
+        lean: deg(-24),
+        head: deg(12),
+        twist: 0.8,
+        armFront: limb(86, 14),
+        armBack: limb(58, 40),
+        legFront: limb(48, -52),
+        legBack: limb(-42, -8),
+      },
+      84,
+      84,
+    ),
+  ),
+  'jade.rise': strike(
+    held(
+      {
+        lean: deg(-22),
+        head: deg(14),
+        twist: -0.6,
+        armFront: limb(-10, 34),
+        armBack: limb(-34, 50),
+        legFront: limb(54, -76),
+        legBack: limb(-26, -48),
+      },
+      -48,
+      -48,
+    ),
+    held(
+      {
+        lean: deg(12),
+        head: deg(-10),
+        twist: 0.7,
+        armFront: limb(132, 14),
+        armBack: limb(108, 40),
+        legFront: limb(28, -14),
+        legBack: limb(-30, -4),
+      },
+      150,
+      150,
+    ),
+  ),
+  'jade.thrust': strike(
+    held(
+      {
+        lean: deg(9),
+        head: deg(-4),
+        twist: -0.7,
+        armFront: limb(-34, 112),
+        armBack: limb(-56, 112),
+        legFront: limb(24, -26),
+        legBack: limb(-28, -46),
+      },
+      92,
+      92,
+    ),
+    held(
+      {
+        lean: deg(-32),
+        head: deg(20),
+        twist: 0.7,
+        armFront: limb(90, 2),
+        armBack: limb(66, 34),
+        legFront: limb(64, -66),
+        legBack: limb(-52, -2),
+      },
+      91,
+      91,
+    ),
+  ),
+  'jade.overhead': strike(
+    held(
+      {
+        lean: deg(20),
+        head: deg(-16),
+        armFront: limb(158, 48),
+        armBack: limb(150, 58),
+        legFront: limb(22, -18),
+        legBack: limb(-28, -20),
+      },
+      252,
+      252,
+    ),
+    held(
+      {
+        lean: deg(-44),
+        head: deg(22),
+        armFront: limb(58, 6),
+        armBack: limb(40, 26),
+        legFront: limb(66, -84),
+        legBack: limb(-40, -22),
+      },
+      52,
+      52,
+    ),
+    held({ lean: deg(8), armFront: limb(96, 76), armBack: limb(80, 88) }, 200, 200),
   ),
   'std.front-kick': strike(
     { lean: deg(8), legFront: limb(80, -115), armFront: limb(70, 110), armBack: limb(50, 130) },

@@ -1,3 +1,13 @@
+import {
+  bulwarkArms,
+  bulwarkIdle,
+  greatswordArms,
+  greatswordIdle,
+  lotusAir,
+  lotusGlide,
+  lotusIdle,
+  sageIdle,
+} from './monk-poses';
 import { armIk, type BoneLengths, blendPose, type Limb, legIk, type Pose } from './skeleton';
 
 /**
@@ -129,6 +139,10 @@ export type IdleStyle =
   | 'psychic'
   | 'sorcerer'
   | 'binder'
+  | 'lotus'
+  | 'sage'
+  | 'greatsword'
+  | 'bulwark'
   | 'elder'
   | 'mechanic'
   | 'sonic'
@@ -169,6 +183,10 @@ export function idleStyleFor(clipId: string | undefined): IdleStyle {
   if (clipId === 'proc.idle.sorcerer') return 'sorcerer';
   if (clipId === 'proc.idle.elder') return 'elder';
   if (clipId === 'proc.idle.binder') return 'binder';
+  if (clipId === 'proc.idle.lotus') return 'lotus';
+  if (clipId === 'proc.idle.sage') return 'sage';
+  if (clipId === 'proc.idle.greatsword') return 'greatsword';
+  if (clipId === 'proc.idle.bulwark') return 'bulwark';
   if (clipId === 'proc.idle.mechanic') return 'mechanic';
   if (clipId === 'proc.idle.sonic') return 'sonic';
   if (clipId === 'proc.idle.temporal') return 'temporal';
@@ -1213,6 +1231,10 @@ export function idlePose(timeS: number, bones: BoneLengths, style: IdleStyle = '
   if (style === 'sorcerer') return sorcererIdle(timeS, bones);
   if (style === 'elder') return elderIdle(timeS, bones);
   if (style === 'binder') return binderIdle(timeS, bones);
+  if (style === 'lotus') return lotusIdle(timeS);
+  if (style === 'sage') return sageIdle(timeS, bones);
+  if (style === 'greatsword') return greatswordIdle(timeS, bones);
+  if (style === 'bulwark') return bulwarkIdle(timeS, bones);
   if (style === 'hunter') return hunterIdle(timeS, bones);
   if (style === 'swordsman') return swordsmanIdle(timeS, bones);
   if (style === 'tide') return tideIdle(timeS, bones);
@@ -1389,6 +1411,7 @@ function gaitPose(
  * The vertical bobbing itself is the render lift (`hoverLift`), the same in every direction.
  */
 function hoverGait(phase: number, style: IdleStyle, speed: number): Pose {
+  if (style === 'lotus') return lotusGlide(phase, speed);
   const sway = Math.sin(phase * TAU);
   const late = Math.sin(phase * TAU - 1.1);
   const wingy = style === 'aerial';
@@ -1410,11 +1433,49 @@ function hoverGait(phase: number, style: IdleStyle, speed: number): Pose {
   };
 }
 
+/** The monk on his feet: short, level steps with the open palm kept out before him. */
+function sageWalkPose(phase: number, bones: BoneLengths, k = 1): Pose {
+  return gaitPose(phase, bones, {
+    hips: 0.95,
+    bob: 0.012,
+    plant: 0.015,
+    leadX: 0.04,
+    rearX: -0.03,
+    reach: 0.2 * k,
+    lift: 0.045,
+    lean: -6,
+    sway: 2,
+    head: 5,
+    arms: { lead: { x: 0.4, y: 0.24 }, rear: { x: 0.16, y: 0.26 }, swingX: 0.04, swingY: 0.02 },
+  });
+}
+
+/** The guardian shuffles: wide, flat steps, never lifting the shields' line. */
+function bulwarkWalkPose(phase: number, bones: BoneLengths, k = 1): Pose {
+  return {
+    ...gaitPose(phase, bones, {
+      hips: 0.86,
+      bob: 0.006,
+      plant: 0.02,
+      leadX: 0.09,
+      rearX: -0.09,
+      reach: 0.17 * k,
+      lift: 0.035,
+      lean: -13,
+      sway: 2,
+      head: 9,
+      arms: { lead: { x: 0.36, y: 0.3 }, rear: { x: -0.06, y: 0.36 }, swingX: 0, swingY: 0 },
+    }),
+    ...bulwarkArms(phase),
+  };
+}
+
 /** Who floats all the time: they glide instead of stepping, and rise and settle instead of jumping and landing on their feet. */
-export const floats = (style: IdleStyle): boolean => style === 'psychic' || style === 'aerial';
+export const floats = (style: IdleStyle): boolean => style === 'psychic' || style === 'aerial' || style === 'lotus';
 
 /** A floating fighter higher in the air: drawn out long as it rises, opening up and gathering its legs a little as it sinks. */
-export function hoverAirPose(rise: number): Pose {
+export function hoverAirPose(rise: number, style?: IdleStyle): Pose {
+  if (style === 'lotus') return lotusAir(rise);
   const m = (sink: number, up: number): number => deg(sink + (up - sink) * rise);
   return {
     lean: m(-3, -9),
@@ -1484,6 +1545,9 @@ export function walkPose(
   if (style === 'heavyweight') return heavyWalkPose(phase, bones, k);
   if (style === 'bruiser') return bruiserWalkPose(phase, bones, k);
   if (style === 'binder') return binderWalkPose(phase, bones, k);
+  if (style === 'sage') return sageWalkPose(phase, bones, k);
+  if (style === 'greatsword') return { ...heavyWalkPose(phase, bones, k), ...greatswordArms(phase, 0) };
+  if (style === 'bulwark') return bulwarkWalkPose(phase, bones, k);
   if (style === 'rotting') return rottingWalkPose(phase, bones, k);
   if (style === 'kungfu') return kungfuWalkPose(phase, bones, k);
   if (style === 'rift') return riftWalkPose(phase, bones, k, backwards);
@@ -1671,6 +1735,10 @@ export function relaxedPose(timeS: number, bones: BoneLengths, style: IdleStyle 
     style === 'temporal' ||
     style === 'calligrapher' ||
     style === 'magician' ||
+    style === 'lotus' ||
+    style === 'sage' ||
+    style === 'greatsword' ||
+    style === 'bulwark' ||
     style === 'crystal'
   )
     return idlePose(timeS, bones, style);
@@ -2158,6 +2226,8 @@ const RUN_STYLES: { readonly [K in IdleStyle]?: readonly [RunStyle, RunStyle?] }
   samurai: [SAMURAI_RUN],
   bruiser: [BRUISER_RUN],
   binder: [BINDER_RUN],
+  greatsword: [HEAVY_RUN, HEAVY_SPRINT],
+  bulwark: [HEAVY_RUN, HEAVY_SPRINT],
   rotting: [BRUISER_RUN],
   heavyweight: [HEAVY_RUN, HEAVY_SPRINT],
   fourarm: [HEAVY_RUN, HEAVY_SPRINT],
@@ -2192,6 +2262,8 @@ export function runningGait(
   if (style === 'rift') return riftArms(pose, phase, sprint);
   if (style === 'swordsman') return { ...pose, ...swordArms((1.6 + 0.8 * sprint) * Math.sin(phase * TAU)) };
   if (style === 'looming') return loomingArms(pose, phase, bones);
+  if (style === 'greatsword') return { ...pose, ...greatswordArms(phase, 0.6 + 0.4 * sprint) };
+  if (style === 'bulwark') return { ...pose, ...bulwarkArms(phase) };
   return pose;
 }
 

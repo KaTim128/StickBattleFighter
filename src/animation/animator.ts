@@ -67,7 +67,7 @@ export class StickmanAnimator {
   /** @param idleStyle the stance the Animation Profile assigns to Idle (procedural clip). */
   constructor(
     private readonly bones: BoneLengths,
-    private readonly idleStyle: IdleStyle = 'boxer',
+    public idleStyle: IdleStyle = 'boxer',
   ) {}
 
   /** Advance by a time step and return the pose to draw. */
@@ -120,8 +120,8 @@ export class StickmanAnimator {
     const stance = blendPose(standing, gait, this.walkWeight);
     if (floats(this.idleStyle)) {
       // Nothing to land on: it sinks a little into its hover and rises out of it again.
-      const settled = blendPose(stance, hoverAirPose(0), this.landWeight * 0.5);
-      return blendPose(settled, hoverAirPose(this.riseWeight), this.airWeight);
+      const settled = blendPose(stance, hoverAirPose(0, this.idleStyle), this.landWeight * 0.5);
+      return blendPose(settled, hoverAirPose(this.riseWeight, this.idleStyle), this.airWeight);
     }
     const grounded = blendPose(stance, landingPose(this.bones), this.landWeight * 0.8);
     const air = blendPose(AIR_FALL_POSE, AIR_RISE_POSE, this.riseWeight);

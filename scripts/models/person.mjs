@@ -190,6 +190,26 @@ function muscled(j, k, paint, muscle, arms, fingers) {
       ell(b('sh'), addv(c2(0.3), [1, 0, 0], -0.023), m(0.053, 0.085, 0.049), 0.03, paint),
     );
     if (!fingers) continue;
+    if (fingers === 'claw') {
+      // A tiger's claw: the palm open, fingers and thumb spread and hooked.
+      const bent = (a, m, z, r0) =>
+        P.push(
+          cap(b('ha'), addv(s.hand, a), addv(s.hand, m), r0 * k, r0 * 0.92 * k, 0.012, paint),
+          cap(b('ha'), addv(s.hand, m), addv(s.hand, z), r0 * 0.92 * k, r0 * 0.7 * k, 0.006, paint),
+        );
+      for (let i = 0; i < 4; i++) {
+        const z = (-0.036 + i * 0.024) * k;
+        const long = i === 1 || i === 2 ? 1 : 0.86;
+        bent(
+          [0.004, -0.06, z],
+          [-0.002, -0.06 - 0.052 * long, z * 1.55],
+          [0.036, -0.06 - 0.078 * long, z * 1.75],
+          0.0165,
+        );
+      }
+      bent([0.03, -0.022, 0], [0.068, -0.046, 0.012], [0.082, -0.084, 0.012], 0.018);
+      continue;
+    }
     P.push(
       cap(
         b('ha'),

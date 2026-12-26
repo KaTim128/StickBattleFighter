@@ -1,0 +1,66 @@
+{
+  "id": "spiritualmonk",
+  "template": "base-stickman",
+  "displayName": "Spiritual Monk",
+  "description": "The temple bells stopped the day he sat down, and he has not touched the ground since. Thirty years of breath and silence taught him that the hand is slow and the spirit is not, so he keeps his folded in his lap and lets the jade dead do the fighting. Raise a fist to him and a knight answers. Reach him once, only once, and the whole quiet world he has built comes down.",
+  "characterType": "fighter",
+  "element": "none",
+  "combatStyle": "boxing",
+  "profiles": {
+    "animation": "spiritualmonk-animation",
+    "moveset": "spiritualmonk-moveset",
+    "stats": "spiritualmonk-stats",
+    "effects": "spiritualmonk-effects",
+    "audio": "spiritualmonk-audio",
+    "ai": "spiritualmonk-ai"
+  },
+  "rig": {
+    "bones": {
+      "spine": 0.5,
+      "neck": 0.06,
+      "headRadius": 0.15,
+      "upperArm": 0.28,
+      "foreArm": 0.26,
+      "thigh": 0.4,
+      "shin": 0.38
+    },
+    "colour": "#1c7a50",
+    "colourBack": "#11573a",
+    "outline": "#0a1410",
+    "limbWidthM": 0.1,
+    "outlineWidthM": 0.036,
+    "scale": 1.02
+  },
+  "capabilities": {
+    "canWalk": true,
+    "canRun": true,
+    "canJump": true,
+    "canPunch": true,
+    "canKick": true,
+    "canBlock": true,
+    "canParry": true,
+    "canUseCombos": true,
+    "canUseAerialPunches": true,
+    "canUseAerialKicks": true,
+    "canUseDownwardKick": true,
+    "canUseSpinningKick": false,
+    "canUsePunchClash": true,
+    "canWallBounce": true,
+    "canGroundBounce": true,
+    "canDisintegrate": true,
+    "isPlayable": true,
+    "canDoubleJump": false,
+    "usesElementalEffects": false,
+    "usesFireEffects": false,
+    "usesElectricEffects": false,
+    "usesIceEffects": false,
+    "isBossCharacter": false,
+    "isAIControlled": false
+  },
+  "unlock": {
+    "unlockedByDefault": true,
+    "tokenCost": 0,
+    "requirement": "Starter fighter."
+  },
+  "abilityKit": "spiritualmonk-kit"
+}

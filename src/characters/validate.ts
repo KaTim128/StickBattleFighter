@@ -134,6 +134,12 @@ export function validateCharacter(id: string, lib: CharacterLibrary): Validation
     num(`${s}.critMultiplier`, stats.critMultiplier, 'critMultiplier');
     num(`${s}.knockbackResistance`, stats.knockbackResistance, 'knockbackResistance');
     num(`${s}.hitStunResistance`, stats.hitStunResistance, 'hitStunResistance');
+    if (stats.ward) {
+      num(`${s}.ward.soakHp`, stats.ward.soakHp, 'wardSoakHp');
+      num(`${s}.ward.reformS`, stats.ward.reformS, 'wardReformS');
+      num(`${s}.ward.breakStunS`, stats.ward.breakStunS, 'wardStunS');
+      num(`${s}.ward.graceS`, stats.ward.graceS, 'wardStunS');
+    }
     if (stats.objects) {
       num(`${s}.objects.maxLiftKg`, stats.objects.maxLiftKg, 'maxLiftKg');
       num(`${s}.objects.throwPower`, stats.objects.throwPower, 'throwPower');

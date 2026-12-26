@@ -1,0 +1,67 @@
+{
+  "id": "jade-guardian",
+  "template": "base-stickman",
+  "displayName": "Jade Guardian",
+  "description": "A broad knight of jade light behind two tower shields. It never leaves the Spiritual Monk: it meets what comes at him and shoves it away.",
+  "characterType": "summon",
+  "element": "none",
+  "combatStyle": "boxing",
+  "profiles": {
+    "animation": "jade-guardian-animation",
+    "moveset": "jade-guardian-moveset",
+    "stats": "jade-guardian-stats",
+    "effects": "jade-guardian-effects",
+    "audio": "default-audio",
+    "ai": "jade-guardian-ai"
+  },
+  "rig": {
+    "bones": {
+      "spine": 0.5,
+      "neck": 0.05,
+      "headRadius": 0.16,
+      "upperArm": 0.3,
+      "foreArm": 0.27,
+      "thigh": 0.38,
+      "shin": 0.37
+    },
+    "colour": "#18a86c",
+    "colourBack": "#0f7a4e",
+    "outline": "#02251a",
+    "limbWidthM": 0.11,
+    "outlineWidthM": 0.036,
+    "scale": 1.06
+  },
+  "capabilities": {
+    "canWalk": true,
+    "canRun": true,
+    "canJump": true,
+    "canPunch": true,
+    "canKick": true,
+    "canBlock": true,
+    "canParry": false,
+    "canUseCombos": true,
+    "canUseAerialPunches": true,
+    "canUseAerialKicks": true,
+    "canUseDownwardKick": true,
+    "canUseSpinningKick": true,
+    "canUsePunchClash": true,
+    "staggersTargets": true,
+    "canWallBounce": true,
+    "canGroundBounce": true,
+    "canDisintegrate": true,
+    "isPlayable": false,
+    "canDoubleJump": false,
+    "usesElementalEffects": false,
+    "usesFireEffects": false,
+    "usesElectricEffects": false,
+    "usesIceEffects": false,
+    "isBossCharacter": false,
+    "isAIControlled": true
+  },
+  "unlock": {
+    "unlockedByDefault": true,
+    "tokenCost": 0,
+    "requirement": "Practice only."
+  },
+  "abilityKit": "jade-guardian-kit"
+}

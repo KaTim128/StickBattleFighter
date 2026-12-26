@@ -38,6 +38,8 @@ export interface FighterSnap {
   readonly nu?: 1;
   /** Dead Arm: how many times longer its cooldowns now are; absent when untouched. */
   readonly da?: number;
+  /** The Spiritual Monk's barrier (`Ward.view`): layers, seconds until it stands again, seconds of reinforcement left. Absent while it is simply whole. */
+  readonly wd?: readonly [number, number, number];
   /** Mimic's animal form; absent when he is not in one (or reshaping back). */
   readonly bs?: BeastSnap;
   /** Mimic's form cooldowns (`AbilityCaster.formCooldowns`); absent when none is running. */

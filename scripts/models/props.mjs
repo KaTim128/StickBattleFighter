@@ -23,6 +23,8 @@ const stone = SURFACE.stone(tone(0x9c9890));
 const inkBlack = SURFACE.ink(tone(0x14141b));
 const crystal = SURFACE.crystal(tone(0x8478ff));
 const crystalLit = SURFACE.crystal(tone(0xcfc8ff));
+const [jadeDeep, jadeMid, jadeEdge] = [0x5a5a5a, 0x9c9c9c, 0xe6e6e6].map((c) => SURFACE.plate(tone(c)));
+const jadeLight = SURFACE.glow(tone(0xffffff));
 const glow = (hex) => SURFACE.glow(tone(hex));
 /** Wood with its grain running along the item. */
 const wood = (hex) => (p) => ({
@@ -2397,6 +2399,129 @@ const ITEMS = {
       [1.46, -0.003, 0.006, 0.003],
     ]);
     crystalHilt(m, 0.075, 0.36, 0.19, 0.022);
+  },
+  /**
+   * The greatsword of the jade spirits: slot 0 the blade from its guard, slot 1 the hilt round the leading hand. A broad fullered blade waisted above a
+   * winged guard with a cut stone in it. It is drawn as light, so only how light or dark each face is matters.
+   */
+  greatsword(m) {
+    blade(
+      m,
+      0,
+      [
+        [0, -0.07, 0.07, 0.03, 0.5],
+        [0.07, -0.082, 0.082, 0.036, 0.5],
+        [0.13, -0.16, 0.16, 0.026, 0.5],
+        [0.2, -0.105, 0.105, 0.034, 0.5],
+        [0.9, -0.122, 0.122, 0.03, 0.5],
+        [1.26, -0.128, 0.128, 0.024, 0.5],
+        [1.58, -0.002, 0.002, 0.003, 0.5],
+      ],
+      jadeMid,
+      jadeEdge,
+      'both',
+    );
+    for (const z of [1, -1]) {
+      const at = (x, y) => [x, y, z * 0.0365];
+      facet(m, 0, [at(0.2, -0.016), at(1.12, -0.011), at(1.2, 0), at(1.12, 0.011), at(0.2, 0.016)], jadeLight);
+    }
+    turned(
+      m,
+      1,
+      [
+        [-0.4, 0],
+        [-0.4, 0.026],
+        [-0.37, 0.024],
+        [0.05, 0.027],
+      ],
+      jadeDeep,
+      { around: 12 },
+    );
+    for (let x = -0.35; x < 0.04; x += 0.036) ring(m, 1, [x, 0, 0], [1, 0.25, 0], 0.027, 0.007, jadeMid);
+    gem(
+      m,
+      1,
+      [
+        [-0.52, 0],
+        [-0.45, 0.06],
+        [-0.395, 0.03],
+      ],
+      jadeEdge,
+      { sides: 6 },
+    );
+    // The guard: two wings swept toward the point, each with a barb.
+    for (const y of [1, -1])
+      slab(
+        m,
+        1,
+        [
+          [0.03, 0],
+          [0.02, 0.1 * y],
+          [0.05, 0.2 * y],
+          [0.15, 0.315 * y],
+          [0.135, 0.2 * y],
+          [0.19, 0.17 * y],
+          [0.125, 0.11 * y],
+          [0.13, 0],
+        ],
+        0.03,
+        jadeMid,
+        { bevel: 0.016, rim: jadeEdge },
+      );
+    for (const z of [1, -1])
+      gem(
+        m,
+        1,
+        [
+          [0.02, 0.055],
+          [0.052, 0.034],
+          [0.06, 0],
+        ],
+        jadeLight,
+        { at: [0.08, 0, 0], dir: [0, 0, z], sides: 4 },
+      );
+  },
+  /** The guardian's tower shield, upright, its face toward the viewer and its middle at the hand: a kite-shaped plate rising to a cut stone. */
+  'tower-shield'(m) {
+    const rim = [
+      [-0.27, -0.47],
+      [0, -0.56],
+      [0.27, -0.47],
+      [0.31, -0.36],
+      [0.29, 0.1],
+      [0.2, 0.42],
+      [0, 0.66],
+      [-0.2, 0.42],
+      [-0.29, 0.1],
+      [-0.31, -0.36],
+    ];
+    const inner = (k, lift = 0) => rim.map(([x, y]) => [x * k, y * k + lift]);
+    slab(m, 0, rim, 0.028, jadeEdge, { bevel: 0.022, rim: jadeMid });
+    slab(m, 0, inner(0.86), 0.04, jadeDeep, { bevel: 0.012 });
+    chipped(m, 0, inner(0.8), [[0, -0.02, 0.095]], jadeMid, 0.042);
+    for (const z of [1, -1])
+      gem(
+        m,
+        0,
+        [
+          [0.05, 0.15],
+          [0.105, 0.125],
+          [0.13, 0.07],
+          [0.14, 0],
+        ],
+        (p, n) => (Math.abs(n[2]) > 0.8 ? jadeLight : jadeEdge)(p, n),
+        { at: [0, -0.02 * -1, 0], dir: [0, 0, z], sides: 4, squash: 1.45 },
+      );
+    // Bolts round the rim, and a crack of light across the face.
+    for (const [x, y] of [
+      [-0.24, -0.4],
+      [0.24, -0.4],
+      [0.24, 0.12],
+      [-0.24, 0.12],
+      [0, 0.56],
+      [0, -0.5],
+    ])
+      ball(m, 0, [x, y, 0.036], 0.017, jadeEdge);
   },
   /** The war hammer: slot 0 its haft from the butt (0) to the head (1 m on), slot 1 the head, centred on the end of the haft and striking both ways. */
   'crystal-hammer'(m) {

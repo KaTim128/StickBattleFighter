@@ -1,0 +1,17 @@
+{
+  "id": "spiritualmonk-animation",
+  "extends": "style-boxing",
+  "states": {
+    "Idle": "proc.idle.lotus",
+    "FightingStance": "proc.idle.lotus",
+    "Turn": "proc.idle.lotus",
+    "Jab": "monk.tiger-paw",
+    "Hook": "monk.raking-claw",
+    "StraightPunch": "monk.tiger-jaws",
+    "HeavyPunch": "monk.tiger-pounce",
+    "HeavyAttack": "monk.descending-tiger",
+    "DownwardAerialKick": "monk.falling-tiger",
+    "ClashFinisher": "monk.tiger-pounce",
+    "ClashWin": "monk.tiger-pounce"
+  }
+}

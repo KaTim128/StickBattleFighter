@@ -74,6 +74,15 @@ import {
   type InkMarkKind,
 } from './ink-strokes';
 import { drawInk } from './ink-vfx';
+import {
+  drawJadeMarks,
+  drawJadeWarning,
+  drawWards,
+  type JadeMark,
+  jadeLasts,
+  jadeMark,
+  type WardView,
+} from './jade-vfx';
 import { drawMagix } from './magix-vfx';
 import { lensM, PylonRack } from './pylon-rack';
 import { drawRifts, type RiftLimbLook } from './rift-vfx';
@@ -448,6 +457,8 @@ export interface AbilityVfxInput {
   readonly stone?: StoneWorld;
   /** Necro's Soul Tether symbols on the floor. */
   readonly seals?: readonly SoulSealView[];
+  /** The Spiritual Monk's barriers and the spirits behind them. */
+  readonly wards?: readonly WardView[];
   /** Hexon's chains, seals, marks and blades. */
   readonly witch?: WitchScene;
   /** Riftwalker's portals, and the colours of whoever's limbs come out of them. */
@@ -899,6 +910,9 @@ export class AbilityVfx {
     for (const z of input.zones) if (this.rand() < 0.35) this.emitAt(z.x, z.y, 0.1, 1, 0.5, 0.25, 0.08);
     for (const b of input.burning)
       if (this.rand() < 0.5) this.emitAt(b.x, b.y, b.heightM * this.rand(), 1, 0.4, 0.25, 0.08);
+    for (const m of this.jadeMarks) m.ageS += dtS;
+    for (let i = this.jadeMarks.length - 1; i >= 0; i--)
+      if (!jadeLasts(this.jadeMarks[i]!)) this.jadeMarks.splice(i, 1);
     this.stepParticles(dtS);
     this.draw(input, dtS);
   }
@@ -946,7 +960,12 @@ export class AbilityVfx {
     if (this.inkMarks.length > 24) this.inkMarks.shift();
   }
 
+  /** What the Spiritual Monk's calls and his spirits' blows leave in the air. */
+  private readonly jadeMarks: JadeMark[] = [];
+
   private onFx(fx: AbilityFx): void {
+    const jade = jadeMark(fx, this.jadeMarks);
+    if (jade) this.jadeMarks.push(jade);
     const r = fx.radiusM ?? 0.5;
     if (fx.kind === 'impact' && fx.vfx === 'death-eruption') {
       for (let i = 0; i < 11; i++) {
@@ -1975,6 +1994,7 @@ export class AbilityVfx {
         drawRootsWarning(f, g, tg, tg.def.look?.palette ?? FIRE, t);
         continue;
       }
+      if (tg.def.look?.telegraph === 'jade') continue; // drawn with the seals below
       if (tg.def.look?.telegraph === 'ink') {
         drawInkWarning(f, tg.x, tg.y, tg.radiusM, k);
         continue;
@@ -2563,6 +2583,12 @@ export class AbilityVfx {
       solid: (id, at, size, lay, alpha) => this.solids.put(this.actorsLayer, id, at, size, lay, t, alpha),
     };
     if (input.seals?.length) drawSoulSeals(P, on, input.seals, t);
+    const among = (at: { x: number; y: number }, bias = 0) => this.sortedLayer(at, bias);
+    for (const tg of input.telegraphs)
+      if (tg.def.look?.telegraph === 'jade')
+        drawJadeWarning(on, tg, tg.radiusM, Math.min(1, tg.ageS / tg.durationS), t);
+    if (input.wards?.length) drawWards(P, on, among, input.wards, t);
+    if (this.jadeMarks.length) drawJadeMarks(P, on, among, this.jadeMarks, t);
     if (input.witch) drawWitch(P, on, input.witch, t);
     this.solids.end();
     if (input.stone) drawStone(f, g, P, input.stone, t, (at, bias = 0) => this.mineLayer(at, g, bias));

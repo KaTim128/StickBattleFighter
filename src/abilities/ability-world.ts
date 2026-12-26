@@ -180,6 +180,8 @@ export interface AbilityHost {
   buff(casterId: string, buff: BuffEffect | null, abilityId?: string): void;
   /** Raise minions for the caster (summons, owner 12/11/2026). Optional (hosts without summons ignore it). */
   summon?(casterId: string, spec: SummonSpec): void;
+  /** Give everything the caster has summoned that still stands this buff (Spirit Command). */
+  command?(casterId: string, buff: BuffEffect, abilityId: string): void;
   /**
    * Move the caster to `to` (Teleport): the host picks the nearest spot a body can stand on and
    * returns it, or null if there is none (the cast fizzles). Optional.
@@ -2322,6 +2324,21 @@ export class AbilityWorld {
             dirY: dir.y,
           });
         }
+        break;
+      }
+      case 'command': {
+        const { summon: _summon, shockwave: _shockwave, launchers: _launchers, ...effect } = d.buff;
+        host.command?.(casterId, effect, def.id);
+        host.emit({
+          kind: 'impact',
+          ability: def.id,
+          look: def.look,
+          vfx: def.vfx,
+          sfx: def.sfx.impact,
+          x: at.x,
+          y: at.y,
+          radiusM: 1.6,
+        });
         break;
       }
       case 'summon':

@@ -2,6 +2,7 @@ import type { AbilityPayload, SummonSpec } from '../../abilities/ability-def';
 import type { FighterDef } from '../../data/fighters/fighter-def';
 import { FINISHER_DELAY_S, FINISHER_MAX_S, FINISHER_MIN_S, finisherFor } from '../../data/finishers/finishers';
 import { FighterEntity } from './fighter-entity';
+import { SpiritMinds } from './spirit-minds';
 
 type Vec2 = { x: number; y: number };
 
@@ -75,7 +76,11 @@ export class SceneSummons {
   readonly list: FighterEntity[] = [];
   private made = 0;
 
-  constructor(private readonly host: SummonHost) {}
+  private readonly minds: SpiritMinds;
+
+  constructor(private readonly host: SummonHost) {
+    this.minds = new SpiritMinds(host);
+  }
 
   /** How many more of `owner`'s minions may stand now (the cap counts the living, not the crumbling). */
   room(owner: FighterEntity, spec: SummonSpec): number {
@@ -122,6 +127,7 @@ export class SceneSummons {
       placed.push(spot);
       const f = new FighterEntity(`${owner.name}-summon-${++this.made}`, defs?.[i % defs.length] ?? def, spot, false);
       f.team = owner.team;
+      if (spec.ward) owner.combatant.ward?.reinforce(spec.ward);
       f.summon = {
         owner,
         leftS: spec.lifeS,
@@ -134,14 +140,17 @@ export class SceneSummons {
         ...(spec.pounce ? { pounce: spec.pounce } : {}),
         ...(spec.crawl ? { crawl: spec.crawl } : {}),
         ...(spec.spear ? { spear: spec.spear, ageS: 0 } : {}),
+        ...(spec.spirit ? { spirit: spec.spirit, ageS: 0 } : {}),
       };
       // Raised by an enemy: they face it; otherwise they face where the summoner looks.
       if (enemy) f.faceToward(enemy.x - spot.x, enemy.y - spot.y);
       else f.faceToward(owner.aim.x, owner.aim.y);
       this.host.attach(f);
       this.list.push(f);
-      this.host.risen(f);
-      if (spec.spear) this.host.spirit(f, false);
+      if (spec.spirit) {
+        if (spec.spirit.kind === 'avatar') f.combatant.sheltered = true;
+      } else this.host.risen(f);
+      if (spec.spear || spec.spirit) this.host.spirit(f, false);
       raised++;
     }
     return raised;
@@ -277,6 +286,7 @@ export class SceneSummons {
       const f = this.list[i]!;
       const s = f.summon!;
       if (s.leftS !== null) s.leftS -= stepS;
+      if (s.spirit) s.ageS = (s.ageS ?? 0) + stepS;
       if (s.spear) {
         // Gone at once, not faded, when the one who called them falls or the fight is decided.
         if (s.owner.combatant.isKo || this.host.fightOver()) {
@@ -429,6 +439,10 @@ export class SceneSummons {
     }
     if (f.summon!.spear) {
       this.thinkSpear(f, stepS);
+      return;
+    }
+    if (f.summon!.spirit) {
+      this.minds.think(f, f.summon!.spirit, stepS);
       return;
     }
     if (this.thinkRoutine(f, stepS)) return;
@@ -754,6 +768,29 @@ export class SceneSummons {
       if (this.host.cast(f, slot, { x: target.x, y: target.y })) return true;
     }
     return false;
+  }
+
+  /** Its summoner's barrier was broken: everything he had called fades away where it stands. */
+  dispelOwnedBy(owner: FighterEntity): number {
+    let gone = 0;
+    for (const f of this.list) {
+      if (f.summon?.owner !== owner || f.combatant.isKo) continue;
+      this.host.stopAbilities(f);
+      this.host.spirit(f, true);
+      f.combatant.expire();
+      gone++;
+    }
+    return gone;
+  }
+
+  /** What `owner` has called that is still standing. */
+  standing(owner: FighterEntity): FighterEntity[] {
+    return this.list.filter((f) => f.summon?.owner === owner && !f.combatant.isKo);
+  }
+
+  /** The bodyguard that takes a close blow meant for `target`, if one does. */
+  coverFor(target: FighterEntity, from: Vec2): FighterEntity | null {
+    return this.minds.coverFor(target, from, this.list);
   }
 
   /** Everything this fighter raised is gone at once (it left the arena, Open Zone character switch). */

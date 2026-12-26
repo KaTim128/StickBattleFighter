@@ -1,0 +1,17 @@
+{
+  "id": "spiritualmonk-audio",
+  "lightPunch": ["jade-palm"],
+  "heavyPunch": ["jade-palm-heavy"],
+  "lightKick": ["jade-palm"],
+  "heavyKick": ["jade-palm-heavy"],
+  "block": ["block"],
+  "parry": ["parry"],
+  "footstep": ["jade-hover"],
+  "jump": ["jade-hover"],
+  "land": ["jade-hover"],
+  "wallImpact": ["wall-thud"],
+  "clash": ["clash-collide"],
+  "finisher": ["clash-break"],
+  "defeat": ["ko"],
+  "disintegration": ["dust"]
+}

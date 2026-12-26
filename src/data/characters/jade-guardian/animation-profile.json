@@ -1,0 +1,9 @@
+{
+  "id": "jade-guardian-animation",
+  "extends": "base-stickman-animation",
+  "states": {
+    "Idle": "proc.idle.bulwark",
+    "FightingStance": "proc.idle.bulwark",
+    "Turn": "proc.idle.bulwark"
+  }
+}

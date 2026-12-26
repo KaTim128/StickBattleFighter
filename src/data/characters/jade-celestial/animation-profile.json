@@ -1,0 +1,9 @@
+{
+  "id": "jade-celestial-animation",
+  "extends": "base-stickman-animation",
+  "states": {
+    "Idle": "proc.idle.greatsword",
+    "FightingStance": "proc.idle.greatsword",
+    "Turn": "proc.idle.greatsword"
+  }
+}

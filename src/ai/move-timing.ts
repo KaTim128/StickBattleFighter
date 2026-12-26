@@ -22,6 +22,7 @@ const SETUPS: ReadonlySet<Delivery['type']> = new Set([
   'summon',
   'bull',
   'buff',
+  'command',
   'barrier',
   'drone',
   'pylons',

@@ -80,6 +80,14 @@ export interface PremiumPalette {
 /** Stacey's heel height, metres. Her bones (`data/characters/crazella/character.json`) are shorter by exactly this much in total. */
 export const STACEY_HEEL_M = 0.09;
 
+/** A body of light: its shadows, its body, its brightest edges, and how solid it is seen face on (0..1). */
+export interface SpiritLook {
+  readonly deep: number;
+  readonly body: number;
+  readonly bright: number;
+  readonly solid: number;
+}
+
 export interface PremiumSkin {
   readonly palette: PremiumPalette;
   /** Width multiplier over the rig's limb line. */
@@ -193,6 +201,28 @@ export interface PremiumSkin {
   readonly mageRobe?: MageRobe;
   /** Hexon's gilt battle coat: a torn coat open at the front, pointed shoulder pads, straps crossed on the chest and banded gauntlets and boots. */
   readonly battleCoat?: { readonly gold: number };
+  /** The Spiritual Monk's dress: a wrapped tunic with gilt edges, prayer beads, wrapped shins and sandals (`scripts/models/jade.mjs`). */
+  readonly monkRobe?: {
+    readonly robe: number;
+    readonly robeShade: number;
+    readonly trim: number;
+    readonly inner: number;
+    readonly bead: number;
+    readonly wrap: number;
+    readonly sandal: number;
+  };
+  /** The full plate of a jade spirit: `heavy` deepens it (the guardian), `horned` crowns it with horns and fire (the celestial). */
+  readonly jadePlate?: {
+    readonly plate: number;
+    readonly deep: number;
+    readonly edge: number;
+    readonly cloth: number;
+    readonly light: number;
+    readonly heavy?: boolean;
+    readonly horned?: boolean;
+  };
+  /** Made of light: the body is seen through, in these colours from its dark to its lit parts. */
+  readonly spirit?: SpiritLook;
   /** Messy kelp-like hair: long wavy green strands round the head that sway with movement (Rawa). */
   readonly hair?: { readonly colour: number; readonly shade: number; readonly strands: number };
   /** Layered feathered wings from the shoulder blades (Aerion). */
@@ -204,6 +234,8 @@ export interface PremiumSkin {
   };
   /** Plain round hands, no thumb or fingers (Gutrot). */
   readonly fingerless?: boolean;
+  /** Open hands with hooked fingers, a tiger's claw, instead of fists. */
+  readonly clawHands?: boolean;
   /** A samurai helmet over the head: a bowl and brow, a neck guard, and crescent horns (Kenshiro). */
   readonly helm?: {
     readonly armour: number;
@@ -317,6 +349,40 @@ const TORN_TEETH: readonly (readonly [number, number])[] = [
   [0.8, 0.17],
   [1, 0.03],
 ];
+
+/** A knight of green light under full plate; only his build and his armour differ. */
+const jadeSpirit = (bulk: number, plate: { readonly heavy?: boolean; readonly horned?: boolean }): PremiumSkin => ({
+  palette: {
+    outline: 0x02251a,
+    skin: 0x1f9a68,
+    skinLit: 0x5be0a4,
+    skinShade: 0x0c5a3c,
+    skinBack: 0x12704c,
+    rim: 0xd6ffe9,
+    armour: 0x2fbf84,
+    armourLit: 0x8cf5c4,
+    armourEdge: 0x0b4a33,
+    seam: null,
+    lava: null,
+    glow: null,
+  },
+  bulk,
+  muscle: 1.2,
+  arms: 1.1,
+  gear: {
+    shoulder: 'none',
+    bracers: false,
+    legs: 'none',
+    kneeGuards: false,
+    shinGuards: false,
+    feet: 'boots',
+    belt: false,
+  },
+  fire: { core: false, veins: false, fists: false },
+  jadePlate: { plate: 0x9a9a9a, deep: 0x5e5e5e, edge: 0xe8e8e8, cloth: 0x474747, light: 0xffffff, ...plate },
+  spirit: { deep: 0x033524, body: 0x18a86c, bright: 0xc9ffe4, solid: plate.horned ? 0.72 : 0.76 },
+  head: 'own',
+});
 
 // Kahrok (owner, 21/12/2026): a broad, weathered hunter. Sun-tanned skin, leather wraps and a leather loin belt, a feathered leather guard on each shoulder
 // (no bone pauldron: its ribbed cap read as a stack of rings at the throat, owner 21/12/2026), bare broad feet.
@@ -754,6 +820,53 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
     battleCoat: { gold: 0xc9952f },
     head: 'cowl',
   },
+  // The Spiritual Monk (owner, 26/12/2026, from his concept art): a bald, bare-armed ascetic in an emerald tunic edged with gold. Trained and broad in the
+  // shoulder, plainly stronger than the Sorcerer.
+  monk: {
+    palette: {
+      outline: 0x0a1410,
+      skin: 0xf5d2b4,
+      skinLit: 0xffece0,
+      skinShade: 0xc9a28a,
+      skinBack: 0xd6b29a,
+      rim: 0xfff4ea,
+      armour: 0x14523a,
+      armourLit: 0x23805a,
+      armourEdge: 0x07261a,
+      seam: null,
+      lava: null,
+      glow: null,
+    },
+    bulk: 1.3,
+    muscle: 1.1,
+    arms: 1.12,
+    gear: {
+      shoulder: 'none',
+      bracers: false,
+      legs: 'trousers',
+      kneeGuards: false,
+      shinGuards: false,
+      feet: 'bare',
+      belt: false,
+    },
+    fire: { core: false, veins: false, fists: false },
+    hoverM: 0.42,
+    clawHands: true,
+    monkRobe: {
+      robe: 0x1c7a50,
+      robeShade: 0x11573a,
+      trim: 0xd8a83c,
+      inner: 0xf0ead8,
+      bead: 0x7a4422,
+      wrap: 0xe2d6bc,
+      sandal: 0x6b4526,
+    },
+    head: 'own',
+  },
+  // The jade spirits he calls (the same art): plate armour made of green light.
+  'jade-knight': jadeSpirit(1.5, {}),
+  'jade-guardian': jadeSpirit(1.75, { heavy: true }),
+  'jade-celestial': jadeSpirit(1.6, { horned: true }),
   // Mimic (owner, 25/12/2026, from his reference picture): a bald, bent old man in a white robe and wide purple trousers.
   elder: {
     palette: {
@@ -1759,6 +1872,11 @@ export class PremiumModel {
 
   constructor(private readonly skin: PremiumSkin) {
     this.P = skin.palette;
+  }
+
+  /** Set when the body is made of light. */
+  get spirit(): SpiritLook | undefined {
+    return this.skin.spirit;
   }
 
   /** Local light direction (toward the light): up and to the screen's left whichever way he faces. */

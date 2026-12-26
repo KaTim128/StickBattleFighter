@@ -9,6 +9,7 @@
  */
 
 import { BLEED, type DotSink, StatusEffects } from './status-effects';
+import { Ward, type WardSpec } from './ward';
 
 export interface CombatStats {
   readonly maxHp: number;
@@ -35,6 +36,8 @@ export interface CombatStats {
   readonly canParry?: boolean;
   /** Hard to stagger but not immune: its stuns and flinches are shortened, and it cannot be floored again within the gap. */
   readonly steady?: { readonly stunTaken: number; readonly knockdownGapS: number };
+  /** A barrier that always stands round this fighter until a blow breaks it (the Spiritual Monk). */
+  readonly ward?: WardSpec;
   /** Body weight: heavier fighters recover from a dodge more slowly (owner, 11/11/2026). */
   readonly massKg?: number;
 }
@@ -328,7 +331,11 @@ export class Combatant {
   } | null = null;
   shrugS = 0;
 
+  /** The barrier that always stands round him, for a fighter who has one. */
+  readonly ward: Ward | null;
+
   constructor(readonly stats: CombatStats) {
+    this.ward = stats.ward ? new Ward(stats.ward) : null;
     this.hp = stats.maxHp;
     this.stamina = stats.maxStamina;
   }
@@ -618,6 +625,22 @@ export class Combatant {
       };
     }
 
+    // The Jade Barrier takes the blow; the one that breaks it goes on with what is left of it. Online the server alone breaks it (`Ward.adopt`).
+    let wardBroke = false;
+    if (this.ward) {
+      if (this.serverHealth) {
+        if (this.ward.layers > 0) {
+          this.ward.hitS = 0;
+          return none('blocked');
+        }
+      } else {
+        const { left, broke } = this.ward.blow(raw);
+        if (!broke && this.ward.layers > 0) return none('blocked');
+        raw = left;
+        wardBroke = broke;
+      }
+    }
+
     const crit = hit.critRoll < critChance;
     const damage = Math.round(crit ? raw * critMultiplier : raw);
     this.loseHp(damage);
@@ -656,6 +679,7 @@ export class Combatant {
       const shortened = (1 - (this.stats.hitStunResistance ?? 0)) * (this.stats.steady?.stunTaken ?? 1);
       this.stunS = Math.max(this.stunS, DEFENCE.lightStunS * shortened);
     }
+    if (wardBroke && this.ward && this.knockdownS === 0) this.stun(this.ward.spec.breakStunS);
     return { outcome: crit ? 'crit' : 'hit', damage, knockbackScale: kbKeep, attackerStunS: 0 };
   }
 
@@ -1070,6 +1094,7 @@ export class Combatant {
       this.barrierLeftS -= dtS;
       if (this.barrierLeftS <= 0) this.endBarrier();
     }
+    if (!this.isKo) this.ward?.update(dtS);
     this.crystalArmourHitS += dtS;
     if (this.crystalArmourLeftS > 0) {
       this.crystalArmourLeftS -= dtS;
@@ -1171,6 +1196,7 @@ export class Combatant {
   /** Back on its feet at full health and stamina (KO respawn, Practice Zone). */
   reset(): void {
     this.status.clearAll();
+    this.ward?.reset();
     this.slowQueued = null;
     this.decayEnded = false;
     this.body = null;

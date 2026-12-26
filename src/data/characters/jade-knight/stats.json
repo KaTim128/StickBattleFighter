@@ -1,0 +1,35 @@
+{
+  "id": "jade-knight-stats",
+  "maxHp": 800,
+  "maxStamina": 100,
+  "staminaRegenPerS": 26,
+  "staminaRegenDelayS": 1.0,
+  "movement": {
+    "maxSpeedMps": 5.6,
+    "accelMps2": 48,
+    "decelMps2": 46,
+    "jumpSpeedMps": 6.5,
+    "gravityMps2": 20
+  },
+  "body": {
+    "footRadiusM": 0.4,
+    "massKg": 140
+  },
+  "power": 1.0,
+  "defence": 1.15,
+  "critChance": 0,
+  "critMultiplier": 1.5,
+  "knockbackResistance": 0.5,
+  "multipliers": {
+    "attackSpeed": 1.15,
+    "punchDamage": 1,
+    "kickDamage": 1,
+    "aerialDamage": 1,
+    "knockback": 1,
+    "movementSpeed": 1,
+    "jumpForce": 1,
+    "clashPower": 1,
+    "specialCharge": 1
+  },
+  "hitStunResistance": 0.5
+}

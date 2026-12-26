@@ -1,0 +1,175 @@
+{
+  "id": "spiritualmonk-moveset",
+  "starters": {
+    "tap": "tiger-paw",
+    "air-tap": "falling-tiger",
+    "heavy": "descending-tiger"
+  },
+  "moves": [
+    {
+      "id": "tiger-paw",
+      "displayName": "Tiger’s paw",
+      "animationState": "Jab",
+      "category": "punch",
+      "heavy": false,
+      "aerial": false,
+      "startupS": 0.12,
+      "activeS": 0.07,
+      "recoveryS": 0.2,
+      "cancelAt": 0.4,
+      "hitbox": {
+        "reachM": 1.35,
+        "radiusM": 0.4
+      },
+      "damage": 19,
+      "strength": 320,
+      "knockbackMps": 1.4,
+      "lungeMps": 0.4,
+      "moveFactor": 0.4,
+      "impact": "knuckle-light",
+      "shake": 0.16,
+      "zoomPunch": 0.012,
+      "requires": ["canPunch"],
+      "sfx": null,
+      "next": {
+        "tap": "raking-claw"
+      }
+    },
+    {
+      "id": "raking-claw",
+      "displayName": "Raking claw",
+      "animationState": "Hook",
+      "category": "punch",
+      "heavy": false,
+      "aerial": false,
+      "startupS": 0.13,
+      "activeS": 0.08,
+      "recoveryS": 0.22,
+      "cancelAt": 0.4,
+      "hitbox": {
+        "reachM": 1.35,
+        "radiusM": 0.5
+      },
+      "damage": 22,
+      "strength": 320,
+      "knockbackMps": 1.8,
+      "lungeMps": 0.5,
+      "moveFactor": 0.4,
+      "impact": "knuckle-light",
+      "shake": 0.16,
+      "zoomPunch": 0.012,
+      "requires": ["canPunch", "canUseCombos"],
+      "sfx": null,
+      "next": {
+        "tap": "tiger-jaws"
+      }
+    },
+    {
+      "id": "tiger-jaws",
+      "displayName": "Tiger’s jaws",
+      "animationState": "StraightPunch",
+      "category": "punch",
+      "heavy": false,
+      "aerial": false,
+      "startupS": 0.15,
+      "activeS": 0.08,
+      "recoveryS": 0.26,
+      "cancelAt": 0.4,
+      "hitbox": {
+        "reachM": 1.45,
+        "radiusM": 0.5
+      },
+      "damage": 27,
+      "strength": 320,
+      "knockbackMps": 2.6,
+      "lungeMps": 0.6,
+      "moveFactor": 0.4,
+      "impact": "knuckle-light",
+      "shake": 0.16,
+      "zoomPunch": 0.012,
+      "requires": ["canPunch", "canUseCombos"],
+      "sfx": null,
+      "next": {
+        "tap": "tiger-pounce"
+      }
+    },
+    {
+      "id": "tiger-pounce",
+      "displayName": "Tiger pounce (finisher)",
+      "animationState": "HeavyPunch",
+      "category": "punch",
+      "heavy": true,
+      "aerial": false,
+      "startupS": 0.24,
+      "activeS": 0.1,
+      "recoveryS": 0.42,
+      "cancelAt": 1,
+      "hitbox": {
+        "reachM": 1.55,
+        "radiusM": 0.65
+      },
+      "damage": 54,
+      "strength": 900,
+      "knockbackMps": 8,
+      "lungeMps": 0.6,
+      "moveFactor": 0.3,
+      "impact": "knuckle-heavy",
+      "shake": 0.4,
+      "zoomPunch": 0.03,
+      "requires": ["canPunch", "canUseCombos"],
+      "sfx": null
+    },
+    {
+      "id": "falling-tiger",
+      "displayName": "Falling tiger",
+      "animationState": "DownwardAerialKick",
+      "category": "punch",
+      "heavy": true,
+      "aerial": true,
+      "startupS": 0.1,
+      "activeS": 0.14,
+      "recoveryS": 0.32,
+      "cancelAt": 1,
+      "hitbox": {
+        "reachM": 1.1,
+        "radiusM": 0.6
+      },
+      "damage": 40,
+      "strength": 900,
+      "knockbackMps": 4.5,
+      "lungeMps": 0,
+      "moveFactor": 0.3,
+      "impact": "knuckle-heavy",
+      "shake": 0.4,
+      "zoomPunch": 0.03,
+      "requires": ["canUseAerialPunches"],
+      "sfx": null
+    },
+    {
+      "id": "descending-tiger",
+      "displayName": "Tiger descends the mountain",
+      "animationState": "HeavyAttack",
+      "category": "punch",
+      "heavy": true,
+      "aerial": false,
+      "startupS": 0.42,
+      "activeS": 0.1,
+      "recoveryS": 0.46,
+      "cancelAt": 1,
+      "hitbox": {
+        "reachM": 1.7,
+        "radiusM": 0.65
+      },
+      "damage": 56,
+      "strength": 900,
+      "knockbackMps": 8.5,
+      "lungeMps": 1.2,
+      "moveFactor": 0.3,
+      "impact": "knuckle-heavy",
+      "shake": 0.4,
+      "zoomPunch": 0.03,
+      "requires": ["canPunch"],
+      "sfx": null
+    }
+  ]
+}

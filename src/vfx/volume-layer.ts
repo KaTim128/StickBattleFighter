@@ -62,6 +62,11 @@ export const VOLUME = {
   laser: 21,
   /** A stretch of iron chain along the square, its links lying flat and edge on by turns. `k` is how much chain, in half heights, came before it. */
   chain: 22,
+  /**
+   * A sphere of jade glass with runes turning in its rim. The whole part of `k` is 0 for the glass itself and 1 and up for a further shell outside it, the
+   * rest how far the ripples of the last blow have run from the right end of the square; `seed` 0.5 is its far wall.
+   */
+  dome: 23,
 } as const;
 export type VolumeKind = (typeof VOLUME)[keyof typeof VOLUME];
 
@@ -414,6 +419,41 @@ void main() {
     c = mix(c, mix(vHot, vCore, 0.5), cut(0.72, l));
     c = mix(c, mix(vCore, vec3(1.0), 0.6), cut(1.0, l));
     a = 1.0; pen = clamp(metre * 0.016, 0.8, 4.0); line = over ? inside(edge1) : inside(flat1);
+  } else if (kind == 23) {
+    if (r > 1.0) discard;
+    float shell = floor(k), hit = fract(k), far = step(0.25, seed), z = sqrt(1.0 - r * r), rim = 1.0 - z;
+    // Runes keep their place on the glass however the square was turned toward the blow.
+    float ang = atan(p.x * vTurn.y + p.y * vTurn.x, p.x * vTurn.x - p.y * vTurn.y), way = mod(shell, 2.0) < 0.5 ? 1.0 : -1.0;
+    float runes = shell > 0.5 ? 30.0 : 20.0, u = (ang / 6.2832 + t * 0.022 * way) * runes, band0 = shell > 0.5 ? 0.93 : 0.79, band1 = shell > 0.5 ? 0.985 : 0.92;
+    float v = (r - band0) / (band1 - band0), id = floor(u);
+    vec2 g = vec2(fract(u) - 0.5, v - 0.5) * vec2(1.5, 1.0);
+    float ink = 9.0;
+    for (int i = 0; i < 4; i++) {
+      float f = float(i), h1 = hash(vec2(mod(id, runes) + 3.0, f + 1.0 + shell * 7.0)), h2 = hash(vec2(mod(id, runes) + 9.0, f * 3.0 + 2.0));
+      vec2 q0 = (vec2(floor(h1 * 3.0), floor(fract(h1 * 9.0) * 3.0)) - 1.0) * 0.3, q1 = (vec2(floor(h2 * 3.0), floor(fract(h2 * 9.0) * 3.0)) - 1.0) * 0.3;
+      if (i == 0) { q0 = vec2(0.0, -0.32); q1 = vec2(0.0, 0.32); }
+      vec2 e = q1 - q0; ink = min(ink, length(g - q0 - e * clamp(dot(g - q0, e) / max(dot(e, e), 1e-3), 0.0, 1.0)));
+    }
+    float rune = (1.0 - cut(0.085, ink)) * step(0.0, v) * step(v, 1.0);
+    float lines = max(1.0 - cut(0.007, abs(r - band0)), 1.0 - cut(0.007, abs(r - band1)));
+    // Slow veils of light inside the glass, brighter where it curves away.
+    vec2 q = p / (0.5 + z); float veil = smoothstep(0.55, 0.8, 1.0 - abs(2.0 * fbm(q * 1.5 + vec2(t * 0.12, -t * 0.09)) - 1.0));
+    float ripple = 0.0, away = length(p - vec2(0.8, 0.0));
+    if (hit < 0.98) ripple = smoothstep(0.16, 0.0, abs(away - hit * 2.4)) + 0.6 * smoothstep(0.1, 0.0, abs(away - hit * 2.4 + 0.3)) + 0.35 * smoothstep(0.08, 0.0, abs(away - hit * 2.4 + 0.55));
+    ripple *= 1.0 - hit;
+    float edge = 1.0 - cut(shell > 0.5 ? 0.012 : 0.022, 1.0 - r);
+    vec2 up = mat2(0.8, 0.6, -0.6, 0.8) * (vec2(p.x * vTurn.x - p.y * vTurn.y, p.x * vTurn.y + p.y * vTurn.x) - vec2(-0.42, 0.5));
+    float shine = max(1.0 - cut(1.0, length(up / vec2(0.1, 0.25))), (1.0 - cut(1.0, length((up - vec2(0.02, -0.36)) / vec2(0.045, 0.07)))) * 0.8);
+    float glass = shell > 0.5 ? 0.03 : 0.02 + 0.5 * pow(rim, 1.5) + 0.1 * veil * smoothstep(0.35, 0.7, r);
+    if (far > 0.5) { c = mix(vDeep, vHot, 0.35 + 0.5 * rim); a = 0.2 + 0.3 * rim; solid = 0.8; }
+    else {
+      c = mix(vHot, vCore, 0.25 * veil + 0.35 * rim);
+      a = glass + ripple * 0.5;
+      float bright = max(max(rune * 0.95, lines * 0.6), max(edge, shell > 0.5 ? 0.0 : shine * 0.75));
+      c = mix(c, mix(vHot, vCore, max(0.75, max(shine, edge * 0.9))), max(bright, ripple * 0.7));
+      a = max(a, bright * (shell > 0.5 ? 0.8 : 0.95)); solid = 0.45;
+    }
+    line = 0.0;
   } else {
     p = vec2(p.x / (0.62 - 0.34 * p.y), p.y); r = length(p);
     if (r > 1.0) discard;

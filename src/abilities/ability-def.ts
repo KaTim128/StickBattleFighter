@@ -1,3 +1,4 @@
+import type { WardReinforcement } from '../combat/ward';
 import type { ImpactId } from '../data/combat/impacts';
 import type { BeastTrait } from './beast-traits';
 import type { BerserkTier } from './berserk';
@@ -486,7 +487,42 @@ export interface NovaDelivery {
  * Never more than `maxAlive` of the caster's summons at once (the oldest crumble first); they
  * never appear inside walls or furniture.
  */
+/** How one of the Spiritual Monk's jade spirits fights (`spirit-minds.ts`). */
+export type SpiritSpec =
+  | {
+      /** The Spectral Knight: goes after the nearest enemy with his greatsword, meets some blows with the blade and charges from `chargeFromM` away. */
+      readonly kind: 'knight';
+      readonly sightM: number;
+      readonly chargeFromM: number;
+      readonly heavyShare: number;
+      readonly guardChance: number;
+      readonly guardS: number;
+      readonly guardEveryS: number;
+    }
+  | {
+      /** The Guardian: stands `standM` from the monk toward the nearest threat, shields up, and shoves away whoever comes within `bashM`. */
+      readonly kind: 'bodyguard';
+      readonly watchM: number;
+      readonly standM: number;
+      readonly bashM: number;
+      readonly bashRestS: number;
+      /** A close blow at the monk from its side lands on its shields instead when it is within this of him, at most once every `coverRestS`. */
+      readonly coverM: number;
+      readonly coverRestS: number;
+    }
+  | {
+      /** The Celestial Guardian: untouchable; drifts to the nearest enemy and strikes these blows of its own kit in turn, then leaves. */
+      readonly kind: 'avatar';
+      readonly riseS: number;
+      readonly driftMps: number;
+      readonly leaveS: number;
+      readonly blows: readonly { readonly slot: AbilitySlot; readonly fromM: number }[];
+    };
+
 export interface SummonSpec {
+  readonly spirit?: SpiritSpec;
+  /** The caster's own barrier is reinforced as it is called (`Ward.reinforce`). */
+  readonly ward?: WardReinforcement;
   readonly character: string;
   /**
    * Instead of `character`, one of these is picked at random each cast and stays fixed for that summon (Inkmaster's
@@ -1297,8 +1333,16 @@ export interface StrikeDelivery {
  * A timed self-buff (Rampage Mode): faster movement and less damage taken for `durationS`. No
  * hit; the release is the activation (roar, shockwave look) and the aura lasts while it runs.
  */
+/** Spirit Command: everything the caster has summoned that is still standing gets this buff. Refused while nothing is. */
+export interface CommandDelivery {
+  readonly type: 'command';
+  readonly buff: Omit<BuffDelivery, 'type'>;
+}
+
 export interface BuffDelivery {
   readonly type: 'buff';
+  /** Reinforces the caster's own barrier for as long as the buff lasts (Spiritual Sanctuary). */
+  readonly ward?: { readonly layers: number; readonly regrowS: number };
   /** Water Vortex (Aquaris): shots, bolts and beams of ability fire cannot hurt him while it lasts (blows and bodies still can). */
   readonly shotWard?: boolean;
   readonly durationS: number;
@@ -1423,6 +1467,8 @@ export interface BuffDelivery {
   readonly endsOnHit?: boolean;
   /** Heals the caster this much health per second while it lasts (Ability Studio, owner 10/12/2026). Never revives a KO. */
   readonly healPerS?: number;
+  /** Every spirit the caster has standing recovers this share of its full health over the buff (Spiritual Sanctuary). */
+  readonly mendSpirits?: number;
   /** The caster cannot be hurt for the buff's whole duration (Ability Studio, owner 10/12/2026). */
   readonly invulnerable?: boolean;
   /** Multiplies the reach of the caster's melee blows (Lucky Hat's range stat). */
@@ -2192,6 +2238,7 @@ export type Delivery =
   | BeamDelivery
   | StrikeDelivery
   | BuffDelivery
+  | CommandDelivery
   | SummonDelivery
   | TeleportDelivery
   | GrabDelivery
@@ -2321,7 +2368,7 @@ export interface MagicLook {
   /** A cage of turning geometric rings round a lifted target (Psion's Floating Prison). */
   readonly cage?: boolean;
   /** The warning ring closes in instead of filling (Psion's Mind Crush), and floating debris rises in a field (Mindstorm). */
-  readonly telegraph?: 'compress' | 'debris' | 'rings' | 'crystal' | 'ink';
+  readonly telegraph?: 'compress' | 'debris' | 'rings' | 'crystal' | 'ink' | 'jade';
   /** A barrier drawn as rippling sound-wave rings instead of hexagonal facets (Reson's Resonance Barrier). */
   readonly barrierStyle?: 'sonic';
   /**

@@ -23,6 +23,7 @@ import {
   layBrush,
   layCane,
   layCannon,
+  layGreatsword,
   layGun,
   layHammerArm,
   layKama,
@@ -30,6 +31,7 @@ import {
   layRepulsor,
   laySheathed,
   layStaff,
+  layTowerShield,
 } from './figure3d/held-items';
 import { PROPS, PropRack } from './figure3d/prop-rack';
 import { drawRabbit } from './figure3d/rabbit-pose';
@@ -771,6 +773,17 @@ export class StickmanView {
     return this.premium?.animal !== undefined;
   }
 
+  /** Made of light. */
+  get spirit(): boolean {
+    return this.premium?.spirit !== undefined;
+  }
+
+  /** A body of light: how strongly it burns under orders, and how much of it has taken shape from the ground up (0..1 each). */
+  spiritPower = 0;
+  spiritForm = 1;
+  /** How far the leading hand turns its weapon up from the forearm this frame. */
+  private wrist = 0;
+
   get hoverM(): number {
     return this.premium?.hoverM ?? 0;
   }
@@ -889,6 +902,7 @@ export class StickmanView {
     dodge: DodgeLook = {},
   ): void {
     this.liftM = heightM;
+    this.wrist = pose.wristFront ?? WRIST_REST_RAD;
     const bent = this.premium?.bent === true;
     const posed = bent ? { ...pose, lean: pose.lean - ELDER_LEAN_RAD } : pose;
     let solved =
@@ -906,11 +920,13 @@ export class StickmanView {
     const s =
       this.held === 'katana'
         ? this.katanaPose(solved)
-        : this.held === 'brush'
-          ? this.brushGrip(solved)
-          : this.castItem === 'club'
-            ? this.gripHilt(solved, 0, -0.24) // the great club is held in both hands: the rear hand sits further up the haft
-            : this.crystalGrip(solved, pose);
+        : this.held === 'greatsword'
+          ? this.gripHilt(solved, -(pose.wristFront ?? WRIST_REST_RAD), 0.24)
+          : this.held === 'brush'
+            ? this.brushGrip(solved)
+            : this.castItem === 'club'
+              ? this.gripHilt(solved, 0, -0.24) // the great club is held in both hands: the rear hand sits further up the haft
+              : this.crystalGrip(solved, pose);
     // While the figure spins its width follows the cosine of the turn (see `figure.scale.x` below); every point read back off it must shrink the same way, or a chain
     // or a hand effect hangs where the hand would be if it were not turning (Rawa's Pusaran Sabit chain came loose from his hand).
     this.last = {
@@ -1173,8 +1189,11 @@ export class StickmanView {
     this.in3d = solid !== null;
     if (this.solid) this.solid.visible = this.in3d;
     wipe(this.under);
-    this.rack.begin({ t, facing });
-    this.rackBehind.begin({ t, facing });
+    const spirit = this.premium?.spirit
+      ? { look: this.premium.spirit, power: this.spiritPower, formed: this.spiritForm }
+      : undefined;
+    this.rack.begin({ t, facing, spirit, flash: spirit ? flash : 0, flashColour });
+    this.rackBehind.begin({ t, facing, spirit, flash: spirit ? flash : 0, flashColour });
     if (this.gale) this.drawGale(s, this.gale);
     if (this.fists) {
       const crystals = (this.weapon?.form ?? 0) > 0.05;
@@ -1190,6 +1209,7 @@ export class StickmanView {
         this.held === 'pistols' ||
         this.held === 'katana' ||
         this.held === 'brush' ||
+        this.held === 'greatsword' ||
         (crystals && (this.weapon?.kind === 'longsword' || hammer));
     }
     if (this.cast) {
@@ -1201,6 +1221,8 @@ export class StickmanView {
         this.cast.placed.ty -= this.cast.y;
         this.cast.layers = shadowLevel === 'high' ? 3 : 2;
         this.cast.dark = (shadowLevel === 'high' ? 0.86 : 0.74) * shrink * (1 - flame) * this.figure.alpha;
+        // Light throws hardly any shadow.
+        if (this.premium?.spirit) this.cast.dark *= 0.45 * this.spiritForm;
       }
     }
     if (solid) {
@@ -1210,6 +1232,7 @@ export class StickmanView {
         facing,
         flash,
         flashColour,
+        spirit,
         gait: this.premium?.animal ? this.motion : undefined,
         faintS: this.animalFaintS,
         motion: this.motion,
@@ -1401,13 +1424,9 @@ export class StickmanView {
       // The blade points up from the fist, cocked as in drawKnife.
       const ux = (fx / len) * c + (fy / len) * sn;
       const uy = (-fx / len) * sn + (fy / len) * c;
-      // A katana's ribbon follows the real blade (its tip and a point near the hands); a knife's uses its short blade.
-      const tip =
-        this.held === 'katana' && this.bladeTip ? this.bladeTip.tip : { x: hand.x + ux * 0.42, y: hand.y + uy * 0.42 };
-      const inner =
-        this.held === 'katana' && this.bladeTip
-          ? this.bladeTip.inner
-          : { x: hand.x + ux * 0.08, y: hand.y + uy * 0.08 };
+      // A sword's ribbon follows the real blade (its tip and a point near the hands); a knife's uses its short blade.
+      const tip = this.bladeTip ? this.bladeTip.tip : { x: hand.x + ux * 0.42, y: hand.y + uy * 0.42 };
+      const inner = this.bladeTip ? this.bladeTip.inner : { x: hand.x + ux * 0.08, y: hand.y + uy * 0.08 };
       const prev = this.slashTrail[this.slashTrail.length - 1];
       if (!prev || Math.hypot(prev.x - tip.x, prev.y - tip.y) > 0.01 || prev.k !== sl.index)
         this.slashTrail.push({ x: tip.x, y: tip.y, ix: inner.x, iy: inner.y, t, k: sl.index, last: sl.last });
@@ -3680,6 +3699,23 @@ export class StickmanView {
       const a = held('sickle');
       this.drawChainSickle(g, hand, Math.cos(a), Math.sin(a), o);
       if (this.chainWrap > 0.01) this.drawChainWrap(g, s, hand, o);
+      return;
+    }
+    if (this.held === 'greatsword') {
+      const solid = this.solidProp('greatsword');
+      if (!solid) return;
+      const angle = Math.atan2(uy, ux) - this.wrist;
+      const tip = layGreatsword(solid, hand, angle, this.spiritForm);
+      this.bladeTip = { tip, inner: { x: hand.x + Math.cos(angle) * 0.4, y: hand.y + Math.sin(angle) * 0.4 } };
+      return;
+    }
+    // Twin shields need no more than the two hands they hang on.
+    if (this.held === 'tower-shields') {
+      const [, backElbow, backHand] = s.armBack;
+      const far = this.solidProp('tower-shield', true);
+      const near = this.solidProp('tower-shield');
+      if (far) layTowerShield(far, backElbow, backHand, 0.75);
+      if (near) layTowerShield(near, elbow, hand, 0.55);
       return;
     }
     if (this.held === 'cane') {

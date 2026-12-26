@@ -10,6 +10,7 @@ import { GUTROT_KIT } from '../data/abilities/gutrot';
 import { INFERNO_KIT } from '../data/abilities/inferno';
 import { INK_CLONE_BOW_KIT, INK_MONSTER_KIT } from '../data/abilities/ink-summons';
 import { INKMASTER_KIT } from '../data/abilities/inkmaster';
+import { JADE_CELESTIAL_KIT, JADE_GUARDIAN_KIT, JADE_KNIGHT_KIT } from '../data/abilities/jade-spirits';
 import { KAHROK_KIT } from '../data/abilities/kahrok';
 import { KENSHIRO_KIT } from '../data/abilities/kenshiro';
 import { MAGIX_KIT } from '../data/abilities/magix';
@@ -25,6 +26,7 @@ import { RESON_KIT } from '../data/abilities/reson';
 import { RIFTWALKER_KIT } from '../data/abilities/riftwalker';
 import { SHROUD_KIT } from '../data/abilities/shroud';
 import { SORCERER_KIT } from '../data/abilities/sorcerer';
+import { SPIRITUALMONK_KIT } from '../data/abilities/spiritualmonk';
 import { VESPER_KIT } from '../data/abilities/vesper';
 import { VEXORIS_KIT } from '../data/abilities/vexoris';
 import { VOLTAR_KIT } from '../data/abilities/voltar';
@@ -50,6 +52,10 @@ export const ABILITY_KITS: Readonly<Record<string, AbilityKit>> = {
   'vexoris-kit': VEXORIS_KIT,
   'voltar-kit': VOLTAR_KIT,
   'wraithwitch-kit': WRAITHWITCH_KIT,
+  'spiritualmonk-kit': SPIRITUALMONK_KIT,
+  'jade-knight-kit': JADE_KNIGHT_KIT,
+  'jade-guardian-kit': JADE_GUARDIAN_KIT,
+  'jade-celestial-kit': JADE_CELESTIAL_KIT,
   'vesper-kit': VESPER_KIT,
   'rawa-kit': RAWA_KIT,
   'gunsmith-kit': GUNSMITH_KIT,

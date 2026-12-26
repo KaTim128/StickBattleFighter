@@ -307,6 +307,7 @@ export function resolveCharacter(id: string, lib: CharacterLibrary): FighterDef 
       knockbackResistance: stats.knockbackResistance,
       hitStunResistance: stats.hitStunResistance,
       canParry: caps.canParry,
+      ...(stats.ward ? { ward: stats.ward } : {}),
       massKg: stats.body.massKg,
     },
     multipliers: { ...mult },

@@ -1,4 +1,5 @@
 import { blowOf, bodyTurn, carryOn, deliver, planted, recover } from './body-mechanics';
+import { MONK_CASTS } from './monk-poses';
 import { isRiftCast, riftCastPose } from './rift-poses';
 import { blendPose, type Limb, type Pose } from './skeleton';
 import { isSpellCast, spellCastPose } from './spell-poses';
@@ -17,7 +18,7 @@ const ease = (x: number): number => {
   return c * c * (3 - 2 * c);
 };
 
-interface CastShape {
+export interface CastShape {
   /** A first pose held before the wind-up proper (the spear throw's aim). */
   aim?: Partial<Pose>;
   windup: Partial<Pose>;
@@ -86,6 +87,7 @@ export function registerCustomShapes(
 }
 
 const SHAPES: Record<string, CastShape> = {
+  ...MONK_CASTS,
   // ---- Aquaris: every cast is one circling, tai chi motion, the water going where the hands send it.
   // Surf: sinks and scoops both hands back past the hip, then steps up onto the stream with one arm leading.
   surf: {

@@ -1,6 +1,7 @@
 /** Builds a fighter's 3D body from the look the game already stores for it (`PREMIUM_SKINS` in `src/rendering/premium-model.ts`). */
 
 import { crystalSuit } from './crystal-suit.mjs';
+import { jadePlate, monkDress } from './jade.mjs';
 import {
   arc,
   belt,
@@ -56,6 +57,7 @@ const MADE_OF = {
   robe: ['cloth', 'leather'],
   sorcerer: ['cloth', 'leather'],
   witch: ['cloth', 'leather'],
+  monk: ['skin', 'cloth'],
 };
 
 export function fighter(style, skin, look, bones, { helm = look.head, suit = false } = {}) {
@@ -105,7 +107,14 @@ export function fighter(style, skin, look, bones, { helm = look.head, suit = fal
   const hem = hemTrim ? (P.seam === hemTrim ? S.glow(tone(hemTrim)) : S.cloth(tone(hemTrim))) : undefined;
   const clothed = skin.torsoCloth || skin.robe || skin.elder || (skinKind === 'cloth' && !skin.battleCoat);
   const softness = skin.elder ? -1 : clothed || skin.cheer ? Math.min(0.3, skin.muscle) : skin.muscle;
-  const parts = athlete(j, skin.cheer ? k * 0.84 : k, 0, softness, skin.arms, !skin.fingerless);
+  const parts = athlete(
+    j,
+    skin.cheer ? k * 0.84 : k,
+    0,
+    softness,
+    skin.arms,
+    skin.clawHands ? 'claw' : !skin.fingerless,
+  );
   const of = (...names) => parts.filter((q) => names.includes(BONES[q.bone]));
   const cell = 0.0165;
   // The leg narrows into the foot: at the ankle it is never thicker than the heel under it, so nothing hangs out behind it however far the shin leans
@@ -135,7 +144,9 @@ export function fighter(style, skin, look, bones, { helm = look.head, suit = fal
       ? S.cloth(tone(skin.robe.cloth[0]))
       : skin.torsoCloth
         ? S.cloth(tone(skin.torsoCloth))
-        : null;
+        : skin.monkRobe
+          ? S.cloth(tone(skin.monkRobe.robe))
+          : null;
   const waist = j.pelvis[1] + 0.03;
   const chestY = j.chest[1];
   const front = (p, w) => p[0] > 0.02 && Math.abs(p[2]) < w;
@@ -169,6 +180,8 @@ export function fighter(style, skin, look, bones, { helm = look.head, suit = fal
         };
       }
     }
+    // A monk's tunic is open at the throat.
+    if (skin.monkRobe && p[1] > waist && front(p, (p[1] - chestY + 0.045) * 0.75)) return flesh(p, n);
     if (skin.robe && p[1] > waist && front(p, 0.014)) return S.cloth(tone(skin.robe.trim))(p);
     if (
       skin.riftSuit &&
@@ -314,6 +327,8 @@ export function fighter(style, skin, look, bones, { helm = look.head, suit = fal
           wood,
         );
       }
+    } else if (skin.monkRobe) {
+      feet(m, j, flesh, 0.95);
     } else if (skin.cheer) {
       heels(m, j, S.leather(tone(0xd8184f)), skin.heelM);
     } else if (gear.feet === 'boots') {
@@ -421,6 +436,8 @@ export function fighter(style, skin, look, bones, { helm = look.head, suit = fal
     );
   }
   if (skin.tribal) tribal(m, j, skin.tribal, S, k, bones);
+  if (skin.monkRobe) monkDress(m, j, skin.monkRobe, S, k, trunkParts);
+  if (skin.jadePlate) jadePlate(m, j, skin.jadePlate, S, k, bones);
   if (skin.cape) cape(m, j, S.cloth(tone(skin.cape.cloth)), { lining: S.cloth(tone(skin.cape.lining)), torn: 0.05, k });
   if (skin.deathCloak)
     cape(m, j, S.cloth(tone(skin.deathCloak.cloth)), {
@@ -1232,6 +1249,8 @@ function head(m, j, bones, skin, { paintOf, own, c, S, flesh, armour, seam, styl
     m.ball(B.head, h, R * 0.82, () => ({ colour: [0.006, 0.004, 0.012], mat: [1, 0, 0.8, 0] }), { rows: 12 });
     return;
   }
+  // A closed helm is the whole of his head.
+  if (skin.jadePlate) return;
   const mark = skin.palette;
   const headPaint =
     skin.magic === 'magician'
@@ -1240,7 +1259,7 @@ function head(m, j, bones, skin, { paintOf, own, c, S, flesh, armour, seam, styl
         ? S.skin(tone(mark.hand))
         : style === 'hunter' || skin.tribal
           ? flesh
-          : skin.surgeon || skin.elder || skin.helm
+          : skin.surgeon || skin.elder || skin.helm || skin.monkRobe
             ? S.skin(skin.helm ? tone(skin.helm.face) : c.skin)
             : own
               ? paintOf(own)

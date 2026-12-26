@@ -201,6 +201,7 @@ import {
 } from '../../vfx/ability-vfx';
 import { EFFECTS, type EffectDef } from '../../vfx/effects-library';
 import { brushOnPage } from '../../vfx/ink-vfx';
+import type { WardView } from '../../vfx/jade-vfx';
 import type { RiftCircle, SkyOrb } from '../../vfx/sorcerer-vfx';
 import type { ReaperView, WitchBody, WitchScene } from '../../vfx/witch-vfx';
 import type { ArenaScene, Viewport } from './arena-scene';
@@ -209,6 +210,7 @@ import { fighterEffects } from './fighter-effects';
 import { FighterEntity } from './fighter-entity';
 import { IllusionImages } from './illusion-images';
 import { INVISIBLE_TELL_M } from './invisible';
+import { monkStance, seated, spiritLight } from './monk-frame';
 import { riftBody, riftCasterPose } from './rift-view';
 import { exploitFactor, massOf, SceneAbilities } from './scene-abilities';
 import { type ClashBanner, type ClashHudState, SceneClash } from './scene-clash';
@@ -323,6 +325,12 @@ const SOFT_LOCK_M = 2.8;
 const DODGE_STEER_MIN = 0.2;
 /** A fighter knocked into a breakable wall chips it by this much per unit of slam (mass × speed). */
 const WALL_SLAM_PER_STRENGTH = 0.1;
+/** What a snapshot says of a fighter's own barrier: nothing while it simply stands. */
+function wardSnap(f: FighterEntity): Partial<Pick<FighterSnap, 'wd'>> {
+  const w = f.combatant.ward;
+  return w && (w.layers !== 1 || w.extra) ? { wd: w.view() } : {};
+}
+
 /** Hits closer together than this are one steady stream (a beam's ticks). */
 const STEADY_FLASH_S = 0.25;
 /** A burning object thrown by a fire fighter sets whoever it hits alight (TD-047). */
@@ -1242,6 +1250,7 @@ export class FightArenaScene implements ArenaScene {
         ...(f.caster && f.caster.cooldownTax > 1 ? { da: f.caster.cooldownTax } : {}),
         cs: f.combatant.timers,
         ...(f.combatant.downFacing === 'down' ? { fd: 1 as const } : {}),
+        ...wardSnap(f),
         ...this.formSnap(f),
         ...(f.finisher === undefined ? {} : { fin: f.finisher ?? '' }),
         state: f.combatant.state,
@@ -1281,6 +1290,27 @@ export class FightArenaScene implements ArenaScene {
           }
         : {}),
     };
+  }
+
+  /** One blow to a fighter who fights behind a barrier brings everything down (owner, 26/12/2026): the barrier bursts and all he has called fades. */
+  private stepWards(): void {
+    for (const f of this.fighters) {
+      const how = f.combatant.ward?.takeHit();
+      if (!how) continue;
+      this.summons.dispelOwnedBy(f);
+      if (f.buff?.ward) this.abilities?.buff(f.name, null);
+      if (how === 'broke')
+        this.abilities?.emit({
+          kind: 'impact',
+          ability: 'jadeBarrier',
+          look: f.caster?.def('a4').look,
+          vfx: 'jade-shatter',
+          sfx: 'jade-shatter',
+          x: f.x,
+          y: f.y,
+          radiusM: 1.5,
+        });
+    }
   }
 
   /** What a snapshot says of Mimic's shape: the animal he is, or how much of a stolen persona is left. */
@@ -1490,6 +1520,7 @@ export class FightArenaScene implements ArenaScene {
     const sinceSnapS = Math.max(0, view.timeS - this.lastSnapTimeS);
     if (view.fresh) this.lastSnapTimeS = view.timeS;
     if (view.fresh) mine.combatant.downFacing = view.me.fd ? 'down' : 'up';
+    if (view.fresh && view.meStamina !== null) mine.combatant.ward?.adopt(view.me.wd ?? [1, 0, 0]);
     if (view.fresh && view.me.cs) mine.combatant.syncTimers(...view.me.cs, view.latencyS, sinceSnapS);
     // The ultimate meter, like stamina, is taken only once the server has your inputs (else an ultimate you just cast would refill from a stale copy).
     if (view.meStamina !== null && view.me.meter !== undefined) mine.caster?.syncMeter(view.me.meter);
@@ -1517,6 +1548,7 @@ export class FightArenaScene implements ArenaScene {
         this.adoptFinisher(foe, snap.fin);
         foe.caster?.syncWeakness(snap.nl ?? 0, snap.da ?? 1, snap.nu === 1);
         foe.combatant.downFacing = snap.fd ? 'down' : 'up';
+        foe.combatant.ward?.adopt(snap.wd ?? [1, 0, 0]);
         if (snap.cs) foe.combatant.syncTimers(...snap.cs, view.latencyS, sinceSnapS);
         if (snap.meter !== undefined) foe.caster?.syncMeter(snap.meter);
       }
@@ -1713,6 +1745,16 @@ export class FightArenaScene implements ArenaScene {
       f.current = { x: (f.current?.x ?? 0) + ux * add, y: (f.current?.y ?? 0) + uy * add };
     },
     spirit: (f, leaving) => {
+      if (f.summon?.spirit) {
+        this.frameDust.push({
+          points: [0, 1, 2, 3, 4].map((k) => ({ x: f.x + (k % 2 ? 0.28 : -0.28), y: f.y, z: 0.1 + k * 0.38 })),
+          colour: 0x5ff0b0,
+          colours: leaving ? [0x18a86c, 0x5ff0b0, 0xe2fff0] : [0xe2fff0, 0x5ff0b0],
+          onlyColours: true,
+          count: leaving ? 22 : 12,
+        });
+        return;
+      }
       this.frameDust.push({
         points: [0, 1, 2, 3].map((k) => ({ x: f.x + (k % 2 ? 0.2 : -0.2), y: f.y, z: 0.1 + k * 0.32 })),
         colour: 0xe8c48a,
@@ -2132,6 +2174,7 @@ export class FightArenaScene implements ArenaScene {
     this.abilities.moveSource = (f) => this.steeringOf(f);
     this.abilities.releaseAimSource = (f, def) => this.aiBeamAim(f, def);
     this.abilities.summonSource = (f, spec) => this.summons.spawn(f, spec);
+    this.abilities.standingSource = (f) => this.summons.standing(f);
     this.abilities.personaSource = (f, def) => this.takePersona(f, def);
     this.abilities.dropSource = (f) => this.dropCarried(f, 0);
     this.abilities.summonRoom = (f, spec) => this.summons.room(f, spec);
@@ -2412,6 +2455,9 @@ export class FightArenaScene implements ArenaScene {
       if (f.buff) {
         f.buff.leftS -= stepS;
         if (f.buff.healPerS && !f.combatant.isKo) f.combatant.heal(f.buff.healPerS * stepS); // Ability Studio: heal over time
+        if (f.buff.mendSpirits)
+          for (const o of this.summons.standing(f))
+            o.combatant.heal((o.combatant.stats.maxHp * f.buff.mendSpirits * stepS) / f.buff.durationS);
         if (f.buff.leftS <= 0 || f.combatant.isKo) {
           // Hit Me If You Dare ends: the still seconds turn into the payback (extra damage for every hit he took).
           const payback = f.buff.retaliation && !f.combatant.isKo ? this.startPayback(f) : null;
@@ -2505,6 +2551,7 @@ export class FightArenaScene implements ArenaScene {
       }
       if (!stopped) {
         this.summons.update(stepS);
+        this.stepWards();
         this.horde?.step(stepS);
         if (!this.solo) this.clashes.maybeStart(this.simTimeS);
         this.stepCourse(stepS);
@@ -3517,6 +3564,41 @@ export class FightArenaScene implements ArenaScene {
     const lift = f.hop.heightM + f.abilityLift;
     const at = (p: { x: number; z: number } | undefined) => besideOnScreen(f.x, f.y, p?.x ?? 0, p?.z ?? lift + 1);
     return { x: f.x, y: f.y, lift, near: at(h?.near), far: at(h?.far) };
+  }
+
+  /** The Spiritual Monk's barriers to draw this frame, with his hands and the spirits he has standing. */
+  private wardViews(): WardView[] {
+    const views: WardView[] = [];
+    for (const f of this.fighters) {
+      const w = f.combatant.ward;
+      if (!w || f.combatant.isKo) continue;
+      const foe = this.nearestSeenEnemy(f);
+      const [me, at] = [iso(f.x, f.y), foe && iso(foe.x, foe.y)];
+      const body = this.chainBody(f);
+      views.push({
+        x: f.x,
+        y: f.y,
+        lift: body.lift,
+        seat: f.seat,
+        layers: w.layers,
+        max: w.extra?.max ?? 1,
+        ready: w.layers ? 1 : 1 - w.downS / w.spec.reformS,
+        downS: w.downS,
+        hitS: w.hitS,
+        brokenS: w.brokenS,
+        from: at ? Math.atan2(at.y - me.y, at.x - me.x) : 0,
+        hands: [body.near, body.far],
+        mending: !!f.buff?.mendSpirits,
+        spirits: this.summons.standing(f).map((s) => ({
+          x: s.x,
+          y: s.y,
+          heightM: s.def.effects.body === 'jade-celestial' ? 3.1 : 1.95,
+          ageS: s.spiritAgeS,
+          ordered: (s.buff?.outgoingDamageFactor ?? 1) > 1,
+        })),
+      });
+    }
+    return views;
   }
 
   /** Everything of Hexon's magic to draw this frame; undefined when there is none. */
@@ -5243,6 +5325,12 @@ export class FightArenaScene implements ArenaScene {
     if (world?.veiled(attacker.name, target.name)) return false;
     // Prismor's crystal: whoever stands on the other side of it is out of reach of everything, both ways (owner, 26/12/2026).
     if (attacker !== target && world?.crystalWalls.parts(attacker, target)) return false;
+    // A bodyguard steps into a close blow meant for the one it guards: the blow lands on its shields.
+    const cover = args[2].melee && !args[2].unblockable ? this.summons.coverFor(target, attacker) : null;
+    if (cover) {
+      this.deliverStrike(attacker, cover, args[2]);
+      return false;
+    }
     const landed = this.deliverStrike(...args);
     if (landed) world?.identify(attacker.name, target.name);
     return landed;
@@ -7373,6 +7461,7 @@ export class FightArenaScene implements ArenaScene {
       })),
       stone: this.abilities?.world.stone,
       seals: this.abilities?.world.seals.list,
+      wards: this.wardViews(),
       witch: this.witchScene(frameDtS),
       rift: this.abilities
         ? {
@@ -7732,6 +7821,7 @@ export class FightArenaScene implements ArenaScene {
     f.calmS = fighting ? 0 : f.calmS + frameDtS;
     f.calmHp = c.hp;
     const charging = f.driveVelocity !== null && f.caster?.cast?.def.delivery.type === 'dash';
+    const stance = monkStance(f);
     let pose = f.animator.update(this.isFrozen(f) ? 0 : frameDtS, {
       speedMps: down || c.state === 'stunned' || c.state === 'gettingUp' ? 0 : Math.hypot(v.x, v.y),
       maxSpeedMps: f.def.movement.maxSpeedMps,
@@ -7877,7 +7967,13 @@ export class FightArenaScene implements ArenaScene {
 
     // One action runs into the next: a combo flows on from where the last blow left the body.
     pose = f.handover.next(
-      attack ? `${attack.id}|${f.combo.variant}` : cast ? `cast ${cast.def.id}` : f.scriptedAttack ? 'scripted' : '',
+      attack
+        ? `${attack.id}|${f.combo.variant}`
+        : cast
+          ? `cast ${cast.def.id}`
+          : f.scriptedAttack
+            ? 'scripted'
+            : stance,
       pose,
       frameDtS,
     );
@@ -8149,6 +8245,7 @@ export class FightArenaScene implements ArenaScene {
       hoverLift =
         hoverM *
         f.hoverNow *
+        (c.ward ? f.seat : 1) *
         (1 + 0.22 * Math.sin(this.simTimeS * 2.4) + 0.3 * f.view.motion * Math.sin(this.simTimeS * 4.2));
       const moving = f.view.motion;
       // In Sky Dive's stoop the wings are folded tight.
@@ -8213,6 +8310,7 @@ export class FightArenaScene implements ArenaScene {
         dodge.dash = { amount, dirX: sx, dirY: sy };
       }
     }
+    pose = spiritLight(f, seated(f, pose, down, frameDtS), frameDtS);
     // Showstopper's cartwheel: three full turns of the body, the heels coming down from over her head onto the foe on each one.
     const cartwheel = f.caster?.cast?.def.id === 'showstopper' ? this.abilities?.world.flurryOf(f.name) : null;
     if (cartwheel && cartwheel.ageS < CARTWHEEL_TURNS * CARTWHEEL_TURN_S) {

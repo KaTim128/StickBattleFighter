@@ -151,6 +151,8 @@ export class SceneAbilities implements AbilityHost {
   arenaSizeSource: () => { w: number; h: number } = () => ({ w: 20, h: 20 });
   /** Raises a caster's minions (set by the scene, which owns the fighters). */
   summonSource: (f: FighterEntity, spec: SummonSpec) => void = () => {};
+  /** What this fighter has summoned that still stands. */
+  standingSource: (f: FighterEntity) => readonly FighterEntity[] = () => [];
   /** Stolen Persona: the scene copies the opponent (it owns the bodies and drawings). */
   personaSource: (f: FighterEntity, def: AbilityDef) => void = () => {};
   dropSource: (f: FighterEntity) => void = () => {};
@@ -269,6 +271,11 @@ export class SceneAbilities implements AbilityHost {
     }
     // A fifth skeleton is refused before anything is spent (master plan B5).
     if (def.delivery.type === 'summon' && this.summonRoom(f, def.delivery) <= 0) return 'limit';
+    // Spirit Command with nobody to command is refused, stamina kept.
+    if (def.delivery.type === 'command' && this.standingSource(f).length === 0) {
+      this.onBlocked?.(f, 'condition');
+      return 'condition';
+    }
     if (slot !== 'ult' && !c.spendStamina(def.staminaCost)) return 'stamina';
     c.setGuard(false);
     caster.start(slot);
@@ -923,6 +930,24 @@ export class SceneAbilities implements AbilityHost {
     if (f) this.summonSource(f, spec);
   }
 
+  command(casterId: string, buff: BuffEffect, abilityId: string): void {
+    const f = this.byName(casterId);
+    if (!f) return;
+    for (const spirit of this.standingSource(f)) {
+      this.buff(spirit.name, buff, abilityId);
+      this.emit({
+        kind: 'impact',
+        ability: abilityId,
+        look: f.caster?.kit.a5?.look,
+        vfx: 'spirit-command-mark',
+        sfx: 'none',
+        x: spirit.x,
+        y: spirit.y,
+        radiusM: 1.1,
+      });
+    }
+  }
+
   igniteEnvironment(casterId: string, at: Vec2, radiusM: number): void {
     this.props?.igniteWhere((r) => circleTouchesRect(at, radiusM, r), casterId);
   }
@@ -1124,6 +1149,8 @@ export class SceneAbilities implements AbilityHost {
     // Ability Studio: cannot be hurt for the buff's whole duration.
     if (buff?.invulnerable) f.combatant.grantInvulnerability(buff.durationS);
     // Lucky Hat's maximum-health boost: a shield worth that share of his maximum health for as long as the buff lasts, then gone.
+    // Spiritual Sanctuary: more layers over his own barrier.
+    if (buff?.ward) f.combatant.ward?.reinforce({ ...buff.ward, durationS: buff.durationS });
     if (buff?.shieldFraction) f.combatant.raiseBarrier(buff.shieldFraction * f.combatant.stats.maxHp, buff.durationS);
     // Crystal Sovereign: armour with its own health and time (neither is touched by anything else), and the two-handed longsword in his hands.
     if (buff?.sovereign) {
@@ -1245,6 +1272,7 @@ export class SceneAbilities implements AbilityHost {
 /** Ultimates that only strengthen, raise helpers or leave something standing for a long while: nothing to be pinned under. */
 const NOT_AN_ATTACK: ReadonlySet<Delivery['type']> = new Set([
   'buff',
+  'command',
   'summon',
   'pylons',
   'masterpiece',

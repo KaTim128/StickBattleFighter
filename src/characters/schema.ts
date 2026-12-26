@@ -254,6 +254,8 @@ export interface StatsProfile {
   };
   /** 0..1: shortens hit stun. */
   readonly hitStunResistance: number;
+  /** A barrier that always stands round this fighter until a blow breaks it (the Spiritual Monk's Jade Barrier). */
+  readonly ward?: import('../combat/ward').WardSpec;
   /**
    * Handling objects (Phase 7, spec §6.3 and §8: each fighter interacts with objects its own way):
    * the heaviest thing it can lift, how hard it throws, and whether what it throws catches fire.
@@ -351,6 +353,10 @@ export const BODY_STYLES = [
   'magix',
   'sorcerer',
   'witch',
+  'monk',
+  'jade-knight',
+  'jade-guardian',
+  'jade-celestial',
   'elder',
   'rabbit',
   'bohemeth',
@@ -384,6 +390,8 @@ export const HELD_ITEMS = [
   'tomahawk',
   'tribal-spear',
   'cane',
+  'greatsword',
+  'tower-shields',
 ] as const;
 export type HeldItem = (typeof HELD_ITEMS)[number];
 
@@ -554,6 +562,9 @@ export const LIMITS = {
   critMultiplier: [1, 5],
   knockbackResistance: [0, 1],
   hitStunResistance: [0, 0.9],
+  wardSoakHp: [0, 400],
+  wardReformS: [1, 60],
+  wardStunS: [0, 1],
   multiplier: [0.1, 5],
   clashParry: [0, 1],
   clashModifier: [-0.5, 1],

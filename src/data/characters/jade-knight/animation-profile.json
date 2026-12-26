@@ -1,0 +1,13 @@
+{
+  "id": "jade-knight-animation",
+  "extends": "base-stickman-animation",
+  "states": {
+    "Idle": "proc.idle.greatsword",
+    "FightingStance": "proc.idle.greatsword",
+    "Turn": "proc.idle.greatsword",
+    "Jab": "jade.sweep",
+    "Hook": "jade.rise",
+    "StraightPunch": "jade.thrust",
+    "HeavyAttack": "jade.overhead"
+  }
+}

@@ -37,6 +37,9 @@ export class FighterEntity {
   readonly handover = new PoseHandover();
   animator!: StickmanAnimator;
   idleStyle!: ReturnType<typeof idleStyleFor>;
+  /** The Spiritual Monk: how far he is folded into his seat in the air (0..1); a spirit: seconds since it was first drawn. */
+  seat = 1;
+  spiritAgeS = 0;
   /** Abilities and the ultimate meter (null for fighters without a kit, e.g. the training dummy). */
   caster: AbilityCaster | null = null;
   /** Who it is now: itself, or whoever Stolen Persona has copied. */
@@ -190,6 +193,8 @@ export class FighterEntity {
     readonly pounce?: import('../../abilities/ability-def').SummonSpec['pounce'];
     /** A tribal spear warrior: its settings, and seconds since it rose (it fades in over the first of them). */
     readonly spear?: import('../../abilities/ability-def').SummonSpec['spear'];
+    /** One of the Spiritual Monk's jade spirits: how it fights. */
+    readonly spirit?: import('../../abilities/ability-def').SummonSpec['spirit'];
     ageS?: number;
     /** The shove its last poke is still giving (who, which way, seconds left). */
     push?: { targetId: string; x: number; y: number; leftS: number };

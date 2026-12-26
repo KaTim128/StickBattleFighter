@@ -11,6 +11,7 @@
  * browsers) everything is a silent no-op.
  */
 
+import { JADE_RECIPES } from '../data/audio/jade-sounds';
 import { MOVE_RECIPES } from '../data/audio/move-sounds';
 import { customSounds } from './custom-sounds';
 
@@ -51,6 +52,7 @@ export type Layer =
 /** Recipes by sound id (the ids attacks, impact profiles and abilities name). */
 const RECIPES: Readonly<Record<string, readonly Layer[]>> = {
   ...MOVE_RECIPES,
+  ...JADE_RECIPES,
   // Bare knuckles, light: a tight slap-crack over a short body thump.
   'punch-light': [
     { tone: { wave: 'sine', f0: 170, f1: 70, dur: 0.07, gain: 0.55 } },

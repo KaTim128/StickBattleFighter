@@ -1,0 +1,67 @@
+{
+  "id": "jade-knight",
+  "template": "base-stickman",
+  "displayName": "Spectral Knight",
+  "description": "A knight of jade light as big as Titan, called up by the Spiritual Monk. He fights with a two-handed greatsword and fades when his time is up or his master is struck.",
+  "characterType": "summon",
+  "element": "none",
+  "combatStyle": "boxing",
+  "profiles": {
+    "animation": "jade-knight-animation",
+    "moveset": "jade-knight-moveset",
+    "stats": "jade-knight-stats",
+    "effects": "jade-knight-effects",
+    "audio": "default-audio",
+    "ai": "jade-knight-ai"
+  },
+  "rig": {
+    "bones": {
+      "spine": 0.54,
+      "neck": 0.07,
+      "headRadius": 0.17,
+      "upperArm": 0.3,
+      "foreArm": 0.28,
+      "thigh": 0.42,
+      "shin": 0.41
+    },
+    "colour": "#18a86c",
+    "colourBack": "#0f7a4e",
+    "outline": "#02251a",
+    "limbWidthM": 0.11,
+    "outlineWidthM": 0.036,
+    "scale": 1.09
+  },
+  "capabilities": {
+    "canWalk": true,
+    "canRun": true,
+    "canJump": true,
+    "canPunch": true,
+    "canKick": true,
+    "canBlock": true,
+    "canParry": false,
+    "canUseCombos": true,
+    "canUseAerialPunches": true,
+    "canUseAerialKicks": true,
+    "canUseDownwardKick": true,
+    "canUseSpinningKick": true,
+    "canUsePunchClash": true,
+    "staggersTargets": true,
+    "canWallBounce": true,
+    "canGroundBounce": true,
+    "canDisintegrate": true,
+    "isPlayable": false,
+    "canDoubleJump": false,
+    "usesElementalEffects": false,
+    "usesFireEffects": false,
+    "usesElectricEffects": false,
+    "usesIceEffects": false,
+    "isBossCharacter": false,
+    "isAIControlled": true
+  },
+  "unlock": {
+    "unlockedByDefault": true,
+    "tokenCost": 0,
+    "requirement": "Practice only."
+  },
+  "abilityKit": "jade-knight-kit"
+}
