@@ -59,6 +59,7 @@ import { smoothing } from '../../animation/animator';
 import { type ArmName, armTo, shoulderOf } from '../../animation/arm-aim';
 import { CARTWHEEL_TURN_S, CARTWHEEL_TURNS, cartwheelRoll } from '../../animation/cartwheel';
 import { CLIPS, type StrikeClip, strikePose } from '../../animation/clips';
+import { LOOSE } from '../../animation/hands';
 import { paintingPose } from '../../animation/painting-pose';
 import {
   blockPose,
@@ -8113,6 +8114,7 @@ export class FightArenaScene implements ArenaScene {
       f.view.painting = { ...on, k };
     }
 
+    if (down) pose = { ...pose, ...LOOSE };
     // One action runs into the next: a combo flows on from where the last blow left the body.
     pose = f.handover.next(
       attack

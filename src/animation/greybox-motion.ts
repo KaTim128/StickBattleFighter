@@ -1,3 +1,4 @@
+import { stanceHands } from './hands';
 import {
   bulwarkArms,
   bulwarkIdle,
@@ -1225,9 +1226,14 @@ function swordsmanIdle(timeS: number, bones: BoneLengths): Pose {
   };
 }
 
-export function idlePose(timeS: number, bones: BoneLengths, style: IdleStyle = 'boxer'): Pose {
+export const idlePose = (timeS: number, bones: BoneLengths, style: IdleStyle = 'boxer'): Pose => ({
+  ...standingPose(timeS, bones, style),
+  ...stanceHands(style),
+});
+
+function standingPose(timeS: number, bones: BoneLengths, style: IdleStyle): Pose {
   // The reacher stands and walks exactly like the stalker; only its run differs (both arms stretched forward).
-  if (style === 'reacher') return idlePose(timeS, bones, 'stalker');
+  if (style === 'reacher') return standingPose(timeS, bones, 'stalker');
   if (style === 'rotting') return rottingIdle(timeS, bones);
   if (style === 'kungfu') return kungfuIdle(timeS, bones);
   if (style === 'cheer') return cheerIdle(timeS, bones);
@@ -1247,7 +1253,7 @@ export function idlePose(timeS: number, bones: BoneLengths, style: IdleStyle = '
   if (style === 'prowl') return prowlIdle(timeS, bones);
   if (style === 'looming') return loomingIdle(timeS, bones);
   // Goliath stands and fights exactly like the Training Dummy (owner, 03/12/2026): the boxer guard, and the boxer relaxed stand in `relaxedPose`.
-  if (style === 'bruiser') return idlePose(timeS, bones, 'boxer');
+  if (style === 'bruiser') return standingPose(timeS, bones, 'boxer');
   if (style === 'fourarm') return fourArmIdle(timeS, bones);
   if (style === 'magician') return magicianIdle(timeS, bones);
   if (style === 'calligrapher') return calligrapherIdle(timeS, bones);

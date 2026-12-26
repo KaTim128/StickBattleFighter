@@ -1,3 +1,4 @@
+import { hand, handSize } from './hand.mjs';
 import { athlete, B, BELLY_CELL, BONES, belly, rest } from './person.mjs';
 import { addv, cap, cracks, ell, fbm, Model, mix, norm, reseed, rgb, rnd, smooth } from './solid.mjs';
 
@@ -27,7 +28,8 @@ export function inferno(bones) {
   const stomach = belly(j, 1, 1);
   m.body(of(['pelvis', 'chest']), BELLY_CELL, stomach.shade(skin), { clip: stomach.clip });
   for (const k of ['N', 'F']) {
-    m.body(of([`ua${k}`, `fa${k}`, `ha${k}`]), 0.012, skin);
+    m.body(of([`ua${k}`, `fa${k}`]), 0.012, skin);
+    hand(m, j[k], handSize(1), skin);
     m.body(of([`th${k}`, `sh${k}`]), 0.013, skin);
   }
   m.ball(
@@ -175,5 +177,5 @@ export function inferno(bones) {
     rows: 8,
     around: 16,
   });
-  return m.file({ rest: bones });
+  return m.file({ rest: bones, hand: handSize(1) });
 }

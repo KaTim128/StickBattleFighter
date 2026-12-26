@@ -1,6 +1,7 @@
 /** Builds a fighter's 3D body from the look the game already stores for it (`PREMIUM_SKINS` in `src/rendering/premium-model.ts`). */
 
 import { crystalSuit } from './crystal-suit.mjs';
+import { hand, handSize, plainHand } from './hand.mjs';
 import { jadePlate, monkDress } from './jade.mjs';
 import { monkeyKing } from './monkey-king.mjs';
 import {
@@ -108,14 +109,8 @@ export function fighter(style, skin, look, bones, { helm = look.head, suit = fal
   const hem = hemTrim ? (P.seam === hemTrim ? S.glow(tone(hemTrim)) : S.cloth(tone(hemTrim))) : undefined;
   const clothed = skin.torsoCloth || skin.robe || skin.elder || (skinKind === 'cloth' && !skin.battleCoat);
   const softness = skin.elder ? -1 : clothed || skin.cheer ? Math.min(0.3, skin.muscle) : skin.muscle;
-  const parts = athlete(
-    j,
-    skin.cheer ? k * 0.84 : k,
-    0,
-    softness,
-    skin.arms,
-    skin.clawHands ? 'claw' : !skin.fingerless,
-  );
+  const parts = athlete(j, skin.cheer ? k * 0.84 : k, 0, softness, skin.arms);
+  const hands = handSize(k, skin.arms ?? 1);
   const of = (...names) => parts.filter((q) => names.includes(BONES[q.bone]));
   const cell = 0.0165;
   // The leg narrows into the foot: at the ankle it is never thicker than the heel under it, so nothing hangs out behind it however far the shin leans
@@ -238,9 +233,9 @@ export function fighter(style, skin, look, bones, { helm = look.head, suit = fal
     const wrist = s.hand[1] + 0.028;
     const machine = skin.machineArm && s === j.N;
     const fore = skin.straightForearms
-      ? [cap(B[`fa${s.k}`], s.elbow, s.hand, 0.05 * k, 0.045 * k, 0.012)]
+      ? [cap(B[`fa${s.k}`], s.elbow, lerp3(s.elbow, s.hand, 0.94), 0.05 * k, 0.041 * k, 0.012)]
       : of(`fa${s.k}`);
-    const arm = [...of(`ua${s.k}`), ...fore, ...of(`ha${s.k}`)];
+    const arm = [...of(`ua${s.k}`), ...fore];
     const armPaint = (p, n) => {
       if (machine) {
         const t = tone(skin.machineArm.steel);
@@ -253,6 +248,10 @@ export function fighter(style, skin, look, bones, { helm = look.head, suit = fal
       return sleeve(p, n);
     };
     m.body(arm, cell * 0.92, armPaint, skin.straightForearms ? { soft: 150 } : {});
+    // Nails show on bare hands only.
+    const tint = glove || machine ? undefined : (col) => col.map((x) => Math.min(1, x * 1.16 + 0.03));
+    if (skin.fingerless) plainHand(m, s, hands, armPaint);
+    else hand(m, s, hands, armPaint, { fan: skin.clawHands ? 1.7 : 1, tint });
     // A very heavy build stands on pillars, not a runner's legs.
     const bulky = stout
       ? [
@@ -283,8 +282,9 @@ export function fighter(style, skin, look, bones, { helm = look.head, suit = fal
         [B[`fa${s.k}`]]: B[`lfa${suffix}`],
         [B[`ha${s.k}`]]: B[`lha${suffix}`],
       };
+      hand(m, s, hands, flesh, { lower: { drop, bone: swap[B[`ha${s.k}`]] } });
       m.body(
-        of(`ua${s.k}`, `fa${s.k}`, `ha${s.k}`).map((q) =>
+        of(`ua${s.k}`, `fa${s.k}`).map((q) =>
           q.p
             ? { ...q, bone: swap[q.bone], p: addv(q.p, drop) }
             : { ...q, bone: swap[q.bone], a: addv(q.a, drop), b: addv(q.b, drop) },
@@ -472,7 +472,7 @@ export function fighter(style, skin, look, bones, { helm = look.head, suit = fal
     helm,
     hem,
   });
-  extras(m, j, skin, { c, S, k, seam, bones });
+  extras(m, j, skin, { c, S, k, seam, bones, hands });
   if (style === 'crystal') {
     // Every vertex of a cut face shines the same way, so the body is all flat planes.
     const cuts = new Map();
@@ -481,7 +481,7 @@ export function fighter(style, skin, look, bones, { helm = look.head, suit = fal
     for (const v of m.v) v[1] = norm(addv(v[1], norm(cuts.get(cutOf(v))), 2.6));
   }
   if (suit) crystalSuit(m, j, k, look.headRadiusM ?? bones.headRadius);
-  return m.file({ rest: bones, build: k });
+  return m.file({ rest: bones, build: k, ...(!skin.fingerless && { hand: hands }) });
 }
 
 /** A wide sleeve that hangs open at the wrist. */
@@ -1560,7 +1560,7 @@ function prism(m, bone, a, b, r, paint) {
 }
 
 /** Things carried on the body: packs, wings, dials, rings, holsters. */
-function extras(m, j, skin, { S, k, seam, c, bones }) {
+function extras(m, j, skin, { S, k, seam, c, bones, hands }) {
   const y = j.chest[1];
   if (skin.wings) {
     const w = skin.wings;
@@ -1930,17 +1930,20 @@ function extras(m, j, skin, { S, k, seam, c, bones }) {
           ink,
         );
       }
-    // Three curved, pale claws on each hand and foot.
+    // Curved, pale claws on each finger and foot.
     for (const s of [j.N, j.F])
       for (const q of [-1, 0, 1]) {
-        const from = addv(s.hand, [0.03, -0.06, 0.036 * q]);
+        const from = addv(
+          s.hand,
+          [-0.036 * q, -0.142, 0].map((v) => v * hands),
+        );
         spike(
           m,
-          B[`ha${s.k}`],
+          B[`${q < 1 ? 'f2' : 'g2'}${s.k}`],
           from,
-          addv(from, [0.045, -0.06, 0.012 * q]),
-          addv(from, [0.02, -0.15, 0.016 * q]),
-          0.02,
+          addv(from, [0, -0.035, 0.006 * s.z]),
+          addv(from, [0, -0.085, -0.014 * s.z]),
+          0.014,
           S.bone(tone(0xcfd6e2)),
         );
         const toe = [0.17, 0.0, s.hip[2] + 0.034 * q];

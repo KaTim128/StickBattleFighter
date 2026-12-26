@@ -2,6 +2,14 @@
 
 Persistent record of project state. Update after every meaningful piece of work (`/session-checkpoint`). **Never mark unverified work complete.**
 
+## Batch 26/12/2026: hands with fingers (TD-463)
+
+- **Files:** `src/animation/hands.ts`, `src/rendering/figure3d/hand-pose.ts`, `hand-rig.json`, `figure-pose.ts`, `figure-mesh.ts`, `thin-body.ts`, `stickman-view.ts`, `clips.ts`, `ability-poses.ts`, `portraits.ts`, `scripts/models/hand.mjs`; every body and roster picture drawn again.
+- **Tests:** `hands.test.ts`, `hand-models.test.ts`.
+- **Also in the tree, unfinished:** Zanei's simulation (`shade-world.ts`); he is not in the roster yet.
+- **Not checked:** real phones.
+- **Next task:** finish Zanei (`docs/references/zanei/brief.md`).
+
 ## Batch 26/12/2026: Spiritual Monk and Gutrot's size (TD-461, TD-462)
 
 - **Monk:** `spiritualmonk.ts`, `jade-spirits.ts`, `ward.ts`, `spirit-minds.ts`, `scene-summons.ts`, `scene-abilities.ts`, `monk-frame.ts`, `monk-poses.ts`, `clips.ts` (`staff.*`, `tiger.*`), `jade-vfx.ts`, `jade-sounds.ts`, `scripts/models/monkey-king.mjs`, `props.mjs` (`jade-staff`), `src/data/characters/{spiritualmonk,jade-monkey,jade-guardian,jade-celestial}/`. Protocol 143.

@@ -4,6 +4,7 @@ Changes to fighter statistics, abilities, combat mechanics, status effects and f
 
 | Date | Change | Files | Why | Tests |
 |---|---|---|---|---|
+| 26/12/2026 | Hands with fingers for every fighter but Goliath and the Training Dummy: fist, grip, chop, palm, claw and more, by stance, blow, cast and weapon; palms inwards. No number changed (TD-463). | hands.ts, hand-pose.ts, hand-rig.json, hand.mjs, all of assets/models | Owner's request | hands.test.ts, hand-models.test.ts |
 | 26/12/2026 | New fighter Spiritual Monk: a one-blow jade barrier, a Jade Monkey King with a growing staff who can be sent, Jade Palm, a shield guardian, Sanctuary and a celestial ultimate; all numbers provisional (TD-461). Protocol 143 | spiritualmonk.ts, jade-spirits.ts, ward.ts, spirit-minds.ts, monk-frame.ts, monk-poses.ts, jade-vfx.ts | Owner's brief | spiritualmonk.test.ts, online-spiritualmonk.test.ts |
 | 26/12/2026 | Gutrot is larger (bones 1.1 to 1.24) and his hands hang clear of his belly. No other number changed (TD-462). | gutrot/character.json, figure-pose.ts, greybox-motion.ts, select-stances.ts | Owner's request | roster-reference.test.ts, select-stances.test.ts |
 | 26/12/2026 | Brock: Seismic Fist becomes Seismic Spikes (three rocks, same damage, launch, cost and cooldown). Reson: Shatterwave back to its earlier version, he can be floored during it. Riftwalker: one portal look, the two Reflect portals never overlap (TD-460). | stone-world.ts, quarrion.ts, sound-world.ts, rift-world.ts | Owner's request | quarrion.test.ts, reson-ult.test.ts, riftwalker.test.ts |

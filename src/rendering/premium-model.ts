@@ -243,9 +243,9 @@ export interface PremiumSkin {
     readonly edge: number;
     readonly glow: number;
   };
-  /** Plain round hands, no thumb or fingers (Gutrot). */
+  /** Plain rounded hands: the Training Dummy and Goliath (owner, 26/12/2026: "goliath and training dummy shouldnt have fingers"). */
   readonly fingerless?: boolean;
-  /** Open hands with hooked fingers, a tiger's claw, instead of fists. */
+  /** Hands with long, widely spread fingers. */
   readonly clawHands?: boolean;
   /** A samurai helmet over the head: a bowl and brow, a neck guard, and crescent horns (Kenshiro). */
   readonly helm?: {
@@ -540,7 +540,6 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
     },
     fire: { core: false, veins: false, fists: false },
     head: 'brute',
-    fingerless: true,
     belly: { size: 0.92, exposed: 0xa34a48, torn: 0x2a1c1a },
     heavyBuild: true,
     slimed: { patch: 0x9aa892, drip: 0xa7b89a },
@@ -1585,6 +1584,7 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
   // Weathered bronze (an old, battered training mannequin grown huge): dark bronze shell with copper and rust, dented guards, ball joints,
   // an egg head with no face. Titan's broad V torso and bulk, the mannequin's identity.
   weathered: {
+    fingerless: true,
     palette: {
       outline: 0x1d120a,
       skin: 0x8c5e2e,
@@ -1687,6 +1687,7 @@ export const PREMIUM_SKINS: Readonly<Record<string, PremiumSkin>> = {
     riftSuit: true,
   },
   solid: {
+    fingerless: true,
     palette: {
       outline: 0x2e333d,
       skin: 0xc9ced8,

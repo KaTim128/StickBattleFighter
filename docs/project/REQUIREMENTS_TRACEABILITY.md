@@ -126,3 +126,7 @@ Status: gameplay-verified in the browser for the portals, the staff skull, the G
 ## 26/12/2026: TD-461, TD-462 (Spiritual Monk, Gutrot larger)
 
 Status: the Monkey King, the barrier, the palm and Gutrot on the select screen gameplay-verified in the browser; online covered by tests. Next: the owner's play test.
+
+## 26/12/2026: TD-463 (hands with fingers)
+
+Status: gameplay-verified in the browser (stances, blows, held weapons, the lighter phone version). Next: the owner's play test.

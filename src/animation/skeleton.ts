@@ -1,3 +1,5 @@
+import type { HandShape } from './hands';
+
 /**
  * Jointed 2D skeleton (REQ-ANI-6, TD-022). Angles are in radians; 0 points
  * straight down the screen and positive rotates towards the facing direction
@@ -46,6 +48,9 @@ export interface Pose {
   /** How far each hand turns a grown weapon up from the line of its forearm, radians (`wield.ts`). Default `WRIST_REST_RAD` there. */
   wristFront?: number;
   wristBack?: number;
+  /** What each empty hand does with its fingers (`hands.ts`). */
+  handFront?: HandShape;
+  handBack?: HandShape;
 }
 
 export interface BoneLengths {
@@ -215,8 +220,17 @@ export function blendPose(a: Pose, b: Pose, t: number): Pose {
     ...(a.shiftM || b.shiftM ? { shiftM: m(a.shiftM ?? 0, b.shiftM ?? 0) } : {}),
     ...(a.toes || b.toes ? { toes: m(a.toes ?? 0, b.toes ?? 0) } : {}),
     ...wristsOf(a, b, () => t),
+    ...handsOf(a, b, t),
   };
 }
+
+/** The hands of the nearer of two poses; the figure itself eases the fingers. */
+export const handsOf = (a: Pose, b: Pose, t: number): Pick<Pose, 'handFront' | 'handBack'> => {
+  const [near, other] = t < 0.5 ? [a, b] : [b, a];
+  const front = near.handFront ?? other.handFront;
+  const back = near.handBack ?? other.handBack;
+  return { ...(front && { handFront: front }), ...(back && { handBack: back }) };
+};
 
 /**
  * Two-bone leg IK (TD-022): angles that put the foot exactly at (footX, footY)

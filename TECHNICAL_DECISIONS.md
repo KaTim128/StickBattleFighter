@@ -3567,3 +3567,13 @@ Addition (owner, later on 25/12/2026): Mimic's old man has no muscles and no fac
 **Decision.** `girth` holds the arms of a fighter with a great belly out to the sides in depth as well as on the screen; his bones are 1.24 (Titan 1.1), which with his stoop brings him to about Titan's height. Two roster tests that kept him below Titan now allow it, with the reason.
 
 **Trade-offs.** His reach grows slightly with his limbs' drawing only; his body circle and moves are unchanged.
+
+## TD-463: Hands with fingers (26/12/2026) — ACCEPTED
+
+**Context.** Owner: "The stickman should have fingers like the monk based on whether they are holding a weapon or punching or karate chopping", then "Palms should be facing inwards and goliath and training dummy shouldnt have fingers". Hands were one fixed lump per body on a single bone.
+
+**Decision.** Every body is modelled with an open hand (`scripts/models/hand.mjs`) that has five bones: two pairs of fingers in two parts each, and a thumb. The places of the joints are in one file, `hand-rig.json`, read by the modelling scripts and the game. A pose names a shape for each hand (`src/animation/hands.ts`: fist, grip, chop, palm, open, cup, claw, point, loose), from the stance, the strike's clip or the cast; `hand-pose.ts` eases the fingers. A hand that holds something always grips. Palms face inwards, except in a push and a hand held under something. `fingerless` in `premium-model.ts` gives Goliath and the Training Dummy plain round hands. The lighter phone version of a body keeps finer triangles in the hands.
+
+**Alternatives.** Several fixed hand models swapped per move (popping, more memory); a bone for each joint of each finger (30 more bones for no visible gain at fight size).
+
+**Trade-offs.** Bodies grow by about 5 %; 10 more bones to pose. The second pair of arms (Bohemeth) has closed fists that do not open. Presentation only: no rule of the fight changed.

@@ -1,3 +1,4 @@
+import { OPEN } from './hands';
 import { blendPose, type Limb, type Pose } from './skeleton';
 
 /**
@@ -32,12 +33,12 @@ export function tuckPose(base: Pose): Pose {
 
 /** Carrying overhead (Phase 7): both arms up, elbows slightly bent, chest up under the load. */
 export function carryPose(base: Pose): Pose {
-  return { ...base, lean: deg(-2), head: deg(4), armFront: limb(168, 18), armBack: limb(160, 26) };
+  return { ...base, lean: deg(-2), head: deg(4), armFront: limb(168, 18), armBack: limb(160, 26), ...OPEN };
 }
 
 /** Throw follow-through: arms whipped forward and down, leaning into it. */
 export function throwPose(base: Pose): Pose {
-  return { ...base, lean: deg(-22), head: deg(14), armFront: limb(100, 8), armBack: limb(84, 18) };
+  return { ...base, lean: deg(-22), head: deg(14), armFront: limb(100, 8), armBack: limb(84, 18), ...OPEN };
 }
 
 /** Dodge dash: low and leaning hard into the direction of travel, guard tucked. */

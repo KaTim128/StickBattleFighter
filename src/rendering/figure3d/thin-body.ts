@@ -10,6 +10,7 @@ const CELL_OF_SIZE = 0.016;
 /** A shadow is one soft dark shape. */
 const CAST_CELL_M = 0.05;
 const CAST_CELL_OF_SIZE = 0.035;
+const HAND_CELL_M = 0.0115;
 /** Small things keep more of their shape. */
 const ITEM_CELL_M = 0.012;
 
@@ -124,8 +125,10 @@ export function thinned(
     const to = merge(cellM, 'body');
     const fists = solid - near - far;
     const body = run(to, 0, fists);
-    const nearFist = run(to, fists, near);
-    const farFist = run(to, fists + near, far);
+    // Fingers are thinner than the cell: hands keep more of their points, or they would melt into a lump.
+    const fingers = merge(HAND_CELL_M, 'fine');
+    const nearFist = run(fingers, fists, near);
+    const farFist = run(fingers, fists + near, far);
     parts = {
       at: index.length,
       solid: body + nearFist + farFist,

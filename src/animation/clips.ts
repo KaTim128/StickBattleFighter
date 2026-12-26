@@ -1,4 +1,5 @@
 import { type Blow, blowOf, bodyTurn, carryOn, deliver, planted, recover } from './body-mechanics';
+import { strikeHands } from './hands';
 import { blendPose, type Limb, type Pose } from './skeleton';
 import { wristTo } from './wield';
 
@@ -3912,15 +3913,21 @@ function levelled(strike: Partial<Pose>, blow: Blow): Partial<Pose> {
 }
 
 /** A clip with its fist aimed and its feet on the floor. Kicks stand on one leg as they were drawn. */
-function finished(clip: StrikeClip): StrikeClip {
-  const blow = blowOf(clip.chamber, clip.strike);
+function finished(id: string, drawn: StrikeClip): StrikeClip {
+  const blow = blowOf(drawn.chamber, drawn.strike);
+  const hands = strikeHands(id, blow, drawn.strike);
+  const clip: StrikeClip = {
+    ...drawn,
+    chamber: { ...hands, ...drawn.chamber },
+    strike: { ...hands, ...drawn.strike },
+  };
   if (blow === 'legFront' || blow === 'legBack') return clip;
   return { ...clip, chamber: planted(clip.chamber), strike: planted(levelled(clip.strike, blow)) };
 }
 
 /** Every clip by id. */
 export const CLIPS: Readonly<Record<string, Clip>> = {
-  ...Object.fromEntries(Object.entries<StrikeClip>(STRIKES).map(([id, clip]) => [id, finished(clip)])),
+  ...Object.fromEntries(Object.entries<StrikeClip>(STRIKES).map(([id, clip]) => [id, finished(id, clip)])),
   ...Object.fromEntries(PROCEDURAL_CLIPS.map((id) => [id, { kind: 'procedural', id } as ProceduralClip])),
 };
 

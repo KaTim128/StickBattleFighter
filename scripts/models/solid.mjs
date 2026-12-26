@@ -386,10 +386,12 @@ export class Model {
     const g = this.groups;
     // Each fist's own triangles come last, so the game can draw it again over whatever it holds.
     const parts = { rest: [], near: [], far: [] };
-    const fists = [this.bones.indexOf('haN'), this.bones.indexOf('haF')];
+    const fists = ['N', 'F'].map(
+      (k) => new Set(['ha', 'f1', 'f2', 'g1', 'g2', 'tm'].map((n) => this.bones.indexOf(n + k))),
+    );
     for (let i = 0; i < g.solid.length; i += 3) {
       const of = g.solid.slice(i, i + 3).map((v) => this.v[v][4][0]);
-      parts[of.every((b) => b === fists[0]) ? 'near' : of.every((b) => b === fists[1]) ? 'far' : 'rest'].push(
+      parts[of.every((b) => fists[0].has(b)) ? 'near' : of.every((b) => fists[1].has(b)) ? 'far' : 'rest'].push(
         g.solid[i],
         g.solid[i + 1],
         g.solid[i + 2],

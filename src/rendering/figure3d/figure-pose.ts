@@ -31,6 +31,16 @@ export const FIGURE_BONES = [
   'wgF',
   'jaw',
   'hair',
+  'f1N',
+  'f2N',
+  'g1N',
+  'g2N',
+  'tmN',
+  'f1F',
+  'f2F',
+  'g1F',
+  'g2F',
+  'tmF',
 ] as const;
 
 /** How far the body is turned toward the viewer from a pure side view, and how far down the camera looks. */
@@ -153,17 +163,6 @@ export function layFlat(at: Lay, out: Float32Array, slot: number): void {
   const [ax, ay, az] = [body(seen(long, 0, 0)), body(seen(0, wide, 0)), body(seen(0, 0, wide))];
   const o = body([at.x, -at.y, depth]);
   for (let r = 0; r < 3; r++) out.set([ax[r]!, ay[r]!, az[r]!, o[r]!], slot * 12 + r * 4);
-}
-
-/** Shrink the near hand to `k` of its size where it is, so that a modelled hand put over it covers it. */
-export function shrinkHand(hand: Point, k: number, out: Float32Array): void {
-  const to = through(hand, 0.12);
-  const at = FIGURE_BONES.indexOf('haN') * 12;
-  for (let r = 0; r < 3; r++) {
-    const row = at + r * 4;
-    for (let c = 0; c < 3; c++) out[row + c]! *= k;
-    out[row + 3] = to[r]! + (out[row + 3]! - to[r]!) * k;
-  }
 }
 
 /** How near the viewer a thing worn `z` metres to the near side of the body is, at this drawn point. */

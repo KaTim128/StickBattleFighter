@@ -14,16 +14,8 @@ import { graphicsDetail } from '../graphics-quality';
 import { INK_GLSL } from '../painted-light';
 import type { SpiritLook } from '../premium-model';
 import type { FigureModel, FigureParts } from './figure-model';
-import {
-  drawnAt,
-  FIGURE_BONES,
-  FIGURE_VIEW,
-  type Lay,
-  layFlat,
-  poseBones,
-  shrinkHand,
-  type TailPose,
-} from './figure-pose';
+import { drawnAt, FIGURE_BONES, FIGURE_VIEW, type Lay, layFlat, poseBones, type TailPose } from './figure-pose';
+import { poseHands } from './hand-pose';
 import { poseRabbit } from './rabbit-pose';
 
 const BONES = FIGURE_BONES.length;
@@ -200,8 +192,8 @@ ${PAINT}  if (spirit) {
 }`;
 
 export interface FigureState {
-  /** The near hand's size when a modelled hand is laid over it. */
-  readonly handSize?: number | undefined;
+  /** What the near and the far hand's fingers do (`hand-pose.ts`); a body without finger bones ignores it. */
+  readonly hands?: readonly [Float32Array, Float32Array];
   /** An animal moves by its own gait, not by a stickman's skeleton: how fast it is going (0..1). */
   readonly gait?: number | undefined;
   /** Seconds since that animal was knocked out. */
@@ -355,7 +347,8 @@ export class FigureMesh extends RenderContainer {
         jaw: (look.jaw ?? 0) * 0.6,
         hair: Math.sin(look.t * 2.4) * 0.06 + (look.motion ?? 0) * (0.4 + 0.1 * Math.sin(look.t * 9)),
       });
-    if (look.handSize !== undefined) shrinkHand(s.armFront[2], look.handSize, this.bone);
+    const { hand, rest } = this.model;
+    if (hand !== undefined && look.hands) poseHands(look.hands, rest, hand, this.bone);
     this.light(look);
   }
 

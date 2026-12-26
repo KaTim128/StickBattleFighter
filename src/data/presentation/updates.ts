@@ -15,6 +15,15 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-26-fingers',
+    date: '26/12/2026',
+    title: 'Hands with fingers',
+    items: [
+      'Fighters have real hands: fists for punches, flat hands for chops, open palms for pushes, hooked claws, and fingers wrapped round every weapon.',
+      'Goliath and the Training Dummy keep their plain hands.',
+    ],
+  },
+  {
     id: '2026-12-26-spiritual-monk',
     date: '26/12/2026',
     title: 'New fighter: the Spiritual Monk',

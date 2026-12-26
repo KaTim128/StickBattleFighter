@@ -1,4 +1,4 @@
-import { type Limb, legIk, type Pose, wristsOf } from './skeleton';
+import { handsOf, type Limb, legIk, type Pose, wristsOf } from './skeleton';
 
 /**
  * How a body puts its weight into something (owner, 25/12/2026: "the entire body should contribute naturally to the attack rather than having
@@ -123,8 +123,12 @@ function inOrder(a: Pose, b: Pose, k: number, blow: Blow, order: Order): Pose {
     toes: n(a.toes ?? 0, b.toes ?? 0, step),
     // The wrist lets go last of all, so a blade lags behind the hand and then whips through.
     ...wristsOf(a, b, (hand) => at(blow === hand || blow === 'both' ? order.striker.bend : arm)),
+    ...handsOf(a, b, k + HAND_LEAD),
   };
 }
+
+/** A hand is closed, or open, before it arrives. */
+const HAND_LEAD = 0.3;
 
 /** From cocked to delivered. */
 export const deliver = (a: Pose, b: Pose, k: number, blow: Blow): Pose => inOrder(a, b, k, blow, OUT);

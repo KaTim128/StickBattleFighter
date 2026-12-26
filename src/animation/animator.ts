@@ -15,6 +15,7 @@ import {
   walkPose,
   walkStrideAt,
 } from './greybox-motion';
+import { LOOSE, stanceHands } from './hands';
 import { type BoneLengths, blendPose, type Pose } from './skeleton';
 
 /** Exponential smoothing factor for a time step (frame-rate independent). */
@@ -72,6 +73,13 @@ export class StickmanAnimator {
 
   /** Advance by a time step and return the pose to draw. */
   update(dtS: number, motion: MotionInput): Pose {
+    const pose = this.move(dtS, motion);
+    // Out of the fight, or running, the fingers hang easy; otherwise they are as the stance has them, whatever the legs do.
+    const easy = (this.relaxWeight > 0.5 && this.walkWeight < 0.5) || this.runWeight > 0.5;
+    return { ...pose, ...(easy ? LOOSE : stanceHands(this.idleStyle)) };
+  }
+
+  private move(dtS: number, motion: MotionInput): Pose {
     this.timeS += dtS;
     // A bigger body covers more ground with each step, a smaller one less.
     const speedMps = motion.speedMps / (motion.size ?? 1);

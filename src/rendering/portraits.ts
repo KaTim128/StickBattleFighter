@@ -1,5 +1,6 @@
 import { type Application, Container, Graphics, Rectangle } from 'pixi.js';
 import { idlePose, idleStyleFor } from '../animation/greybox-motion';
+import type { HandShape } from '../animation/hands';
 import type { Pose } from '../animation/skeleton';
 import { solveSkeleton } from '../animation/skeleton';
 import { actPose } from '../animation/stance';
@@ -40,9 +41,19 @@ interface Slot {
 
 const rad = (d: number): number => (d * Math.PI) / 180;
 
-type PortraitPose = Pick<Pose, 'armFront' | 'armBack'> & { readonly lean: number };
+type PortraitPose = Pick<Pose, 'armFront' | 'armBack' | 'handFront' | 'handBack'> & { readonly lean: number };
 /** The near arm's and the far arm's shoulder and elbow angles, and the lean of the back, degrees. */
-const hold = (f0: number, f1: number, b0: number, b1: number, lean: number): PortraitPose => ({
+const hold = (
+  f0: number,
+  f1: number,
+  b0: number,
+  b1: number,
+  lean: number,
+  handFront: HandShape = 'fist',
+  handBack: HandShape = 'fist',
+): PortraitPose => ({
+  handFront,
+  handBack,
   armFront: { root: rad(f0), bend: rad(f1) },
   armBack: { root: rad(b0), bend: rad(b1) },
   lean: rad(lean),
@@ -58,27 +69,27 @@ export function heroPose(def: FighterDef): Pose {
   // Every fighter strikes a pose of its own, from how it fights (owner, 25/12/2026: no generic standing poses).
   const poses: Record<string, PortraitPose> = {
     // A fireball raised in one open hand, the other fist waiting.
-    magma: hold(32, 104, 58, 96, -2),
+    magma: hold(32, 104, 58, 96, -2, 'cup'),
     // One great arm flexed, chest out.
     muscle: hold(62, 88, -46, 66, 10),
     // Leaning back with open hands: hit me if you dare.
-    weathered: hold(56, 58, 74, 56, 12),
+    weathered: hold(56, 58, 74, 56, 12, 'open', 'open'),
     // The walking dead: bent forward from the hips, both arms held out limp in front, one sagging below the other.
-    rotten: hold(46, 26, 70, 24, -20),
+    rotten: hold(46, 26, 70, 24, -20, 'claw', 'claw'),
     // A fist raised out of broken ground.
     stone: hold(34, 96, 60, 80, 2),
     // One pom-pom high, one on the hip. The far arm is the raised one, so nothing crosses her face (owner, 25/12/2026).
     cheer: hold(-42, 104, 112, 34, 5),
     // Two straight fingers striking for the point, needles ready by his shoulder.
-    doctor: hold(-6, 112, 84, 84, -4),
+    doctor: hold(-6, 112, 84, 84, -4, 'point'),
     // The open hand thrust out at you with the chain running from it, the other fist at his hip.
-    witch: hold(78, 44, -40, 80, 6),
+    witch: hold(78, 44, -40, 80, 6, 'open'),
     // Tiger style: one claw reaching out of the frame, the other raised beside his face.
-    monk: hold(74, 40, 42, 104, -3),
+    monk: hold(74, 40, 42, 104, -3, 'claw', 'claw'),
     // Bent over the staff in his hands, face clear of them.
     elder: hold(34, 48, 26, 66, -7),
     // Water drawn from the low hand to the high one.
-    tide: hold(22, 84, 82, 72, 2),
+    tide: hold(22, 84, 82, 72, 2, 'cup', 'open'),
     // The staff held aside.
     robe: hold(95, 35, 28, 62, 4),
     // The knife raised beside the mask.
@@ -90,21 +101,21 @@ export function heroPose(def: FighterDef): Pose {
     // Both hands on the hilt at the end of the cut.
     samurai: hold(52, 58, 38, 72, -4),
     // Shards called up out of an open hand, the other fist drawn back (owner, 25/12/2026: no big weapon in his portrait).
-    crystal: hold(46, 66, -38, 82, 5),
+    crystal: hold(46, 66, -38, 82, 5, 'cup'),
     // Both palms open under the stones he lifts.
-    psychic: hold(26, 92, 64, 84, 6),
+    psychic: hold(26, 92, 64, 84, 6, 'cup', 'cup'),
     // Time in the palm of his hand.
-    temporal: hold(34, 100, -30, 40, 3),
+    temporal: hold(34, 100, -30, 40, 3, 'cup', 'loose'),
     // The rocket arm fired.
     mechanic: hold(70, 22, -34, 104, 2),
     // A hand raised into the turning wind, wings wide.
-    winged: hold(-34, 34, 100, 72, 8),
+    winged: hold(-34, 34, 100, 72, 8, 'loose', 'open'),
     // A toxic jar held up, the other hand back for the next.
     soldier: hold(34, 92, -34, 84, -3),
     // Lightning held between two open hands.
-    storm: hold(22, 86, 82, 78, -3),
+    storm: hold(22, 86, 82, 78, -3, 'open', 'open'),
     // An open palm letting the wave go.
-    sonic: hold(60, 34, -32, 96, -6),
+    sonic: hold(60, 34, -32, 96, -6, 'palm'),
     // One pistol up, one at the hip.
     gunslinger: hold(66, 72, 34, 92, 5),
     // The great brush across the body.
@@ -112,19 +123,20 @@ export function heroPose(def: FighterDef): Pose {
     // A fan of cards up, the wand pointed at you.
     magix: hold(62, 34, 104, 36, 5),
     // A clawed hand lifted, the cape hand back.
-    vampire: hold(86, 82, -50, 54, 5),
+    vampire: hold(86, 82, -50, 54, 5, 'claw', 'claw'),
     // Sickle up, roots answering.
-    kelp: hold(58, 72, -40, 60, -8),
+    kelp: hold(58, 72, -40, 60, -8, 'fist', 'claw'),
     // Palm out to open a portal.
-    rift: hold(72, 28, 20, 112, -2),
+    rift: hold(72, 28, 20, 112, -2, 'palm', 'chop'),
     // Upper fists brought together in a thunderclap, lower pair braced.
-    bohemeth: hold(70, 74, 86, 60, -6),
+    bohemeth: hold(70, 74, 86, 60, -6, 'chop', 'chop'),
   };
   const own = poses[body];
   return {
     ...base,
     lean: own?.lean ?? rad(4),
     head: rad(-6),
+    ...(own && { handFront: own.handFront, handBack: own.handBack }),
     armFront: own?.armFront ?? { root: rad(38), bend: rad(95) },
     armBack: own?.armBack ?? { root: rad(-25), bend: rad(110) },
     ...(body === 'bohemeth'

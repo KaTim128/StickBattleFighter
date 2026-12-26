@@ -15,6 +15,7 @@ import { beastModel } from './figure3d/cast-models';
 import { FigureCast, FigureFists, FigureMesh, type PropMesh } from './figure3d/figure-mesh';
 import { figureModel } from './figure3d/figure-model';
 import { depthBeside, floorAt } from './figure3d/figure-pose';
+import { easeHand, HAND_NUMBERS } from './figure3d/hand-pose';
 import {
   angleOf,
   GRIP_CROSS_RAD,
@@ -351,6 +352,10 @@ export interface ArmPoint {
 }
 
 const HAMMERS_READY: HammerState = { blow: null, blows: 1, t: 0, at: { x: 1, y: -1 } };
+
+/** Things held in both hands, and cast items that leave the hands free. */
+const TWO_HANDED: ReadonlySet<string> = new Set(['staff', 'pistols', 'katana', 'brush', 'greatsword', 'tower-shields']);
+const BARE_HANDED: ReadonlySet<string> = new Set(['hydraulics', 'repulsors', 'fingers', 'siegeCannon']);
 
 export class StickmanView {
   private last: {
@@ -1224,23 +1229,20 @@ export class StickmanView {
     this.rack.begin({ t, facing, spirit, flash: spirit ? flash : 0, flashColour });
     this.rackBehind.begin({ t, facing, spirit, flash: spirit ? flash : 0, flashColour });
     if (this.gale) this.drawGale(s, this.gale);
+    const crystals = (this.weapon?.form ?? 0) > 0.05;
+    const grips = (this.held !== null && this.held !== 'needle-fingers') || crystals;
+    const holding =
+      (grips || (this.castItem !== null && !BARE_HANDED.has(this.castItem))) && !this.handEmpty && flame < 0.01;
+    const hammer = this.weaponStrike?.kind === 'hammer' && hammerForm(this.weaponStrike.k) > 0.3;
+    const bothHold =
+      (this.held !== null && TWO_HANDED.has(this.held)) ||
+      (this.held === 'jade-staff' && this.staff.grip > 0.5) ||
+      (crystals && (this.weapon?.kind === 'longsword' || hammer));
     if (this.fists) {
-      const crystals = (this.weapon?.form ?? 0) > 0.05;
-      const grips = (this.held !== null && this.held !== 'pompoms' && this.held !== 'needle-fingers') || crystals;
-      const holding =
-        (grips || (this.castItem !== null && this.castItem !== 'hydraulics')) && !this.handEmpty && flame < 0.01;
-      this.fists.visible = this.in3d && holding;
+      this.fists.visible = this.in3d && holding && this.held !== 'pompoms';
       // The near hand is in front of whatever he holds, in it or not (owner, 26/12/2026, of Necro's staff).
       this.fists.near = true;
-      const hammer = this.weaponStrike?.kind === 'hammer' && hammerForm(this.weaponStrike.k) > 0.3;
-      this.fists.far =
-        this.held === 'staff' ||
-        this.held === 'pistols' ||
-        this.held === 'katana' ||
-        this.held === 'brush' ||
-        this.held === 'greatsword' ||
-        (this.held === 'jade-staff' && this.staff.grip > 0.5) ||
-        (crystals && (this.weapon?.kind === 'longsword' || hammer));
+      this.fists.far = bothHold;
     }
     if (this.cast) {
       this.cast.visible = this.in3d && shadowLevel !== 'low' && !blob;
@@ -1273,7 +1275,7 @@ export class StickmanView {
         ...(this.premium?.monkeyTail && { tail: monkeyTail(t, this.motion) }),
         blue: this.blueFire,
         outlineM: this.premium?.bent || this.bodyStyle.startsWith('bones') ? FINE_PEN_M : PEN_M,
-        handSize: this.held === 'needle-fingers' && !this.castItem ? 0.4 : undefined,
+        hands: this.fingers(pose, t, holding, bothHold),
         tint: this.bodyTint(muscled),
         wings: { spread: this.wingSpread, flap: this.wingFlap },
       });
@@ -1338,6 +1340,20 @@ export class StickmanView {
     if (this.decay > 0.01) this.drawDecay(s);
     if (this.infection > 0.01) this.drawInfection(s);
     if (this.dark > 0.01) this.drawDark(s);
+  }
+
+  private readonly handsNow = [new Float32Array(HAND_NUMBERS), new Float32Array(HAND_NUMBERS)] as const;
+  private handsAtS: number | null = null;
+
+  /** Both hands' fingers for this frame, eased toward what the pose or the thing they hold asks for. A figure posed afresh is there at once. */
+  private fingers(pose: Pose, t: number, near: boolean, far: boolean): readonly [Float32Array, Float32Array] {
+    const since = this.handsAtS === null ? null : t - this.handsAtS;
+    const dtS = since === null || since < 0 || since > 0.3 ? null : since;
+    this.handsAtS = t;
+    const fingersOnly = this.castItem === 'fingers';
+    easeHand(this.handsNow[0], fingersOnly ? 'point' : near ? 'grip' : (pose.handFront ?? 'fist'), dtS);
+    easeHand(this.handsNow[1], near && (far || this.held === 'pompoms') ? 'grip' : (pose.handBack ?? 'fist'), dtS);
+    return this.handsNow;
   }
 
   /** The solid model of a held item for this frame, or null when it is to be drawn flat. */
@@ -3368,10 +3384,9 @@ export class StickmanView {
     const l = Math.hypot(dx, dy) || 1;
     const ux = dx / l;
     const uy = dy / l;
-    const solid = this.solidProp('needle-fingers');
-    if (solid) {
-      layAt(solid, hand, Math.atan2(uy, ux), (this.look.limbWidthM / 0.1) * this.fingerSize);
-      const tip = this.look.limbWidthM * 2.8 * this.fingerSize;
+    if (this.in3d) {
+      // The solid body has fingers of its own; only the glint at their tips is added.
+      const tip = 0.13;
       this.fire
         .circle(hand.x + ux * tip, hand.y + uy * tip, 0.007)
         .fill({ color: 0x7fe0c8, alpha: 0.4 + 0.15 * Math.sin(this.clockS * 3.2) });

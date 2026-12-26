@@ -1658,3 +1658,4 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [x] A small health bar for each spirit under the monk's own bars; his tiger strikes step from the rear leg (browser)
 - [x] Gutrot's hands clear of his belly on the select screen, at rest and through his blows
 - [ ] The monk between two real devices; on a real phone
+- [x] Hands: fist, chop, palm, claw and weapon grips looked at close up for the whole roster; Goliath and the Training Dummy have none (browser)

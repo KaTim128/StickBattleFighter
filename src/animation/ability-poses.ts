@@ -1,4 +1,5 @@
 import { blowOf, bodyTurn, carryOn, deliver, planted, recover } from './body-mechanics';
+import { castHands } from './hands';
 import { MONK_CASTS } from './monk-poses';
 import { isRiftCast, riftCastPose } from './rift-poses';
 import { blendPose, type Limb, type Pose } from './skeleton';
@@ -2907,8 +2908,16 @@ const SHAPES: Record<string, CastShape> = {
 // A cast drives off the floor like a blow does: no foot is left hanging unless the leg is what strikes.
 for (const [id, shape] of Object.entries(SHAPES)) {
   const blow = blowOf(shape.windup, shape.release);
-  if (shape.kneels || blow === 'legFront' || blow === 'legBack') continue;
-  SHAPES[id] = { ...shape, windup: planted(shape.windup, 1), release: planted(shape.release, 1) };
+  const [gather, letGo] = [castHands(id, 'windup'), castHands(id, 'recovery')];
+  const own: CastShape = {
+    ...shape,
+    windup: { ...gather, ...shape.windup },
+    release: { ...letGo, ...shape.release },
+    ...(shape.after && { after: { ...letGo, ...shape.after } }),
+    ...(shape.run && { run: { ...gather, ...shape.run } }),
+  };
+  const stands = shape.kneels || blow === 'legFront' || blow === 'legBack';
+  SHAPES[id] = stands ? own : { ...own, windup: planted(own.windup, 1), release: planted(own.release, 1) };
 }
 
 /**
@@ -2979,9 +2988,9 @@ export function abilityPose(
   grab?: GrabPhase,
 ): Pose {
   const rift = riftCastPose(base, abilityId, phase, progress);
-  if (rift) return rift;
+  if (rift) return { ...rift, ...castHands(abilityId, phase) };
   const spell = spellCastPose(base, abilityId, phase, progress);
-  if (spell) return spell;
+  if (spell) return { ...spell, ...castHands(abilityId, phase) };
   const ink = inkDrawingPose(base, abilityId, phase, progress);
   if (ink) return ink;
   const shape = SHAPES[abilityId];

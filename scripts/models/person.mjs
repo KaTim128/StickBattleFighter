@@ -33,6 +33,17 @@ export const BONES = [
   // A hinged jaw, and hair or ribbons tied at the back of the head.
   'jaw',
   'hair',
+  // The fingers of each hand: the first two, then the last two, each at the knuckles and at the middle joint; and the thumb (`hand.mjs`).
+  'f1N',
+  'f2N',
+  'g1N',
+  'g2N',
+  'tmN',
+  'f1F',
+  'f2F',
+  'g1F',
+  'g2F',
+  'tmF',
 ];
 export const B = Object.fromEntries(BONES.map((b, i) => [b, i]));
 
@@ -61,9 +72,9 @@ export function rest(bones, { shoulder = 0.175, hip = 0.085 } = {}) {
   };
 }
 
-/** An athletic stickman body without a head: the muscles under every fighter's own armour or clothes. `k` thickens it, `arms` the arms and shoulders further. */
-export function athlete(j, k = 1, paint = 0, muscle = 1, arms = 1, fingers = true) {
-  return muscle < 0 ? plain(j, k, paint) : muscled(j, k, paint, muscle, arms, fingers);
+/** An athletic stickman body without a head or hands (`hand.mjs`): the muscles under every fighter's own armour or clothes. `k` thickens it, `arms` the arms and shoulders further. */
+export function athlete(j, k = 1, paint = 0, muscle = 1, arms = 1) {
+  return muscle < 0 ? plain(j, k, paint) : muscled(j, k, paint, muscle, arms);
 }
 
 /** A stickman's smooth body: rounded limbs and trunk with no muscles on them. */
@@ -79,8 +90,7 @@ function plain(j, k, paint) {
     P.push(
       cap(B.chest, addv(c, [0, -0.01, 0]), s.shoulder, 0.07 * k, 0.058 * k, 0.05, paint),
       cap(b('ua'), s.shoulder, s.elbow, 0.058 * k, 0.05 * k, 0.025, paint),
-      cap(b('fa'), s.elbow, s.hand, 0.05 * k, 0.042 * k, 0.02, paint),
-      ell(b('ha'), addv(s.hand, [0, -0.03, 0]), [0.056 * k, 0.054 * k, 0.054 * k], 0.02, paint),
+      cap(b('fa'), s.elbow, lerp3(s.elbow, s.hand, 0.92), 0.05 * k, 0.037 * k, 0.02, paint),
       cap(b('th'), s.hip, s.knee, 0.078 * k, 0.06 * k, 0.035, paint),
       cap(b('sh'), s.knee, s.ankle, 0.058 * k, 0.044 * k, 0.03, paint),
     );
@@ -132,7 +142,7 @@ export function belly(j, k, muscle) {
   };
 }
 
-function muscled(j, k, paint, muscle, arms, fingers) {
+function muscled(j, k, paint, muscle, arms) {
   const c = j.chest;
   const h = j.pelvis;
   const at = (o, x, y, z) => [o[0] + x, o[1] + y, o[2] + z];
@@ -175,67 +185,13 @@ function muscled(j, k, paint, muscle, arms, fingers) {
       cap(b('ua'), s.shoulder, s.elbow, 0.051 * ka, 0.043 * ka, 0.025, paint),
       ell(b('ua'), addv(u(0.52), [1, 0, 0], 0.018), ma(0.05, 0.062, 0.05), 0.03, paint),
       ell(b('ua'), addv(u(0.45), [1, 0, 0], -0.018), ma(0.047, 0.065, 0.048), 0.03, paint),
-      cap(b('fa'), s.elbow, s.hand, 0.05 * ka, 0.036 * ka, 0.02, paint),
+      cap(b('fa'), s.elbow, f(0.92), 0.05 * ka, 0.034 * ka, 0.02, paint),
       ell(b('fa'), f(0.26), ra(0.056, 0.07, 0.056), 0.04, paint),
-      ell(
-        b('ha'),
-        addv(s.hand, [0, -1, 0], 0.03),
-        r(0.054, 0.052, 0.052).map((x) => x * mix(1, arms, 0.4)),
-        0.02,
-        paint,
-      ),
       cap(b('th'), t(0.02), s.knee, 0.084 * k, 0.055 * k, 0.035, paint),
       ell(b('th'), addv(t(0.42), [1, 0, 0], 0.024), m(0.072, 0.11, 0.07), 0.035, paint),
       cap(b('sh'), s.knee, s.ankle, 0.051 * k, 0.04 * k, 0.03, paint),
       ell(b('sh'), addv(c2(0.3), [1, 0, 0], -0.023), m(0.053, 0.085, 0.049), 0.03, paint),
     );
-    if (!fingers) continue;
-    if (fingers === 'claw') {
-      // A tiger's claw: the palm open, fingers and thumb spread and hooked.
-      const bent = (a, m, z, r0) =>
-        P.push(
-          cap(b('ha'), addv(s.hand, a), addv(s.hand, m), r0 * k, r0 * 0.92 * k, 0.012, paint),
-          cap(b('ha'), addv(s.hand, m), addv(s.hand, z), r0 * 0.92 * k, r0 * 0.7 * k, 0.006, paint),
-        );
-      for (let i = 0; i < 4; i++) {
-        const z = (-0.036 + i * 0.024) * k;
-        const long = i === 1 || i === 2 ? 1 : 0.86;
-        bent(
-          [0.004, -0.06, z],
-          [-0.002, -0.06 - 0.052 * long, z * 1.55],
-          [0.036, -0.06 - 0.078 * long, z * 1.75],
-          0.0165,
-        );
-      }
-      bent([0.03, -0.022, 0], [0.068, -0.046, 0.012], [0.082, -0.084, 0.012], 0.018);
-      continue;
-    }
-    P.push(
-      cap(
-        b('ha'),
-        addv(s.hand, [0.045, -0.02, 0]),
-        addv(s.hand, [0.05, -0.062, 0]),
-        0.018 * k,
-        0.016 * k,
-        0.008,
-        paint,
-      ),
-    );
-    // Four curled fingers across the front of the fist.
-    for (let i = 0; i < 4; i++) {
-      const z = (-0.034 + i * 0.0225) * k;
-      P.push(
-        cap(
-          b('ha'),
-          addv(s.hand, [0.032, -0.066, z]),
-          addv(s.hand, [-0.014, -0.072, z]),
-          0.0155 * k,
-          0.0145 * k,
-          0.006,
-          paint,
-        ),
-      );
-    }
   }
   return P;
 }
