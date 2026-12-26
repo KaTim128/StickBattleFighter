@@ -86,16 +86,4 @@ export function drawMirror(input: RiftDrawInput, r: MirrorRift): void {
   drawPortal(input.solid(second), gives.x, gives.y, gives.rx, gives.ry, size, timeS, look);
   const w = input.energy(second, 0.02);
   if (kick > 0) w.light(gives.x, gives.y, gives.ry * 1.3, AZURE, 0.5 * kick);
-  // It tears open: shards of light thrown out of it. No ring on the floor (owner, 26/12/2026).
-  const burst = since / 0.45;
-  if (burst >= 1) return;
-  const e = 1 - (1 - burst) ** 3;
-  const fade = 1 - burst * burst;
-  for (let i = 0; i < 14; i++) {
-    const a = (i / 14) * Math.PI * 2 + 0.2;
-    const far = (0.7 + 0.8 * e) * (0.85 + 0.3 * ((i * 0.618) % 1));
-    const [x, y] = [Math.cos(a) * far * gives.rx, Math.sin(a) * far * gives.ry];
-    const long = 0.3 * fade + 0.06;
-    w.add(VOLUME.spark, gives.x + x, gives.y + y, long, 0.05, AZURE, fade, i * 0.3, 0, Math.atan2(y, x));
-  }
 }
