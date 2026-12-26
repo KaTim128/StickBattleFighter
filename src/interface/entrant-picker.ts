@@ -1,6 +1,7 @@
 /**
  * The administrator's tournament line-up (owner, 24/12/2026): after the arena is chosen, tick who takes part. The player's own fighter is always
- * in; the draw starts once the field is full. The last line-up is remembered on this device.
+ * in; the draw starts once the field is full. Every size has this screen (owner, 26/12/2026): a roster no larger than the draw simply comes with everyone
+ * ticked. The last line-up is remembered on this device.
  */
 export interface EntrantPickerOptions {
   readonly fighters: readonly { readonly id: string; readonly name: string }[];
@@ -43,7 +44,7 @@ export function openEntrantPicker(parent: HTMLElement, o: EntrantPickerOptions):
   const need = Math.min(o.size, o.fighters.length);
   const known = new Set(o.fighters.map((f) => f.id));
   const chosen = new Set<string>([o.player]);
-  for (const id of remembered()) if (known.has(id) && chosen.size < need) chosen.add(id);
+  for (const id of need === o.fighters.length ? known : remembered()) if (known.has(id) && chosen.size < need) chosen.add(id);
 
   const root = node('div', 'tn-board tn-pick');
   root.setAttribute('role', 'dialog');

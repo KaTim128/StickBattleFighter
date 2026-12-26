@@ -18,6 +18,10 @@ const HOT = 0x2b1f45;
 const EDGE = 0x8f74c8;
 const CORE = 0xd9ccf2;
 const FOG = { deep: 0x050308, hot: 0x140e20, core: 0x33264f } as const;
+/** The smoke of his ultimate: black in its folds and dusk violet where the light catches it. Every fifth billow has some of his own light in it. */
+const SMOKE = { deep: 0x08060d, hot: 0x292532, core: 0x726b82 } as const;
+const SEAM = { deep: 0x0b0714, hot: 0x33284a, core: 0x8b7bb0 } as const;
+const [SMOKE_RIM, SMOKE_INNER] = [30, 16];
 const TAU = Math.PI * 2;
 
 const clamp01 = (k: number): number => Math.max(0, Math.min(1, k));
@@ -154,15 +158,35 @@ function drawField(on: ShadeLayers, P: Project, s: ShadeView, scene: ShadeScene,
     strand(f, pts, 0.32, i % 3 === 0 ? HOT : DEEP, 0.75 * thick, true);
     if (i % 4 === 1) strand(f, pts, 0.045, EDGE, 0.45 * k, true);
   }
-  for (let i = 0; i < 28; i++) {
-    const rim = i < 14;
-    const a = (rim ? (i / 14) * TAU : i * 2.4) + t * (rim ? 0.1 : -0.13) + s.id;
-    const d = r * (rim ? 0.94 : 0.82 * Math.sqrt((i - 13) / 15));
+  // The smoke itself: stacks of billows that boil up out of the floor, swell and come apart, the whole bank turning slowly round the fight.
+  for (let i = 0; i < SMOKE_RIM + SMOKE_INNER; i++) {
+    const rim = i < SMOKE_RIM;
+    const n = i - SMOKE_RIM;
+    const a = (rim ? (i / SMOKE_RIM) * TAU : n * 2.4) + t * (rim ? 0.16 : 0.1) + s.id;
+    const d = r * (rim ? 0.86 + 0.12 * Math.sin(i * 2.3) : 0.74 * Math.sqrt((n + 0.6) / SMOKE_INNER));
     const at = { x: s.x + Math.cos(a) * d, y: s.y + Math.sin(a) * d };
-    const breath = 0.5 + 0.5 * Math.sin(t * 1.1 + i * 1.9);
-    const c = P(at.x, at.y, (rim ? 0.45 : 0.3) + 0.35 * breath + (i % 3) * 0.2);
-    const size = 1.05 + 0.3 * breath;
-    on.mist(at).add(VOLUME.gas, c.x, c.y, size * 1.3, size * 0.78, FOG, (rim ? 0.72 : 0.5) * thick, i * 0.17, 0.16);
+    const mist = on.mist(at);
+    const tall = (rim ? 0.75 + 0.5 * hash(i) : 0.6) * k;
+    const full = (rim ? 0.9 : 0.8) * (clear ? (rim ? 0.85 : 0.5) : 1) * k;
+    for (let j = 0; j < (rim ? 3 : 2); j++) {
+      const age = t * (0.2 + 0.05 * hash(i + 40)) + hash(i * 3 + j) * 0.25 + j / (rim ? 3 : 2);
+      const u = age % 1;
+      const life = Math.floor(age);
+      const size = (rim ? 0.8 : 0.72) + 0.7 * easeOut(u) + 0.18 * hash(i + life * 7);
+      const c = P(at.x, at.y, 0.25 + tall * u);
+      mist.add(
+        VOLUME.gas,
+        c.x + Math.sin(u * 2 + i + j * 2) * 0.45,
+        c.y,
+        size * 1.08,
+        size * 0.98,
+        (i + life) % 5 === 0 ? SEAM : SMOKE,
+        full * Math.min(1, u * 5) * (1 - u * u),
+        hash(i * 5 + j + life),
+        0.05 + 0.5 * u,
+        t * 0.12 * (i % 2 ? 1 : -1),
+      );
+    }
   }
   if (clear) drawSight(on, P, s, scene, k, t);
 }

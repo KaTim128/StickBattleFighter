@@ -1616,8 +1616,7 @@ export class FrontEnd {
   private startTournamentSetup(): void {
     const sizes = tournamentSizes(this.o.isAdmin());
     const size = sizes.includes(this.choice.size) ? this.choice.size : sizes[0]!;
-    // With no more fighters than places everyone takes part, so there is nobody to tick.
-    if (!this.o.isAdmin() || this.o.fighters.length <= size) {
+    if (!this.o.isAdmin()) {
       this.o.startTournament({ ...this.choice, size });
       return;
     }
