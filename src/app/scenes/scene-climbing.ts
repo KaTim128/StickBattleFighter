@@ -146,11 +146,12 @@ export class SceneClimbing {
   }
 
   /** Before the physics step: above furniture height the body passes over furniture (the scene blocks taller pieces itself). */
-  beforePhysics(f: FighterEntity): void {
+  beforePhysics(f: FighterEntity, throughFighters: boolean): void {
     if (!f.body) return;
     const over = f.hop.heightM > CLIMBING.overFurnitureM;
-    if (over !== f.overFurniture) {
-      this.physics.setOverFurniture(f.body, over);
+    if (over !== f.overFurniture || throughFighters !== f.throughFighters) {
+      this.physics.setOverFurniture(f.body, over, throughFighters);
+      f.throughFighters = throughFighters;
       f.overFurniture = over;
     }
   }

@@ -69,7 +69,6 @@ describe('Vesper and Rawa visual effects (owner, 02/12/2026): each ability has i
       fx('pusaran-sabit', 'impact', { radiusM: 0.7 }),
       fx('jerat-rawa', 'impact'),
       fx('empat-tetak', 'impact'),
-      fx('raja-paya', 'impact', { radiusM: 5.5 }),
     ]) {
       const before = new CreatureFx();
       before.onFx(e);

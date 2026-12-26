@@ -130,3 +130,7 @@ Status: the Monkey King, the barrier, the palm and Gutrot on the select screen g
 ## 26/12/2026: TD-463 (hands with fingers)
 
 Status: gameplay-verified in the browser (stances, blows, held weapons, the lighter phone version). Next: the owner's play test.
+
+## 26/12/2026: TD-464, TD-465, TD-466 (Zanei, grips, Raja Paya)
+
+Status: Zanei's abilities, the blinded view, the grips and Raja Paya gameplay-verified in the browser; online covered by tests. Next: the owner's play test.

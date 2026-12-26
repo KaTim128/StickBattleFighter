@@ -41,6 +41,7 @@ describe('roster', () => {
       'vexoris',
       'voltar',
       'wraithwitch',
+      'zanei',
     ]);
   });
 
@@ -86,10 +87,11 @@ describe('roster', () => {
       'vexoris',
       'voltar',
       'wraithwitch',
+      'zanei',
     ])
       expect(ids).toContain(id);
     expect(ids).not.toContain('base-stickman'); // the shared template is not a fighter
-    expect(ids.slice(0, 31).sort()).toEqual([
+    expect(ids.slice(0, 32).sort()).toEqual([
       'aerion',
       'aquaris',
       'bohemeth',
@@ -121,6 +123,7 @@ describe('roster', () => {
       'vexoris',
       'voltar',
       'wraithwitch',
+      'zanei',
     ]); // the main roster first
     expect(new Set(ids).size).toBe(ids.length);
   });

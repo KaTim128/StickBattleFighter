@@ -15,6 +15,20 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-26-zanei',
+    date: '26/12/2026',
+    title: 'New fighter: Zanei, the shadow ninja',
+    items: [
+      'He turns into a stream of darkness and runs straight through you. For a moment you see almost nothing, then a blur that clears.',
+      'He has eight abilities to choose from: a veil, clones, a statue in his place, a feint, spikes, an orb, a dark circle and two wandering tornadoes.',
+      'Two of his figures are traps: strike the statue or the feint and you are the one who is blinded. The clones are real, and one blow cuts each of them down.',
+      'His ultimate, Shadow Realm, darkens the whole arena for his opponents. They still see what is close to them, so a blow never comes out of nowhere.',
+      'Fighters relax their hands until they punch or stand on guard, and hold every weapon properly in their fingers.',
+      "Rawa's ultimate looks the part: roots arch out of a swamp and wind up your legs, then his sickle goes right round on its chain and thorns break out behind it.",
+      "Kurojin's ink archers grip the bow, draw the string back to the cheek and let it go. Reson's palm faces forward.",
+    ],
+  },
+  {
     id: '2026-12-26-fingers',
     date: '26/12/2026',
     title: 'Hands with fingers',

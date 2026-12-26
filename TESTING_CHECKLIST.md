@@ -1659,3 +1659,12 @@ Proposed commands (exist from Phase 0): `npm run typecheck` · `npm test` · `np
 - [x] Gutrot's hands clear of his belly on the select screen, at rest and through his blows
 - [ ] The monk between two real devices; on a real phone
 - [x] Hands: fist, chop, palm, claw and weapon grips looked at close up for the whole roster; Goliath and the Training Dummy have none (browser)
+
+## Zanei (TD-464), grips (TD-465), Raja Paya (TD-466)
+- [x] Each of his nine abilities alone, five of them together, and the realm and veil in 2 vs 2 (`zanei.test.ts`)
+- [x] Statue and feint react only to a strike; the feint never lands a blow (`zanei.test.ts`)
+- [x] The server sends his shadows and the blindness, and clears them (`online-zanei.test.ts`)
+- [x] Browser: every ability, and the view of a blinded opponent
+- [x] Browser: Raja Paya from the first root to the last thorn
+- [ ] Owner: a phone stays cool and steady in Shadow Realm
+- [ ] Owner: two real devices online with Zanei

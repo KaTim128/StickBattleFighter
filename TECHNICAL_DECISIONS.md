@@ -3577,3 +3577,34 @@ Addition (owner, later on 25/12/2026): Mimic's old man has no muscles and no fac
 **Alternatives.** Several fixed hand models swapped per move (popping, more memory); a bone for each joint of each finger (30 more bones for no visible gain at fight size).
 
 **Trade-offs.** Bodies grow by about 5 %; 10 more bones to pose. The second pair of arms (Bohemeth) has closed fists that do not open. Presentation only: no rule of the fight changed.
+
+## TD-464: Zanei, the shadow ninja (26/12/2026) — ACCEPTED (protocol 144)
+
+**Context.** Owner's brief for a "Shadow" fighter with eight abilities and an ultimate, then "rename shadow to something else that relates to its character".
+
+**Decision.**
+- **One world for his shadows** (`ShadeWorld`): statue, feint, clones, tornadoes, zone, spikes and the rush share one list with one life cycle, so online play sends one thing.
+- **Blindness is a status, its look is a screen layer.** `Combatant.shroud` and `.gloom` are rules; `GloomVeil` is one page element over the arena, shown only to the player it concerns. Not a filter on the stage: that would cost every phone a full extra pass.
+- **Statue and feint are lures, not fighters.** They answer only to a strike. Clones are solid and do real blows.
+- **As shadow he passes through other fighters** (`setOverFurniture(..., throughFighters)`); before this his rush pushed the enemy along in front of him.
+- **Figures are his own body** (`ShadeImages`), so a clone has proper proportions.
+
+**Alternatives.** Clones as summoned fighters (health bars, AI, more to send); darkening the arena itself (everyone would see it).
+
+**Trade-offs.** Stat tests that spoke of the best and weakest eight now speak of nine, for a roster of 32. Computer opponents are not fooled by looks, only by sight range, so their results understate him.
+
+## TD-465: Weapons in the fingers, relaxed hands, the archer's draw, Reson's palm (26/12/2026) — ACCEPTED
+
+**Context.** Owner: "It should only ball up when punching", "not sticking only finger placement is important on how they hold the weapon", "ink creature bow holders hold and pull the bow right", "Rison palm facing forward".
+
+**Decision.** Hands hang relaxed unless a stance guards or a blow is thrown. A held weapon has a handle line in the hand (`tiltHand`, the prop rack), and the fingers close round that line. The archer's body and bow share one pose (`archer-poses.ts`): the string hand comes back to the cheek and the string follows it.
+
+**Trade-offs.** Every weapon needs a measured handle. Presentation only.
+
+## TD-466: Raja Paya redrawn (26/12/2026) — ACCEPTED
+
+**Context.** Owner: "Rawas ultimate should look nicer". The roots were thin zigzags on a flat disc and a green cloud hid him at the sweep.
+
+**Decision.** `swamp-vfx.ts`: a bog with standing water, thick roots that arch in and out of the ground among the fighters, a crown of thorns round him, coils round the legs of everyone held, then the sickle once round on its chain with thorns breaking out behind it. The roots still end exactly where the game's root front does.
+
+**Trade-offs.** About twenty more drawings while it runs. No rule changed.

@@ -40,7 +40,7 @@ describe('fighter balance (owner, 12/11/2026: no fighter objectively stronger on
     for (const t of totals) expect(Math.abs(t - mean) / mean).toBeLessThan(0.15);
   });
 
-  it('but each spends it differently: every fighter is among the best eight at something and among the weakest five at something', () => {
+  it('but each spends it differently: every fighter is among the best nine at something and among the weakest nine at something', () => {
     // There are only six stats, so with a growing roster (sixteen are planned) one fighter cannot lead each; "best at
     // something" became "top two" when the fifth fighter arrived (owner order TD-114, 20/11/2026) and "top three" when the
     // tenth did (the six stats have twelve top-two places, fewer than the roster can fill; TD-132, 21/11/2026). "Top three" and "weakest three" became "top four" and "weakest four" with the fifteenth fighter, Bohemeth, whose huge health and slow body take places at both ends (TD-174, 25/11/2026). With the eighteenth fighter (Gunsmith and Sickle Wielder, 26/11/2026) it became "top five" and "weakest five" (TD-178): the same share of the roster. "Weakest" became "weakest six" with Vesper (02/12/2026, TD-185): a glass-cannon vampire with a very low defence pushes Psion's lowest-defence place out of the bottom five, and the nineteen-strong roster's six stats cannot give every fighter a bottom-five place. "Weakest six" became "weakest seven" with Gutrot (10/12/2026): the slowest, lowest-power fighter in the roster by the owner's order takes the bottom places of speed and power, pushing Inferno's lowest place out of the bottom six; "top six" became "top seven" because his very high health, stamina and defence take top places that Psion held. "Top five" became "top six" with Goliath (03/12/2026): his health and defence take places at the top that Rawa, a speed-and-avoidance fighter, held.
@@ -48,17 +48,18 @@ describe('fighter balance (owner, 12/11/2026: no fighter objectively stronger on
     // weak stat, so any thirtieth fighter pushes one of them out unless an existing fighter is retuned, which Mimic's brief ruled out.
     // "Top seven" became "top eight" with the Spiritual Monk (26/12/2026) for the same reason at the other end: whatever stat a thirty-first fighter leads
     // in, someone who had only that place drops out.
+    // Both became nine with Zanei (26/12/2026), the thirty-second fighter, for that reason: no set of stats for him leaves every old place standing.
     for (const { id, r } of ratings) {
       const others = ratings.filter((o) => o.id !== id);
       const rankFromTop = (k: (typeof RATING_KEYS)[number]) => others.filter((o) => o.r[k] >= r[k]).length;
       const rankFromBottom = (k: (typeof RATING_KEYS)[number]) => others.filter((o) => o.r[k] <= r[k]).length;
       expect(
-        RATING_KEYS.some((k) => rankFromTop(k) <= 7),
-        `${id} is among the top eight in some stat`,
+        RATING_KEYS.some((k) => rankFromTop(k) <= 8),
+        `${id} is among the top nine in some stat`,
       ).toBe(true);
       expect(
-        RATING_KEYS.some((k) => rankFromBottom(k) <= 7),
-        `${id} is among the weakest eight in some stat`,
+        RATING_KEYS.some((k) => rankFromBottom(k) <= 8),
+        `${id} is among the weakest nine in some stat`,
       ).toBe(true);
     }
   });

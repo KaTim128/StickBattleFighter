@@ -55,6 +55,12 @@ const FORM = {
   'delivery.dodgeFactor': s('Dodge strength in the form (multiplier)', 0.3, 3, 0.05),
 };
 
+/** Zanei's veil over an opponent's sight: the same two times in every ability that lays one. */
+const VEIL = {
+  'veil.blackS': s('Nearly black for (s)', 0, 3, 0.05),
+  'veil.durationS': s('Sight clear again after (s)', 0.2, 15, 0.1),
+};
+
 /** 1. An ability's own mechanics, by ability id then full path. */
 export const ABILITY_SPECIFIC: Readonly<Record<string, Readonly<Record<string, SettingSpec>>>> = {
   tribalSpearWarriors: {
@@ -398,6 +404,51 @@ export const MECHANIC_SPECIFIC: Readonly<Record<string, Readonly<Record<string, 
     dodgeFactor: s('Dodge speed and recharge (multiplier)', 0.5, 3, 0.05),
     heavyDamage: s('Damage of each heavy attack', 1, 500, 1),
     tapDamage: s('Damage of each tap attack', 1, 500, 1),
+  },
+  shadowRush: {
+    distanceM: s('Runs up to (m)', 1, 20, 0.5),
+    speedMps: s('Speed as a stream (m/s)', 3, 60, 1),
+    passRadiusM: s('Blinds whoever is within (m)', 0.2, 4, 0.05),
+    pastM: s('Comes out behind them by (m)', 0.3, 4, 0.1),
+    ...VEIL,
+  },
+  shadowZone: {
+    rangeM: s('Can be laid up to (m)', 0, 20, 0.5),
+    radiusM: s('Circle radius (m)', 0.5, 12, 0.1),
+    durationS: s('Lasts (s)', 0.5, 60, 0.5),
+    ownSpeedFactor: s('His speed inside (multiplier)', 0.5, 3, 0.05),
+    'gloom.sightM': s('Opponents inside see up to (m)', 0.5, 12, 0.1),
+    'gloom.speedFactor': s('Speed of opponents inside (multiplier)', 0.1, 1, 0.01),
+    'gloom.paceFactor': s('Attack speed of opponents inside (multiplier)', 0.1, 1, 0.01),
+  },
+  shadowStorm: {
+    count: s('Tornadoes', 1, 5, 1),
+    radiusM: s('Tornado radius (m)', 0.4, 5, 0.05),
+    durationS: s('Lasts (s)', 0.5, 60, 0.5),
+    speedMps: s('Wandering speed (m/s)', 0.2, 12, 0.1),
+    ...VEIL,
+  },
+  substitution: {
+    stepM: s('Slips away by (m)', 0.5, 10, 0.1),
+    evadeS: s('Cannot be hit while slipping (s)', 0, 2, 0.05),
+    standS: s('Statue stands for (s)', 0.5, 30, 0.5),
+    burstRadiusM: s('Burst radius of the statue (m)', 0.5, 8, 0.1),
+    'shaken.disruptS': s('Feet stray for (s)', 0, 8, 0.1),
+    ...VEIL,
+  },
+  shadowFeint: {
+    runMps: s('Speed of the copy (m/s)', 1, 25, 0.1),
+    maxRunS: s('Longest run (s)', 0.3, 8, 0.1),
+    smokeRadiusM: s('Smoke bomb radius (m)', 0.5, 8, 0.1),
+    stunS: s('Stun for whoever strikes it (s)', 0, 5, 0.1),
+    ...VEIL,
+  },
+  impale: {
+    warnS: s('Warning before the spikes (s)', 0.1, 4, 0.05),
+    count: s('Spikes', 1, 12, 1),
+    gapS: s('Seconds between spikes', 0.02, 1, 0.02),
+    radiusM: s('Radius of the last spike (m)', 0.3, 6, 0.05),
+    'small.damage': s('Damage of each small spike', 0, 200, 1),
   },
   summon: {
     count: s('Summoned each time', 1, 20, 1),

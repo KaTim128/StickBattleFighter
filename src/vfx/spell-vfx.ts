@@ -60,7 +60,7 @@ const MARK_S: Readonly<Record<SpellStyle, number>> = {
   barrage: 1,
   rift: 0.9,
   celestial: 5,
-  umbra: 3.2,
+  umbra: 1.8,
 };
 /** How far above a shot's own height the hand that throws it is (metres). */
 const HAND_RISE_M: Readonly<Record<SpellStyle, number>> = {
@@ -102,6 +102,19 @@ function ribbon(g: Graphics, pts: readonly Pt[], width: number, colour: number, 
     left.push(p.x - (b.y - a.y) * w, p.y + (b.x - a.x) * w);
     right.unshift(p.x + (b.y - a.y) * w, p.y - (b.x - a.x) * w);
   }
+  g.poly([...left, ...right]).fill({ color: colour, alpha });
+}
+
+/** A strand pointed at both ends, thickest in its middle. */
+function crescent(g: Graphics, pts: readonly Pt[], width: number, colour: number, alpha: number): void {
+  const n = pts.length - 1;
+  const [left, right]: [number[], number[]] = [[], []];
+  pts.forEach((p, i) => {
+    const [a, b] = [pts[Math.max(0, i - 1)]!, pts[Math.min(n, i + 1)]!];
+    const w = (width * 0.5 * Math.sin((Math.PI * i) / n)) / (Math.hypot(b.x - a.x, b.y - a.y) || 1);
+    left.push(p.x - (b.y - a.y) * w, p.y + (b.x - a.x) * w);
+    right.unshift(p.x + (b.y - a.y) * w, p.y - (b.x - a.x) * w);
+  });
   g.poly([...left, ...right]).fill({ color: colour, alpha });
 }
 
@@ -233,7 +246,6 @@ const VOID = 0x050308;
 /** Zanei's orb: a ball of nothing. Its surface crawls with darker and lighter folds, a thin violet edge catches on one side, and tendrils lick off it. */
 function umbraOrb(g: Graphics, c: Pt, r: number, t: number, pal: Palette): void {
   if (r < 0.02) return;
-  g.circle(c.x, c.y, r * 1.5).fill({ color: pal.deep, alpha: 0.3 });
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * TAU - t * 2.2 + Math.sin(i * 4.3) * 0.3;
     const long = 0.4 + 0.3 * Math.sin(t * 6 + i * 2.1);
@@ -403,7 +415,7 @@ export class SpellFx {
     if (spell === 'umbra') {
       const grow = k * k * (3 - 2 * k);
       // His own shadow and those of the things round him run over the floor to him, climb and are pressed together between his palms.
-      f.circle(c.x, c.y, 0.45 + 0.5 * grow).fill({ color: VOID, alpha: 0.34 * grow });
+      f.circle(c.x, c.y, 0.45 + 0.3 * grow).fill({ color: VOID, alpha: 0.26 * grow });
       for (let i = 0; i < 9; i++) {
         const u = (t * (0.7 + 0.8 * k) + i * 0.37) % 1;
         const a = i * 2.4 + u * 0.8;
@@ -426,7 +438,7 @@ export class SpellFx {
         ribbon(g, rope, 0.13, i % 3 ? VOID : pal.hot, 0.85 * Math.min(1, u * 4) * (0.4 + 0.6 * k));
       }
       // The harder he presses, the smaller and blacker it gets.
-      umbraOrb(g, mid, 0.1 + 0.3 * grow - 0.09 * clamp01(k * 4 - 3), t, pal);
+      umbraOrb(g, mid, 0.08 + 0.2 * grow - 0.05 * clamp01(k * 4 - 3), t, pal);
       this.bends.push({ x: c.x, y: c.y, z: hands[0]!.z, radiusM: 0.55 + 0.2 * grow, strength: -0.4 * grow });
       return;
     }
@@ -772,17 +784,19 @@ export class SpellFx {
     } else if (b.spell === 'umbra') {
       // A stain that creeps back into itself, with no glow in it.
       const rnd = seeded(b.seed, 5);
-      const blot: number[] = [];
-      for (let i = 0; i < 26; i++) {
-        const d = b.r * (0.42 + 0.2 * rnd()) * (0.45 + 0.55 * left) * (i % 3 ? 1 : 1.35);
-        blot.push(x + Math.cos((i / 26) * TAU) * d, y + Math.sin((i / 26) * TAU) * d);
-      }
-      f.poly(blot).fill({ color: VOID, alpha: 0.55 * a });
-      for (let i = 0; i < 7; i++) {
-        const t0 = (i / 7) * TAU + rnd();
-        const far = b.r * (0.55 + 0.35 * rnd()) * (0.4 + 0.6 * left);
-        const tip = { x: x + Math.cos(t0) * far, y: y + Math.sin(t0) * far };
-        inkStroke(f, { x, y }, tip, 0.12, 0.6 * a, 0.9, 0);
+      const phase = rnd() * TAU;
+      for (const [size, dark] of [
+        [0.62, 0.3],
+        [0.44, 0.35],
+      ] as const) {
+        const blot: number[] = [];
+        for (let i = 0; i < 40; i++) {
+          const at0 = (i / 40) * TAU;
+          const lobes = 1 + 0.1 * Math.sin(at0 * 4 + phase) + 0.07 * Math.sin(at0 * 9 - phase * 2);
+          const d = b.r * size * lobes * (0.35 + 0.65 * left);
+          blot.push(x + Math.cos(at0) * d, y + Math.sin(at0) * d);
+        }
+        f.poly(blot).fill({ color: VOID, alpha: dark * a });
       }
     } else if (b.spell === 'celestial') {
       ring(b.r * 0.5, 0.05, pal.hot, 0.6 * a);
@@ -897,7 +911,6 @@ export class SpellFx {
         // Then it all comes out at once: arms of dark curling as they thin, one violet edge racing ahead of them.
         const u = (k - IN) / (1 - IN);
         const far = b.r * 1.15 * easeOut(u);
-        wave(IN, b.r * 1.05, 0.42, VOID);
         wave(IN + 0.05, b.r, 0.07, pal.bright);
         for (let i = 0; i < 13; i++) {
           const a = (i / 13) * TAU + rnd() * 0.4;
@@ -908,16 +921,15 @@ export class SpellFx {
             const d = far * (1 - v * 0.75) * long;
             return { x: c.x + Math.cos(a - v * curl) * d, y: c.y + Math.sin(a - v * curl) * d * 0.75 - 0.25 * u * v };
           }).reverse();
-          ribbon(
+          crescent(
             g,
             arm,
-            0.42 * (1 - u) + 0.02,
+            0.36 * (1 - u) + 0.02,
             i % 4 === 1 ? pal.hot : i % 4 === 3 ? pal.deep : VOID,
             0.95 * (1 - u * u),
           );
-          if (i % 4 === 0) ribbon(g, arm, 0.08 * (1 - u), pal.bright, 0.9 * (1 - u));
+          if (i % 4 === 0) crescent(g, arm, 0.08 * (1 - u), pal.bright, 0.9 * (1 - u));
         }
-        if (u < 0.35) g.circle(c.x, c.y, 0.55 * (1 - u / 0.35)).fill({ color: pal.core, alpha: 0.5 * (1 - u / 0.35) });
         this.stones(g, P, b, k, 7, 2.4);
         if (u < 0.5) this.bends.push({ ...b, radiusM: 0.4 + b.r * easeOut(u * 2), strength: 0.8 * (1 - u * 2) });
       }

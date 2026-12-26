@@ -28,7 +28,7 @@ import { ISO_T, iso, isoAngle } from '../rendering/projection';
 import { drawBoomerang, drawNet, drawSpear, drawTomahawk } from '../rendering/thrown-weapons';
 import { BisonRack } from './bison-rack';
 import { cheerProjectile, drawHearts, type HeartView } from './cheer-vfx';
-import { CreatureFx, drawBatBolt, drawBatSwarm, drawRootsWarning, drawSporeBolt } from './creature-vfx';
+import { CreatureFx, drawBatBolt, drawBatSwarm, drawSporeBolt } from './creature-vfx';
 import { type CrystalClump, drawCrystalClump, eruption, slideClump, sparRise } from './crystal-growth';
 import { drawCrystalWalls } from './crystal-wall-vfx';
 import {
@@ -88,6 +88,7 @@ import { drawMagix } from './magix-vfx';
 import { lensM, PylonRack } from './pylon-rack';
 import { drawRifts, type RiftLimbLook } from './rift-vfx';
 import type { SealLayers } from './seal-layers';
+import { drawShades, type ShadeLayers, type ShadeMark, type ShadeScene, shadeLasts, shadeMark } from './shade-vfx';
 import { SnakeRack } from './snake-rack';
 import { SolidRack } from './solid-rack';
 import { drawRiftCircle, drawSkyOrb, type RiftCircle, type SkyOrb } from './sorcerer-vfx';
@@ -95,6 +96,7 @@ import { drawSoulSeals } from './soul-seal-vfx';
 import { drawSound } from './sound-vfx';
 import { SpellFx } from './spell-vfx';
 import { drawStone } from './stone-vfx';
+import { drawSwampRise, drawSwampSweep, SWEEP_S, type SwampSweep } from './swamp-vfx';
 import { drawAging, drawHeld, drawTimeField } from './time-vfx';
 import { tonesOf, VOLUME, VolumeLayer, type VolumeTones } from './volume-layer';
 import { WaterFloor } from './water-floor';
@@ -403,6 +405,8 @@ export interface AbilityVfxInput {
     readonly palette: Palette | null;
   }[];
   readonly telegraphs: readonly Telegraph[];
+  /** Everyone the roots of Raja Paya hold just now. */
+  readonly rooted?: readonly { x: number; y: number }[];
   /** Warning lanes on the floor (Gutrot's Ripper before it pounces): from where it crouches to where the leap ends, filling in as `k` runs 0..1. */
   readonly lanes?: readonly {
     readonly x: number;
@@ -462,6 +466,8 @@ export interface AbilityVfxInput {
   readonly wards?: readonly WardView[];
   /** Hexon's chains, seals, marks and blades. */
   readonly witch?: WitchScene;
+  /** Zanei's shadows, and who has his realm up. */
+  readonly shades?: ShadeScene;
   /** Riftwalker's portals, and the colours of whoever's limbs come out of them. */
   readonly rift?: {
     readonly world: RiftWorld;
@@ -619,6 +625,8 @@ function drawNeedle(
   g.moveTo(tail.x, tail.y).lineTo(hub.x, hub.y).stroke({ width: 0.034, color: pal.bright, cap: 'round' });
   g.circle(tip.x, tip.y, 0.008).fill({ color: 0xffffff });
 }
+
+const NO_SHADES: ShadeScene = { list: [], def: () => undefined, realms: [] };
 
 /** How high the sky it falls from is, metres. */
 const HAIL_SKY_M = 7;
@@ -915,6 +923,11 @@ export class AbilityVfx {
     for (const m of this.jadeMarks) m.ageS += dtS;
     for (let i = this.jadeMarks.length - 1; i >= 0; i--)
       if (!jadeLasts(this.jadeMarks[i]!)) this.jadeMarks.splice(i, 1);
+    for (const s of this.sweeps) s.ageS += dtS;
+    if (this.sweeps[0] && this.sweeps[0].ageS >= SWEEP_S) this.sweeps.shift();
+    for (const m of this.shadeMarks) m.ageS += dtS;
+    for (let i = this.shadeMarks.length - 1; i >= 0; i--)
+      if (!shadeLasts(this.shadeMarks[i]!)) this.shadeMarks.splice(i, 1);
     this.stepParticles(dtS);
     this.draw(input, dtS);
   }
@@ -965,7 +978,19 @@ export class AbilityVfx {
   /** What the Spiritual Monk's calls and his spirits' blows leave in the air. */
   private readonly jadeMarks: JadeMark[] = [];
 
+  /** What Zanei's shadows leave for a moment. */
+  private readonly shadeMarks: ShadeMark[] = [];
+  /** Raja Paya's sickle going round, and the thorns behind it. */
+  private readonly sweeps: SwampSweep[] = [];
+
   private onFx(fx: AbilityFx): void {
+    const shade = shadeMark(fx, this.rand() * 90);
+    if (shade) {
+      this.shadeMarks.push(shade);
+      return;
+    }
+    if (fx.vfx === 'raja-paya' && fx.kind === 'impact' && fx.radiusM)
+      this.sweeps.push({ x: fx.x, y: fx.y, r: fx.radiusM, ageS: 0 });
     const jade = jadeMark(fx, this.jadeMarks);
     if (jade) this.jadeMarks.push(jade);
     const r = fx.radiusM ?? 0.5;
@@ -1992,10 +2017,7 @@ export class AbilityVfx {
         this.drawRocket(f, g, tg, input, k, t);
         continue;
       }
-      if (tg.def.vfx === 'raja-paya') {
-        drawRootsWarning(f, g, tg, tg.def.look?.palette ?? FIRE, t);
-        continue;
-      }
+      if (tg.def.vfx === 'raja-paya') continue; // its roots stand among the fighters: drawn below
       if (tg.def.look?.telegraph === 'jade') continue; // drawn with the seals below
       if (tg.def.look?.telegraph === 'ink') {
         drawInkWarning(f, tg.x, tg.y, tg.radiusM, k);
@@ -2592,6 +2614,17 @@ export class AbilityVfx {
     if (input.wards?.length) drawWards(P, on, among, input.wards, t);
     if (this.jadeMarks.length) drawJadeMarks(P, on, among, this.jadeMarks, t);
     if (input.witch) drawWitch(P, on, input.witch, t);
+    const standing: ShadeLayers = {
+      floor: f,
+      pool,
+      air: g,
+      strands: (at, bias = 0) => this.mineLayer(at, g, bias),
+      mist: among,
+    };
+    for (const tg of input.telegraphs)
+      if (tg.def.vfx === 'raja-paya') drawSwampRise(P, standing, tg, input.rooted ?? [], t);
+    for (const s of this.sweeps) drawSwampSweep(P, standing, s, t);
+    if (input.shades || this.shadeMarks.length) drawShades(P, standing, input.shades ?? NO_SHADES, this.shadeMarks, t);
     this.solids.end();
     if (input.stone) drawStone(f, g, P, input.stone, t, (at, bias = 0) => this.mineLayer(at, g, bias));
     if (input.crystalWalls)

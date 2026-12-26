@@ -64,8 +64,8 @@ export const ZANEI_RECIPES: Readonly<Record<string, readonly Layer[]>> = {
   'hit-shade-fall': [drop(150, 0.27, 0.95), noise('lowpass', 1300, 190, 0.17, 0.6), snap(2500, 0.2, 0.01)],
 
   // Shadow Veil: he is breathed in, streams past, and a sense goes out behind him.
-  'shade-gather': [suck(0.17, 0.36), tone('sine', 88, 150, 0.17, 0.3, 0, 0.1)],
-  'shade-rush': [
+  'shade-indraw': [suck(0.17, 0.36), tone('sine', 88, 150, 0.17, 0.3, 0, 0.1)],
+  'shade-stream': [
     noise('bandpass', 1900, 380, 0.42, 0.42, 1.1, 0, 0.04),
     noise('lowpass', 420, 120, 0.42, 0.45, 1, 0, 0.05),
     ...murmur(196, 0.36, 0.09, 0.03),

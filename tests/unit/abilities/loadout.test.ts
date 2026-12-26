@@ -42,6 +42,7 @@ const AI: Record<string, string> = {
   'kahrok-kit': 'kahrok-ai',
   'riftwalker-kit': 'riftwalker-ai',
   'spiritualmonk-kit': 'spiritualmonk-ai',
+  'zanei-kit': 'zanei-ai',
 };
 
 describe('five abilities, four equipped, any one on the bench (master plan B13, B14)', () => {

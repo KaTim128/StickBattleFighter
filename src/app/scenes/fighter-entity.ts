@@ -84,6 +84,8 @@ export class FighterEntity {
   fallWeight = 0;
   /** Its body currently passes over furniture (in the air or standing on top of a piece). */
   overFurniture = false;
+  /** This body goes straight through other fighters just now, as it was last told to the physics. */
+  throughFighters = false;
   /** Where Crystal Prison locked this fighter; it is held exactly here (no push, pull, launch or knock moves it) until the prison ends. */
   trapAnchor: { x: number; y: number } | null = null;
   /** Seconds since this fighter last fought (attacked, cast, blocked, dodged or was hit): presentation only. */

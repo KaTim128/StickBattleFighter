@@ -41,7 +41,7 @@ const shadowVeil: AbilityDef = {
     veil: { blackS: 0.7, durationS: 3 },
   },
   vfx: 'shadow-veil',
-  sfx: { cast: 'shade-gather', release: 'shade-rush', impact: 'shade-swallow' },
+  sfx: { cast: 'shade-indraw', release: 'shade-stream', impact: 'shade-swallow' },
   look: SHADE_LOOK,
 };
 
@@ -60,7 +60,7 @@ const shadowJutsu: AbilityDef = {
   aimRangeM: 9,
   moveFactor: 0.2,
   interruptible: true,
-  payload: { damage: 13, knockbackMps: 0.6, heavy: false, strength: 190, impact: 'knuckle-light' },
+  payload: { damage: 21, knockbackMps: 0.6, heavy: false, strength: 190, impact: 'knuckle-light' },
   delivery: {
     type: 'shadowDuet',
     besideM: 1.1,
@@ -72,7 +72,7 @@ const shadowJutsu: AbilityDef = {
       ['straight', 'elbow', 'spinKick', 'roundhouse'],
       ['hook', 'spinKick', 'straight', 'dive'],
     ],
-    finish: { damage: 30, knockbackMps: 5, heavy: true, strength: 520, impact: 'knuckle-heavy' },
+    finish: { damage: 50, knockbackMps: 5, heavy: true, strength: 520, impact: 'knuckle-heavy' },
   },
   vfx: 'shadow-jutsu',
   sfx: { cast: 'shade-seals', release: 'shade-split', impact: 'shade-clone-blow' },
@@ -124,7 +124,7 @@ const shadowOrb: AbilityDef = {
   aimRangeM: 10,
   moveFactor: 0.25,
   interruptible: true,
-  payload: { damage: 72, knockbackMps: 7.5, heavy: true, strength: 520, stunS: 0.3 },
+  payload: { damage: 90, knockbackMps: 7.5, heavy: true, strength: 520, stunS: 0.3 },
   delivery: {
     type: 'projectile',
     speedMps: 17,
@@ -137,6 +137,8 @@ const shadowOrb: AbilityDef = {
   look: {
     ...SHADE_LOOK,
     spell: 'umbra',
+    charge: { gatherRadiusM: 1.4, motesPerS: 0, coreMaxM: 0.3 },
+    flight: { trailPerS: 0, sparksPerS: 0, shimmer: false },
     impact: { flashM: 0.9, sparks: 6, motes: 26, ringM: 1.9, smoke: 12, groundFire: false, smokeColour: 0x17121f },
   },
 };
@@ -248,7 +250,7 @@ const shadowImpale: AbilityDef = {
   aimRangeM: 9,
   moveFactor: 0,
   interruptible: true,
-  payload: { damage: 58, knockbackMps: 8.5, heavy: true, strength: 620 },
+  payload: { damage: 74, knockbackMps: 8.5, heavy: true, strength: 620 },
   delivery: {
     type: 'impale',
     warnS: 0.75,
@@ -257,7 +259,7 @@ const shadowImpale: AbilityDef = {
     radiusM: 1.35,
     spikeRadiusM: 0.6,
     settleS: 0.6,
-    small: { damage: 9, knockbackMps: 0, heavy: false, strength: 200 },
+    small: { damage: 12, knockbackMps: 0, heavy: false, strength: 200 },
   },
   vfx: 'shadow-impale',
   sfx: { cast: 'shade-mark', release: 'shade-sink', impact: 'shade-spire' },

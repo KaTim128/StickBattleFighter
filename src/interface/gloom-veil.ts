@@ -13,7 +13,7 @@ export interface GloomLook {
 const CLEAR: GloomLook = { dark: 0, blur: 0 };
 const BLACK = 0.93;
 const VEILED = 0.34;
-const IN_GLOOM: GloomLook = { dark: 0.5, blur: 0.62 };
+const IN_GLOOM: GloomLook = { dark: 0.68, blur: 0.85 };
 /** How long the black takes to thin into the blur, and how much of what is left stays as thick as it began. */
 const THIN_S = 0.45;
 const HOLD_SHARE = 0.45;

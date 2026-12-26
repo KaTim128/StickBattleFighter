@@ -213,4 +213,5 @@ export const ALL_PLAYABLE = [
   'riftwalker',
   'wraithwitch',
   'spiritualmonk',
+  'zanei',
 ] as const;

@@ -301,7 +301,7 @@ export const RAWA_KIT: AbilityKit = {
     delivery: { type: 'nova', radiusM: 5.5, telegraphS: 1.5, roots: { speedFactor: 0.12, chipDps: 3 } },
     vfx: 'raja-paya',
     sfx: { cast: 'akar-rise', release: 'akar-roar', impact: 'raja-crush' },
-    look: { palette: TOXIC, impact: puff(5.5, 0.6), hitFlash: 0xc8e890 },
+    look: { palette: TOXIC, impact: { ...puff(0, 0.6), sparks: 0, motes: 0, smoke: 0 }, hitFlash: 0xc8e890 },
   },
   charge: chargeFor('rajaPaya'),
 };

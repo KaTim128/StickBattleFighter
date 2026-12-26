@@ -1,5 +1,5 @@
 import type { Graphics } from 'pixi.js';
-import { type AbilityFx, type Cloud, type Projectile, rootFront, type Telegraph } from '../abilities/ability-world';
+import type { AbilityFx, Cloud, Projectile, Telegraph } from '../abilities/ability-world';
 import { ISO_T, iso } from '../rendering/projection';
 
 /**
@@ -181,99 +181,6 @@ export function drawSporeBolt(g: Graphics, p: Projectile, pal: Pal, bz: number, 
   });
 }
 
-const ROOT_INK = 0x0b120a;
-
-/**
- * Raja Paya's warning: dark green mist hanging over the area while poisonous roots grow out of the middle across the floor, reaching further as the
- * blast nears, with spores drifting up from them. The roots hold the legs of whoever is inside (the game rule is in the nova, this is the picture).
- */
-export function drawRootsWarning(f: Graphics, g: Graphics, tg: Telegraph, pal: Pal, t: number): void {
-  const k = clamp01(tg.ageS / tg.durationS);
-  const R = tg.radiusM;
-  // The drawn front is the same r(t) the game grips with, so a root never shows where nothing is held.
-  const front = rootFront(tg);
-  f.circle(tg.x, tg.y, R).stroke({ width: 0.03, color: pal.hot, alpha: 0.3 }); // the limit
-  f.circle(tg.x, tg.y, front).fill({ color: pal.deep, alpha: 0.16 + 0.14 * k });
-  f.circle(tg.x, tg.y, front).stroke({ width: 0.08, color: pal.bright, alpha: 0.5 + 0.3 * Math.sin(t * 14) });
-  for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * TAU + t * 0.25;
-    f.circle(tg.x + Math.cos(a) * front * 0.5, tg.y + Math.sin(a) * front * 0.5, front * 0.4).fill({
-      color: pal.hot,
-      alpha: 0.07 + 0.05 * Math.sin(t * 1.2 + i),
-    });
-  }
-  const roots = 11;
-  for (let r = 0; r < roots; r++) {
-    const base = (r / roots) * TAU + (r % 2) * 0.2;
-    const reach = front * (0.78 + 0.22 * ((r * 0.37) % 1));
-    const pts: { x: number; y: number }[] = [];
-    for (let i = 0; i <= 14; i++) {
-      const u = (i / 14) * reach;
-      const wob = Math.sin(u * 2.4 + r * 1.7 + t * 2) * 0.35 * (u / R + 0.1);
-      pts.push({ x: tg.x + Math.cos(base + wob) * u, y: tg.y + Math.sin(base + wob) * u });
-    }
-    // One tapering root: ink, dark bark, a lit upper side, and thorns standing off it.
-    const wide = 0.15 + 0.05 * ((r * 0.61) % 1);
-    const body = (grow: number, shift: number, keep: number): number[] => {
-      const left: number[] = [];
-      const right: number[] = [];
-      pts.forEach((q, i) => {
-        const [a, b] = [pts[Math.max(0, i - 1)]!, pts[Math.min(pts.length - 1, i + 1)]!];
-        const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
-        const [nx, ny] = [(b.y - a.y) / len, -(b.x - a.x) / len];
-        const w = wide * (1 - i / 14.5) ** 0.8;
-        left.push(q.x + nx * (w + grow), q.y + ny * (w + grow));
-        const inner = w * keep - shift;
-        right.unshift(q.y - ny * (inner + grow), q.x - nx * (inner + grow));
-      });
-      for (let i = 0; i < right.length; i += 2) [right[i], right[i + 1]] = [right[i + 1]!, right[i]!];
-      return [...left, ...right];
-    };
-    for (let i = 2; i < pts.length - 1; i += 2) {
-      const [a, b] = [pts[i]!, pts[i + 1]!];
-      const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
-      const side = i % 4 ? 1 : -1;
-      const [ux, uy] = [(b.x - a.x) / len, (b.y - a.y) / len];
-      const [nx, ny] = [uy * side, -ux * side];
-      const w = wide * (1 - i / 14.5);
-      for (const [out, half, colour] of [
-        [0.26, 0.1, ROOT_INK],
-        [0.2, 0.06, pal.bright],
-      ] as const)
-        f.poly([
-          a.x + nx * w * 0.6 - ux * half,
-          a.y + ny * w * 0.6 - uy * half,
-          a.x + nx * (w + out) + ux * 0.1,
-          a.y + ny * (w + out) + uy * 0.1,
-          a.x + nx * w * 0.6 + ux * half,
-          a.y + ny * w * 0.6 + uy * half,
-        ]).fill(colour);
-    }
-    f.poly(body(0.045, 0, 1)).fill(ROOT_INK);
-    f.poly(body(0, 0, 1)).fill(pal.deep);
-    f.poly(body(-0.01, 0, 0.1)).fill(pal.hot);
-    const tip = pts[pts.length - 1]!;
-    // The root's end rears up out of the ground as a hooked claw.
-    const foot = iso(tip.x, tip.y, 0);
-    const rise = (0.42 + 0.14 * Math.sin(t * 6 + r)) * clamp01(k * 3);
-    const lean = Math.cos(base) - Math.sin(base) >= 0 ? 1 : -1;
-    for (const [grow, colour] of [
-      [0.035, ROOT_INK],
-      [0, pal.hot],
-    ] as const)
-      g.moveTo(foot.x - 0.09 - grow, foot.y + grow)
-        .quadraticCurveTo(foot.x - 0.08 * lean - grow, foot.y - rise * 0.8, foot.x + 0.22 * lean, foot.y - rise - grow)
-        .quadraticCurveTo(foot.x + 0.08 * lean + grow, foot.y - rise * 0.5, foot.x + 0.09 + grow, foot.y + grow)
-        .fill(colour);
-    const sp = iso(
-      tip.x + Math.sin(t + r) * 0.2,
-      tip.y + Math.cos(t + r) * 0.2,
-      0.4 + ((t * 0.5 + r * 0.31) % 1) * 1.0,
-    );
-    g.circle(sp.x, sp.y, 0.035).fill({ color: pal.bright, alpha: 0.7 });
-  }
-}
-
 /** Nocturne Cage: three tiers of bats circling the vortex, tighter and faster toward the middle; on collapse they burst outward. */
 export function drawBatVortex(
   f: Graphics,
@@ -321,7 +228,7 @@ export function drawBatVortex(
   }
 }
 
-type MarkKind = 'fang' | 'rake' | 'sabit' | 'stab' | 'chainwrap' | 'sweep' | 'sporebloom' | 'rootburst' | 'ring';
+type MarkKind = 'fang' | 'rake' | 'sabit' | 'stab' | 'chainwrap' | 'ring';
 
 interface Mark {
   kind: MarkKind;
@@ -619,52 +526,6 @@ export class CreatureFx {
             pal: pal ?? SWAMP_PAL,
           });
         break;
-      case 'raja-paya':
-        if (fx.kind === 'impact') {
-          // The sweep: a ring of cut right round him, roots jabbing up all over the area and a cloud of spores.
-          const R = fx.radiusM ?? 5;
-          this.mark({
-            kind: 'sweep',
-            x: fx.x,
-            y: fx.y,
-            z: 0,
-            dx: 0,
-            dy: 0,
-            lifeS: 0.55,
-            size: R,
-            stab: 0,
-            pal: pal ?? TOXIC_PAL,
-          });
-          for (let i = 0; i < 6; i++) {
-            const a2 = (i / 6) * TAU + this.rand();
-            const d = R * (0.35 + this.rand() * 0.55);
-            this.mark({
-              kind: 'rootburst',
-              x: fx.x + Math.cos(a2) * d,
-              y: fx.y + Math.sin(a2) * d,
-              z: 0,
-              dx: 0,
-              dy: 0,
-              lifeS: 0.8,
-              size: 1,
-              stab: 0,
-              pal: pal ?? TOXIC_PAL,
-            });
-          }
-          this.mark({
-            kind: 'sporebloom',
-            x: fx.x,
-            y: fx.y,
-            z: 0.5,
-            dx: 0,
-            dy: 0,
-            lifeS: 1.4,
-            size: 2.4,
-            stab: 0,
-            pal: pal ?? TOXIC_PAL,
-          });
-        }
-        break;
       default:
         break;
     }
@@ -824,59 +685,6 @@ export class CreatureFx {
             color: pal.core,
             alpha: fade,
           });
-        }
-        break;
-      }
-      case 'sweep': {
-        // A ring of cut sweeping right round the area: a bright bladed edge chasing a fading tail.
-        const R = m.size;
-        const head = Math.min(1, k * 2.2) * TAU;
-        f.arc(m.x, m.y, R * 0.92, m.seed, m.seed + head).stroke({
-          width: 0.3 * fade + 0.04,
-          color: pal.hot,
-          alpha: 0.6 * fade,
-        });
-        f.arc(m.x, m.y, R * 0.92, m.seed + Math.max(0, head - 1.2), m.seed + head).stroke({
-          width: 0.12 * fade + 0.02,
-          color: pal.core,
-          alpha: fade,
-        });
-        f.circle(m.x, m.y, R * 0.92).fill({ color: pal.deep, alpha: 0.18 * fade });
-        break;
-      }
-      case 'sporebloom': {
-        // A puff of spores drifts up and out, glowing, while grey flecks of withered leaf sink.
-        for (let i = 0; i < 14; i++) {
-          const a = i * 2.39996 + m.seed;
-          const r = 0.15 + k * 0.7 * ((i * 0.37) % 1) * m.size;
-          const p = iso(
-            m.x + Math.cos(a) * r,
-            m.y + Math.sin(a) * r,
-            m.z + k * (0.6 + (i % 4) * 0.2) + 0.05 * Math.sin(t * 6 + i),
-          );
-          g.circle(p.x, p.y, 0.04 * (1 + 0.3 * Math.sin(t * 8 + i)) * m.size).fill({
-            color: i % 2 ? pal.core : pal.bright,
-            alpha: 0.85 * fade,
-          });
-          g.circle(p.x, p.y, 0.09 * m.size).fill({ color: pal.bright, alpha: 0.14 * fade });
-        }
-        for (let i = 0; i < 5; i++) {
-          const a = i * 1.7 + m.seed;
-          const p = iso(m.x + Math.cos(a) * 0.4, m.y + Math.sin(a) * 0.4, m.z + 0.7 - k * 0.9);
-          leaf(g, p.x, p.y, 0.1, a + k * 6, 0x6b6a52, 0.8 * fade);
-        }
-        break;
-      }
-      case 'rootburst': {
-        // Thorned roots jab up out of the floor in a ring round the bound foe and drop back.
-        const up = Math.sin(Math.min(1, k * 1.6) * Math.PI);
-        for (let i = 0; i < 7; i++) {
-          const a = (i / 7) * TAU + m.seed;
-          const base = iso(m.x + Math.cos(a) * 0.5, m.y + Math.sin(a) * 0.5, 0);
-          const h = (0.5 + 0.3 * ((i * 0.43) % 1)) * up;
-          const tip = { x: base.x + Math.cos(a) * 0.08, y: base.y - h };
-          g.poly([base.x - 0.05, base.y, tip.x, tip.y, base.x + 0.05, base.y]).fill({ color: pal.deep, alpha: 0.95 });
-          g.moveTo(base.x, base.y).lineTo(tip.x, tip.y).stroke({ width: 0.016, color: pal.bright, alpha: 0.9 });
         }
         break;
       }

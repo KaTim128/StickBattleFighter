@@ -7,6 +7,9 @@ Fighter combat audio and Hide and Seek ambience are kept in separate sections. N
 ## Mimic and Puncture Point (24/12/2026)
 Synthesised recipes in `src/audio/sound-board.ts`: `mimic-shift-*` (one per animal), attack sounds for ape, cat, croc, eagle and bear, `mimic-persona`, `mimic-persona-take`, finisher `fin-manyfaces`. Puncture Point uses `point-charge`, `critical-thrust` and `critical-hit`.
 
+## Zanei (26/12/2026)
+Synthesised recipes for his veil, clones, statue, orb, zone, storm, feint, spikes and realm in `src/data/audio/zanei-sounds.ts` (`shade-*`). Original, generated at runtime.
+
 ## Spiritual Monk (26/12/2026)
 Synthesised recipes for his bowls and chants, barrier, palm, staff, shields and celestial blade in `src/data/audio/jade-sounds.ts`. Original, generated at runtime.
 

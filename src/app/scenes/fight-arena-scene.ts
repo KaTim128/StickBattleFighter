@@ -18,7 +18,7 @@ import { believe, figureOf, type Illusion, type IllusionSnap } from '../../abili
 import { applyLoadout, equippedIds, type Loadout, randomLoadout } from '../../abilities/loadout';
 import { PYLON_LEAVE_S, type Pylon } from '../../abilities/pylon-world';
 import { renameRifts } from '../../abilities/rift-world';
-import { isLure, parseShadeId, renameShades, type ShadeView } from '../../abilities/shade-world';
+import { isBody, isLure, parseShadeId, renameShades, type ShadeView } from '../../abilities/shade-world';
 import { renameSeals } from '../../abilities/soul-seal-world';
 import { renameWitch } from '../../abilities/witch-world';
 import { AI_LEAD_S, aimPoint, type BrainView, FighterBrain, type Hazard } from '../../ai/fighter-brain';
@@ -205,6 +205,7 @@ import {
 import { EFFECTS, type EffectDef } from '../../vfx/effects-library';
 import { brushOnPage } from '../../vfx/ink-vfx';
 import type { WardView } from '../../vfx/jade-vfx';
+import type { ShadeScene } from '../../vfx/shade-vfx';
 import type { RiftCircle, SkyOrb } from '../../vfx/sorcerer-vfx';
 import type { ReaperView, WitchBody, WitchScene } from '../../vfx/witch-vfx';
 import type { ArenaScene, Viewport } from './arena-scene';
@@ -222,6 +223,7 @@ import { type HordeHudState, SceneHorde, SECOND_WIND, tuneZombie, ZOMBIE_CHARACT
 import { shedPersona, stepPersona, wearPersona } from './scene-persona';
 import { SceneSummons, SPIRIT_IN_S } from './scene-summons';
 import { SceneTeams, type TeamHudState } from './scene-teams';
+import { ShadeImages } from './shade-images';
 
 /** Live player state for the debug overlay and browser tests. */
 export interface PlayerState {
@@ -2492,8 +2494,8 @@ export class FightArenaScene implements ArenaScene {
 
   /** Every illusion image drawn this frame. */
   private imageFigures(): readonly { view: StickmanView; x: number; y: number }[] {
-    if (this.illusionImages.size === 0) return NO_FIGURES;
-    return [...this.illusionImages.values()].flatMap((i) => i.standing);
+    if (this.illusionImages.size === 0 && this.shadeImages.size === 0) return NO_FIGURES;
+    return [...this.illusionImages.values(), ...this.shadeImages.values()].flatMap((i) => i.standing);
   }
 
   /** Is this view one of an illusion's images? */
@@ -2707,7 +2709,7 @@ export class FightArenaScene implements ArenaScene {
       f.prevHop = f.hop.heightM;
     }
     const flying = this.fighters.map((f) => (f.knockFlightS > 0 && f.body ? { f, v: f.body.linvel() } : null));
-    for (const f of this.fighters) this.climbing?.beforePhysics(f);
+    for (const f of this.fighters) this.climbing?.beforePhysics(f, !!this.abilities?.world.shades.rushing(f.name));
     this.physics.step(stepS);
     for (const f of this.fighters) {
       // Never stand inside a wall or planted furniture (B3); climbing fighters are placed on purpose.
@@ -7613,6 +7615,7 @@ export class FightArenaScene implements ArenaScene {
       seals: this.abilities?.world.seals.list,
       wards: this.wardViews(),
       witch: this.witchScene(frameDtS),
+      shades: this.shadeScene(),
       rift: this.abilities
         ? {
             world: this.abilities.world.rift,
@@ -7897,6 +7900,12 @@ export class FightArenaScene implements ArenaScene {
         return t ? [{ x: t.x, y: t.y, phase: m.phase, ageS: m.ageS }] : [];
       }),
       telegraphs: world.telegraphs,
+      rooted: world.telegraphs.flatMap((tg) =>
+        [...(tg.gripped ?? [])].flatMap((id) => {
+          const f = this.fighterByName(id);
+          return f ? [{ x: f.x, y: f.y }] : [];
+        }),
+      ),
       lanes: this.fighters.flatMap((f) =>
         f.pounceLane && !f.combatant.isKo
           ? [{ x: f.x, y: f.y, toX: f.pounceLane.toX, toY: f.pounceLane.toY, widthM: 0.7, k: f.pounceLane.k }]
@@ -8715,6 +8724,7 @@ export class FightArenaScene implements ArenaScene {
     f.view.bitten = bite;
     f.view.draw(pose, facing, drawnHeight + riftLift, f.tilt, flash, flashColour, dodge);
     this.drawIllusion(f, { pose, heightM: drawnHeight }, frameDtS);
+    this.drawShadeImages(f, frameDtS);
     const fooling = this.foolingPlayer(f);
     // Disappearing Act (owner, 15/12/2026): what this screen shows of a vanished fighter depends on who is looking (see below). Nothing that
     // shows where he is (dust, trails, footsteps, the tag and bars over him) is drawn for a viewer who must not see him.
@@ -8765,7 +8775,8 @@ export class FightArenaScene implements ArenaScene {
       const gone = fooling !== null && found.includes(this.playerFighter.name);
       f.view.root.alpha = gone ? 0 : Math.min(f.view.root.alpha, fooling ? 1 : FOUND_ALPHA);
     }
-    if (inRift?.hidden) f.view.root.alpha = 0;
+    // A stream of darkness has no body to be seen (Shadow Veil).
+    if (inRift?.hidden || this.abilities?.world.shades.rushing(f.name)) f.view.root.alpha = 0;
     if (f.summon?.spear && (f.summon.ageS ?? 0) < SPIRIT_IN_S)
       f.view.root.alpha = Math.min(f.view.root.alpha, (f.summon.ageS ?? 0) / SPIRIT_IN_S);
     else if (inRift && inRift.alpha < 1) f.view.root.alpha = Math.min(f.view.root.alpha, inRift.alpha);
@@ -8871,6 +8882,39 @@ export class FightArenaScene implements ArenaScene {
 
   /** The false images drawn for each caster. */
   private readonly illusionImages = new Map<string, IllusionImages>();
+  /** The bodies of Zanei's shadow arts, for each fighter who has made any. */
+  private readonly shadeImages = new Map<string, ShadeImages>();
+
+  /** Zanei's statue, feint and clones, for everyone alike. */
+  private drawShadeImages(f: FighterEntity, frameDtS: number): void {
+    const shades = this.abilities?.world.shades.list;
+    let images = this.shadeImages.get(f.name);
+    if (!images) {
+      if (!this.view || !shades?.some((s) => s.casterId === f.name && isBody(s.kind))) return;
+      images = new ShadeImages(this.view.actors, (x, y) => iso(x, y));
+      this.shadeImages.set(f.name, images);
+    }
+    images.draw(shades ?? [], f, this.abilities!.pace(f.name).runMps, frameDtS);
+  }
+
+  private shadeScene(): ShadeScene | undefined {
+    const list = this.abilities?.world.shades.list ?? [];
+    const realms = this.fighters.flatMap((f) => {
+      const up = f.buff?.gloomsFoes && !f.combatant.isKo ? f.buff : null;
+      return up ? [{ x: f.x, y: f.y, k: Math.min(1, (up.durationS - up.leftS) / 0.6, up.leftS / 0.6) }] : [];
+    });
+    if (list.length === 0 && realms.length === 0) return undefined;
+    return {
+      list,
+      realms,
+      def: (ability) => {
+        for (const f of this.fighters)
+          for (const def of Object.values(f.caster?.kit ?? {})) if ((def as AbilityDef)?.id === ability) return def;
+        return undefined;
+      },
+    };
+  }
+
   private readonly beastFrames = new BeastFrames();
 
   /** How far off this fighter's nearest standing foe is, metres. */
@@ -9233,6 +9277,7 @@ export class FightArenaScene implements ArenaScene {
     this.occlusion = null;
     this.vfx = null; // destroyed with the arena view
     this.illusionImages.clear();
+    this.shadeImages.clear();
     this.debrisView?.destroy();
     this.debrisView = null;
     this.grounded.clear();

@@ -411,6 +411,8 @@ export class StickmanView {
   shieldFlare = 0;
   /** 0..1 a fury buff is on (Rampage Mode): a muscle body's hide flushes red. */
   rage = 0;
+  /** 0..1 how much of the body's colour darkness has taken (Zanei's clones). */
+  shaded = 0;
   /** 0..1 how aged the body looks right now (Chronos's Age Acceleration): pale grey and drained. */
   aged = 0;
   /** 0..1 Blue Inferno is on: Inferno's body goes dark with blue flames (eased by the scene). */
@@ -1429,6 +1431,7 @@ export class StickmanView {
 
   /** The colour the whole body leans to: grey with stolen years, red with rage. */
   private bodyTint(muscled: boolean): { colour: number; k: number } | undefined {
+    if (this.shaded > 0) return { colour: 0x0f0b18, k: this.shaded };
     if (this.aged > 0) return { colour: 0xcfc8b0, k: this.aged * 0.55 };
     // The armour closes round him in a flash of light that dies away.
     if (this.crystalArmour > 0.02 && this.crystalArmour < 1) {

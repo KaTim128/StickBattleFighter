@@ -2,6 +2,15 @@
 
 Persistent record of project state. Update after every meaningful piece of work (`/session-checkpoint`). **Never mark unverified work complete.**
 
+## Batch 26/12/2026: Zanei, weapon grips, Raja Paya (TD-464, TD-465, TD-466)
+
+- **Zanei:** `src/data/abilities/zanei.ts`, `src/data/characters/zanei/`, `shade-world.ts`, `shade-vfx.ts`, `spell-vfx.ts`, `shade-images.ts`, `gloom-veil.ts`, `zanei-sounds.ts`, `ability-settings.ts`, `physics-world.ts`. Protocol 144.
+- **Hands:** `hands.ts`, `hand-pose.ts`, `archer-poses.ts`, `select-stances.ts`; every roster picture drawn again.
+- **Rawa:** `swamp-vfx.ts`, `creature-vfx.ts`, `rawa.ts` (look only).
+- **Tests:** `zanei.test.ts`, `online-zanei.test.ts`, `swamp-vfx.test.ts`, `hand-grip.test.ts`, `archer.test.ts`.
+- **Not checked:** real phones, two real devices online.
+- **Next task:** the owner's play test.
+
 ## Batch 26/12/2026: hands with fingers (TD-463)
 
 - **Files:** `src/animation/hands.ts`, `src/rendering/figure3d/hand-pose.ts`, `hand-rig.json`, `figure-pose.ts`, `figure-mesh.ts`, `thin-body.ts`, `stickman-view.ts`, `clips.ts`, `ability-poses.ts`, `portraits.ts`, `scripts/models/hand.mjs`; every body and roster picture drawn again.

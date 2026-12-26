@@ -205,10 +205,10 @@ export class PhysicsWorld {
   /** Wake a planted prop (it becomes dynamic) or plant it again (fixed). */
   /**
    * A fighter up in the air or standing on furniture (owner, 12/11/2026) no longer bumps into
-   * furniture: the scene keeps it out of anything taller than its feet itself.
+   * furniture: the scene keeps it out of anything taller than its feet itself. A body made of shadow (Zanei's veil) passes through other fighters too.
    */
-  setOverFurniture(body: RapierModule.RigidBody, over: boolean): void {
-    const filter = GROUP.WORLD | GROUP.FIGHTER | (over ? 0 : GROUP.FURNITURE);
+  setOverFurniture(body: RapierModule.RigidBody, over: boolean, throughFighters = false): void {
+    const filter = GROUP.WORLD | (throughFighters ? 0 : GROUP.FIGHTER) | (over ? 0 : GROUP.FURNITURE);
     for (let i = 0; i < body.numColliders(); i++) body.collider(i).setCollisionGroups(groups(GROUP.FIGHTER, filter));
   }
 
