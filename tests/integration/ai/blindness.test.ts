@@ -63,6 +63,7 @@ describe('blindness', () => {
     // Sight back: it turns to the player again.
     run(1.5);
     expect(ai.combatant.blinded).toBe(false);
+    for (let i = 0; i < 50 && ai.caster?.cast; i++) run(0.1); // a charge it has begun runs its course and cannot turn
     me.placeAt({ x: ai.x + 3, y: ai.y });
     run(0.5);
     const tx = me.x - ai.x;
